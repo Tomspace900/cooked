@@ -16,7 +16,7 @@ import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DISH_DROPS, DISH_INK } from "./data/dishDemo";
 
-const TITLE = { x: 195, y: 300, width: 180, size: 25 } as const;
+const TITLE = { x: 195, y: 300, width: 200, size: 24 } as const;
 const MOODS = [
   { key: "mood.lazy", x: 80, y: 700 },
   { key: "mood.light", x: 195, y: 680 },
@@ -60,6 +60,8 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
         emphasis={false}
       />
       <Text
+        android_hyphenationFrequency="none"
+        textBreakStrategy="simple"
         style={{
           position: "absolute",
           left: (TITLE.x - TITLE.width / 2) * k,

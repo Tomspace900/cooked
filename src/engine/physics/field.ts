@@ -91,7 +91,8 @@ export type FieldEvent =
       index: number;
     }
   | { kind: "recat"; index: number; aisle: AisleId; page: Page }
-  | { kind: "stowed"; count: number };
+  | { kind: "stowed"; count: number }
+  | { kind: "page"; page: Page };
 
 export type Field = {
   bubbles: Bubble[];
@@ -720,5 +721,6 @@ export function goToPage(field: Field, page: Page): void {
   "worklet";
   if (page === field.page) return;
   field.page = page;
+  push(field, { kind: "page", page });
   if (page === 0) stowTaken(field);
 }

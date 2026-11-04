@@ -168,6 +168,8 @@ export function useField(
 
     if (f.events.length) {
       const notices: FieldNotice[] = f.events.map((e) => {
+        if (e.kind === "page")
+          return { kind: e.kind, bubble: null, page: e.page };
         if (e.kind === "stowed")
           return { kind: e.kind, bubble: null, count: e.count };
         const b = f.bubbles[e.index];

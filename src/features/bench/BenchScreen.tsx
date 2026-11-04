@@ -94,6 +94,10 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
     (notices: FieldNotice[], current: Page) => {
       setPage(current);
       notices.forEach((notice) => {
+        if (notice.kind === "page") {
+          haptic("tap");
+          return;
+        }
         if (notice.kind === "taken") haptic("take");
         else if (notice.kind === "rebuy") haptic("confirm");
         else haptic("tap");
