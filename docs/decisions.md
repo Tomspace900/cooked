@@ -151,6 +151,13 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Décision (Thomas) : débogage sans fil appairé une fois ; l'agent lit `dumpsys battery` (température) et `dumpsys gfxinfo` (images perdues) avant et après 10 min.
 - Conséquences : Pixel et Mac sur le même Wi-Fi pendant les mesures ; pas de câble, donc pas de charge qui fausse la température.
 
+## D-022 — Téléphone cible : Pixel 11 Pro (2026-11-04)
+
+- Contexte : le téléphone appairé pour la mesure de chauffe est un Pixel 11 Pro (Android 17, 1280×2856, 120 Hz), alors que le handoff vise un Pixel 9 Pro « qui chauffe vite ».
+- Options : Pixel 11 Pro · les deux · Pixel 9 Pro seulement
+- Décision (Thomas) : la chauffe et la fluidité se valident sur le Pixel 11 Pro.
+- Conséquences : `CLAUDE.md` mis à jour ; l'émulateur de travail `Cooked_Pixel_9_Pro` reste un gabarit d'écran, pas une référence de performance.
+
 ## Reporté aux mini-interviews de phase
 
 - Phase 4 : validation des sorties IA par zod (handoff/docs/07) alors que geodoku s'interdit zod : à trancher.

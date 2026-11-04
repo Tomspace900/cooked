@@ -1,6 +1,6 @@
 # CLAUDE.md — Cooked (copilote culinaire)
 
-Tu construis **Cooked**, une **app Android personnelle en React Native avec Expo** pour Thomas, développeur frontend React/TypeScript, sur un Pixel 9 Pro. Il lira ton code.
+Tu construis **Cooked**, une **app Android personnelle en React Native avec Expo** pour Thomas, développeur frontend React/TypeScript, sur un Pixel 11 Pro (D-022 ; le handoff parle encore d'un Pixel 9 Pro). Il lira ton code.
 
 Avant d'écrire la moindre ligne, lis dans `handoff/` :
 1. `handoff/README.md` ;
@@ -29,7 +29,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
    - le souffle en bas = parler ou écrire ;
    - les points en haut à droite = aller ailleurs.
-4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 9 Pro, **qui chauffe vite** :
+4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 11 Pro (le handoff craignait la chauffe du Pixel 9 Pro) :
    - la physique des bulles tourne en worklets Reanimated, sur le thread UI, jamais dans un état React à chaque image ;
    - la matière est dessinée en Skia ;
    - tout se met en pause quand rien ne bouge ou que l'écran n'est pas visible ;

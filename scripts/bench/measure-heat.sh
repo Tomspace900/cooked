@@ -63,6 +63,9 @@ while [ "$(date +%s)" -lt "$END" ]; do
     swipe 60 520 320 520 180; sleep 2     # retour au frigo : rangement
     swipe 292 560 360 380 90; sleep 2     # jeter une bulle du placard
     swipe 100 566 120 600 900; sleep 1.5  # glisser lentement (déposer)
+  else
+    sleep 7
+    tap 20 520                       # toucher le vide : garde l'écran allumé sans rien déclencher
   fi
   sleep 3                            # repos : rien ne bouge
   CYCLES=$((CYCLES + 1))
