@@ -23,6 +23,7 @@ import type { Page } from "@/engine/physics/field";
 import {
   type BubbleSnapshot,
   type FieldNotice,
+  type IdleMode,
   useField,
 } from "@/engine/useField";
 import { useLocale } from "@/i18n/useLocale";
@@ -44,8 +45,8 @@ import { BENCH_ITEMS } from "./data/benchItems";
 export type BenchOptions = {
   /** Heure simulée (mode développeur), sinon l'heure réelle. */
   hour?: number;
-  /** Boucles décoratives quand rien ne bouge (morph, slosh, dérive) : à mesurer pour la chauffe. */
-  idleLoops: boolean;
+  /** Boucles décoratives quand le champ est posé : selon le mouvement du téléphone (D-023), ou forcées pour mesurer. */
+  idle: IdleMode;
   /** Flou d'arrière-plan du bandeau (Skia backdrop) : à mesurer pour la chauffe. */
   bandBlur: boolean;
   page: Page;
@@ -118,7 +119,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   const controller = useField(BENCH_ITEMS, {
     page: options.page,
     calm,
-    idleLoops: options.idleLoops,
+    idle: options.idle,
     scale,
     originY,
     onEvents,

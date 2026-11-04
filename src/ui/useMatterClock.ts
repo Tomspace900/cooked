@@ -3,40 +3,64 @@ import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import {
   type SharedValue,
+  useAnimatedReaction,
   useFrameCallback,
   useSharedValue,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
+import { useDeviceMotion } from "@/engine/motion/MotionProvider";
 
 /**
- * Horloge des boucles décoratives (morph, respiration). Elle s'arrête quand l'écran n'est pas affiché,
- * quand l'app passe en arrière-plan et en mouvement réduit : aucune image n'est alors calculée (sobriété).
+ * Horloge des boucles décoratives (morph, respiration du goo). Elle n'avance que si l'écran est affiché,
+ * l'app au premier plan, hors mouvement réduit, et quand le téléphone bouge (D-023) : posé, tout se fige.
  */
-export function useMatterClock(calm: boolean): SharedValue<number> {
+export function useMatterClock(
+  calm: boolean,
+  /** Travail à faire à chaque image où l'horloge avance (worklet), avec le pas de temps en ms. */
+  onFrame?: (dt: number) => void,
+): SharedValue<number> {
   const clock = useSharedValue(0);
+  const motion = useDeviceMotion();
   const focused = useRef(false);
+  const foreground = useRef(true);
   const loop = useFrameCallback((info) => {
     "worklet";
-    clock.value += info.timeSincePreviousFrame ?? 0;
+    const dt = info.timeSincePreviousFrame ?? 0;
+    clock.value += dt;
+    if (onFrame) onFrame(dt);
   }, false);
   const setActive = loop.setActive;
 
-  useEffect(() => {
-    const sub = AppState.addEventListener("change", (state) =>
-      setActive(state === "active" && focused.current && !calm),
+  const refresh = useCallback(() => {
+    setActive(
+      focused.current && foreground.current && !calm && motion.awake.value,
     );
-    return () => sub.remove();
-  }, [calm, setActive]);
+  }, [calm, motion, setActive]);
 
-  // Un écran monté sous un autre (sans focus) ne calcule aucune image.
+  useAnimatedReaction(
+    () => motion.awake.value,
+    (moving, wasMoving) => {
+      if (moving !== wasMoving) scheduleOnRN(refresh);
+    },
+  );
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      foreground.current = state === "active";
+      refresh();
+    });
+    return () => sub.remove();
+  }, [refresh]);
+
   useFocusEffect(
     useCallback(() => {
       focused.current = true;
-      setActive(!calm);
+      refresh();
       return () => {
         focused.current = false;
         setActive(false);
       };
-    }, [calm, setActive]),
+    }, [refresh, setActive]),
   );
 
   return clock;

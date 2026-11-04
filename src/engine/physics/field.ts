@@ -110,6 +110,8 @@ export type Field = {
   ghost: Ghost | null;
   /** Mouvement réduit : coupe le flottement décoratif. */
   calm: boolean;
+  /** Secousse du téléphone ressentie par la matière (repère de l'écran, en g ; D-024). Entrée de l'intégrateur. */
+  jolt: { x: number; y: number };
   events: FieldEvent[];
 };
 
@@ -259,6 +261,7 @@ export function createField(
     leaving: false,
     ghost: null,
     calm: false,
+    jolt: { x: 0, y: 0 },
     events: [],
   };
   items.forEach((item, i) => {
@@ -426,6 +429,25 @@ export function stepField(field: Field, dtMs: number): number {
     b.fill += (levelOf(b) - b.fill) * lerpFactor(PHYSICS.fillLerp, s);
   });
 
+  // Secousse du téléphone : par inertie, chaque bulle part à l'opposé, un peu différemment des autres
+  // (taille et tempérament propre), d'où les chocs. Les petites bulles réagissent plus que les grosses.
+  const jx = field.jolt.x;
+  const jy = field.jolt.y;
+  if (jx !== 0 || jy !== 0) {
+    B.forEach((b) => {
+      if (!isAlive(b) || b.dragged) return;
+      const temper =
+        1 - PHYSICS.jolt.spread / 2 + PHYSICS.jolt.spread * seeded(b.id + 11);
+      const k =
+        PHYSICS.jolt.gain *
+        temper *
+        (PHYSICS.bubble.glass / Math.max(b.r, 1)) *
+        s;
+      b.vx += jx * k;
+      b.vy += jy * k;
+    });
+  }
+
   // Collisions entre bulles d'une même page : petit écart dans un tas, grand écart entre tas.
   const n = B.length;
   for (let i = 0; i < n; i++) {
@@ -447,6 +469,13 @@ export function stepField(field: Field, dtMs: number): number {
       const f = (min - d) * rule.k * s;
       const nx = dx / d;
       const ny = dy / d;
+      // Un choc, c'est deux bulles qui se rentrent dedans : la vitesse de rapprochement les fait vibrer (D-024).
+      const closing = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
+      if (closing > PHYSICS.jolt.impactSpeed) {
+        const shake = Math.min(1, closing * PHYSICS.jolt.impactJiggle);
+        if (shake > a.jiggle) a.jiggle = shake;
+        if (shake > c.jiggle) c.jiggle = shake;
+      }
       if (!a.dragged) {
         a.vx -= nx * f;
         a.vy -= ny * f;

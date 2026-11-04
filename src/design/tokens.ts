@@ -291,6 +291,22 @@ export const PHYSICS = {
   /** Énergie cinétique (px²/image) sous laquelle le champ est considéré immobile. */
   restEnergy: 0.02,
   restEpsilon: 0.002,
+  /** Réaction au mouvement du téléphone (D-024). */
+  jolt: {
+    /** Vitesse ajoutée par image à 60 Hz pour 1 g de secousse (px du cadre), avant variation par bulle. */
+    gain: 0.4,
+    /** Écart de réaction entre bulles (0 = toutes pareilles) : c'est ce qui les fait s'entrechoquer. */
+    spread: 0.5,
+    /** Deux bulles qui se rapprochent à plus de `impactSpeed` px/image vibrent, d'autant plus que le choc est rude. */
+    impactSpeed: 0.6,
+    impactJiggle: 0.8,
+  },
+  /** Étirement d'une bulle selon sa vitesse (px/image), plafonné. */
+  stretchPerSpeed: 0.03,
+  stretchMax: 0.24,
+  /** Inclinaison du liquide selon la vitesse horizontale (degrés par px/image), plafonnée. */
+  sloshPerSpeed: 3,
+  sloshMax: 22,
 } as const;
 
 /** Géométrie du cadre de référence et des deux pages du frigo. */
@@ -368,6 +384,36 @@ export const GESTURES = {
   minTouchDp: 48,
   velocitySamples: 6,
   ghostSize: 58,
+} as const;
+
+/**
+ * Mouvement du téléphone (D-023) : posé, la matière se fige ; baladé ou incliné, ses boucles décoratives se réveillent.
+ * Accélérations en g. Calibré sur le Pixel 11 Pro (2026-11-05) : posé, écart max 0,005 g ; tenu immobile en main,
+ * max 0,121 g (p99 0,079) ; en marchant, médiane 0,23 g. `wakeG` = 0,15 sépare les deux avec de la marge.
+ */
+export const DEVICE_MOTION = {
+  /** Capteur au repos (10 Hz) et quand le téléphone bouge (60 Hz, pour une réaction fluide). */
+  intervalMs: 100,
+  fastIntervalMs: 16,
+  /** Lissage de la gravité par tranche de 100 ms (corrigé selon la fréquence réelle). */
+  gravityLerp: 0.2,
+  wakeG: 0.15,
+  /** Secousse transmise à la matière : en dessous de `joltDeadzone` g, rien ; plafonnée à `joltMax` g. */
+  joltDeadzone: 0.03,
+  joltMax: 1.5,
+  holdMs: 3000,
+} as const;
+
+/** Gouttes du plat tenues par des ressorts : la secousse du téléphone les fait ballotter (D-024). */
+export const GOO_SPRING = {
+  /** Vitesse ajoutée par image à 60 Hz pour 1 g, pour une goutte de `refRadius` px (les petites bougent plus). */
+  gain: 0.55,
+  refRadius: 40,
+  stiffness: 0.04,
+  damping: 0.9,
+  maxOffset: 45,
+  stretchPerSpeed: 0.03,
+  stretchMax: 0.22,
 } as const;
 
 /** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */

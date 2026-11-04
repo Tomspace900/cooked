@@ -292,6 +292,18 @@ function drawGlassBubble(
   canvas.save();
   canvas.translate(b.x, b.y);
   canvas.scale(1 + wobble, 1 - wobble);
+  // Étirement dans le sens de la vitesse (secousse, jet) : la bulle reste souple (D-024).
+  const speed = Math.hypot(b.vx, b.vy);
+  if (speed > 0.05) {
+    const stretch = Math.min(
+      PHYSICS.stretchMax,
+      speed * PHYSICS.stretchPerSpeed,
+    );
+    const heading = Math.atan2(b.vy, b.vx) * DEG;
+    canvas.rotate(heading, 0, 0);
+    canvas.scale(1 + stretch, 1 - stretch * 0.7);
+    canvas.rotate(-heading, 0, 0);
+  }
   canvas.rotate(morphAngle, 0, 0);
   canvas.scale(1 + morph, 1 - morph);
   canvas.rotate(-morphAngle, 0, 0);
@@ -319,8 +331,13 @@ function drawGlassBubble(
     const top = radius + LIQUID_BOTTOM * radius * 2 - height;
     const sloshPeriod = urgent ? MOTION.loops.sloshUrgent : MOTION.loops.slosh;
     const slosh = calm ? 0 : loop(clock, sloshPeriod, b.phase);
+    // Le liquide traîne derrière le mouvement : sa surface penche à l'opposé de la vitesse horizontale.
+    const lag = Math.max(
+      -PHYSICS.sloshMax,
+      Math.min(PHYSICS.sloshMax, -b.vx * PHYSICS.sloshPerSpeed),
+    );
     canvas.translate(slosh * SLOSH_SHIFT * radius * 2, 0);
-    canvas.rotate(slosh * SLOSH_TILT, 0, top);
+    canvas.rotate(slosh * SLOSH_TILT + lag, 0, top);
     const liquid = Skia.Paint();
     if (b.fill > FULL_LIQUID) {
       liquid.setShader(

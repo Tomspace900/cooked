@@ -4,11 +4,13 @@ import { AppState } from "react-native";
 import { usePanGesture } from "react-native-gesture-handler";
 import {
   type SharedValue,
+  useAnimatedReaction,
   useFrameCallback,
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { FRAME, GESTURES, PHYSICS } from "@/design/tokens";
+import { useDeviceMotion } from "./motion/MotionProvider";
 import {
   createField,
   type Field,
@@ -62,12 +64,17 @@ export type FieldNotice = {
   count?: number;
 };
 
+export type IdleMode = "motion" | "always" | "never";
+
 export type FieldOptions = {
   page: Page;
   /** Mouvement réduit (useReducedMotion). */
   calm: boolean;
-  /** Boucles décoratives quand rien ne bouge : 'on' = elles continuent, 'off' = tout s'arrête. */
-  idleLoops: boolean;
+  /**
+   * Boucles décoratives quand le champ est posé (D-023) : `motion` = seulement quand le téléphone bouge,
+   * `always` / `never` pour les mesures de l'écran-banc.
+   */
+  idle: IdleMode;
   /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */
   scale: number;
   originY: number;
@@ -93,6 +100,7 @@ export type FieldController = {
 
 const SETTLE_GRACE_MS = 1000;
 const NO_HOLD = { index: -1, progress: 0 };
+const NO_JOLT = { x: 0, y: 0 };
 
 /**
  * Fait vivre le champ de bulles sur le thread UI.
@@ -114,7 +122,9 @@ export function useField(
   const settledFor = useSharedValue(0);
   const hold = useSharedValue(NO_HOLD);
   const calm = useSharedValue(options.calm);
-  const idleLoops = useSharedValue(options.idleLoops);
+  const idle = useSharedValue<IdleMode>(options.idle);
+  const motion = useDeviceMotion();
+  const pauseAsked = useSharedValue(false);
   const snapshotWanted = useSharedValue(true);
   const pointer = useSharedValue<Pointer>({
     mode: "none",
@@ -154,6 +164,7 @@ export function useField(
     const p = pointer.value;
     const f = field.value;
     f.calm = calm.value;
+    f.jolt = idle.value === "never" ? NO_JOLT : motion.jolt.value;
     const energy = stepField(f, dt);
 
     if (p.mode === "bubble" && !p.moved && !p.held) {
@@ -198,14 +209,17 @@ export function useField(
     }
 
     const settled = p.mode === "none" && isSettled(f, energy);
-    const before = settledFor.value;
-    settledFor.value = settled ? before + dt : 0;
-    const quiet = !idleLoops.value || calm.value;
+    settledFor.value = settled ? settledFor.value + dt : 0;
+    const animateLoops =
+      !calm.value &&
+      (idle.value === "always" ||
+        (idle.value === "motion" && motion.awake.value));
     if (
-      quiet &&
-      before <= SETTLE_GRACE_MS &&
-      settledFor.value > SETTLE_GRACE_MS
+      !animateLoops &&
+      settledFor.value > SETTLE_GRACE_MS &&
+      !pauseAsked.value
     ) {
+      pauseAsked.value = true;
       scheduleOnRN(pause);
     }
     if (settled && snapshotWanted.value) {
@@ -225,7 +239,6 @@ export function useField(
     }
     if (!settled) snapshotWanted.value = true;
 
-    const animateLoops = idleLoops.value && !calm.value;
     if (!settled || animateLoops) {
       clock.value += dt;
       frame.value += 1;
@@ -236,10 +249,13 @@ export function useField(
   /** Toute reprise remet le compteur de repos à zéro, pour que la prochaine pause soit bien redemandée. */
   const setActive = useCallback(
     (active: boolean) => {
-      if (active) settledFor.value = 0;
+      if (active) {
+        settledFor.value = 0;
+        pauseAsked.value = false;
+      }
       loop.setActive(active);
     },
-    [loop, settledFor],
+    [loop, settledFor, pauseAsked],
   );
   pauseRef.current = () => loop.setActive(false);
   const wake = useCallback(() => setActive(true), [setActive]);
@@ -247,9 +263,20 @@ export function useField(
   // Pause : quand plus rien ne bouge (si les boucles décoratives sont coupées) et quand l'app passe en arrière-plan.
   useEffect(() => {
     calm.value = options.calm;
-    idleLoops.value = options.idleLoops;
+    idle.value = options.idle;
     setActive(true);
-  }, [options.calm, options.idleLoops, calm, idleLoops, setActive]);
+  }, [options.calm, options.idle, calm, idle, setActive]);
+
+  // Le téléphone se remet à bouger : la matière se réveille (si l'écran est affiché).
+  const wakeOnMotion = useCallback(() => {
+    if (focused.current) setActive(true);
+  }, [setActive]);
+  useAnimatedReaction(
+    () => motion.awake.value,
+    (moving, wasMoving) => {
+      if (moving && !wasMoving) scheduleOnRN(wakeOnMotion);
+    },
+  );
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) =>

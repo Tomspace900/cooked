@@ -168,3 +168,16 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : en préparant les instances, les maquettes n'utilisent jamais Fraunces sous 17 px, mais règlent `opsz` à 72 pour les titres de plats.
 - Décision (agent, à valider par Thomas) : instances Fraunces Text (opsz 24 : Regular, Medium, Italic) et Fraunces Display (opsz 72 : SemiBold, Bold) au lieu de opsz 9 et 24 ; Outfit 500, 650, 700.
 - Conséquences : `scripts/fonts/instance_fonts.py` régénère les fichiers ; à noter aussi que le plugin expo-font sait figer des axes variables sous Android à la compilation, ce qui ferait le même effet que nos instances statiques.
+
+## D-023 — La matière vit quand le téléphone bouge (2026-11-05)
+
+- Contexte : mesure de Phase 0 sur le Pixel 11 Pro (docs/bench/phase-0.md) : matière animée au repos = +6,4 °C en 10 min ; figée au repos = +0,2 °C.
+- Options proposées : figer au repos · optimiser le dessin puis remesurer
+- Décision (Thomas) : figer quand rien ne bouge, et réveiller les boucles décoratives (morph, clapotis, dérive, respiration, goo) quand le **téléphone** bouge, dans toute l'app. Posé, il refroidit ; baladé, la matière bouge un peu.
+- Conséquences : accéléromètre lu à basse fréquence par un seul module (`src/engine/`), seuil réglé pour ignorer le tremblement de la main ; le mouvement réduit d'Android coupe tout comme avant ; les gestes animent toujours la physique, téléphone immobile ou non ; nouvelle mesure « téléphone posé » pour vérifier que le capteur ne coûte rien.
+
+## D-024 — La matière réagit physiquement au mouvement du téléphone (précise D-023) (2026-11-05)
+
+- Contexte : premier essai de D-023 sur le Pixel : réveiller seulement les boucles décoratives (morph, clapotis) est imperceptible.
+- Décision (Thomas) : quand il se balade avec le téléphone ou le secoue, les bulles s'agitent, s'entrechoquent et se déforment de manière fluide et organique.
+- Conséquences : l'accélération linéaire du téléphone (sans la gravité) entre dans l'intégrateur comme une force d'inertie ; les chocs font vibrer les bulles ; étirement selon la vitesse ; le liquide penche ; les gouttes du plat sont tenues par des ressorts. Capteur à 60 Hz en mouvement, 10 Hz au repos. Seuil de réveil calibré : 0,15 g (posé : max 0,005 g ; tenu immobile : max 0,121 g ; en marchant : médiane 0,23 g). Intensité réglée avec Thomas sur le Pixel en trois essais (réaction ÷4 par rapport au premier jet) ; les bulles ne vibrent qu'aux chocs francs (vitesse de rapprochement > 0,6 px/image), pas en se baladant.

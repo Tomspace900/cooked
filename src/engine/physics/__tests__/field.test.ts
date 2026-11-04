@@ -190,3 +190,47 @@ describe("hitBubble", () => {
     expect(field.bubbles[0]!.x).toBeGreaterThan(FRAME.width);
   });
 });
+
+describe("phone jolt (D-024)", () => {
+  it("pushes the bubbles against the phone's movement, then lets them settle back", () => {
+    const field = createField(BENCH_ITEMS);
+    run(field, 60 * 15);
+    const before = field.bubbles.map((b) => b.x);
+    field.jolt = { x: -0.5, y: 0 };
+    run(field, 12);
+    const pushedLeft = field.bubbles.filter(
+      (b, i) => !b.dead && b.x < before[i]! - 2,
+    ).length;
+    field.jolt = { x: 0, y: 0 };
+    const energy = run(field, 60 * 15);
+    expect([pushedLeft > 15, isSettled(field, energy)]).toEqual([true, true]);
+  });
+
+  it("makes bubbles collide and quiver when the phone is shaken, not when it is carried around", () => {
+    const quivering = (amplitude: number, shake: boolean) => {
+      const field = createField(BENCH_ITEMS);
+      run(field, 60 * 15);
+      let most = 0;
+      for (let k = 0; k < 10; k++) {
+        field.jolt = shake
+          ? { x: k % 2 ? amplitude : -amplitude, y: 0.3 }
+          : {
+              x: Math.sin(k * 0.9) * amplitude,
+              y: Math.cos(k * 1.3) * amplitude,
+            };
+        for (let i = 0; i < 6; i++) {
+          stepField(field, FRAME_MS);
+          most = Math.max(
+            most,
+            field.bubbles.filter((b) => b.jiggle > 0.2).length,
+          );
+        }
+      }
+      return most;
+    };
+    expect([quivering(0.2, false), quivering(1.2, true) > 5]).toEqual([
+      0,
+      true,
+    ]);
+  });
+});
