@@ -1,0 +1,382 @@
+/**
+ * Jetons de design et constantes d'interaction de Cooked.
+ * Valeurs reprises telles quelles de handoff/tokens/tokens.ts ; seuls les noms sont traduits en anglais (D-010).
+ * C'est la seule source de couleurs, tailles et durées de l'app (D-016, vérifié par `pnpm check:design-system`).
+ */
+
+export type Rgb = readonly [number, number, number];
+export type ThemeName = "night" | "milk";
+
+export const hex = (value: string): Rgb => {
+  const n = Number.parseInt(value.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+};
+
+/** Images-clés de la lumière de la journée. `light` = 1 → thème lait (milk), 0 → thème nuit (night). */
+export const DAYLIGHT: ReadonlyArray<{
+  hour: number;
+  top: Rgb;
+  bottom: Rgb;
+  ambient: Rgb;
+  light: number;
+}> = [
+  {
+    hour: 6.5,
+    top: hex("#070A12"),
+    bottom: hex("#101830"),
+    ambient: hex("#6F8DF0"),
+    light: 0,
+  },
+  {
+    hour: 8,
+    top: hex("#E9E4EA"),
+    bottom: hex("#F2D9C6"),
+    ambient: hex("#E58E62"),
+    light: 1,
+  },
+  {
+    hour: 11,
+    top: hex("#F5F0E7"),
+    bottom: hex("#EBDCC3"),
+    ambient: hex("#E39A2E"),
+    light: 1,
+  },
+  {
+    hour: 17,
+    top: hex("#F3ECE0"),
+    bottom: hex("#E8D2B4"),
+    ambient: hex("#E0893A"),
+    light: 1,
+  },
+  {
+    hour: 18.6,
+    top: hex("#1C1311"),
+    bottom: hex("#2E1B12"),
+    ambient: hex("#FF8A3D"),
+    light: 0,
+  },
+  {
+    hour: 21.5,
+    top: hex("#120D0F"),
+    bottom: hex("#231510"),
+    ambient: hex("#FF7A3A"),
+    light: 0,
+  },
+  {
+    hour: 23,
+    top: hex("#070A12"),
+    bottom: hex("#0E1424"),
+    ambient: hex("#6F8DF0"),
+    light: 0,
+  },
+];
+
+/** Limites des moments de la journée, en heures décimales (handoff/docs/03 §1). */
+export const MOMENT_BOUNDS = {
+  morning: 6.5,
+  midday: 10,
+  dusk: 17,
+  evening: 18.6,
+  night: 23,
+} as const;
+
+/** Seuil de `light` au-dessus duquel le thème est lait. */
+export const MILK_THRESHOLD = 0.5;
+
+type ThemeColors = {
+  ink: string;
+  sub: string;
+  textShadow: { color: string; radius: number; offsetY: number };
+  band: string;
+  /** Dégradé radial du souffle : couleurs et positions, centre à (50 %, 26 %). */
+  breath: { colors: readonly string[]; positions: readonly number[] };
+  breathInk: string;
+  accent: string;
+  urgent: string;
+  ripple: string;
+  scrim: string;
+  holdInk: string;
+  /** Aura dérivante du frigo et du magasin (handoff/maquettes/CopiloteFrigo). */
+  aura: string;
+  auraStore: string;
+};
+
+/** Couleurs par thème (miroir de tokens.css). Les ombres CSS sont traduites en paramètres Skia/RN. */
+export const THEMES: Record<ThemeName, ThemeColors> = {
+  night: {
+    ink: "#F3EDF6",
+    sub: "#C2BBD6",
+    textShadow: { color: "rgba(4,5,15,0.85)", radius: 14, offsetY: 1 },
+    band: "rgba(14,11,22,0.84)",
+    breath: {
+      colors: ["#E4FCFF", "#86E6FF", "#5B6CFF", "#3A1F8F"],
+      positions: [0, 0.24, 0.56, 0.88],
+    },
+    breathInk: "#0A0D2E",
+    accent: "#FFB27A",
+    urgent: "#FFB27A",
+    ripple: "rgba(160,230,255,0.6)",
+    scrim: "rgba(5,6,14,0.6)",
+    holdInk: "#F3EDF6",
+    aura: "#4A3A6A",
+    auraStore: "#3A4A66",
+  },
+  milk: {
+    ink: "#2E1F16",
+    sub: "#62503F",
+    textShadow: { color: "rgba(243,236,226,0.95)", radius: 12, offsetY: 1 },
+    band: "rgba(247,241,233,0.88)",
+    breath: {
+      colors: ["#FFFFFF", "#FFE9DA", "#F7BA9E", "#E28A74"],
+      positions: [0, 0.3, 0.66, 0.94],
+    },
+    breathInk: "#3A2014",
+    accent: "#A0441E",
+    urgent: "#B4471A",
+    ripple: "rgba(214,120,92,0.5)",
+    scrim: "rgba(243,236,226,0.7)",
+    holdInk: "#2E1F16",
+    aura: "#F2D6BE",
+    auraStore: "#DCE4EE",
+  },
+};
+
+/** Une couleur par destination : c'est la couleur du point de navigation ET du portail. */
+export const DESTINATIONS = {
+  dish: { color: "#FFB547", glow: "rgba(255,181,71,0.6)" },
+  fridge: {
+    night: { color: "#7FE6CF", glow: "rgba(127,230,207,0.55)" },
+    milk: { color: "#2E9C86", glow: "rgba(46,156,134,0.4)" },
+  },
+  memory: {
+    night: { color: "#C4F6FF", glow: "rgba(127,227,255,0.65)" },
+    milk: { color: "#F29A76", glow: "rgba(242,154,118,0.6)" },
+  },
+} as const;
+
+/** Couleurs physiques communes à toute la matière. */
+export const MATTER = {
+  /** Lueur orange « à finir vite » (halo ember). */
+  ember: "#FF7A2E",
+  /** Encre foncée sur une bulle pleine ou en thème lait (handoff/docs/03 §7). */
+  darkInk: "#2A1A0C",
+  /** Date urgente écrite sur une bulle pleine. */
+  urgentOnFull: "#A3340C",
+  /** Teinte d'ombre vers laquelle on assombrit une couleur de produit. */
+  shadeTarget: hex("#281A10"),
+  highlight: "rgba(255,255,255,0.55)",
+  white: "#FFFFFF",
+  transparent: "rgba(0,0,0,0)",
+  /** Opacité du corps d'une bulle de verre : nuit, lait. */
+  glassBody: { night: 0.14, milk: 0.22 },
+  /** Liseré d'une bulle de verre (px dans le cadre 390). */
+  rimWidth: 1.5,
+  /** Le texte d'une bulle passe en encre foncée au-delà de ce niveau de liquide. */
+  darkInkFill: 0.55,
+  /** Orbe du plat aperçue derrière la feuille quand on tire vers le bas (lumière dorée du plat). */
+  dishOrb: {
+    colors: ["#FFF4D2", "#FFC24F", "#F27D1C", "rgba(185,71,11,0)"],
+    positions: [0, 0.34, 0.7, 1],
+  },
+} as const;
+
+/** Rayons : ordre = parcours en magasin. `fridge` false = n'existe pas au frigo (non alimentaire). */
+export const AISLES = [
+  { id: "produce", color: "#8CCB5E", fridge: true },
+  { id: "dairy", color: "#EFDDB8", fridge: true },
+  { id: "meat", color: "#EE9A86", fridge: true },
+  { id: "grocery", color: "#E3C07A", fridge: true },
+  { id: "household", color: "#9EC5F0", fridge: false },
+] as const;
+export type AisleId = (typeof AISLES)[number]["id"];
+
+/**
+ * Familles de polices statiques (D-019). Sous Android, le nom de famille est le nom du fichier
+ * embarqué par le plugin expo-font.
+ */
+export const FONTS = {
+  voice: "Fraunces-TextRegular",
+  voiceMedium: "Fraunces-TextMedium",
+  voiceItalic: "Fraunces-TextItalic",
+  displaySemiBold: "Fraunces-DisplaySemiBold",
+  displayBold: "Fraunces-DisplayBold",
+  ui: "Outfit-Medium",
+  uiSemiBold: "Outfit-SemiBold",
+  uiBold: "Outfit-Bold",
+} as const;
+
+/** Échelle typographique (px dans le cadre 390). */
+export const TYPE = {
+  whisper: 21,
+  hint: 12,
+  eyebrow: 11.5,
+  eyebrowTracking: 0.16,
+  poolName: 11,
+  poolTracking: 0.14,
+  poolCount: 12,
+  bubbleLabel: [11, 10.5, 9.5, 9] as const,
+  bubbleWhen: 10,
+  seedLabel: 10.5,
+} as const;
+
+/** Courbes (points de contrôle de Bézier) et durées (ms). */
+export const MOTION = {
+  elastic: [0.2, 1.35, 0.3, 1] as const,
+  settle: [0.2, 1, 0.3, 1] as const,
+  portal: [0.5, 0, 0.2, 1] as const,
+  ripple: [0.15, 0.7, 0.3, 1] as const,
+  dur: {
+    text: 420,
+    ripple: 1100,
+    portal: 560,
+    navigateAfter: 480,
+    breath: 950,
+    toast: 4800,
+    ghost: 5200,
+    light: 1100,
+  },
+  loops: {
+    morphMin: 7000,
+    morphMax: 11000,
+    breathe: 5500,
+    ember: 2400,
+    slosh: 2600,
+    sloshUrgent: 1300,
+    drift: 19000,
+    seed: 3800,
+    ghostSpin: 9000,
+  },
+  /** Période de mise à jour de la lumière horaire. */
+  lightTickMs: 60_000,
+} as const;
+
+/** Champ de bulles (frigo / magasin) : intégrateur d'Euler calé sur 60 Hz, unités en px du cadre 390×844. */
+export const PHYSICS = {
+  frameMs: 1000 / 60,
+  homing: 0.006,
+  homingFar: 0.012,
+  farDistance: 150,
+  damping: 0.88,
+  collideSameAisle: { gap: 3, k: 0.04 },
+  collideOtherAisle: { gap: 22, k: 0.03 },
+  phyllotaxisAngle: 2.39996,
+  ringStep: 19,
+  ringMargin: 6,
+  homeOffsetY: 8,
+  wobbleAngle: 0.12,
+  wobbleSpeed: 0.0003,
+  growLerp: 0.08,
+  radiusLerp: 0.1,
+  poolRadiusLerp: 0.07,
+  fillLerp: 0.09,
+  labelLerp: 0.08,
+  pagerSpring: 0.17,
+  pullSpring: 0.2,
+  leaveSpring: 0.16,
+  jiggleDecay: 0.93,
+  jiggleStep: 0.55,
+  jiggleAmount: 0.16,
+  popStep: 0.06,
+  popGrow: 0.8,
+  thrownDrag: 0.985,
+  thrownMinSpeed: 14,
+  thrownSpeedGain: 16,
+  thrownMaxMs: 1000,
+  offscreenMargin: 80,
+  takenScale: 0.86,
+  pool: { min: 48, max: 92, empty: 34, gain: 1.15, pad: 18, bubblePad: 4 },
+  bubble: { freshMin: 24, freshPerQty: 6, glass: 28, defaultQty: 0.5 },
+  reserveMinLevel: 0.06,
+  labelOffset: 40,
+  /** Énergie cinétique (px²/image) sous laquelle le champ est considéré immobile. */
+  restEnergy: 0.02,
+  restEpsilon: 0.002,
+} as const;
+
+/** Géométrie du cadre de référence et des deux pages du frigo. */
+export const FRAME = { width: 390, height: 844 } as const;
+
+/**
+ * Centres des tas (px dans le cadre 390) : page 0 = frigo, page 1 = magasin (décalée d'une largeur de cadre).
+ * Positions reprises de handoff/maquettes/CopiloteFrigo.dc.html.
+ */
+export const POOL_LAYOUT: Record<
+  "fridge" | "store",
+  Partial<Record<AisleId, readonly [number, number]>>
+> = {
+  fridge: {
+    produce: [100, 566],
+    dairy: [100, 296],
+    meat: [292, 290],
+    grocery: [292, 560],
+  },
+  store: {
+    produce: [104, 236],
+    dairy: [284, 252],
+    meat: [106, 424],
+    grocery: [284, 440],
+    household: [196, 606],
+  },
+};
+
+/** Durées de conservation par défaut au rangement, en jours (handoff/docs/06, règles métier). */
+export const SHELF_LIFE_DAYS: Record<AisleId, number> = {
+  meat: 3,
+  dairy: 7,
+  produce: 6,
+  grocery: 300,
+  household: 0,
+};
+
+/** Seuils métier de la matière. */
+export const FRESHNESS = {
+  urgentDays: 2,
+  lowReserve: 0.25,
+  stockDays: 30,
+  weekdayMaxDays: 6,
+} as const;
+
+/** Seuils des gestes (px dans le cadre 390, ms). Voir handoff/docs/04. */
+export const GESTURES = {
+  tapMaxMove: 8,
+  tapMaxMs: 400,
+  dragStart: 8,
+  axisLock: 12,
+  axisRatio: 1.2,
+  holdBubble: 560,
+  holdRingDelay: 120,
+  holdCore: 520,
+  holdTimerStop: 800,
+  holdBreathToSpeak: 380,
+  flickSpeed: 0.55,
+  pagerDistance: 70,
+  pagerSpeed: 0.5,
+  pagerRubber: 0.3,
+  pullBackDistance: 120,
+  pullBackSpeed: 0.6,
+  pullVisual: 160,
+  coreDismissX: 105,
+  coreOpenY: 120,
+  satelliteSnap: 140,
+  moodSnap: 150,
+  cookStepX: 60,
+  cookPlusMinuteY: -70,
+  cookExitY: 110,
+  navSeedOpen: 90,
+  recatRadiusMin: 60,
+  recatRadiusPad: 14,
+  minTouchDp: 48,
+  velocitySamples: 6,
+  ghostSize: 58,
+} as const;
+
+/** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */
+export const HAPTICS = {
+  tick: 6,
+  tap: 8,
+  take: 10,
+  confirm: [6, 30, 6],
+  mutate: [6, 40, 12],
+  stop: [30, 40, 30],
+  timerDone: [80, 60, 80],
+} as const;

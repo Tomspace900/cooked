@@ -1,0 +1,434 @@
+import { useCallback, useEffect, useMemo, useRef } from "react";
+import { AppState } from "react-native";
+import { usePanGesture } from "react-native-gesture-handler";
+import {
+  type SharedValue,
+  useFrameCallback,
+  useSharedValue,
+} from "react-native-reanimated";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { FRAME, GESTURES, PHYSICS } from "@/design/tokens";
+import {
+  createField,
+  type Field,
+  type FieldEvent,
+  type FieldItem,
+  goToPage,
+  hitBubble,
+  hitGhost,
+  holdBubble,
+  isSettled,
+  type Page,
+  recatBubble,
+  reviveGhost,
+  stepField,
+  tapBubble,
+  throwBubble,
+} from "./physics/field";
+
+type Sample = { x: number; y: number; t: number };
+type PointerMode = "none" | "bubble" | "ghost" | "field" | "pager" | "pull";
+type Pointer = {
+  mode: PointerMode;
+  index: number;
+  startX: number;
+  startY: number;
+  originX: number;
+  originY: number;
+  baseOffset: number;
+  downAt: number;
+  moved: boolean;
+  held: boolean;
+  samples: Sample[];
+};
+
+/** Instantané d'une bulle visible, pour la couche TalkBack (coordonnées du cadre 390, page courante). */
+export type BubbleSnapshot = FieldItem & {
+  index: number;
+  x: number;
+  y: number;
+  r: number;
+};
+
+export type A11yAction = "tap" | "hold" | "finish";
+
+/** Un événement du champ, enrichi de ce que le thread JS doit savoir de la bulle pour en parler. */
+export type FieldNotice = {
+  kind: FieldEvent["kind"];
+  bubble: FieldItem | null;
+  aisle?: FieldItem["aisle"];
+  page?: Page;
+  count?: number;
+};
+
+export type FieldOptions = {
+  page: Page;
+  /** Mouvement réduit (useReducedMotion). */
+  calm: boolean;
+  /** Boucles décoratives quand rien ne bouge : 'on' = elles continuent, 'off' = tout s'arrête. */
+  idleLoops: boolean;
+  /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */
+  scale: number;
+  originY: number;
+  onEvents: (notices: FieldNotice[], page: Page) => void;
+  onHoldStart: () => void;
+  onLeave: () => void;
+  onSnapshot: (bubbles: BubbleSnapshot[]) => void;
+};
+
+export type FieldController = {
+  field: SharedValue<Field>;
+  /** Incrémenté à chaque image dessinée : c'est lui qui déclenche le redessin Skia. */
+  frame: SharedValue<number>;
+  clock: SharedValue<number>;
+  hold: SharedValue<{ index: number; progress: number }>;
+  gesture: ReturnType<typeof usePanGesture>;
+  /** Équivalents TalkBack des gestes. */
+  act: (index: number, action: A11yAction) => void;
+  revive: () => void;
+  setPage: (page: Page) => void;
+  leave: () => void;
+};
+
+const SETTLE_GRACE_MS = 1000;
+const NO_HOLD = { index: -1, progress: 0 };
+
+/**
+ * Fait vivre le champ de bulles sur le thread UI.
+ *
+ * Exception d'architecture : l'état du champ vit dans un SharedValue muté en place par des worklets
+ * (pas d'état React par image, CLAUDE.md §4). React ne reçoit que des événements discrets (`onEvents`).
+ */
+export function useField(
+  items: readonly FieldItem[],
+  options: FieldOptions,
+): FieldController {
+  const initial = useMemo(
+    () => createField(items, options.page),
+    [items, options.page],
+  );
+  const field = useSharedValue<Field>(initial);
+  const frame = useSharedValue(0);
+  const clock = useSharedValue(0);
+  const settledFor = useSharedValue(0);
+  const hold = useSharedValue(NO_HOLD);
+  const calm = useSharedValue(options.calm);
+  const idleLoops = useSharedValue(options.idleLoops);
+  const snapshotWanted = useSharedValue(true);
+  const pointer = useSharedValue<Pointer>({
+    mode: "none",
+    index: -1,
+    startX: 0,
+    startY: 0,
+    originX: 0,
+    originY: 0,
+    baseOffset: 0,
+    downAt: 0,
+    moved: false,
+    held: false,
+    samples: [],
+  });
+
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const emit = useCallback(
+    (notices: FieldNotice[], page: Page) =>
+      optionsRef.current.onEvents(notices, page),
+    [],
+  );
+  const holdStart = useCallback(() => optionsRef.current.onHoldStart(), []);
+  const leaveNow = useCallback(() => optionsRef.current.onLeave(), []);
+  const snapshot = useCallback(
+    (bubbles: BubbleSnapshot[]) => optionsRef.current.onSnapshot(bubbles),
+    [],
+  );
+
+  const loop = useFrameCallback((info) => {
+    "worklet";
+    const dt = info.timeSincePreviousFrame ?? PHYSICS.frameMs;
+    const p = pointer.value;
+    const f = field.value;
+    f.calm = calm.value;
+    const energy = stepField(f, dt);
+
+    if (p.mode === "bubble" && !p.moved && !p.held) {
+      const elapsed = Date.now() - p.downAt;
+      const progress =
+        (elapsed - GESTURES.holdRingDelay) /
+        (GESTURES.holdBubble - GESTURES.holdRingDelay);
+      if (elapsed >= GESTURES.holdBubble) {
+        p.held = true;
+        hold.value = NO_HOLD;
+        holdBubble(f, p.index);
+      } else if (progress > 0) {
+        if (hold.value.index < 0) scheduleOnRN(holdStart);
+        hold.value = { index: p.index, progress };
+      }
+    }
+
+    if (f.events.length) {
+      const notices: FieldNotice[] = f.events.map((e) => {
+        if (e.kind === "stowed")
+          return { kind: e.kind, bubble: null, count: e.count };
+        const b = f.bubbles[e.index];
+        const bubble: FieldItem | null = b
+          ? {
+              key: b.key,
+              aisle: b.aisle,
+              state: b.state,
+              color: b.color,
+              quantity: b.quantity,
+              daysLeft: b.daysLeft,
+              isReserve: b.isReserve,
+            }
+          : null;
+        return e.kind === "recat"
+          ? { kind: e.kind, bubble, aisle: e.aisle, page: e.page }
+          : { kind: e.kind, bubble };
+      });
+      f.events.length = 0;
+      scheduleOnRN(emit, notices, f.page);
+    }
+
+    const settled = p.mode === "none" && isSettled(f, energy);
+    settledFor.value = settled ? settledFor.value + dt : 0;
+    if (settled && snapshotWanted.value) {
+      snapshotWanted.value = false;
+      const shot: BubbleSnapshot[] = [];
+      f.bubbles.forEach((b, index) => {
+        if (
+          b.dead ||
+          b.pop > 0 ||
+          b.thrown ||
+          (b.state === "have" ? 0 : 1) !== f.page
+        )
+          return;
+        shot.push({ ...b, index, x: b.x + f.offset, y: b.y, r: b.r });
+      });
+      scheduleOnRN(snapshot, shot);
+    }
+    if (!settled) snapshotWanted.value = true;
+
+    const animateLoops = idleLoops.value && !calm.value;
+    if (!settled || animateLoops) {
+      clock.value += dt;
+      frame.value += 1;
+    }
+  }, true);
+
+  const setActive = loop.setActive;
+  const wake = useCallback(() => setActive(true), [setActive]);
+
+  // Pause : quand plus rien ne bouge (si les boucles décoratives sont coupées) et quand l'app passe en arrière-plan.
+  useEffect(() => {
+    calm.value = options.calm;
+    idleLoops.value = options.idleLoops;
+    setActive(true);
+  }, [options.calm, options.idleLoops, calm, idleLoops, setActive]);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const quiet = !idleLoops.value || calm.value;
+      if (quiet && settledFor.value > SETTLE_GRACE_MS) setActive(false);
+    }, SETTLE_GRACE_MS);
+    const sub = AppState.addEventListener("change", (state) =>
+      setActive(state === "active"),
+    );
+    return () => {
+      clearInterval(timer);
+      sub.remove();
+    };
+  }, [calm, idleLoops, settledFor, setActive]);
+
+  const scale = options.scale;
+  const originY = options.originY;
+
+  const gesture = usePanGesture({
+    minDistance: 0,
+    onBegin: (e) => {
+      "worklet";
+      scheduleOnRN(wake);
+      const x = e.x / scale;
+      const y = (e.y - originY) / scale;
+      const f = field.value;
+      const p = pointer.value;
+      const fx = x - f.offset;
+      const minRadius = GESTURES.minTouchDp / 2 / scale;
+      p.startX = x;
+      p.startY = y;
+      p.moved = false;
+      p.held = false;
+      p.downAt = Date.now();
+      p.samples = [{ x, y, t: p.downAt }];
+      p.baseOffset = f.offset;
+      if (hitGhost(f, fx, y, minRadius)) {
+        p.mode = "ghost";
+        return;
+      }
+      const index = hitBubble(f, fx, y, minRadius);
+      if (index >= 0) {
+        const b = f.bubbles[index]!;
+        p.mode = "bubble";
+        p.index = index;
+        p.originX = b.x;
+        p.originY = b.y;
+        return;
+      }
+      p.mode = "field";
+    },
+    onUpdate: (e) => {
+      "worklet";
+      const x = e.x / scale;
+      const y = (e.y - originY) / scale;
+      const f = field.value;
+      const p = pointer.value;
+      const dx = x - p.startX;
+      const dy = y - p.startY;
+      p.samples.push({ x, y, t: Date.now() });
+      if (p.samples.length > GESTURES.velocitySamples) p.samples.shift();
+
+      if (p.mode === "bubble") {
+        if (p.held) return;
+        const b = f.bubbles[p.index];
+        if (!b) return;
+        if (p.moved || Math.hypot(dx, dy) > GESTURES.dragStart) {
+          p.moved = true;
+          hold.value = NO_HOLD;
+          b.dragged = true;
+          b.x = p.originX + dx;
+          b.y = p.originY + dy;
+        }
+        return;
+      }
+      if (p.mode === "ghost") {
+        if (Math.hypot(dx, dy) > GESTURES.tapMaxMove) p.moved = true;
+        return;
+      }
+      if (p.mode === "field") {
+        if (
+          Math.abs(dx) > GESTURES.axisLock &&
+          Math.abs(dx) > Math.abs(dy) * GESTURES.axisRatio
+        ) {
+          p.mode = "pager";
+          f.pagerDragging = true;
+        } else if (
+          dy > GESTURES.axisLock &&
+          dy > Math.abs(dx) * GESTURES.axisRatio
+        ) {
+          p.mode = "pull";
+          f.pullDragging = true;
+        }
+      }
+      if (p.mode === "pager") {
+        let o = p.baseOffset + dx;
+        if (o > 0) o *= GESTURES.pagerRubber;
+        if (o < -FRAME.width)
+          o = -FRAME.width + (o + FRAME.width) * GESTURES.pagerRubber;
+        f.offset = o;
+      }
+      if (p.mode === "pull") f.pull = Math.max(0, dy);
+    },
+    onFinalize: (e) => {
+      "worklet";
+      const x = e.x / scale;
+      const y = (e.y - originY) / scale;
+      const f = field.value;
+      const p = pointer.value;
+      const mode = p.mode;
+      p.mode = "none";
+      hold.value = NO_HOLD;
+      const first = p.samples[0] ?? { x, y, t: Date.now() };
+      const dt = Math.max(1, Date.now() - first.t);
+      const vx = (x - first.x) / dt;
+      const vy = (y - first.y) / dt;
+
+      if (mode === "ghost") {
+        if (!p.moved) reviveGhost(f);
+        return;
+      }
+      if (mode === "bubble") {
+        const b = f.bubbles[p.index];
+        if (!b) return;
+        b.dragged = false;
+        if (p.held) return;
+        if (!p.moved) {
+          if (Date.now() - p.downAt < GESTURES.tapMaxMs) tapBubble(f, p.index);
+          return;
+        }
+        if (recatBubble(f, p.index, b.x, b.y)) return;
+        throwBubble(f, p.index, vx, vy, p.originX, p.originY);
+        return;
+      }
+      if (mode === "pager") {
+        f.pagerDragging = false;
+        const dx = x - p.startX;
+        let page: Page = f.page;
+        if (dx < -GESTURES.pagerDistance || vx < -GESTURES.pagerSpeed) page = 1;
+        if (dx > GESTURES.pagerDistance || vx > GESTURES.pagerSpeed) page = 0;
+        goToPage(f, page);
+        return;
+      }
+      if (mode === "pull") {
+        f.pullDragging = false;
+        const dy = y - p.startY;
+        if (dy > GESTURES.pullBackDistance || vy > GESTURES.pullBackSpeed) {
+          f.leaving = true;
+          scheduleOnRN(leaveNow);
+        }
+      }
+    },
+  });
+
+  const act = useCallback(
+    (index: number, action: A11yAction) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        const f = field.value;
+        const b = f.bubbles[index];
+        if (!b) return;
+        if (action === "tap") tapBubble(f, index);
+        if (action === "hold") holdBubble(f, index);
+        if (action === "finish") {
+          const { x, y } = b;
+          b.pop = 0.01;
+          f.ghost = { index, x, y, at: f.time, spawned: [] };
+          f.events.push({
+            kind: b.state === "have" ? "finished" : "removed",
+            index,
+          });
+        }
+      });
+    },
+    [field, setActive],
+  );
+
+  const revive = useCallback(() => {
+    setActive(true);
+    scheduleOnUI(() => {
+      "worklet";
+      reviveGhost(field.value);
+    });
+  }, [field, setActive]);
+
+  const setPage = useCallback(
+    (page: Page) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        goToPage(field.value, page);
+      });
+    },
+    [field, setActive],
+  );
+
+  const leave = useCallback(() => {
+    setActive(true);
+    scheduleOnUI(() => {
+      "worklet";
+      field.value.leaving = true;
+    });
+  }, [field, setActive]);
+
+  return { field, frame, clock, hold, gesture, act, revive, setPage, leave };
+}

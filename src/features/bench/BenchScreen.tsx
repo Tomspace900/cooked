@@ -1,0 +1,301 @@
+import { useFocusEffect, useRouter } from "expo-router";
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  BackHandler,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
+import { GestureDetector } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  AISLES,
+  DESTINATIONS,
+  FONTS,
+  FRAME,
+  MOTION,
+  THEMES,
+  TYPE,
+} from "@/design/tokens";
+import { haptic } from "@/engine/haptics";
+import type { Page } from "@/engine/physics/field";
+import {
+  type BubbleSnapshot,
+  type FieldNotice,
+  useField,
+} from "@/engine/useField";
+import { useLocale } from "@/i18n/useLocale";
+import { Band } from "@/ui/Band";
+import { type A11yBubble, BubbleA11yLayer } from "@/ui/BubbleA11yLayer";
+import { FieldCanvas } from "@/ui/matter/FieldCanvas";
+import { useDaylight } from "@/ui/useDaylight";
+import { useAccessibilityPreferences } from "@/ui/usePreferences";
+import {
+  a11yLabel,
+  fridgeWhisper,
+  noticeText,
+  shortLabel,
+  storeWhisper,
+  whenLabels,
+} from "./benchMessages";
+import { BENCH_ITEMS } from "./data/benchItems";
+
+export type BenchOptions = {
+  /** Heure simulée (mode développeur), sinon l'heure réelle. */
+  hour?: number;
+  /** Boucles décoratives quand rien ne bouge (morph, slosh, dérive) : à mesurer pour la chauffe. */
+  idleLoops: boolean;
+  /** Flou d'arrière-plan du bandeau (Skia backdrop) : à mesurer pour la chauffe. */
+  bandBlur: boolean;
+  page: Page;
+};
+
+const BAND_HEIGHT = 114;
+const HINT_FROM_BOTTOM = 128;
+const DISH_SEED = { x: 292, y: 26 } as const;
+const SEED_HIT = 56;
+
+/** Écran-banc de la Phase 0 : 40 bulles, frigo et magasin, tous les gestes du champ (handoff/docs/08). */
+export function BenchScreen({ options }: { options: BenchOptions }) {
+  const router = useRouter();
+  const { locale, t } = useLocale();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const daylight = useDaylight(options.hour);
+  const { calm, screenReader } = useAccessibilityPreferences();
+  const th = THEMES[daylight.theme];
+  const scale = width / FRAME.width;
+  const originY = insets.top;
+  const today = useMemo(() => new Date(), []);
+
+  const [page, setPage] = useState<Page>(options.page);
+  const [snapshot, setSnapshot] = useState<BubbleSnapshot[]>([]);
+  const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaving = useRef(false);
+
+  const say = useCallback((text: string) => {
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(text);
+    toastTimer.current = setTimeout(() => setToast(null), MOTION.dur.toast);
+  }, []);
+
+  const goBack = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    setTimeout(
+      () => (router.canGoBack() ? router.back() : router.replace("/")),
+      MOTION.dur.navigateAfter,
+    );
+  }, [router]);
+
+  const onEvents = useCallback(
+    (notices: FieldNotice[], current: Page) => {
+      setPage(current);
+      notices.forEach((notice) => {
+        if (notice.kind === "taken") haptic("take");
+        else if (notice.kind === "rebuy") haptic("confirm");
+        else haptic("tap");
+        const text = noticeText(locale, notice, today);
+        if (text) say(text);
+      });
+    },
+    [locale, today, say],
+  );
+
+  const controller = useField(BENCH_ITEMS, {
+    page: options.page,
+    calm,
+    idleLoops: options.idleLoops,
+    scale,
+    originY,
+    onEvents,
+    onHoldStart: () => haptic("tick"),
+    onLeave: goBack,
+    onSnapshot: setSnapshot,
+  });
+
+  const leave = useCallback(() => {
+    controller.leave();
+    goBack();
+  }, [controller, goBack]);
+
+  // Le retour système Android fait la même chose que glisser vers le bas.
+  useFocusEffect(
+    useCallback(() => {
+      leaving.current = false;
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        leave();
+        return true;
+      });
+      return () => sub.remove();
+    }, [leave]),
+  );
+
+  const switchPage = useCallback(
+    (next: Page) => {
+      setPage(next);
+      controller.setPage(next);
+    },
+    [controller],
+  );
+
+  const texts = useMemo(() => {
+    const labels: Record<string, string> = {};
+    BENCH_ITEMS.forEach((item) => {
+      labels[item.key] = shortLabel(locale, item.key);
+    });
+    const pools: Record<string, string> = {};
+    AISLES.forEach((a) => {
+      pools[`fridge.${a.id}`] = t(
+        a.id === "grocery" ? "aisle.grocery.fridge" : `aisle.${a.id}`,
+      );
+      pools[`store.${a.id}`] = t(`aisle.${a.id}`);
+    });
+    return {
+      labels,
+      pools,
+      toTake: t("pool.toTake"),
+      allTaken: t("pool.allTaken"),
+      when: whenLabels(locale, today),
+      inDays: t("when.inDays"),
+    };
+  }, [locale, t, today]);
+
+  const seeds = useMemo(
+    () => [
+      {
+        x: DISH_SEED.x,
+        y: DISH_SEED.y,
+        color: DESTINATIONS.dish.color,
+        glow: DESTINATIONS.dish.glow,
+        label: t("destination.dish"),
+      },
+    ],
+    [t],
+  );
+
+  const onPage = snapshot.filter((b) => (b.state === "have" ? 0 : 1) === page);
+  const whisper =
+    page === 0
+      ? fridgeWhisper(locale, onPage, today)
+      : storeWhisper(locale, onPage);
+
+  const a11yBubbles = useMemo<A11yBubble[]>(() => {
+    if (!screenReader) return [];
+    return onPage.map((b) => ({
+      ...b,
+      label: a11yLabel(locale, b, today),
+      actions:
+        b.state === "have"
+          ? [
+              { name: "tap", label: t("a11y.action.why") },
+              { name: "finish", label: t("a11y.action.finished") },
+              { name: "hold", label: t("a11y.action.rebuy") },
+            ]
+          : [
+              {
+                name: "tap",
+                label: t(
+                  b.state === "buy" ? "a11y.action.take" : "a11y.action.untake",
+                ),
+              },
+              { name: "finish", label: t("a11y.action.remove") },
+              { name: "hold", label: t("a11y.action.reason") },
+            ],
+    }));
+  }, [screenReader, onPage, locale, t, today]);
+
+  return (
+    <View style={[styles.root, { backgroundColor: th.band }]}>
+      <GestureDetector gesture={controller.gesture}>
+        <View style={StyleSheet.absoluteFill}>
+          <FieldCanvas
+            controller={controller}
+            texts={texts}
+            theme={daylight.theme}
+            light={daylight.light}
+            calm={calm}
+            width={width}
+            height={height}
+            originY={originY}
+            bandHeight={BAND_HEIGHT}
+            bandBlur={options.bandBlur}
+            seeds={seeds}
+          />
+        </View>
+      </GestureDetector>
+
+      <Band
+        theme={daylight.theme}
+        scale={scale}
+        top={originY}
+        eyebrow={{
+          text: t(page === 0 ? "fridge.eyebrow" : "store.eyebrow"),
+          page,
+          pages: 2,
+        }}
+        message={toast ?? whisper}
+        emphasis={toast !== null}
+      />
+
+      <Text
+        pointerEvents="none"
+        importantForAccessibility="no"
+        style={[
+          styles.hint,
+          {
+            bottom: HINT_FROM_BOTTOM * scale,
+            fontSize: TYPE.hint * scale,
+            color: th.sub,
+          },
+        ]}
+      >
+        {t(page === 0 ? "hint.fridge" : "hint.store")}
+      </Text>
+
+      <View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={t("a11y.back")}
+        onTouchEnd={leave}
+        style={{
+          position: "absolute",
+          left: (DISH_SEED.x - SEED_HIT / 2) * scale,
+          top: originY + (DISH_SEED.y - SEED_HIT / 2) * scale,
+          width: SEED_HIT * scale,
+          height: SEED_HIT * scale,
+        }}
+      />
+
+      {screenReader ? (
+        <BubbleA11yLayer
+          bubbles={a11yBubbles}
+          scale={scale}
+          originY={originY}
+          onAction={controller.act}
+          extras={[
+            {
+              key: "page",
+              label: t(page === 0 ? "a11y.toStore" : "a11y.toFridge"),
+              onPress: () => switchPage(page === 0 ? 1 : 0),
+            },
+            { key: "back", label: t("a11y.back"), onPress: leave },
+          ]}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  hint: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    textAlign: "center",
+    fontFamily: FONTS.ui,
+  },
+});

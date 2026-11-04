@@ -1,0 +1,44 @@
+{
+  "expo": {
+    "name": "Cooked",
+    "slug": "cooked",
+    "scheme": "cooked",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#120D0F",
+    "android": {
+      "package": "fr.thomasgendron.cooked",
+      "adaptiveIcon": {
+        "backgroundColor": "#120D0F",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": [
+      "expo-router",
+      "expo-localization",
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Fraunces-TextRegular.ttf",
+            "./assets/fonts/Fraunces-TextMedium.ttf",
+            "./assets/fonts/Fraunces-TextItalic.ttf",
+            "./assets/fonts/Fraunces-DisplaySemiBold.ttf",
+            "./assets/fonts/Fraunces-DisplayBold.ttf",
+            "./assets/fonts/Outfit-Medium.ttf",
+            "./assets/fonts/Outfit-SemiBold.ttf",
+            "./assets/fonts/Outfit-Bold.ttf"
+          ]
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

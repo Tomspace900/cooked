@@ -1,0 +1,724 @@
+import {
+  AISLES,
+  type AisleId,
+  FRAME,
+  FRESHNESS,
+  GESTURES,
+  MOTION,
+  PHYSICS,
+  POOL_LAYOUT,
+  SHELF_LIFE_DAYS,
+} from "@/design/tokens";
+
+/**
+ * Champ de bulles du frigo et du magasin : intégrateur d'Euler semi-implicite, déterministe.
+ *
+ * Exception d'architecture : ces fonctions MUTENT le champ au lieu de renvoyer une copie. Elles tournent en
+ * worklet sur le thread UI à chaque image (jusqu'à 120 Hz) ; recopier 40 bulles par image coûterait du GC et
+ * de la chauffe. Elles restent pures au sens où elles ne lisent ni horloge, ni hasard, ni état global :
+ * même champ + mêmes entrées = même résultat (testé dans __tests__/field.test.ts).
+ */
+
+export type BubbleState = "have" | "buy" | "taken";
+/** 0 = frigo, 1 = magasin. */
+export type Page = 0 | 1;
+
+/** Ce que les données disent d'un produit (sans dynamique). */
+export type FieldItem = {
+  key: string;
+  aisle: AisleId;
+  state: BubbleState;
+  color: string;
+  quantity: number;
+  daysLeft: number;
+  isReserve: boolean;
+};
+
+export type Bubble = FieldItem & {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  scale: number;
+  fill: number;
+  phase: number;
+  jiggle: number;
+  jiggleT: number;
+  pop: number;
+  dead: boolean;
+  dragged: boolean;
+  thrown: boolean;
+  thrownAt: number;
+  originX: number;
+  originY: number;
+};
+
+export type Pool = {
+  page: Page;
+  aisle: AisleId;
+  x: number;
+  y: number;
+  radius: number;
+  labelX: number;
+  labelY: number;
+  count: number;
+  left: number;
+};
+
+export type Ghost = {
+  index: number;
+  x: number;
+  y: number;
+  at: number;
+  spawned: number[];
+};
+
+/** Ce qui vient d'arriver dans le champ, à traduire en message pour le bandeau côté JS. */
+export type FieldEvent =
+  | {
+      kind:
+        | "finished"
+        | "removed"
+        | "revived"
+        | "taken"
+        | "untaken"
+        | "rebuy"
+        | "alreadyListed"
+        | "why"
+        | "info";
+      index: number;
+    }
+  | { kind: "recat"; index: number; aisle: AisleId; page: Page }
+  | { kind: "stowed"; count: number };
+
+export type Field = {
+  bubbles: Bubble[];
+  pools: Pool[];
+  /** Temps simulé, en ms. N'avance que pendant `stepField`. */
+  time: number;
+  page: Page;
+  /** Décalage horizontal de la bande des deux pages, en px du cadre (0 = frigo, -390 = magasin). */
+  offset: number;
+  pagerDragging: boolean;
+  /** Descente de la feuille (tirer vers le bas), en px du cadre. */
+  pull: number;
+  pullDragging: boolean;
+  leaving: boolean;
+  ghost: Ghost | null;
+  /** Mouvement réduit : coupe le flottement décoratif. */
+  calm: boolean;
+  events: FieldEvent[];
+};
+
+const FULL = 1;
+
+export function pageOf(state: BubbleState): Page {
+  "worklet";
+  return state === "have" ? 0 : 1;
+}
+
+function isAlive(b: Bubble): boolean {
+  "worklet";
+  return !b.dead && b.pop === 0 && !b.thrown;
+}
+
+export function isUrgent(b: FieldItem): boolean {
+  "worklet";
+  return (
+    b.state === "have" && !b.isReserve && b.daysLeft <= FRESHNESS.urgentDays
+  );
+}
+
+/** Niveau de liquide cible : plein si on l'a, niveau si réserve, vide si à acheter, plein si pris. */
+export function levelOf(b: FieldItem): number {
+  "worklet";
+  if (b.state === "have")
+    return b.isReserve
+      ? Math.max(PHYSICS.reserveMinLevel, Math.min(FULL, b.quantity))
+      : FULL;
+  return b.state === "taken" ? FULL : 0;
+}
+
+export function radiusOf(b: FieldItem): number {
+  "worklet";
+  return b.state === "have" && !b.isReserve
+    ? PHYSICS.bubble.freshMin + PHYSICS.bubble.freshPerQty * b.quantity
+    : PHYSICS.bubble.glass;
+}
+
+export function takenScale(b: FieldItem): number {
+  "worklet";
+  return b.state === "taken" ? PHYSICS.takenScale : 1;
+}
+
+/** Ordre dans le tas : urgents au centre, réserves ensuite, pris en périphérie. */
+function rank(b: FieldItem): number {
+  "worklet";
+  if (b.state === "have")
+    return b.isReserve ? 100 + b.quantity * 100 : b.daysLeft;
+  return b.state === "taken" ? 900 : 0;
+}
+
+export function findPool(field: Field, page: Page, aisle: AisleId): number {
+  "worklet";
+  for (let i = 0; i < field.pools.length; i++) {
+    const p = field.pools[i]!;
+    if (p.page === page && p.aisle === aisle) return i;
+  }
+  return -1;
+}
+
+/** Le tas d'une bulle ; un produit non alimentaire « que j'ai » reste au magasin (pas de tas au frigo). */
+export function homePoolOf(field: Field, b: FieldItem): number {
+  "worklet";
+  const own = findPool(field, pageOf(b.state), b.aisle);
+  return own >= 0 ? own : findPool(field, 1, b.aisle);
+}
+
+/** Bruit pseudo-aléatoire déterministe (même formule que les maquettes). */
+export function seeded(i: number): number {
+  "worklet";
+  const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+function createPools(): Pool[] {
+  const pools: Pool[] = [];
+  const add = (
+    page: Page,
+    aisle: AisleId,
+    at: readonly [number, number] | undefined,
+  ) => {
+    if (!at) return;
+    const x = at[0] + page * FRAME.width;
+    pools.push({
+      page,
+      aisle,
+      x,
+      y: at[1],
+      radius: PHYSICS.pool.min,
+      labelX: x,
+      labelY: at[1] - PHYSICS.labelOffset * 2,
+      count: 0,
+      left: 0,
+    });
+  };
+  AISLES.forEach((a) => {
+    add(0, a.id, POOL_LAYOUT.fridge[a.id]);
+  });
+  AISLES.forEach((a) => {
+    add(1, a.id, POOL_LAYOUT.store[a.id]);
+  });
+  return pools;
+}
+
+const SPAWN_JITTER = 70;
+const TWO_PI = Math.PI * 2;
+
+function makeBubble(item: FieldItem, id: number, x: number, y: number): Bubble {
+  "worklet";
+  return {
+    ...item,
+    id,
+    x,
+    y,
+    vx: 0,
+    vy: 0,
+    r: PHYSICS.bubble.glass,
+    scale: 0.02,
+    fill: item.state === "buy" ? 0 : FULL,
+    phase: seeded(id) * TWO_PI,
+    jiggle: 0,
+    jiggleT: 0,
+    pop: 0,
+    dead: false,
+    dragged: false,
+    thrown: false,
+    thrownAt: 0,
+    originX: x,
+    originY: y,
+  };
+}
+
+export function createField(
+  items: readonly FieldItem[],
+  page: Page = 0,
+): Field {
+  const field: Field = {
+    bubbles: [],
+    pools: createPools(),
+    time: 0,
+    page,
+    offset: -page * FRAME.width,
+    pagerDragging: false,
+    pull: 0,
+    pullDragging: false,
+    leaving: false,
+    ghost: null,
+    calm: false,
+    events: [],
+  };
+  items.forEach((item, i) => {
+    const pool = field.pools[homePoolOf(field, item)]!;
+    const x = pool.x + (seeded(i + 3) - 0.5) * SPAWN_JITTER;
+    const y = pool.y + (seeded(i + 5) - 0.5) * SPAWN_JITTER;
+    field.bubbles.push(makeBubble(item, i, x, y));
+  });
+  return field;
+}
+
+/**
+ * Les worklets capturent leurs dépendances au moment de leur définition : une fonction appelée par un worklet
+ * doit être déclarée AVANT lui dans ce fichier, sinon elle est capturée `undefined`.
+ */
+function push(field: Field, event: FieldEvent): void {
+  "worklet";
+  field.events.push(event);
+}
+
+export function killBubble(
+  field: Field,
+  index: number,
+  x: number,
+  y: number,
+  spawned: number[],
+): void {
+  "worklet";
+  const b = field.bubbles[index]!;
+  b.dead = true;
+  b.thrown = false;
+  b.dragged = false;
+  field.ghost = { index, x, y, at: field.time, spawned };
+  push(field, { kind: b.state === "have" ? "finished" : "removed", index });
+}
+
+/** Facteur d'un lissage exponentiel calé sur 60 Hz, corrigé pour un pas de temps quelconque. */
+function lerpFactor(perFrame: number, s: number): number {
+  "worklet";
+  return 1 - (1 - perFrame) ** s;
+}
+
+/**
+ * Avance le champ de `dtMs` millisecondes. Renvoie l'énergie cinétique moyenne (px²/image à 60 Hz),
+ * utile pour décider de la mise en pause.
+ */
+export function stepField(field: Field, dtMs: number): number {
+  "worklet";
+  const s = Math.min(dtMs, PHYSICS.frameMs * 4) / PHYSICS.frameMs;
+  field.time += dtMs;
+  const B = field.bubbles;
+
+  // Bande des deux pages et feuille.
+  const target = -field.page * FRAME.width;
+  if (!field.pagerDragging)
+    field.offset +=
+      (target - field.offset) * lerpFactor(PHYSICS.pagerSpring, s);
+  if (field.leaving)
+    field.pull +=
+      (FRAME.height - field.pull) * lerpFactor(PHYSICS.leaveSpring, s);
+  else if (!field.pullDragging)
+    field.pull += (0 - field.pull) * lerpFactor(PHYSICS.pullSpring, s);
+
+  if (field.ghost && field.time - field.ghost.at > MOTION.dur.ghost)
+    field.ghost = null;
+
+  // Tas : rayon cible, places en phyllotaxie, étiquette.
+  field.pools.forEach((pool, poolIndex) => {
+    let area = 0;
+    let count = 0;
+    let left = 0;
+    let sumX = 0;
+    let top = Number.POSITIVE_INFINITY;
+    let settled = 0;
+    const members: number[] = [];
+    B.forEach((b, i) => {
+      if (!isAlive(b) || homePoolOf(field, b) !== poolIndex) return;
+      members.push(i);
+      const r = b.r * takenScale(b) + PHYSICS.pool.bubblePad;
+      area += r * r;
+      count++;
+      if (b.state !== "taken") left++;
+      if (!b.dragged) {
+        settled++;
+        sumX += b.x;
+        top = Math.min(top, b.y - b.r * b.scale * takenScale(b));
+      }
+    });
+    const radiusTarget = count
+      ? Math.min(
+          PHYSICS.pool.max,
+          Math.max(
+            PHYSICS.pool.min,
+            Math.sqrt(area) * PHYSICS.pool.gain + PHYSICS.pool.pad,
+          ),
+        )
+      : PHYSICS.pool.empty;
+    pool.radius +=
+      (radiusTarget - pool.radius) * lerpFactor(PHYSICS.poolRadiusLerp, s);
+    pool.count = count;
+    pool.left = left;
+
+    members.sort((a, b) => rank(B[a]!) - rank(B[b]!) || a - b);
+    members.forEach((bi, k) => {
+      const b = B[bi]!;
+      if (b.dragged) return;
+      const wobble = field.calm
+        ? 0
+        : Math.sin(field.time * PHYSICS.wobbleSpeed + b.phase) *
+          PHYSICS.wobbleAngle;
+      const angle = k * PHYSICS.phyllotaxisAngle + wobble;
+      const ring = Math.max(
+        0,
+        Math.min(
+          pool.radius - b.r * takenScale(b) - PHYSICS.ringMargin,
+          PHYSICS.ringStep * Math.sqrt(k),
+        ),
+      );
+      const hx = pool.x + Math.cos(angle) * ring;
+      const hy = pool.y + PHYSICS.homeOffsetY + Math.sin(angle) * ring;
+      const far = Math.hypot(hx - b.x, hy - b.y) > PHYSICS.farDistance;
+      const k2 = (far ? PHYSICS.homingFar : PHYSICS.homing) * s;
+      b.vx += (hx - b.x) * k2;
+      b.vy += (hy - b.y) * k2;
+    });
+
+    if (settled) {
+      const l = lerpFactor(PHYSICS.labelLerp, s);
+      pool.labelX += (sumX / settled - pool.labelX) * l;
+      pool.labelY += (top - pool.labelY) * l;
+    }
+  });
+
+  // Bulles : jetées, dissoutes, croissance, remplissage.
+  B.forEach((b, i) => {
+    if (b.dead) return;
+    if (b.thrown) {
+      b.x += b.vx * s;
+      b.y += b.vy * s;
+      const drag = PHYSICS.thrownDrag ** s;
+      b.vx *= drag;
+      b.vy *= drag;
+      const left = pageOf(b.state) * FRAME.width;
+      const out =
+        b.x < left - PHYSICS.offscreenMargin ||
+        b.x > left + FRAME.width + PHYSICS.offscreenMargin ||
+        b.y < -PHYSICS.offscreenMargin ||
+        b.y > FRAME.height + PHYSICS.offscreenMargin;
+      if (out || field.time - b.thrownAt > PHYSICS.thrownMaxMs)
+        killBubble(field, i, b.originX, b.originY, []);
+      return;
+    }
+    if (b.pop > 0) {
+      b.pop += PHYSICS.popStep * s;
+      if (b.pop >= 1) {
+        b.dead = true;
+        b.pop = 0;
+      }
+      return;
+    }
+    b.scale += (1 - b.scale) * lerpFactor(PHYSICS.growLerp, s);
+    b.jiggleT += PHYSICS.jiggleStep * s;
+    b.jiggle *= PHYSICS.jiggleDecay ** s;
+    b.r += (radiusOf(b) - b.r) * lerpFactor(PHYSICS.radiusLerp, s);
+    b.fill += (levelOf(b) - b.fill) * lerpFactor(PHYSICS.fillLerp, s);
+  });
+
+  // Collisions entre bulles d'une même page : petit écart dans un tas, grand écart entre tas.
+  const n = B.length;
+  for (let i = 0; i < n; i++) {
+    const a = B[i]!;
+    if (!isAlive(a)) continue;
+    for (let j = i + 1; j < n; j++) {
+      const c = B[j]!;
+      if (!isAlive(c) || pageOf(c.state) !== pageOf(a.state)) continue;
+      const same = c.aisle === a.aisle;
+      const dx = c.x - a.x;
+      const dy = c.y - a.y;
+      const d = Math.hypot(dx, dy) || 0.01;
+      const rule = same ? PHYSICS.collideSameAisle : PHYSICS.collideOtherAisle;
+      const min =
+        a.r * a.scale * takenScale(a) +
+        c.r * c.scale * takenScale(c) +
+        rule.gap;
+      if (d >= min) continue;
+      const f = (min - d) * rule.k * s;
+      const nx = dx / d;
+      const ny = dy / d;
+      if (!a.dragged) {
+        a.vx -= nx * f;
+        a.vy -= ny * f;
+      }
+      if (!c.dragged) {
+        c.vx += nx * f;
+        c.vy += ny * f;
+      }
+    }
+  }
+
+  // Intégration et amortissement.
+  let energy = 0;
+  let moving = 0;
+  const damping = PHYSICS.damping ** s;
+  B.forEach((b) => {
+    if (!isAlive(b) || b.dragged) return;
+    b.vx *= damping;
+    b.vy *= damping;
+    b.x += b.vx * s;
+    b.y += b.vy * s;
+    energy += b.vx * b.vx + b.vy * b.vy;
+    moving++;
+  });
+  return moving ? energy / moving : 0;
+}
+
+/** Vrai quand plus rien ne bouge visiblement : on peut arrêter la boucle d'images. */
+export function isSettled(field: Field, energy: number): boolean {
+  "worklet";
+  if (energy > PHYSICS.restEnergy) return false;
+  if (field.ghost || field.leaving || field.pagerDragging || field.pullDragging)
+    return false;
+  if (
+    Math.abs(field.offset + field.page * FRAME.width) > 0.5 ||
+    Math.abs(field.pull) > 0.5
+  )
+    return false;
+  for (let i = 0; i < field.bubbles.length; i++) {
+    const b = field.bubbles[i]!;
+    if (b.dead) continue;
+    if (b.thrown || b.pop > 0 || b.dragged) return false;
+    if (Math.abs(levelOf(b) - b.fill) > PHYSICS.restEpsilon) return false;
+    if (
+      Math.abs(1 - b.scale) > PHYSICS.restEpsilon ||
+      Math.abs(radiusOf(b) - b.r) > PHYSICS.restEpsilon * 10
+    )
+      return false;
+    if (b.jiggle > PHYSICS.restEpsilon) return false;
+  }
+  return true;
+}
+
+// ---------- actions ----------
+
+/** Bulle sous le doigt (coordonnées de la bande des deux pages), la plus haute d'abord. `minRadius` : zone de 48 dp. */
+export function hitBubble(
+  field: Field,
+  x: number,
+  y: number,
+  minRadius: number,
+): number {
+  "worklet";
+  for (let i = field.bubbles.length - 1; i >= 0; i--) {
+    const b = field.bubbles[i]!;
+    if (!isAlive(b) || pageOf(b.state) !== field.page) continue;
+    const reach = Math.max(minRadius, b.r * b.scale * takenScale(b));
+    if (Math.hypot(x - b.x, y - b.y) <= reach) return i;
+  }
+  return -1;
+}
+
+export function hitGhost(
+  field: Field,
+  x: number,
+  y: number,
+  minRadius: number,
+): boolean {
+  "worklet";
+  const g = field.ghost;
+  return (
+    !!g &&
+    Math.hypot(x - g.x, y - g.y) <= Math.max(minRadius, GESTURES.ghostSize / 2)
+  );
+}
+
+function normalizeKey(key: string): string {
+  "worklet";
+  return key.replace(/-re\d+$/, "");
+}
+
+/** Une bulle à acheter ou prise, pour le même produit, existe déjà. */
+function listedIndex(field: Field, key: string): number {
+  "worklet";
+  const k = normalizeKey(key);
+  for (let i = 0; i < field.bubbles.length; i++) {
+    const c = field.bubbles[i]!;
+    if (isAlive(c) && c.state !== "have" && normalizeKey(c.key) === k) return i;
+  }
+  return -1;
+}
+
+export function spawnBubble(
+  field: Field,
+  item: FieldItem,
+  x: number,
+  y: number,
+): number {
+  "worklet";
+  const index = field.bubbles.length;
+  field.bubbles.push(makeBubble(item, index, x, y));
+  return index;
+}
+
+/** Toucher : au frigo, dire d'où il le sait ; au magasin, mettre dans le panier ou l'en ressortir. */
+export function tapBubble(field: Field, index: number): void {
+  "worklet";
+  const b = field.bubbles[index];
+  if (!b || !isAlive(b)) return;
+  b.jiggle = 1;
+  if (b.state === "have") {
+    push(field, { kind: "info", index });
+    return;
+  }
+  if (b.state === "taken") {
+    b.state = "buy";
+    push(field, { kind: "untaken", index });
+    return;
+  }
+  b.state = "taken";
+  push(field, { kind: "taken", index });
+}
+
+/** Une bulle de verre vide se détache et part vers le magasin. Renvoie l'index créé, ou -1 si déjà listé. */
+export function rebuyBubble(field: Field, index: number): number {
+  "worklet";
+  const b = field.bubbles[index];
+  if (!b) return -1;
+  const dup = listedIndex(field, b.key);
+  if (dup >= 0) {
+    field.bubbles[dup]!.jiggle = 1;
+    push(field, { kind: "alreadyListed", index });
+    return -1;
+  }
+  b.jiggle = 1;
+  const created = spawnBubble(
+    field,
+    {
+      key: `${b.key}-re${field.bubbles.length}`,
+      aisle: b.aisle,
+      state: "buy",
+      color: b.color,
+      quantity: 0,
+      daysLeft: 0,
+      isReserve: b.isReserve,
+    },
+    b.x,
+    b.y,
+  );
+  push(field, { kind: "rebuy", index });
+  return created;
+}
+
+/** Maintenir : au frigo, à racheter ; au magasin, pourquoi c'est sur la liste. */
+export function holdBubble(field: Field, index: number): void {
+  "worklet";
+  const b = field.bubbles[index];
+  if (!b || !isAlive(b)) return;
+  if (b.state === "have") {
+    rebuyBubble(field, index);
+    return;
+  }
+  b.jiggle = 1;
+  push(field, { kind: "why", index });
+}
+
+/** Jeter (jamais vers le bas) : la bulle file hors de l'écran puis laisse son ombre. Vitesses en px/ms. */
+export function throwBubble(
+  field: Field,
+  index: number,
+  vx: number,
+  vy: number,
+  originX: number,
+  originY: number,
+): boolean {
+  "worklet";
+  const speed = Math.hypot(vx, vy);
+  const downward = vy > 0 && vy > Math.abs(vx);
+  if (speed <= GESTURES.flickSpeed || downward) return false;
+  const b = field.bubbles[index]!;
+  const gain =
+    Math.max(PHYSICS.thrownMinSpeed, speed * PHYSICS.thrownSpeedGain) / speed;
+  b.thrown = true;
+  b.dragged = false;
+  b.thrownAt = field.time;
+  b.originX = originX;
+  b.originY = originY;
+  b.vx = vx * gain;
+  b.vy = vy * gain;
+  return true;
+}
+
+/** Toucher l'ombre en pointillés : la bulle revient à l'endroit d'où elle a été jetée. */
+export function reviveGhost(field: Field): void {
+  "worklet";
+  const g = field.ghost;
+  if (!g) return;
+  const b = field.bubbles[g.index]!;
+  b.dead = false;
+  b.pop = 0;
+  b.thrown = false;
+  b.x = g.x;
+  b.y = g.y;
+  b.vx = 0;
+  b.vy = 0;
+  b.scale = 0.3;
+  b.jiggle = 1;
+  g.spawned.forEach((j) => {
+    const spawned = field.bubbles[j];
+    if (spawned) spawned.pop = 0.01;
+  });
+  field.ghost = null;
+  push(field, { kind: "revived", index: g.index });
+}
+
+/** Déposer sur un autre tas de la même page : la bulle change de rayon. */
+export function recatBubble(
+  field: Field,
+  index: number,
+  x: number,
+  y: number,
+): boolean {
+  "worklet";
+  const b = field.bubbles[index]!;
+  const page = pageOf(b.state);
+  for (let i = 0; i < field.pools.length; i++) {
+    const p = field.pools[i]!;
+    if (p.page !== page || p.aisle === b.aisle) continue;
+    if (
+      Math.hypot(x - p.x, y - p.y) <
+      Math.max(GESTURES.recatRadiusMin, p.radius + GESTURES.recatRadiusPad)
+    ) {
+      b.aisle = p.aisle;
+      b.jiggle = 1;
+      push(field, { kind: "recat", index, aisle: p.aisle, page });
+      return true;
+    }
+  }
+  return false;
+}
+
+/** En revenant au frigo, les courses prises se rangent ; le non-alimentaire disparaît (handoff/docs/06). */
+export function stowTaken(field: Field): number {
+  "worklet";
+  let count = 0;
+  field.bubbles.forEach((b) => {
+    if (!isAlive(b) || b.state !== "taken") return;
+    count++;
+    if (findPool(field, 0, b.aisle) < 0) {
+      b.pop = 0.01;
+      return;
+    }
+    b.state = "have";
+    b.quantity = FULL;
+    b.daysLeft = SHELF_LIFE_DAYS[b.aisle];
+  });
+  if (count) push(field, { kind: "stowed", count });
+  return count;
+}
+
+export function goToPage(field: Field, page: Page): void {
+  "worklet";
+  if (page === field.page) return;
+  field.page = page;
+  if (page === 0) stowTaken(field);
+}

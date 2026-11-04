@@ -1,0 +1,1554 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Copilote — le noyau du moment</title>
+<script src="./runtime/preact.min.js"></script>
+<script src="./runtime/dc-shim.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes morph{0%,100%{border-radius:52% 48% 46% 54% / 50% 56% 44% 50%}25%{border-radius:45% 55% 57% 43% / 57% 45% 55% 43%}50%{border-radius:57% 43% 47% 53% / 43% 53% 47% 57%}75%{border-radius:47% 53% 55% 45% / 53% 43% 57% 47%}}
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-8px)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,1.12)}}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,50px) scale(1.18)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-60px,-70px) scale(.92)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-40px)}}
+@keyframes ripA{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(5.5);opacity:0}}
+@keyframes ripB{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(5.5);opacity:0}}
+@keyframes ripLoop{0%{transform:translate(-50%,-50%) scale(.5);opacity:.8}100%{transform:translate(-50%,-50%) scale(3.6);opacity:0}}
+@keyframes wobA{0%{transform:none}25%{transform:scale(1.03,.97)}55%{transform:scale(.985,1.015)}80%{transform:scale(1.006,.994)}100%{transform:none}}
+@keyframes wobB{0%{transform:none}25%{transform:scale(1.03,.97)}55%{transform:scale(.985,1.015)}80%{transform:scale(1.006,.994)}100%{transform:none}}
+@keyframes riseA{0%{opacity:0;transform:translateY(14px);filter:blur(8px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes riseB{0%{opacity:0;transform:translateY(14px);filter:blur(8px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes satA{0%{transform:scale(0)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes satB{0%{transform:scale(0)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes ember{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes seed{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.22);opacity:1}}
+@keyframes portal{0%{transform:translate(-50%,-50%) scale(.3)}100%{transform:translate(-50%,-50%) scale(46)}}
+@keyframes speak{0%{opacity:0;letter-spacing:.18em;filter:blur(6px)}100%{opacity:1;letter-spacing:0;filter:blur(0)}}
+@keyframes ghost{0%,100%{opacity:.55}50%{opacity:.95}}
+@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(6px,-4px)}}
+@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+@keyframes urgent{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes bub{0%{transform:translateY(0) scale(.6);opacity:0}20%{opacity:.9}100%{transform:translateY(-46px) scale(1);opacity:0}}
+@keyframes steam{0%{transform:translateY(8px) scaleY(.8);opacity:0}40%{opacity:.75}100%{transform:translateY(-26px) scaleY(1.1);opacity:0}}
+@keyframes spark{0%,100%{opacity:0;transform:scale(.4)}50%{opacity:1;transform:scale(1)}}
+@keyframes chop{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-14deg)}}
+@keyframes stir{0%,100%{transform:rotate(-14deg)}50%{transform:rotate(14deg)}}
+@keyframes lid{0%,100%{transform:translateY(0) rotate(0deg)}25%{transform:translateY(-4px) rotate(-2deg)}50%{transform:translateY(0) rotate(0deg)}75%{transform:translateY(-3px) rotate(2deg)}}
+@keyframes glow{0%,100%{opacity:.35}50%{opacity:1}}
+@keyframes jig{0%,100%{transform:translate(0,0)}50%{transform:translate(1px,-4px)}}
+@keyframes holdFill{0%{stroke-dashoffset:138}100%{stroke-dashoffset:0}}
+.hit{background:transparent;border:0;padding:0;margin:0;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;appearance:none}
+.hit:focus{outline:none}
+.hit:focus-visible{outline:2px dotted currentColor;outline-offset:6px;border-radius:24px}
+.ph-n::placeholder{color:#BDB6D2}
+.ph-l::placeholder{color:#6B5646}
+</style>
+</helmet>
+<div ref="{{setRoot}}" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: {{bg}}; color: {{th.ink}}; font-family: 'Outfit', system-ui, sans-serif;">
+
+  <svg width="0" height="0" aria-hidden="true" style="position: absolute;">
+    <defs>
+      <filter id="goo-soir" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="12" result="blur"></feGaussianBlur>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="goo"></feColorMatrix>
+        <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
+      </filter>
+    </defs>
+  </svg>
+
+  <div aria-hidden="true" style="position: absolute; inset: -90px; filter: blur(72px) hue-rotate({{hue}}deg) saturate({{auraSat}}); opacity: {{auraOp}}; transition: filter 1100ms ease; pointer-events: none;">
+    <div style="position: absolute; left: 10px; top: 130px; width: 380px; height: 380px; border-radius: 50%; background: {{core.a1}}; animation: drift1 17s ease-in-out infinite; transition: background 1400ms ease;"></div>
+    <div style="position: absolute; left: 210px; top: 470px; width: 380px; height: 380px; border-radius: 50%; background: {{core.a2}}; animation: drift2 21s ease-in-out infinite; transition: background 1400ms ease;"></div>
+    <div style="position: absolute; left: 70px; top: 820px; width: 430px; height: 300px; border-radius: 50%; background: {{amb}}; animation: drift3 13s ease-in-out infinite;"></div>
+  </div>
+
+  <div style="position: absolute; inset: 0; animation: {{wob}};">
+
+    <div aria-hidden="true" style="position: absolute; inset: 0; filter: blur(36px); opacity: {{glowOp}}; pointer-events: none;">
+      <sc-for list="{{blobs}}" as="b" hint-placeholder-count="12">
+        <div style="position: absolute; left: 0; top: 0; width: 240px; height: 240px; border-radius: 50%; background: {{b.a1}}; transform: {{b.tf}}; transition: {{b.tr}}; opacity: {{b.op}};"></div>
+      </sc-for>
+      <sc-for list="{{sats}}" as="s" hint-placeholder-count="3">
+        <div style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; transform: {{s.tf}}; transition: transform 700ms cubic-bezier(.2,1.5,.3,1);">
+          <div style="width: 100%; height: 100%; border-radius: 50%; background: {{s.glow}}; animation: {{s.glowAnim}};"></div>
+        </div>
+      </sc-for>
+    </div>
+
+    <div aria-hidden="true" style="position: absolute; inset: 0; filter: url(#goo-soir); pointer-events: none;">
+      <div style="position: absolute; left: 0; top: 0; width: 240px; height: 240px; border-radius: 50%; background: {{anchor.bg}}; transform: {{anchor.tf}}; transition: {{anchor.tr}};"></div>
+      <sc-for list="{{blobs}}" as="b" hint-placeholder-count="12">
+        <div style="position: absolute; left: 0; top: 0; width: 240px; height: 240px; transform: {{b.tf}}; transition: {{b.tr}}; opacity: {{b.op}};">
+          <div style="width: 100%; height: 100%; animation: floaty 6s ease-in-out {{b.delay}} infinite;">
+            <div style="width: 100%; height: 100%; background: {{b.bg}}; animation: morph 9s ease-in-out {{b.delay}} infinite;"></div>
+          </div>
+        </div>
+      </sc-for>
+      <sc-for list="{{sats}}" as="s" hint-placeholder-count="3">
+        <div style="position: absolute; left: 0; top: 0; width: 44px; height: 44px; transform: {{s.tf}}; transition: transform 700ms cubic-bezier(.2,1.5,.3,1);">
+          <div style="width: 100%; height: 100%; border-radius: 50%; background: {{s.bg}}; animation: {{s.anim}};"></div>
+        </div>
+      </sc-for>
+      <sc-for list="{{moods}}" as="m" hint-placeholder-count="3">
+        <div style="position: absolute; left: 0; top: 0; width: 84px; height: 84px; transform: {{m.tf}}; transition: {{m.tr}};">
+          <div style="width: 100%; height: 100%; animation: floaty 4.6s ease-in-out {{m.delay}} infinite;">
+            <div style="width: 100%; height: 100%; background: {{m.bg}}; animation: morph 7s ease-in-out {{m.delay}} infinite;"></div>
+          </div>
+        </div>
+      </sc-for>
+      <sc-for list="{{reacts}}" as="r" hint-placeholder-count="4">
+        <div style="position: absolute; left: 0; top: 0; width: 84px; height: 84px; transform: {{r.tf}}; transition: {{r.tr}};">
+          <div style="width: 100%; height: 100%; animation: floaty 4.2s ease-in-out {{r.delay}} infinite;">
+            <div style="width: 100%; height: 100%; background: {{r.bg}}; animation: morph 6.5s ease-in-out {{r.delay}} infinite;"></div>
+          </div>
+        </div>
+      </sc-for>
+      <div style="position: absolute; left: 0; top: 0; width: 440px; height: 280px; transform: {{breathTf}}; transition: transform 950ms cubic-bezier(.2,1.35,.3,1);">
+        <div style="width: 100%; height: 100%; border-radius: 50%; background: {{th.breath}}; animation: breathe 5.5s ease-in-out infinite;"></div>
+      </div>
+    </div>
+
+    <div style="position: absolute; inset: 0; pointer-events: none;">
+      <sc-if value="{{hasCore}}" hint-placeholder-val="{{ true }}">
+        <p style="position: absolute; left: 34px; right: 34px; top: 522px; margin: 0; text-align: center; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100, 'WONK' 0, 'opsz' 18; font-weight: 400; font-size: 17px; line-height: 1.42; color: {{th.ink}}; text-shadow: {{th.textShadow}}; opacity: {{pitchOp}}; transition: opacity 220ms ease; animation: {{pitchAnim}} 800ms cubic-bezier(.2,.9,.3,1) 120ms both;"><span style="font-style: normal; font-weight: 600;">{{core.hook}}</span> {{core.rest}}</p>
+      </sc-if>
+
+      <sc-for list="{{hits}}" as="h" hint-placeholder-count="12">
+        <button class="hit" aria-label="{{h.aria}}" onPointerDown="{{h.down}}" onPointerMove="{{h.move}}" onPointerUp="{{h.up}}" onPointerCancel="{{h.up}}" onClick="{{h.click}}" style="position: absolute; left: 0; top: 0; width: {{h.size}}px; height: {{h.size}}px; border-radius: 50%; transform: {{h.tf}}; transition: {{h.tr}}; opacity: {{h.op}}; pointer-events: {{h.pe}}; cursor: grab;">
+          <span style="position: relative; display: grid; place-items: center; width: 100%; height: 100%; animation: floaty 6s ease-in-out {{h.delay}} infinite;">
+            <sc-if value="{{h.isCore}}" hint-placeholder-val="{{ false }}">
+              <span style="max-width: {{h.titleW}}px; text-align: center; font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 72; font-weight: 650; font-size: {{h.titleSize}}px; line-height: 1.02; letter-spacing: -0.01em; color: {{h.ink}}; text-wrap: balance;">{{h.title}}</span>
+            </sc-if>
+            <sc-if value="{{h.isSat}}" hint-placeholder-val="{{ false }}">
+              <span style="position: absolute; left: 50%; top: 100%; width: 130px; margin-left: -65px; margin-top: 2px; text-align: center; font-size: 12.5px; font-weight: 500; line-height: 1.2; color: {{th.sub}}; text-shadow: {{th.textShadow}};">{{h.short}}</span>
+            </sc-if>
+          </span>
+        </button>
+      </sc-for>
+
+      <sc-for list="{{sats}}" as="s" hint-placeholder-count="3">
+        <button class="hit" aria-label="{{s.aria}}" onClick="{{s.tap}}" style="position: absolute; left: 0; top: 0; width: 100px; height: 74px; transform: {{s.htf}}; opacity: {{s.op}}; pointer-events: {{s.pe}}; transition: opacity 300ms ease; cursor: pointer; touch-action: auto; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px;">
+          <span style="font-size: 12px; font-weight: 600; line-height: 1.1; color: {{th.ink}}; text-shadow: {{th.textShadow}};">{{s.name}}</span>
+          <span style="font-size: 11px; font-weight: 500; line-height: 1.15; color: {{s.noteInk}}; text-shadow: {{th.textShadow}};">{{s.note}}</span>
+        </button>
+      </sc-for>
+
+      <sc-for list="{{moods}}" as="m" hint-placeholder-count="3">
+        <button class="hit" aria-label="{{m.aria}}" onPointerDown="{{m.down}}" onPointerMove="{{m.move}}" onPointerUp="{{m.up}}" onPointerCancel="{{m.up}}" onClick="{{m.click}}" style="position: absolute; left: 0; top: 0; width: 84px; height: 84px; border-radius: 50%; transform: {{m.tf}}; transition: {{m.tr}}; pointer-events: {{m.pe}}; cursor: grab;">
+          <span style="display: grid; place-items: center; width: 100%; height: 100%; animation: floaty 4.6s ease-in-out {{m.delay}} infinite;">
+            <span style="width: 66px; text-align: center; font-size: 13px; font-weight: 600; line-height: 1.08; color: {{m.ink}}; opacity: {{m.labelOp}}; transition: opacity 200ms ease;">{{m.label}}</span>
+          </span>
+        </button>
+      </sc-for>
+
+      <sc-for list="{{reacts}}" as="r" hint-placeholder-count="4">
+        <button class="hit" aria-label="{{r.aria}}" onPointerDown="{{r.down}}" onPointerMove="{{r.move}}" onPointerUp="{{r.up}}" onPointerCancel="{{r.up}}" onClick="{{r.click}}" style="position: absolute; left: 0; top: 0; width: 84px; height: 84px; border-radius: 50%; transform: {{r.tf}}; transition: {{r.tr}}; pointer-events: {{r.pe}}; cursor: grab;">
+          <span style="display: grid; place-items: center; width: 100%; height: 100%; animation: floaty 4.2s ease-in-out {{r.delay}} infinite;">
+            <span style="width: 70px; text-align: center; font-size: 13px; font-weight: 650; line-height: 1.08; color: {{r.ink}}; opacity: {{r.labelOp}};">{{r.label}}</span>
+          </span>
+        </button>
+      </sc-for>
+
+      <sc-if value="{{afterHint.show}}" hint-placeholder-val="{{ false }}">
+        <p style="position: absolute; left: 30px; right: 30px; top: 404px; margin: 0; text-align: center; font-size: 13px; font-weight: 500; color: {{th.sub}}; text-shadow: {{th.textShadow}}; animation: riseA 700ms ease 500ms both;">{{afterHint.text}}</p>
+      </sc-if>
+
+      <sc-if value="{{jar.show}}" hint-placeholder-val="{{ false }}">
+        <button class="hit" aria-label="{{jar.aria}}" onPointerDown="{{jar.down}}" onPointerMove="{{jar.move}}" onPointerUp="{{jar.up}}" onPointerCancel="{{jar.up}}" onClick="{{jar.click}}" onKeyDown="{{jar.key}}" style="position: absolute; left: 135px; top: 470px; width: 120px; height: 170px; pointer-events: auto; cursor: ns-resize; display: flex; flex-direction: column; align-items: center; gap: 10px; animation: riseA 700ms ease both;">
+          <span style="position: relative; width: 104px; height: 128px; border-radius: 44% 44% 40% 40% / 30% 30% 46% 46%; background: {{th.jar}}; box-shadow: inset 0 6px 14px rgba(255,255,255,0.12), inset 0 -10px 18px rgba(0,0,0,0.18), 0 0 30px {{jar.glow}}; overflow: hidden;">
+            <span style="position: absolute; left: 0; right: 0; bottom: 0; height: {{jar.level}}%; background: {{jar.fill}}; transition: {{jar.tr}};">
+              <span style="position: absolute; left: -48px; top: -10px; width: 200px; height: 200px; border-radius: 44%; background: {{jar.fill}}; animation: spin 6s linear infinite;"></span>
+            </span>
+          </span>
+          <span style="font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100; font-size: 17px; font-weight: 500; color: {{th.ink}}; text-shadow: {{th.textShadow}}; white-space: nowrap;">{{jar.label}}</span>
+        </button>
+      </sc-if>
+
+      <sc-if value="{{showBreathHint}}" hint-placeholder-val="{{ true }}">
+        <p style="position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; text-align: center; font-size: 13px; font-weight: 500; letter-spacing: 0.02em; color: {{th.breathInk}}; animation: ghost 3.5s ease-in-out infinite;">touche le souffle pour écrire · maintiens pour parler</p>
+      </sc-if>
+
+      <sc-if value="{{listening}}" hint-placeholder-val="{{ false }}">
+        <p style="position: absolute; left: 30px; right: 30px; top: 600px; margin: 0; text-align: center; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100, 'opsz' 24; font-size: 20px; line-height: 1.35; color: {{listenInk}}; text-shadow: {{listenShadow}}; animation: speak 2.2s ease both;">« {{demo}} »</p>
+      </sc-if>
+    </div>
+  </div>
+
+  <sc-if value="{{hasRipple}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: {{rx}}px; top: {{ry}}px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,0) 54%, {{th.ripple}} 63%, rgba(0,0,0,0) 74%); animation: {{ripAnim}} 1300ms cubic-bezier(.15,.7,.3,1) both; pointer-events: none;"></div>
+  </sc-if>
+  <sc-if value="{{swelling}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: 195px; top: 820px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,0) 54%, {{th.ripple}} 63%, rgba(0,0,0,0) 74%); animation: ripLoop 1.6s ease-out infinite; pointer-events: none;"></div>
+    <div aria-hidden="true" style="position: absolute; left: 195px; top: 820px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,0) 54%, {{th.ripple}} 63%, rgba(0,0,0,0) 74%); animation: ripLoop 1.6s ease-out 0.8s infinite; pointer-events: none;"></div>
+  </sc-if>
+
+  <sc-if value="{{open}}" hint-placeholder-val="{{ false }}">
+    <button class="hit" aria-label="{{ck.aria}}" onPointerDown="{{ck.down}}" onPointerMove="{{ck.move}}" onPointerUp="{{ck.up}}" onPointerCancel="{{ck.cancel}}" onClick="{{ck.click}}" onKeyDown="{{ck.key}}" style="position: absolute; inset: 0; overflow: hidden; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 54px 28px 32px; box-sizing: border-box; text-align: left; color: {{core.ink}}; cursor: pointer; animation: riseA 700ms ease 420ms both;">
+      <span aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: {{ck.level}}%; opacity: {{ck.liqOp}}; transition: height 950ms linear, opacity 500ms ease; pointer-events: none;">
+        <span style="position: absolute; left: -655px; top: -12px; width: 1700px; height: 1700px; border-radius: 46%; background: {{ck.liq}}; animation: spin 11s linear infinite; transition: background 700ms ease;"></span>
+        <span style="position: absolute; left: -670px; top: -20px; width: 1730px; height: 1730px; border-radius: 45%; background: {{ck.liq}}; opacity: 0.55; animation: spin 16s linear infinite reverse; transition: background 700ms ease;"></span>
+      </span>
+
+      <span style="position: relative; max-width: 250px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase;">étape {{ck.n}}/{{ck.total}} · prêt vers {{ck.ready}} <span style="letter-spacing: 0.04em; text-transform: none; font-weight: 700;">{{ck.delta}}</span></span>
+      <span style="position: relative; max-width: 240px; font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 110; font-weight: 700; font-size: 24px; line-height: 1.02; letter-spacing: -0.02em; text-wrap: balance;">{{core.title}}</span>
+
+      <span aria-hidden="true" style="position: relative; display: flex; align-items: center; gap: 16px; width: 100%; margin-top: 4px; animation: {{ck.anim}} 520ms cubic-bezier(.2,1.2,.3,1) both;">
+        <span style="flex: none; width: 164px; height: 140px; display: grid; place-items: center;">
+          <sc-if value="{{ck.viz.pot}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <path d="M78 46 q-8 -12 0 -24 q8 -12 0 -24" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.4s ease-out 0s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M100 46 q-8 -12 0 -24 q8 -12 0 -24" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.4s ease-out 0.8s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M122 46 q-8 -12 0 -24 q8 -12 0 -24" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.4s ease-out 1.6s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M32 62 h136 v56 a24 24 0 0 1 -24 24 h-88 a24 24 0 0 1 -24 -24 z" style="fill: currentColor; fill-opacity: 0.1; stroke: currentColor; stroke-width: 3.5; stroke-linejoin: round;"></path>
+              <path d="M32 74 h-16 M168 74 h16" style="fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round;"></path>
+              <path d="M40 82 q15 -7 30 0 t30 0 t30 0 t30 0" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.6;"></path>
+              <circle cx="70" cy="130" r="5" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: bub 1.5s ease-in 0s infinite; animation-play-state: {{ck.play}};"></circle>
+              <circle cx="96" cy="132" r="6" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: bub 1.5s ease-in 0.4s infinite; animation-play-state: {{ck.play}};"></circle>
+              <circle cx="120" cy="130" r="4" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: bub 1.5s ease-in 0.8s infinite; animation-play-state: {{ck.play}};"></circle>
+              <circle cx="142" cy="132" r="5" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0; transform-box: fill-box; transform-origin: center; animation: bub 1.5s ease-in 1.15s infinite; animation-play-state: {{ck.play}};"></circle>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.rice}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <path d="M44 44 q-6 -10 0 -20 q6 -10 0 -20" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.6s ease-out 0s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M156 44 q-6 -10 0 -20 q6 -10 0 -20" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.6s ease-out 1.3s infinite; animation-play-state: {{ck.play}};"></path>
+              <g style="transform-box: view-box; transform-origin: 100px 60px; animation: lid 0.9s ease-in-out infinite; animation-play-state: {{ck.play}};">
+                <path d="M28 64 q72 -40 144 0 z" style="fill: currentColor; fill-opacity: 0.16; stroke: currentColor; stroke-width: 3.5; stroke-linejoin: round;"></path>
+                <circle cx="100" cy="40" r="7" style="fill: currentColor; fill-opacity: 0.3; stroke: currentColor; stroke-width: 3;"></circle>
+              </g>
+              <path d="M34 68 h132 v50 a24 24 0 0 1 -24 24 h-84 a24 24 0 0 1 -24 -24 z" style="fill: currentColor; fill-opacity: 0.1; stroke: currentColor; stroke-width: 3.5; stroke-linejoin: round;"></path>
+              <path d="M34 80 h-16 M166 80 h16" style="fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round;"></path>
+              <path d="M58 104 l6 -3 M80 112 l6 2 M104 100 l5 -4 M124 112 l6 1 M144 102 l4 4 M70 124 l6 -1 M114 126 l5 -3" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0.7;"></path>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.pan}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <path d="M40 70 l-8 -10 M64 58 l-3 -12 M112 56 l3 -12 M136 66 l8 -10" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: spark 0.7s ease-in-out infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M52 64 l-6 -9 M90 54 l0 -12 M124 60 l6 -9" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; animation: spark 0.7s ease-in-out 0.35s infinite; animation-play-state: {{ck.play}};"></path>
+              <ellipse cx="88" cy="104" rx="72" ry="30" style="fill: currentColor; fill-opacity: 0.1; stroke: currentColor; stroke-width: 3.5;"></ellipse>
+              <ellipse cx="88" cy="100" rx="58" ry="20" style="fill: currentColor; fill-opacity: 0.08; stroke: currentColor; stroke-width: 2; opacity: 0.6;"></ellipse>
+              <path d="M158 98 l38 -12" style="fill: none; stroke: currentColor; stroke-width: 8; stroke-linecap: round;"></path>
+              <rect x="56" y="88" width="20" height="12" rx="5" style="fill: currentColor; fill-opacity: 0.35; transform-box: fill-box; animation: jig 0.5s ease-in-out infinite; animation-play-state: {{ck.play}};"></rect>
+              <rect x="84" y="96" width="22" height="12" rx="5" style="fill: currentColor; fill-opacity: 0.35; transform-box: fill-box; animation: jig 0.5s ease-in-out 0.15s infinite; animation-play-state: {{ck.play}};"></rect>
+              <rect x="110" y="86" width="18" height="12" rx="5" style="fill: currentColor; fill-opacity: 0.35; transform-box: fill-box; animation: jig 0.5s ease-in-out 0.3s infinite; animation-play-state: {{ck.play}};"></rect>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.cooker}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <path d="M128 36 q-6 -10 0 -20 q6 -10 0 -20" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.4s ease-out 0s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M140 40 q-5 -8 0 -16 q5 -8 0 -16" style="fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.4s ease-out 1.2s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M34 64 q66 -58 132 0 z" style="fill: currentColor; fill-opacity: 0.16; stroke: currentColor; stroke-width: 3.5; stroke-linejoin: round;"></path>
+              <path d="M84 30 q16 -9 32 0" style="fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round;"></path>
+              <rect x="124" y="40" width="16" height="8" rx="4" style="fill: currentColor; fill-opacity: 0.4;"></rect>
+              <path d="M30 66 h140 v54 a28 28 0 0 1 -28 28 h-84 a28 28 0 0 1 -28 -28 z" style="fill: currentColor; fill-opacity: 0.1; stroke: currentColor; stroke-width: 3.5; stroke-linejoin: round;"></path>
+              <path d="M30 78 h140" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.6;"></path>
+              <rect x="72" y="96" width="56" height="28" rx="12" style="fill: currentColor; fill-opacity: 0.14; stroke: currentColor; stroke-width: 2.5;"></rect>
+              <circle cx="88" cy="110" r="5" style="fill: currentColor; opacity: 0; animation: glow 1.4s ease-in-out infinite; animation-play-state: {{ck.play}};"></circle>
+              <circle cx="112" cy="110" r="5" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.55;"></circle>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.oven}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <rect x="20" y="16" width="160" height="132" rx="18" style="fill: currentColor; fill-opacity: 0.1; stroke: currentColor; stroke-width: 3.5;"></rect>
+              <path d="M20 46 h160" style="fill: none; stroke: currentColor; stroke-width: 3;"></path>
+              <circle cx="44" cy="31" r="6" style="fill: none; stroke: currentColor; stroke-width: 3;"></circle>
+              <circle cx="66" cy="31" r="6" style="fill: none; stroke: currentColor; stroke-width: 3;"></circle>
+              <rect x="38" y="60" width="124" height="70" rx="12" style="fill: currentColor; fill-opacity: 0.14; stroke: currentColor; stroke-width: 2.5;"></rect>
+              <circle cx="70" cy="98" r="9" style="fill: currentColor; fill-opacity: 0.35;"></circle>
+              <circle cx="94" cy="101" r="9" style="fill: currentColor; fill-opacity: 0.35;"></circle>
+              <circle cx="118" cy="97" r="9" style="fill: currentColor; fill-opacity: 0.35;"></circle>
+              <circle cx="140" cy="101" r="8" style="fill: currentColor; fill-opacity: 0.35;"></circle>
+              <path d="M48 120 l13 -7 l13 7 l13 -7 l13 7 l13 -7 l13 7 l13 -7 l13 7" style="fill: none; stroke: #FF5A1F; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.35; animation: glow 1.4s ease-in-out infinite; animation-play-state: {{ck.play}};"></path>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.board}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <rect x="14" y="100" width="172" height="42" rx="16" style="fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-width: 3.5;"></rect>
+              <circle cx="168" cy="121" r="6" style="fill: none; stroke: currentColor; stroke-width: 2.5;"></circle>
+              <rect x="36" y="110" width="14" height="12" rx="3" style="fill: currentColor; fill-opacity: 0.4;"></rect>
+              <rect x="56" y="114" width="14" height="12" rx="3" style="fill: currentColor; fill-opacity: 0.4;"></rect>
+              <rect x="44" y="124" width="14" height="10" rx="3" style="fill: currentColor; fill-opacity: 0.4;"></rect>
+              <g style="transform-box: view-box; transform-origin: 160px 82px; animation: chop 0.65s ease-in-out infinite; animation-play-state: {{ck.play}};">
+                <path d="M66 100 L148 74 L154 88 L76 108 Z" style="fill: currentColor; fill-opacity: 0.2; stroke: currentColor; stroke-width: 3; stroke-linejoin: round;"></path>
+                <path d="M150 80 l34 -10" style="fill: none; stroke: currentColor; stroke-width: 10; stroke-linecap: round;"></path>
+              </g>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.bowl}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <g style="transform-box: view-box; transform-origin: 100px 96px; animation: stir 1.1s ease-in-out infinite; animation-play-state: {{ck.play}};">
+                <path d="M100 96 l26 -78" style="fill: none; stroke: currentColor; stroke-width: 5; stroke-linecap: round;"></path>
+                <ellipse cx="98" cy="96" rx="9" ry="6" style="fill: currentColor; fill-opacity: 0.5;"></ellipse>
+              </g>
+              <path d="M24 82 h152 a76 62 0 0 1 -152 0 z" style="fill: currentColor; fill-opacity: 0.12; stroke: currentColor; stroke-width: 3.5; stroke-linejoin: round;"></path>
+              <path d="M44 92 q56 18 112 0" style="fill: none; stroke: currentColor; stroke-width: 2.5; opacity: 0.6;"></path>
+            </svg>
+          </sc-if>
+          <sc-if value="{{ck.viz.plate}}" hint-placeholder-val="{{ false }}">
+            <svg viewBox="0 0 200 160" width="164" height="132" style="overflow: visible;">
+              <path d="M80 62 q-7 -11 0 -22 q7 -11 0 -22" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.6s ease-out 0s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M104 58 q-7 -11 0 -22 q7 -11 0 -22" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.6s ease-out 0.9s infinite; animation-play-state: {{ck.play}};"></path>
+              <path d="M126 62 q-7 -11 0 -22 q7 -11 0 -22" style="fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; opacity: 0; transform-box: fill-box; animation: steam 2.6s ease-out 1.8s infinite; animation-play-state: {{ck.play}};"></path>
+              <ellipse cx="100" cy="116" rx="86" ry="28" style="fill: currentColor; fill-opacity: 0.1; stroke: currentColor; stroke-width: 3.5;"></ellipse>
+              <ellipse cx="100" cy="114" rx="60" ry="17" style="fill: none; stroke: currentColor; stroke-width: 2; opacity: 0.5;"></ellipse>
+              <path d="M62 112 q38 -50 76 0 z" style="fill: currentColor; fill-opacity: 0.3; stroke: currentColor; stroke-width: 3; stroke-linejoin: round;"></path>
+            </svg>
+          </sc-if>
+        </span>
+        <span style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px;">
+          <sc-if value="{{ck.hasHeat}}" hint-placeholder-val="{{ true }}">
+            <span style="font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'opsz' 72; font-size: 30px; font-weight: 600; line-height: 1; letter-spacing: -0.02em;">{{ck.heat}}</span>
+          </sc-if>
+          <sc-for list="{{ck.ing}}" as="ig" hint-placeholder-count="3">
+            <span style="font-size: 14px; font-weight: 500; line-height: 1.25;">{{ig.t}}</span>
+          </sc-for>
+        </span>
+      </span>
+
+      <span style="position: relative; margin-top: auto; display: flex; flex-direction: column; gap: 9px; width: 100%;">
+        <span style="font-size: 10.5px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase;">maintenant · {{ck.nowAt}}</span>
+        <span style="font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 60, 'opsz' 72; font-weight: 400; font-size: 28px; line-height: 1.14; text-wrap: pretty; animation: {{ck.anim}} 520ms cubic-bezier(.2,1.2,.3,1) both;">{{ck.text}}</span>
+        <sc-if value="{{ck.hasTimer}}" hint-placeholder-val="{{ true }}">
+          <span style="display: flex; flex-direction: column; gap: 4px;">
+            <span style="display: flex; align-items: center; gap: 14px;">
+              <sc-if value="{{ck.running}}" hint-placeholder-val="{{ false }}">
+                <svg viewBox="0 0 48 48" width="46" height="46" aria-hidden="true" style="flex: none;">
+                  <circle cx="24" cy="24" r="22" style="fill: none; stroke: currentColor; stroke-opacity: 0.28; stroke-width: 3;"></circle>
+                  <circle cx="24" cy="24" r="22" style="fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 138; stroke-dashoffset: 138; transform: rotate(-90deg); transform-origin: 24px 24px; animation: {{ck.holdAnim}};"></circle>
+                  <rect x="17" y="17" width="14" height="14" rx="3" style="fill: currentColor; opacity: {{ck.stopOp}};"></rect>
+                </svg>
+              </sc-if>
+              <span style="font-family: {{ck.tFont}}; font-size: {{ck.tSize}}px; font-weight: {{ck.tWeight}}; line-height: 1; letter-spacing: {{ck.tLs}}; font-variant-numeric: tabular-nums; animation: {{ck.tAnim}};">{{ck.timer}}</span>
+            </span>
+            <sc-if value="{{ck.running}}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 12.5px; font-weight: 600;">{{ck.holdHint}}</span>
+            </sc-if>
+          </span>
+        </sc-if>
+        <sc-if value="{{ck.hasNext}}" hint-placeholder-val="{{ true }}">
+          <span style="font-size: 14px; line-height: 1.35; font-weight: 500;"><span style="font-weight: 700;">ensuite · {{ck.nextAt}}</span> — {{ck.next}}</span>
+        </sc-if>
+        <span style="position: relative; display: flex; flex-direction: column; gap: 5px; margin-top: 4px; width: 100%;">
+          <sc-for list="{{ck.lanes}}" as="ln" hint-placeholder-count="3">
+            <span style="display: flex; align-items: center; gap: 10px;">
+              <span style="width: 62px; flex: none; font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{ln.name}}</span>
+              <span style="position: relative; flex: 1; height: 14px;">
+                <sc-for list="{{ln.bars}}" as="br" hint-placeholder-count="2">
+                  <span style="position: absolute; top: 2px; height: 10px; left: {{br.x}}px; width: {{br.w}}px; border-radius: 6px; background: {{br.bg}}; overflow: hidden; transition: left 700ms cubic-bezier(.2,1.2,.3,1), width 700ms cubic-bezier(.2,1.2,.3,1);">
+                    <span style="display: block; height: 100%; width: {{br.p}}%; background: {{br.fill}}; transition: width 900ms linear;"></span>
+                  </span>
+                </sc-for>
+              </span>
+            </span>
+          </sc-for>
+          <span aria-hidden="true" style="position: absolute; top: -4px; bottom: 16px; left: {{ck.nowX}}px; width: 3px; border-radius: 2px; background: {{core.ink}}; box-shadow: 0 0 10px 2px {{ck.nowGlow}}; transition: left 900ms linear;"></span>
+          <span style="display: flex; justify-content: space-between; padding-left: 72px; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;"><span>{{ck.startAt}}</span><span>prêt {{ck.ready}}</span></span>
+        </span>
+      </span>
+      <span style="position: relative; font-size: 12px; font-weight: 500;">← → étapes · tire ↓ pour sortir, les minuteurs continuent</span>
+    </button>
+    <div style="position: absolute; right: 18px; top: 50px; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;">
+      <sc-for list="{{ck.pills}}" as="p" hint-placeholder-count="1">
+        <button class="hit" aria-label="{{p.aria}}" onClick="{{p.jump}}" style="min-height: 44px; padding: 0 16px; border-radius: 999px; background: {{p.bg}}; color: {{core.ink}}; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; touch-action: auto;">{{p.label}} · {{p.left}}</button>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{band.show}}" hint-placeholder-val="{{ true }}">
+    <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: {{band.bgTop}}px; height: {{band.h}}px; background: {{th.band}}; backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); -webkit-mask-image: {{band.mask}}; mask-image: {{band.mask}}; transition: height 480ms cubic-bezier(.2,1.2,.3,1); pointer-events: none;"></div>
+    <div style="position: absolute; left: 22px; top: 12px; opacity: {{band.chromeOp}}; transition: opacity 300ms ease;">
+      <button class="hit" aria-label="{{clockAria}}" onPointerDown="{{clock.down}}" onPointerMove="{{clock.move}}" onPointerUp="{{clock.up}}" onPointerCancel="{{clock.up}}" onKeyDown="{{clock.key}}" style="min-height: 34px; padding: 0 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: {{th.sub}}; cursor: ew-resize; pointer-events: {{chromePe}};">{{clockText}} ⇆</button>
+    </div>
+    <div style="position: absolute; right: 12px; top: 10px; display: flex; gap: 2px; opacity: {{band.chromeOp}}; transition: opacity 300ms ease;">
+      <sc-for list="{{navs}}" as="n" hint-placeholder-count="2">
+        <button class="hit" aria-label="{{n.aria}}" onPointerDown="{{n.down}}" onPointerMove="{{n.move}}" onPointerUp="{{n.up}}" onPointerCancel="{{n.up}}" onClick="{{n.click}}" style="position: relative; width: 54px; height: 58px; cursor: grab; pointer-events: {{chromePe}};">
+          <span aria-hidden="true" style="position: absolute; left: 27px; top: 18px; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: {{n.col}}; box-shadow: 0 0 16px 6px {{n.glow}}; transform: {{n.tf}}; transition: {{n.tr}};">
+            <span style="position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: seed 3.8s ease-in-out {{n.delay}} infinite;"></span>
+          </span>
+          <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 34px; text-align: center; font-size: 10.5px; font-weight: 500; color: {{th.sub}}; opacity: {{n.lop}};">{{n.label}}</span>
+        </button>
+      </sc-for>
+    </div>
+    <div role="status" aria-live="polite" style="position: absolute; left: 22px; right: {{band.right}}px; top: {{band.textTop}}px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; animation: {{band.anim}} 520ms cubic-bezier(.2,1,.3,1) both;">
+      <sc-if value="{{band.hasKicker}}" hint-placeholder-val="{{ false }}">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: {{th.accent}};">{{band.kicker}}</span>
+      </sc-if>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-style: {{band.fstyle}}; font-variation-settings: 'SOFT' 100, 'opsz' 36; font-size: {{band.size}}px; font-weight: {{band.fw}}; line-height: 1.22; color: {{th.ink}}; text-wrap: balance; font-variant-numeric: tabular-nums;">{{band.text}}</span>
+      <sc-if value="{{band.undo}}" hint-placeholder-val="{{ false }}">
+        <button class="hit" onClick="{{toastTap}}" style="min-height: 40px; padding: 0; font-size: 14px; font-weight: 600; color: {{th.accent}}; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; touch-action: auto;">{{band.undoLabel}}</button>
+      </sc-if>
+      <sc-if value="{{band.resume}}" hint-placeholder-val="{{ false }}">
+        <button class="hit" onClick="{{resume}}" style="min-height: 40px; padding: 0; font-size: 14px; font-weight: 600; color: {{th.accent}}; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; touch-action: auto;">Revenir en cuisine</button>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <button class="hit" aria-label="{{breathAria}}" onPointerDown="{{breath.down}}" onPointerMove="{{breath.move}}" onPointerUp="{{breath.up}}" onPointerCancel="{{breath.up}}" onClick="{{breath.click}}" style="position: absolute; left: 40px; width: 310px; top: {{breathHitTop}}px; height: {{breathHitH}}px; border-radius: 50% 50% 0 0; cursor: pointer;"></button>
+
+  <sc-if value="{{composing}}" hint-placeholder-val="{{ false }}">
+    <button class="hit" aria-label="Fermer la saisie" onClick="{{closeComposer}}" style="position: absolute; inset: 0; background: {{th.scrim}}; cursor: default; touch-action: auto; animation: riseA 300ms ease both;"></button>
+    <div style="position: absolute; left: 24px; right: 24px; bottom: 100px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none;">
+      <sc-for list="{{murmurs}}" as="mu" hint-placeholder-count="5">
+        <button class="hit" onClick="{{mu.pick}}" style="pointer-events: auto; min-height: 44px; margin-left: {{mu.indent}}px; text-align: left; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100; font-size: 17px; line-height: 1.2; color: {{th.sub}}; cursor: pointer; touch-action: auto; animation: drift 6s ease-in-out {{mu.delay}} infinite;">« {{mu.t}} »</button>
+      </sc-for>
+    </div>
+    <label style="position: absolute; left: 24px; right: 24px; bottom: 34px; display: block;">
+      <span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;">Écrire au copilote</span>
+      <input ref="{{setInput}}" class="{{th.phClass}}" value="{{text}}" onChange="{{onText}}" onKeyDown="{{onKey}}" placeholder="Dis-moi…" style="width: 100%; box-sizing: border-box; background: transparent; border: 0; outline: 0; padding: 6px 0; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100; font-size: 23px; color: {{th.ink}}; caret-color: {{th.accent}};" />
+    </label>
+  </sc-if>
+  <sc-if value="{{hasPortal}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: {{portalX}}px; top: {{portalY}}px; width: 40px; height: 40px; border-radius: 50%; background: {{portalBg}}; animation: portal 560ms cubic-bezier(.5,0,.2,1) both; pointer-events: none;"></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"heure":{"editor":"enum","options":["auto","8h","12h30","19h45","23h"],"default":"19h45"},"vue":{"editor":"enum","options":["deck","cuisine","après"],"default":"deck"},"vitesse":{"editor":"enum","options":["réelle","×10","×60"],"default":"×10"},"$preview":{"width":390,"height":844}}'>
+// étape : texte, minuteur (s), étiquette, départ prévu (s), travail actif (s), poste, visuel, chaleur, ingrédients
+function S(t, timer, tag, at, work, lane, viz, heat, ing) { return { t: t, timer: timer || 0, tag: tag || '', at: at || 0, work: work || 60, lane: lane || 'toi', viz: viz || 'plate', heat: heat || '', ing: ing || [] }; }
+function G(c1, c2, c3, c4) { return 'radial-gradient(circle at 42% 36%, ' + c1 + ' 0%, ' + c2 + ' 34%, ' + c3 + ' 70%, ' + c4 + ' 95%)'; }
+const R = {
+  poulet: { title: 'Poulet croustillant miel-soja-ail', short: 'Poulet miel-soja', hook: 'Change du curry de la semaine dernière.', rest: 'Tes blancs de poulet sont à finir demain. Riz au rice cooker, une seule poêle.', uses: ['poulet', 'riz'], missing: [], v: 'poulet2',
+    steps: [S('Riz rincé dans le rice cooker, 1 volume, 1,2 d’eau. Lance-le.', 1200, 'riz', 0, 60, 'rice cooker', 'cooker', 'cuisson auto', ['riz · 150 g', 'eau · 180 ml', 'sel']), S('Pendant ce temps : poulet en dés, fécule, sel. Mélange miel, soja, ail râpé.', 0, '', 60, 240, 'toi', 'board', '', ['poulet · 2 blancs', 'fécule · 1 c.', 'miel · 2 c.', 'soja · 3 c.', 'ail · 1 gousse']), S('Poêle bien chaude : poulet doré sur toutes les faces.', 480, 'poulet', 300, 60, 'poêle', 'pan', 'feu vif', ['poulet enrobé', 'huile']), S('Verse la sauce : elle caramélise et laque le poulet.', 180, 'laque', 780, 30, 'poêle', 'pan', 'feu moyen', ['sauce miel-soja']), S('Le rice cooker passe en maintien au chaud : rien à faire.', 0, '', 1200, 10, 'rice cooker', 'cooker', 'maintien au chaud', []), S('Sur le riz, nappe du jus collant de la poêle.', 0, '', 1210, 60, 'toi', 'plate', '', ['riz', 'poulet laqué'])],
+    bg: G('#FFF4D2', '#FFC24F', '#F27D1C', '#B9470B'), a1: '#FF8A1F', a2: '#C2410C', ink: '#2A1205' },
+  poulet2: { title: 'Poulet curry-coco express', short: 'Poulet curry-coco', hook: 'Même poulet à sauver, version douce.', rest: 'Ton duo riz-poulet curry, une seule poêle.', uses: ['poulet', 'riz'], missing: ['lait de coco'], v: 'poulet',
+    steps: [S('Riz dans le rice cooker, lance-le.', 1200, 'riz', 0, 60, 'rice cooker', 'cooker', 'cuisson auto', ['riz · 150 g', 'eau · 180 ml']), S('Pendant ce temps : poulet en dés, doré à la poêle.', 360, 'poulet', 60, 60, 'poêle', 'pan', 'feu vif', ['poulet · 2 blancs', 'huile']), S('Curry, puis lait de coco. Laisse mijoter.', 480, 'curry', 420, 30, 'poêle', 'pan', 'feu doux', ['curry doux · 1 c.', 'lait de coco · 20 cl']), S('Sur le riz, bien nappé.', 0, '', 900, 60, 'toi', 'plate', '', [])],
+    bg: G('#FFF8D8', '#F7CF52', '#E39A16', '#A86A08'), a1: '#F2B629', a2: '#C2700C', ink: '#2A1A02' },
+  pates: { title: 'Pâtes, tomates rôties & mozza fondue', short: 'Pâtes tomates-mozza', hook: 'Zéro découpe, sauce chaude 100 % fondante.', rest: 'Utilise ta boule de mozza ouverte mardi.', uses: ['tomates', 'mozza'], missing: [], v: 'pates2',
+    steps: [S('Four 220 °C. Tomates cerises entières, huile, sel.', 900, 'tomates', 0, 120, 'four', 'oven', '220 °C', ['tomates cerises · 250 g', 'huile d’olive', 'sel']), S('Mets l’eau des pâtes à chauffer, bien salée.', 0, '', 120, 30, 'casserole', 'pot', 'feu vif', ['eau · 2 l', 'gros sel']), S('L’eau bout : pâtes dedans.', 600, 'pâtes', 300, 30, 'casserole', 'pot', 'gros bouillons', ['rigatoni · 120 g']), S('Écrase les tomates rôties, ajoute les pâtes.', 0, '', 900, 60, 'toi', 'bowl', '', ['tomates rôties', 'pâtes égouttées']), S('Mozza déchirée hors du feu, couvre 1 min.', 60, 'mozza', 960, 20, 'toi', 'plate', 'hors du feu', ['mozza · 1 boule'])],
+    bg: 'radial-gradient(circle at 66% 28%, #FFFBF2 0%, #FFF3E6 15%, rgba(255,243,230,0) 33%), radial-gradient(circle at 30% 62%, #FFF1E8 0%, rgba(255,241,232,0) 20%), radial-gradient(circle at 46% 46%, #FF9483 0%, #E5354A 42%, #9C0F2B 80%, #5E0718 100%)', a1: '#E5354A', a2: '#FFD9C4', ink: '#2A0710' },
+  pates2: { title: 'Pâtes à la mozza qui file', short: 'Pâtes mozza', hook: 'Mozza à sauver, fondue dans les pâtes brûlantes.', rest: 'Rien d’autre. Douze minutes.', uses: ['mozza', 'creme'], missing: [], v: 'pates',
+    steps: [S('Pâtes à l’eau bouillante salée.', 600, 'pâtes', 0, 30, 'casserole', 'pot', 'gros bouillons', ['penne · 120 g', 'eau · 2 l', 'gros sel']), S('Pendant ce temps : mozza en dés.', 0, '', 30, 60, 'toi', 'board', '', ['mozza · ½ boule']), S('Égoutte, crème, mozza. Couvre 1 min.', 60, 'mozza', 600, 20, 'toi', 'bowl', 'hors du feu', ['fond de crème', 'mozza en dés'])],
+    bg: G('#FFFFFF', '#FFF0D8', '#EBC995', '#B98B4E'), a1: '#F1D9A8', a2: '#E8A36A', ink: '#2A1A08' },
+  lentilles: { title: 'Lentilles-saucisses', short: 'Lentilles-saucisses', hook: 'Ça fait 38 jours que tu n’en as pas mangé.', rest: 'Il te manque juste les saucisses.', uses: [], missing: ['saucisses'], v: 'lentilles2',
+    steps: [S('Lentilles rincées, eau froide, laisse frémir.', 1500, 'lentilles', 0, 90, 'casserole', 'pot', 'frémissement', ['lentilles vertes · 200 g', 'eau froide · 3 fois leur volume']), S('Oignon mixé, feu doux, jusqu’à ce qu’il disparaisse.', 600, 'oignon', 120, 60, 'poêle', 'pan', 'feu doux', ['oignon · 1, mixé']), S('Saucisses dorées entières dans la même poêle.', 360, 'saucisses', 720, 30, 'poêle', 'pan', 'feu moyen', ['saucisses · 2']), S('Égoutte, mélange tout, laisse s’imprégner.', 300, 'repos', 1500, 60, 'toi', 'bowl', 'feu coupé', ['paprika fumé · 1 c.'])],
+    bg: G('#F6EDC9', '#C2BC72', '#7F7837', '#4A3F1C'), a1: '#9C9A3F', a2: '#7A4A22', ink: '#1E1A08' },
+  lentilles2: { title: 'Lentilles corail, coco & saucisse', short: 'Lentilles corail', hook: 'Plus rapide : les corail fondent en 15 min.', rest: 'La saucisse dore à part.', uses: [], missing: ['saucisses', 'lait de coco'], v: 'lentilles',
+    steps: [S('Oignon mixé, fondu à feu doux.', 600, 'oignon', 0, 60, 'cocotte', 'pan', 'feu doux', ['oignon · 1, mixé']), S('Saucisses en rondelles, dorées à part.', 300, 'saucisses', 300, 30, 'poêle', 'pan', 'feu moyen', ['saucisses · 2']), S('Corail, coco, eau dans la cocotte.', 900, 'corail', 600, 30, 'cocotte', 'pot', 'frémissement', ['lentilles corail · 200 g', 'lait de coco · 40 cl', 'curry doux']), S('Tout ensemble. Sel.', 0, '', 1500, 60, 'toi', 'plate', '', [])],
+    bg: G('#FFE9D6', '#F29A63', '#C9562E', '#7E2E17'), a1: '#E07B4F', a2: '#9C4A22', ink: '#2A0E05' },
+  flemme: { title: 'Croque mozza-parmesan à la poêle', short: 'Croque mozza', hook: 'Une seule assiette à laver.', rest: 'Pain de mie, mozza, un peu de ton parmesan : rien à couper.', uses: ['mozza', 'creme', 'parmesan'], missing: [], v: '',
+    steps: [S('Tartine de crème, mozza, parmesan râpé, referme.', 0, '', 0, 90, 'toi', 'board', '', ['pain de mie · 2 tranches', 'fond de crème', 'mozza', 'parmesan']), S('Poêle feu moyen, couvercle, 3 min par face.', 360, 'croque', 90, 20, 'poêle', 'pan', 'feu moyen', ['le croque', 'noisette de beurre']), S('Coupe en triangles, mange chaud.', 0, '', 510, 30, 'toi', 'plate', '', [])],
+    bg: G('#FFFCE4', '#FFE066', '#F5B700', '#C98A00'), a1: '#FFD23F', a2: '#FF9F1C', ink: '#2A1D00' },
+  leger: { title: 'Riz, poulet & poireaux fondus', short: 'Riz-poireaux', hook: 'Ton duo riz-poulet, en plus léger.', rest: 'Les poireaux fondus passent tout seuls, rien de cru.', uses: ['poulet', 'riz'], missing: ['poireaux'], v: '',
+    steps: [S('Riz dans le rice cooker, lance-le.', 1200, 'riz', 0, 60, 'rice cooker', 'cooker', 'cuisson auto', ['riz · 150 g', 'eau · 180 ml']), S('Pendant ce temps : poireaux émincés, fondus à couvert.', 900, 'poireaux', 60, 180, 'poêle', 'pan', 'feu doux', ['poireaux · 2', 'beurre']), S('Poulet poêlé avec les poireaux.', 360, 'poulet', 960, 30, 'poêle', 'pan', 'feu moyen', ['poulet · 1 blanc']), S('Riz, poulet, poireaux : on mélange.', 0, '', 1320, 60, 'toi', 'plate', '', [])],
+    bg: G('#F5FFE8', '#BDEC90', '#5DB462', '#2F7A4A'), a1: '#8FE06A', a2: '#2FA58A', ink: '#0F2A12' },
+  patate: { title: 'Patate douce rôtie & poulet miel-soja', short: 'Patate douce', hook: 'Tu voulais de la patate douce.', rest: 'Rôtie, elle prend le sucré-salé que tu aimes.', uses: ['patate', 'poulet'], missing: [], v: 'patate2',
+    steps: [S('Four 210 °C. Patate douce en cubes, huile, sel, sur la plaque.', 1500, 'patate', 0, 180, 'four', 'oven', '210 °C', ['patate douce · 2', 'huile', 'sel']), S('Pendant ce temps : poulet en dés, sauce miel-soja.', 0, '', 180, 240, 'toi', 'board', '', ['poulet · 2 blancs', 'miel · 2 c.', 'soja · 3 c.']), S('Poulet à la poêle, la sauce à la fin pour laquer.', 480, 'poulet', 1020, 30, 'poêle', 'pan', 'feu vif', ['poulet', 'sauce miel-soja']), S('Mélange, sers chaud.', 0, '', 1500, 60, 'toi', 'plate', '', [])],
+    bg: G('#FFEDD9', '#FFA05A', '#E8562A', '#A8311E'), a1: '#FF7A2E', a2: '#D9467A', ink: '#2A0E05' },
+  patate2: { title: 'Gratin patate douce-mozza', short: 'Gratin patate douce', hook: 'Fondant, gratiné, rien de cru.', rest: 'Et ta mozza ne tournera pas.', uses: ['patate', 'mozza', 'creme'], missing: [], v: 'patate',
+    steps: [S('Four 190 °C. Patate douce en fines rondelles.', 0, '', 0, 420, 'toi', 'board', '190 °C', ['patate douce · 2']), S('Couches de patate, crème, sel, muscade.', 0, '', 420, 300, 'toi', 'bowl', '', ['fond de crème', 'muscade', 'sel']), S('Mozza dessus, au four.', 2100, 'gratin', 720, 20, 'four', 'oven', '190 °C', ['mozza · 1 boule'])],
+    bg: G('#FFF0DE', '#F7B26A', '#DE6E33', '#9C3A18'), a1: '#F28C38', a2: '#C2502A', ink: '#2A1205' },
+  rizsaute: { title: 'Riz sauté poulet-soja', short: 'Riz sauté', hook: 'Le poulet à sauver et un reste de riz.', rest: 'Dix minutes à la poêle, parfait pour midi.', uses: ['poulet', 'riz', 'oeufs'], missing: [], v: '',
+    steps: [S('Poulet en dés, saisi à feu vif.', 300, 'poulet', 0, 60, 'poêle', 'pan', 'feu vif', ['poulet · 1 blanc']), S('Pendant ce temps : bats l’œuf.', 0, '', 60, 60, 'toi', 'bowl', '', ['œuf · 1']), S('Riz, soja, œuf battu.', 240, 'riz', 300, 20, 'poêle', 'pan', 'feu vif', ['riz d’hier', 'soja · 2 c.']), S('Saute 2 min. Sers.', 120, 'final', 540, 10, 'poêle', 'pan', 'feu vif', [])],
+    bg: G('#FFF3DC', '#E9B864', '#C47A2A', '#7E4512'), a1: '#D99A4E', a2: '#8E5A1F', ink: '#2A1605' },
+  velpd: { title: 'Velouté patate douce, mozza fondue', short: 'Velouté patate douce', hook: 'Un bol doux, tard le soir.', rest: 'La mozza file au fond du bol.', uses: ['patate', 'mozza'], missing: [], v: '',
+    steps: [S('Patate douce en cubes dans le bouillon.', 1080, 'velouté', 0, 240, 'casserole', 'pot', 'frémissement', ['patate douce · 2', 'bouillon · 75 cl']), S('Mixe.', 0, '', 1080, 120, 'toi', 'bowl', '', ['mixeur plongeant']), S('Mozza en morceaux au fond du bol.', 0, '', 1200, 60, 'toi', 'plate', '', ['mozza · ½ boule'])],
+    bg: G('#FFF2E2', '#F6BA7A', '#E2803F', '#9E4A1C'), a1: '#F0A35E', a2: '#B9567D', ink: '#2A1205' },
+  quiche: { title: 'Quiche courgettes-champignons', short: 'Quiche courgettes', hook: 'Ta préférée, et ta crème à finir dedans.', rest: 'Il te manque juste les champignons. Le parmesan, tu l’as.', uses: ['creme', 'courgette'], missing: ['champignons'], v: '',
+    steps: [S('Four 190 °C. Étale la pâte dans le moule, pique-la.', 0, '', 0, 120, 'toi', 'board', '190 °C', ['pâte brisée · 1']), S('Courgette et champignons en lamelles, poêlés jusqu’à ce qu’ils rendent leur eau.', 480, 'légumes', 120, 180, 'poêle', 'pan', 'feu vif', ['courgette · 1', 'champignons · 250 g', 'huile']), S('Pendant ce temps : bats œufs, crème, parmesan râpé, sel, poivre.', 0, '', 300, 180, 'toi', 'bowl', '', ['œufs · 3', 'fond de crème', 'parmesan · 40 g']), S('Légumes sur la pâte, appareil par-dessus. Au four.', 1800, 'quiche', 660, 60, 'four', 'oven', '190 °C', ['appareil', 'légumes poêlés']), S('Laisse tiédir avant de couper.', 300, 'repos', 2460, 20, 'toi', 'plate', '', [])],
+    bg: G('#FFF8E0', '#F2D48A', '#B9B45A', '#6F7A2E'), a1: '#D9C25E', a2: '#7FA046', ink: '#1E1A06' },
+  nouilles: { title: 'Nouilles sautées poulet-courgette', short: 'Nouilles sautées', hook: 'Le poulet à sauver, sauté en 12 minutes.', rest: 'Nouilles et soja au placard, courgette au frigo.', uses: ['poulet', 'nouilles', 'courgette'], missing: [], v: '',
+    steps: [S('Mets l’eau à bouillir pour les nouilles.', 0, '', 0, 30, 'casserole', 'pot', 'feu vif', ['eau · 1,5 l']), S('Pendant ce temps : poulet en lanières, courgette en bâtonnets, sauce soja-miel-ail.', 0, '', 30, 240, 'toi', 'board', '', ['poulet · 1 blanc', 'courgette · 1', 'soja · 3 c.', 'miel · 1 c.', 'ail · 1 gousse']), S('Nouilles dans l’eau bouillante, puis égoutte.', 240, 'nouilles', 270, 20, 'casserole', 'pot', 'gros bouillons', ['nouilles · 125 g']), S('Poulet saisi à feu vif.', 240, 'poulet', 290, 30, 'poêle', 'pan', 'feu vif', ['huile', 'poulet']), S('Courgette, nouilles, sauce : saute 2 min.', 120, 'sauté', 530, 20, 'poêle', 'pan', 'feu vif', ['nouilles', 'courgette', 'sauce']), S('Un œuf au plat dessus si tu veux.', 0, '', 650, 60, 'toi', 'plate', '', ['œuf · 1'])],
+    bg: G('#FFF0D2', '#F0B456', '#C46E24', '#6E3810'), a1: '#E8A048', a2: '#8E4A18', ink: '#2A1405' }
+};
+const ALL = Object.keys(R);
+const VIZ = ['pot', 'rice', 'pan', 'cooker', 'oven', 'board', 'bowl', 'plate'];
+const FRIDGE = {
+  poulet: { label: 'Blancs de poulet', name: 'poulet', note: 'à finir demain', days: 1, col: '#F2B8A0', src: 'vu sur ton ticket Carrefour du 31/10' },
+  creme: { label: 'Fond de crème', name: 'crème', note: 'ouvert mardi', days: 2, col: '#F4EBDD', src: 'tu me l’as dit mardi' },
+  mozza: { label: 'Mozzarella', name: 'mozza', note: 'ouverte mardi', days: 3, col: '#F7F3EA', src: 'vu sur ton ticket Carrefour du 31/10' },
+  tomates: { label: 'Tomates cerises', name: 'tomates', note: '5 jours', days: 5, col: '#F06A4E', src: 'vu sur ton ticket Monoprix du 29/10' },
+  patate: { label: 'Patate douce', name: 'patate douce', note: '10 jours', days: 10, col: '#FF9A4D', src: 'estimé, tu en achètes souvent' },
+  oeufs: { label: 'Œufs', name: 'œufs ×4', note: '9 jours', days: 9, col: '#F4C95D', src: 'estimé' },
+  riz: { label: 'Riz basmati', name: 'riz', note: 'placard', days: 99, col: '#EFE6CF', src: 'au placard, pour ton rice cooker' },
+  courgette: { label: 'Courgettes', name: 'courgette', note: '4 jours', days: 4, col: '#9FCB72', src: 'vu sur ton ticket Monoprix du 29/10' },
+  nouilles: { label: 'Nouilles chinoises', name: 'nouilles', note: 'placard', days: 99, col: '#F1D9A0', src: 'au placard, stock' },
+  parmesan: { label: 'Parmesan en bloc', name: 'parmesan', note: 'bloc entamé', days: 40, col: '#EAD7A0', src: 'tu en as presque toujours un bloc' }
+};
+const SETS = { nuit: ['flemme', 'pates2', 'velpd'], matin: ['poulet', 'quiche', 'lentilles'], midi: ['nouilles', 'pates2', 'leger'], finjour: ['poulet', 'quiche', 'nouilles'], soir: ['poulet', 'quiche', 'nouilles'] };
+const WHISPER = { nuit: 'Tard. Quelque chose de doux, vite.', matin: 'Le frigo se réveille. Pour ce soir, le poulet est à finir demain.', midi: 'Trois idées légères pour midi.', finjour: 'La lumière baisse. On prépare ce soir ?' };
+const NUM = ['Plus rien ce soir.', 'Ce soir, une évidence.', 'Ce soir, deux évidences.', 'Ce soir, trois évidences.'];
+const MOMENTS = ['nuit', 'matin', 'midi', 'finjour', 'soir'];
+const MOODS = [['flemme', 'Flemme totale', 78, 690], ['leger', 'Plus léger', 195, 664], ['patate', 'Patate douce', 312, 692]];
+const REACT = [
+  ['encore', 'Encore !', 92, 540, 'radial-gradient(circle at 40% 34%, #FFF4D2 0%, #FFB347 45%, #FF6A3D 80%, #C2361A 100%)', '#2A0E05'],
+  ['bof', 'Bof', 195, 568, 'radial-gradient(circle at 40% 34%, #F4F2F8 0%, #C9C6D6 55%, #8E8AA3 100%)', '#1C1A26'],
+  ['jamais', 'Plus jamais', 298, 540, 'radial-gradient(circle at 34% 28%, #6A6188 0%, #2A2240 52%, #0C0A14 100%)', '#E8E2F8']
+];
+const WHY = [
+  ['sec', 'Trop sec', 70, 552, 'la prochaine fois : plus de sauce, 2 min de moins à la poêle.'],
+  ['long', 'Trop long', 158, 590, 'la prochaine fois, je te propose sa version express.'],
+  ['sauce', 'Pas assez de sauce', 240, 590, 'la prochaine fois, double laque.'],
+  ['envie', 'Juste pas envie', 322, 552, 'rien à changer, juste pas ce soir.']
+];
+const BOFBG = 'radial-gradient(circle at 40% 34%, #F4F2F8 0%, #C9C6D6 55%, #8E8AA3 100%)';
+const P = { core: [195, 330, 1], sat1: [62, 182, 0.3], sat2: [328, 172, 0.26], hidden: [195, 900, 0.05], plate: [195, 286, 0.78] };
+const SATPOS = [[113, 428], [195, 458], [277, 428]];
+const HOURP = { '8h': 8.25, '12h30': 12.5, '19h45': 19.75, '23h': 23.2 };
+const SPEED = { 'réelle': 1, '×10': 10, '×60': 60 };
+const DAYS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+const DEMOS = { deck: ['Finalement ok pour les carottes si elles sont bien cuites', 'Donne-moi 3 idées avec de la patate douce', 'J’ai mangé dehors ce soir', 'Fais les courses pour un tiramisu'], cook: ['Lance le minuteur', 'Ajoute une minute', 'Étape suivante'] };
+const MURMURS = { deck: ['Finalement ok pour les carottes si elles sont bien cuites', 'J’aime pas le lapin', 'Donne-moi 3 idées avec de la patate douce', 'J’ai mangé dehors ce soir', 'Fais les courses pour un tiramisu'], cook: ['Étape suivante', 'Lance le minuteur', 'Ajoute une minute', 'Arrête le minuteur', 'J’ai fini'] };
+function hx(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+const PAL = [
+  { h: 6.5, top: '#070A12', bot: '#101830', amb: '#6F8DF0', light: 0 },
+  { h: 8, top: '#E9E4EA', bot: '#F2D9C6', amb: '#E58E62', light: 1 },
+  { h: 11, top: '#F5F0E7', bot: '#EBDCC3', amb: '#E39A2E', light: 1 },
+  { h: 17, top: '#F3ECE0', bot: '#E8D2B4', amb: '#E0893A', light: 1 },
+  { h: 18.6, top: '#1C1311', bot: '#2E1B12', amb: '#FF8A3D', light: 0 },
+  { h: 21.5, top: '#120D0F', bot: '#231510', amb: '#FF7A3A', light: 0 },
+  { h: 23, top: '#070A12', bot: '#0E1424', amb: '#6F8DF0', light: 0 }
+].map((k) => ({ h: k.h, top: hx(k.top), bot: hx(k.bot), amb: hx(k.amb), light: k.light }));
+const NUIT = { ink: '#F3EDF6', sub: '#C2BBD6', textShadow: '0 1px 14px rgba(4,5,15,0.85)', band: 'rgba(14,11,22,0.84)', breath: 'radial-gradient(ellipse at 50% 26%, #E4FCFF 0%, #86E6FF 24%, #5B6CFF 56%, #3A1F8F 88%)', breathInk: '#0A0D2E', accent: '#FFB27A', ripple: 'rgba(160,230,255,0.6)', seed: '#C4F6FF', seedGlow: 'rgba(127,227,255,0.65)', sea: '#7FE6CF', seaGlow: 'rgba(127,230,207,0.55)', memHref: 'FluideMemoireNuit.dc.html', ember: '#FFB27A', phClass: 'ph-n', scrim: 'rgba(5,6,14,0.6)', ghostBg: 'radial-gradient(circle at 38% 30%, #D9DBEA 0%, #7E83A8 80%)', ghostGlow: '#7E83A8', addBg: 'radial-gradient(circle at 38% 30%, #E6FFF8 0%, #5FCFB8 80%)', jar: 'rgba(255,255,255,0.08)' };
+const LAIT = { ink: '#2E1F16', sub: '#62503F', textShadow: '0 1px 12px rgba(243,236,226,0.95)', band: 'rgba(247,241,233,0.88)', breath: 'radial-gradient(ellipse at 50% 26%, #FFFFFF 0%, #FFE9DA 30%, #F7BA9E 66%, #E28A74 94%)', breathInk: '#3A2014', accent: '#A0441E', ripple: 'rgba(214,120,92,0.5)', seed: '#F29A76', seedGlow: 'rgba(242,154,118,0.6)', sea: '#2E9C86', seaGlow: 'rgba(46,156,134,0.4)', memHref: 'FluideMemoireLait.dc.html', ember: '#A8431A', phClass: 'ph-l', scrim: 'rgba(243,236,226,0.7)', ghostBg: 'radial-gradient(circle at 38% 30%, #FFFFFF 0%, #CDBFB0 80%)', ghostGlow: '#CDBFB0', addBg: 'radial-gradient(circle at 38% 30%, #E6FFF8 0%, #5FCFB8 80%)', jar: 'rgba(51,35,26,0.08)' };
+
+function mixc(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+function rgba(h, a) { const c = hx(h); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+function sstep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+function palAt(h) {
+  let x = ((h % 24) + 24) % 24;
+  if (x < PAL[0].h) x += 24;
+  for (let i = 0; i < PAL.length; i++) {
+    const a = PAL[i], b = PAL[(i + 1) % PAL.length];
+    const bh = b.h + (i === PAL.length - 1 ? 24 : 0);
+    if (x >= a.h && x < bh) {
+      const t = sstep((x - a.h) / (bh - a.h));
+      return { top: mixc(a.top, b.top, t), bot: mixc(a.bot, b.bot, t), amb: mixc(a.amb, b.amb, t), light: a.light + (b.light - a.light) * t };
+    }
+  }
+  return PAL[0];
+}
+function moment(h) { h = ((h % 24) + 24) % 24; if (h < 6.5 || h >= 23) return 'nuit'; if (h < 10) return 'matin'; if (h < 17) return 'midi'; if (h < 18.6) return 'finjour'; return 'soir'; }
+function fmt(s) { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function fmtH(h) { h = ((h % 24) + 24) % 24; const hh = Math.floor(h); const mm = Math.floor((h - hh) * 60 + 0.0001); return String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0'); }
+function strip(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
+function cap(s) { s = String(s).trim(); return s.charAt(0).toUpperCase() + s.slice(1); }
+function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+function tf(x, y, sx, sy, r) {
+  return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%) rotate(' + (r || 0).toFixed(2) + 'deg) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+}
+function clean(n) { n = n.replace(/[.!?,;…]+$/, '').trim(); let p; do { p = n; n = n.replace(/^(de la |de l'|de l’|du |des |de |d'|d’|le |la |les |l'|l’|un |une |aux |au )/, '').trim(); } while (p !== n); return n; }
+
+// Chef d'orchestre : recale le plan sur ce qui a vraiment démarré.
+function schedule(steps, t0, timers, entered, cur, now) {
+  let carry = 0;
+  const starts = [], ends = [];
+  steps.forEach((st, i) => {
+    const planned = t0 + st.at * 1000;
+    let a;
+    const real = st.timer ? (timers[i] ? timers[i].start : null) : (entered[i] != null ? entered[i] : null);
+    if (real != null) { a = real; carry = a - planned; }
+    else if (i === cur) { a = Math.max(planned + carry, now); carry = a - planned; }
+    else a = planned + carry;
+    let e = a + Math.max(st.work, st.timer) * 1000;
+    if (st.timer && timers[i]) e = Math.max(e, timers[i].end);
+    starts.push(a); ends.push(e);
+  });
+  const ready = Math.max.apply(null, ends);
+  const plannedReady = t0 + steps.reduce((m, s) => Math.max(m, s.at + Math.max(s.work, s.timer)), 0) * 1000;
+  return { starts: starts, ends: ends, ready: ready, delay: ready - plannedReady };
+}
+
+class Component extends DCLogic {
+  state = { hour: null, deck: null, drag: null, gone: null, open: false, step: 0, timers: {}, entered: {}, ck: 0, cookStart: 19.75, cookT0: 0, holding: false, listening: false, typing: false, composing: false, text: '', toast: null, tn: 0, deal: 0, ripple: 0, rx: 195, ry: 330, wob: 0, touched: false, breathUsed: false, absorbing: '', reborn: '', born: '', dying: '', added: {}, demoI: 0, now: 0, after: '', afterId: '', reactAbs: '', portions: 0, jarDrag: false, summary: [], nav: null, portal: null };
+
+  setRoot = (el) => { this._root = el; };
+  setInput = (el) => { this._in = el; };
+
+  componentDidMount() {
+    this._base = Date.now();
+    const v = this.props.vue ?? 'deck';
+    if (v !== 'deck') this._vt = setTimeout(() => this.applyVue(v), 60);
+  }
+  componentDidUpdate(prev) {
+    if (prev.heure !== this.props.heure) this.setState((st) => ({ hour: null, deck: null, gone: null, deal: st.deal + 1 }));
+    if (prev.vue !== this.props.vue) this.applyVue(this.props.vue ?? 'deck');
+  }
+  componentWillUnmount() {
+    ['_tt', '_gt', '_lt', '_lp', '_at', '_rt', '_ft', '_lpc', '_mt1', '_mt2', '_vt', '_jt', '_dt', '_hold'].forEach((k) => clearTimeout(this[k]));
+    clearInterval(this._iv); clearInterval(this._ty);
+    try { if (this._wl) this._wl.release(); } catch (e) {}
+  }
+  applyVue(v) {
+    if (v === 'cuisine') { this.setState({ after: '' }); this.openCook(false); }
+    else if (v === 'après') { this.killCook(); this.setState((st) => ({ after: 'react', afterId: this.coreId(), summary: [], deal: st.deal + 1 })); }
+    else { this.killCook(); this.setState({ after: '' }); }
+  }
+
+  speed() { return SPEED[this.props.vitesse ?? '×10'] || 10; }
+  simNow() { const b = this._base || Date.now(); return b + (Date.now() - b) * this.speed(); }
+  scale() { try { const r = this._root.getBoundingClientRect(); return r.width / 390 || 1; } catch (e) { return 1; } }
+  propHour() {
+    const p = this.props.heure ?? '19h45';
+    if (p === 'auto') { const d = new Date(); return d.getHours() + d.getMinutes() / 60; }
+    return HOURP[p] != null ? HOURP[p] : 19.75;
+  }
+  hourNow() { return this.state.hour != null ? this.state.hour : this.propHour(); }
+  curDeck() { return this.state.deck || SETS[moment(this.hourNow())].slice(); }
+  liveDeck() { const g = this.state.gone; return this.curDeck().filter((x) => !(g && g.id === x)); }
+  coreId() { return this.state.after && this.state.afterId ? this.state.afterId : (this._cookId && (this.state.open || this.running().length) ? this._cookId : this.liveDeck()[0]); }
+  running() { const t = this.state.timers; return Object.keys(t).filter((k) => t[k] && !t[k].done); }
+  clockAt(ms) { return fmtH(this.state.cookStart + (ms - this.state.cookT0) / 3600000); }
+
+  say(text, undo, memo, undoText) {
+    clearTimeout(this._tt);
+    this.setState((st) => ({ toast: { text: text, undo: !!undo, memo: !!memo, undoText: undoText || 'Annuler' }, tn: st.tn + 1 }));
+    this._tt = setTimeout(() => this.setState({ toast: null }), 5200);
+  }
+  pulse(x, y) { this.setState((st) => ({ ripple: st.ripple + 1, rx: x, ry: y, wob: st.wob + 1 })); }
+
+  redeal(m) {
+    this.setState((st) => ({ deck: SETS[m].slice(), gone: null, deal: st.deal + 1 }));
+    this.pulse(P.core[0], P.core[1]);
+  }
+
+  dismiss(dir) {
+    const id = this.liveDeck()[0];
+    if (!id || this.state.gone) return;
+    this.setState({ gone: { id: id, dir: dir }, drag: null, deck: this.curDeck() });
+    buzz(8);
+    clearTimeout(this._gt);
+    this._gt = setTimeout(() => {
+      const rest = this.curDeck().filter((x) => x !== id);
+      if (rest.length) { this.setState((st) => ({ deck: rest, gone: null, deal: st.deal + 1 })); return; }
+      this.setState({ deck: [], gone: null });
+      clearTimeout(this._ft);
+      this._ft = setTimeout(() => { this.redeal(moment(this.hourNow())); this.say('Nouvelle fournée.', false, false); }, 900);
+    }, 580);
+  }
+
+  promote(id) {
+    const deck = [id].concat(this.curDeck().filter((x) => x !== id));
+    this.setState((st) => ({ deck: deck, drag: null, deal: st.deal + 1 }));
+    this.pulse(P.core[0], P.core[1]);
+  }
+
+  setMood(id, label) {
+    const deck = [id].concat(this.curDeck().filter((x) => x !== id)).slice(0, 3);
+    this.setState((st) => ({ deck: deck, deal: st.deal + 1 }));
+    this.pulse(P.core[0], P.core[1]);
+    this.say(label + ' : je change le plat.', false, false);
+  }
+
+  mutate() {
+    const id = this.coreId();
+    if (!id) return;
+    const v = R[id].v;
+    if (!v) {
+      this.setState((st) => ({ drag: null, wob: st.wob + 1 }));
+      this.say('Pas d’autre version pour celle-ci. Pousse-la si elle ne te dit rien.', false, false);
+      return;
+    }
+    const deck = this.curDeck().map((x) => (x === id ? v : x));
+    this.setState((st) => ({ drag: null, deck: deck, born: v, dying: id, deal: st.deal + 1 }));
+    buzz([6, 40, 12]);
+    this.pulse(P.core[0], P.core[1]);
+    this.say('Variante : ' + R[v].title + '.', false, false);
+    clearTimeout(this._mt1); clearTimeout(this._mt2);
+    this._mt1 = setTimeout(() => this.setState({ born: '' }), 70);
+    this._mt2 = setTimeout(() => this.setState({ dying: '' }), 450);
+  }
+
+  absorb(id) {
+    const m = MOODS.find((x) => x[0] === id);
+    this.setState({ drag: null, absorbing: id });
+    clearTimeout(this._at);
+    this._at = setTimeout(() => {
+      this.setState({ absorbing: '', reborn: id });
+      this.setMood(id, m[1]);
+      clearTimeout(this._rt);
+      this._rt = setTimeout(() => this.setState({ reborn: '' }), 80);
+    }, 430);
+  }
+
+  satTap(item) {
+    if (item.miss) {
+      const added = Object.assign({}, this.state.added);
+      if (added[item.miss]) { delete added[item.miss]; this.setState({ added: added }); this.say(cap(item.miss) + ' : retiré des courses.', false, false); return; }
+      added[item.miss] = true;
+      this.setState({ added: added });
+      this._last = { kind: 'add', name: item.miss };
+      this.pulse(item.x, item.y);
+      this.say(cap(item.miss) + ' : ajouté aux courses, rayon ' + (/saucisse/.test(item.miss) ? 'boucherie' : /coco/.test(item.miss) ? 'épicerie' : 'fruits & légumes') + '.', true, false);
+      return;
+    }
+    const f = item.f;
+    this.say(f.label + ' · ' + f.note + '. ' + cap(f.src) + '.', false, false);
+  }
+
+  // ---------- cuisine ----------
+  ensureTicker() { if (this._iv) return; this._iv = setInterval(() => this.tick(), 250); }
+  tick() {
+    const id = this.coreId();
+    const nt = Object.assign({}, this.state.timers);
+    const now = this.simNow();
+    let changed = false;
+    Object.keys(nt).forEach((k) => {
+      const v = nt[k];
+      if (v && !v.done && v.end <= now) {
+        nt[k] = Object.assign({}, v, { done: true });
+        changed = true;
+        const st = id ? R[id].steps[+k] : null;
+        buzz([80, 60, 80]);
+        this.pulse(195, 422);
+        this.say('C’est prêt : ' + (st && st.tag ? st.tag : 'étape ' + (+k + 1)) + '.', false, false);
+      }
+    });
+    this.setState(changed ? { now: now, timers: nt } : { now: now });
+  }
+  openCook(resume) {
+    const id = resume && this._cookId ? this._cookId : this.liveDeck()[0];
+    if (!id) return;
+    if (resume && this._cookId) { this.setState((st) => ({ open: true, ck: st.ck + 1, drag: null })); }
+    else {
+      this._cookId = id;
+      const now = this.simNow();
+      const ent = {};
+      if (!R[id].steps[0].timer) ent[0] = now;
+      this.setState((st) => ({ open: true, step: 0, timers: {}, entered: ent, ck: st.ck + 1, drag: null, now: now, cookStart: this.hourNow(), cookT0: now, after: '' }));
+    }
+    buzz(14);
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then((l) => { this._wl = l; }).catch(() => {}); } catch (e) {}
+    this.ensureTicker();
+  }
+  resume = () => { this.openCook(true); };
+  exitCook() {
+    const run = this.running().length;
+    this.setState({ open: false, holding: false });
+    clearTimeout(this._hold);
+    if (run) { this.say('Les minuteurs continuent. Je te préviens quand c’est prêt.', false, false); return; }
+    this.killCook();
+  }
+  killCook() {
+    this.setState({ open: false, timers: {}, entered: {}, holding: false });
+    this._cookId = null;
+    try { if (this._wl) this._wl.release(); } catch (e) {}
+    this._wl = null;
+    clearInterval(this._iv); this._iv = null;
+  }
+  finishCook() {
+    const id = this.coreId();
+    this.killCook();
+    this.setState((st) => ({ after: 'react', afterId: id, summary: [], deal: st.deal + 1 }));
+    buzz([10, 40, 10]);
+  }
+  stepTo(d) {
+    const id = this.coreId(); if (!id) return;
+    const steps = R[id].steps;
+    if (d > 0 && this.state.step === steps.length - 1) { this.finishCook(); return; }
+    const n = Math.max(0, Math.min(steps.length - 1, this.state.step + d));
+    if (n === this.state.step) { this.setState((st) => ({ wob: st.wob + 1 })); return; }
+    const ent = Object.assign({}, this.state.entered);
+    if (ent[n] == null && !steps[n].timer) ent[n] = this.simNow();
+    this.setState((st) => ({ step: n, ck: st.ck + 1, entered: ent }));
+    buzz(6);
+  }
+  startTimer() {
+    const id = this.coreId(); if (!id) return;
+    const i = this.state.step;
+    const st = R[id].steps[i];
+    if (!st.timer) { this.say('Pas de minuteur pour cette étape. Glisse ← pour la suite.', false, false); return; }
+    const now = this.simNow();
+    const t = Object.assign({}, this.state.timers);
+    t[i] = { start: now, end: now + st.timer * 1000, dur: st.timer };
+    this.setState({ timers: t, now: now });
+    buzz(10);
+    this.ensureTicker();
+    this.say('Minuteur lancé : ' + (st.tag || 'étape ' + (i + 1)) + '. Je recale la suite.', false, false);
+  }
+  stopTimer() {
+    const i = this.state.step;
+    const t = Object.assign({}, this.state.timers);
+    if (!t[i]) return;
+    this._lastTimer = { i: i, v: t[i] };
+    delete t[i];
+    this.setState({ timers: t, holding: false });
+    buzz([30, 40, 30]);
+    this.say('Minuteur arrêté.', true, false, 'Le relancer où il en était');
+    this._last = { kind: 'timer' };
+  }
+  addMinute() {
+    const i = this.state.step;
+    const t = Object.assign({}, this.state.timers);
+    const v = t[i];
+    if (!v || v.done) return;
+    t[i] = Object.assign({}, v, { end: v.end + 60000, dur: v.dur + 60 });
+    this.setState({ timers: t });
+    buzz(8);
+    this.say('+1 minute. Je recale la suite.', false, false);
+  }
+  timerState() {
+    const id = this.coreId(); if (!id) return 'none';
+    const st = R[id].steps[this.state.step];
+    if (!st.timer) return 'none';
+    const v = this.state.timers[this.state.step];
+    if (!v) return 'idle';
+    return v.done ? 'done' : 'running';
+  }
+
+  // ---------- après le repas ----------
+  react(id) {
+    const name = R[this.state.afterId].short;
+    const add = (line) => this.setState((st) => ({ summary: st.summary.concat([line]) }));
+    if (id === 'encore') { add('tu as adoré'); this.say(name + ' : je retiens que tu as adoré. Il reviendra d’ici dix jours.', true, true); this.setState({ after: 'rest', portions: 0 }); }
+    else if (id === 'jamais') { add('plus jamais'); this.say(name + ' : je ne te le proposerai plus.', true, true); this.setState({ after: 'rest', portions: 0 }); }
+    else if (id === 'bof') { this.setState((st) => ({ after: 'why', deal: st.deal + 1 })); }
+    else {
+      const w = WHY.find((x) => x[0] === id);
+      add(w[1].toLowerCase());
+      this.say(w[1] + ' : ' + w[4], true, true);
+      this.setState({ after: 'rest', portions: 0 });
+    }
+    this.pulse(P.plate[0], P.plate[1]);
+  }
+  reactAbsorb(id) {
+    this.setState({ drag: null, reactAbs: id });
+    clearTimeout(this._at);
+    this._at = setTimeout(() => { this.setState({ reactAbs: '' }); this.react(id); }, 420);
+  }
+  confirmRest() {
+    const p = Math.round(this.state.portions);
+    this.setState({ portions: p, jarDrag: false });
+    const line = p === 0 ? 'rien à garder' : (p + ' portion' + (p > 1 ? 's' : '') + ' pour demain midi');
+    this.setState((st) => ({ summary: st.summary.concat([line]), after: 'done' }));
+    if (p > 0) { this.say(p + ' portion' + (p > 1 ? 's' : '') + ' au frigo. Je te la propose demain midi, avant qu’elle ne tourne.', true, true); this.pulse(345, 40); }
+    else this.say('Rien à garder. Le frigo est à jour.', false, false);
+    clearTimeout(this._dt);
+    this._dt = setTimeout(() => this.endAfter(), 4200);
+  }
+  endAfter() {
+    const id = this.state.afterId;
+    const rest = this.curDeck().filter((x) => x !== id);
+    this.setState((st) => ({ after: '', afterId: '', deck: rest.length ? rest : SETS[moment(this.hourNow())].filter((x) => x !== id), deal: st.deal + 1 }));
+  }
+
+  // ---------- parole ----------
+  startListen() {
+    const mode = this.state.open ? 'cook' : 'deck';
+    const list = DEMOS[mode];
+    this._demo = list[this.state.demoI % list.length];
+    this.setState({ listening: true, breathUsed: true, touched: true });
+    clearTimeout(this._lt);
+    this._lt = setTimeout(() => { if (this.state.listening) this.stopListen(); }, 4200);
+  }
+  stopListen() {
+    clearTimeout(this._lt);
+    this.setState((st) => ({ listening: false, demoI: st.demoI + 1 }));
+    this.pulse(195, 800);
+    const d = this._demo;
+    setTimeout(() => this.handle(d), 200);
+  }
+  openComposer() {
+    this.setState({ composing: true, touched: true, breathUsed: true });
+    setTimeout(() => { try { if (this._in) this._in.focus(); } catch (e) {} }, 80);
+  }
+  closeComposer = () => { this.setState({ composing: false, text: '' }); };
+  onText = (e) => this.setState({ text: e.target.value });
+  onKey = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); this.submit(); }
+    else if (e.key === 'Escape') this.closeComposer();
+  };
+  submit() {
+    const t = (this.state.text || '').trim();
+    this.setState({ text: '', composing: false, typing: false });
+    if (t) setTimeout(() => this.handle(t), 160);
+  }
+  typeOut(t) {
+    if (this._ty) return;
+    let i = 0;
+    this.setState({ typing: true });
+    this._ty = setInterval(() => {
+      i += 1;
+      this.setState({ text: t.slice(0, i) });
+      if (i >= t.length) { clearInterval(this._ty); this._ty = null; setTimeout(() => this.submit(), 280); }
+    }, 32);
+  }
+
+  handle(raw) {
+    const l = raw.toLowerCase().replace(/[’`]/g, "'").trim();
+    let m;
+    if (this.state.open) {
+      if (/suivant|d'apr[eè]s|next/.test(l)) return this.stepTo(1);
+      if (/pr[ée]c[ée]dent|d'avant|reviens/.test(l)) return this.stepTo(-1);
+      if (/minute de plus|ajoute une minute|\+ ?1/.test(l)) return this.addMinute();
+      if (/arr[eê]te/.test(l)) return this.timerState() === 'running' ? this.stopTimer() : this.say('Aucun minuteur ne tourne sur cette étape.', false, false);
+      if (/minut|timer|chrono|lance/.test(l)) return this.timerState() === 'running' ? this.say('Le minuteur tourne déjà.', false, false) : this.startTimer();
+      if (/fini|termin/.test(l)) return this.finishCook();
+      if (/sortir|stop/.test(l)) return this.exitCook();
+    }
+    if (/mang[ée]? dehors|restau|resto|pizza|command[ée]/.test(l)) {
+      return this.say('Noté : dîner dehors ce soir. Le poulet est à finir demain, je te le propose demain midi.', true, true);
+    }
+    if ((m = l.match(/(?:ok|d'accord|[cç]a passe)\s+(?:pour\s+)?(.+?)\s+(?:si|quand)\s+(.+)$/))) {
+      const what = clean(m[1]);
+      const cond = m[2].replace(/[.!?]+$/, '').replace(/^(elles?|ils?)\s+(sont|est)\s+/, '');
+      return this.say(cap(what) + ' : oui, mais ' + cond + '.', true, true);
+    }
+    if ((m = l.match(/(?:courses?|liste)\s+(?:pour|d'|de)\s+(.+)$/))) {
+      const dish = clean(m[1]);
+      if (/tiramisu/.test(strip(dish))) return this.say('Courses : + mascarpone en crèmerie, boudoirs, café et cacao en épicerie. Œufs : tu en as encore.', true, false);
+      return this.say('Courses pour ' + dish + ' : je prépare la liste.', true, false);
+    }
+    if ((m = l.match(/id[ée]es?\s+(?:avec|à base d['e]\s*|autour d['eu]\s*)\s*(.+)$/))) {
+      const ing = clean(m[1]);
+      if (/patate/.test(strip(ing))) {
+        this.setState((st) => ({ deck: ['patate', 'patate2', 'velpd'], gone: null, deal: st.deal + 1 }));
+        this.pulse(195, 330);
+        return this.say('Trois idées autour de la patate douce.', false, false);
+      }
+      return this.say('Autour de « ' + ing + ' » : pas encore de recettes dans ce prototype.', false, false);
+    }
+    if ((m = l.match(/(?:j'aime pas|j'aime plus|je n'aime pas|je d[ée]teste|jamais de|pas fan d[eu']?)\s*(.+)$/))) {
+      const what = clean(m[1]);
+      const k = strip(what).replace(/s$/, '');
+      const core = this.liveDeck()[0];
+      this.say(cap(what) + ' : je ne te le proposerai plus.', true, true);
+      if (core && strip(R[core].title).includes(k)) setTimeout(() => this.dismiss(-1), 600);
+      return;
+    }
+    if (/l[ée]ger/.test(l)) return this.setMood('leger', 'Plus léger');
+    if (/flemme/.test(l)) return this.setMood('flemme', 'Flemme totale');
+    if (/patate/.test(l)) return this.setMood('patate', 'Patate douce');
+    this.say('Je n’ai pas saisi. Essaie « j’aime pas… », « des idées avec… » ou « les courses pour… ».', false, false);
+  }
+
+  toastTap = () => {
+    const t = this.state.toast;
+    const l = this._last;
+    if (t && t.undo) {
+      if (l && l.kind === 'add') {
+        const added = Object.assign({}, this.state.added);
+        delete added[l.name];
+        this.setState({ added: added });
+        this._last = null;
+        this.say(cap(l.name) + ' : retiré des courses.', false, false);
+        return;
+      }
+      if (l && l.kind === 'timer' && this._lastTimer) {
+        const lt = this._lastTimer;
+        const tt = Object.assign({}, this.state.timers);
+        tt[lt.i] = lt.v;
+        this.setState({ timers: tt });
+        this._last = null; this._lastTimer = null;
+        this.ensureTicker();
+        this.say('Minuteur relancé, il n’a rien perdu.', false, false);
+        return;
+      }
+      this.say('Oublié. Rien n’a changé.', false, false);
+      return;
+    }
+    clearTimeout(this._tt);
+    this.setState({ toast: null });
+  };
+
+  // ---------- gestes ----------
+  hd(kind, id) {
+    return {
+      down: (e) => this.onDown(e, kind, id),
+      move: (e) => this.onMove(e),
+      up: () => this.onUp(),
+      click: (e) => { if (e.detail !== 0) return; this.onKey2(kind, id); }
+    };
+  }
+  onKey2(kind, id) {
+    if (kind === 'core') this.openCook(false);
+    else if (kind === 'sat') this.promote(id);
+    else if (kind === 'mood') this.absorb(id);
+    else if (kind === 'react') this.reactAbsorb(id);
+  }
+  onDown(e, kind, id) {
+    if (this.state.open || this.state.gone || this.state.composing) return;
+    this._d = { kind: kind, id: id, sx: e.clientX, sy: e.clientY, k: this.scale(), t: Date.now(), moved: false, mut: false };
+    try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+    this.setState({ drag: { kind: kind, id: id, dx: 0, dy: 0 }, touched: true });
+    if (kind === 'core' && !this.state.after) {
+      clearTimeout(this._lpc);
+      this._lpc = setTimeout(() => { if (this._d && !this._d.moved) { this._d.mut = true; this.mutate(); } }, 520);
+    }
+  }
+  onMove(e) {
+    const d = this._d;
+    if (!d || d.mut) return;
+    const dx = (e.clientX - d.sx) / d.k;
+    const dy = (e.clientY - d.sy) / d.k;
+    if (Math.hypot(dx, dy) > 10) { d.moved = true; clearTimeout(this._lpc); }
+    this.setState({ drag: { kind: d.kind, id: d.id, dx: dx, dy: dy } });
+  }
+  onUp() {
+    const d = this._d;
+    if (!d) return;
+    this._d = null;
+    clearTimeout(this._lpc);
+    if (d.mut) { this.setState({ drag: null }); return; }
+    const g = this.state.drag || { dx: 0, dy: 0 };
+    const dx = g.dx, dy = g.dy;
+    const dist = Math.hypot(dx, dy);
+    const quick = Date.now() - d.t < 400;
+    if (d.kind === 'core') {
+      if (this.state.after) return this.setState({ drag: null });
+      const resumeIt = this.running().length > 0;
+      if (dist < 10 && quick) { this.setState({ drag: null }); return this.openCook(resumeIt); }
+      if (Math.abs(dx) > 105 && !resumeIt) return this.dismiss(dx > 0 ? 1 : -1);
+      if (dy > 120 && Math.abs(dx) < 100) { this.setState({ drag: null }); return this.openCook(resumeIt); }
+      return this.setState({ drag: null });
+    }
+    if (d.kind === 'sat') {
+      const role = this.liveDeck().indexOf(d.id) === 1 ? 'sat1' : 'sat2';
+      const x = P[role][0] + dx, y = P[role][1] + dy;
+      if (dist < 10 || Math.hypot(x - P.core[0], y - P.core[1]) < 140) return this.promote(d.id);
+      return this.setState({ drag: null });
+    }
+    if (d.kind === 'mood') {
+      const m = MOODS.find((x) => x[0] === d.id);
+      const x = m[2] + dx, y = m[3] + dy;
+      if (dist < 10 || Math.hypot(x - P.core[0], y - P.core[1]) < 150) return this.absorb(d.id);
+      return this.setState({ drag: null });
+    }
+    if (d.kind === 'react') {
+      const set = this.state.after === 'why' ? WHY : REACT;
+      const m = set.find((x) => x[0] === d.id);
+      const x = m[2] + dx, y = m[3] + dy;
+      if (dist < 10 || Math.hypot(x - P.plate[0], y - P.plate[1]) < 140) return this.reactAbsorb(d.id);
+      return this.setState({ drag: null });
+    }
+  }
+
+  jarHd() {
+    return {
+      down: (e) => {
+        this._j = { sy: e.clientY, p0: this.state.portions, k: this.scale(), moved: false };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+        clearTimeout(this._jt);
+        this.setState({ jarDrag: true });
+      },
+      move: (e) => {
+        const j = this._j;
+        if (!j) return;
+        const dy = (e.clientY - j.sy) / j.k;
+        if (Math.abs(dy) > 6) j.moved = true;
+        this.setState({ portions: Math.max(0, Math.min(2, j.p0 - dy / 55)) });
+      },
+      up: () => {
+        const j = this._j;
+        if (!j) return;
+        this._j = null;
+        if (!j.moved) {
+          this.setState((st) => ({ portions: (Math.round(st.portions) + 1) % 3, jarDrag: false }));
+          clearTimeout(this._jt);
+          this._jt = setTimeout(() => this.confirmRest(), 1600);
+          return;
+        }
+        this.confirmRest();
+      },
+      click: (e) => {
+        if (e.detail !== 0) return;
+        this.setState((st) => ({ portions: (Math.round(st.portions) + 1) % 3 }));
+        clearTimeout(this._jt);
+        this._jt = setTimeout(() => this.confirmRest(), 1600);
+      },
+      key: (e) => {
+        if (e.key === 'ArrowUp') { e.preventDefault(); this.setState((st) => ({ portions: Math.min(2, Math.round(st.portions) + 1) })); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); this.setState((st) => ({ portions: Math.max(0, Math.round(st.portions) - 1) })); }
+      }
+    };
+  }
+
+  breathHd() {
+    return {
+      down: (e) => {
+        if (this.state.composing) return;
+        this._bd = { sy: e.clientY, k: this.scale(), done: false };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+        clearTimeout(this._lp);
+        this._lp = setTimeout(() => { if (this._bd) { this._bd.done = true; this.startListen(); } }, 380);
+      },
+      move: (e) => {
+        const b = this._bd;
+        if (!b || this.state.listening) return;
+        const dy = (e.clientY - b.sy) / b.k;
+        if (dy < -50 && !b.done) { clearTimeout(this._lp); b.done = true; this.openComposer(); }
+      },
+      up: () => {
+        const b = this._bd;
+        if (!b) return;
+        this._bd = null;
+        clearTimeout(this._lp);
+        if (this.state.listening) { this.stopListen(); return; }
+        if (!b.done) this.openComposer();
+      },
+      click: (e) => { if (e.detail !== 0) return; this.openComposer(); }
+    };
+  }
+
+  goto(href) {
+    try { const a = document.createElement('a'); a.href = href; a.style.display = 'none'; this._root.appendChild(a); a.click(); } catch (e) {}
+  }
+  navTargets(th) {
+    return [
+      { k: 'frigo', label: 'frigo', cx: 295, col: th.sea, glow: th.seaGlow, href: 'CopiloteFrigo.dc.html', aria: 'Frigo et magasin. Touche, ou tire le point vers le centre.' },
+      { k: 'mem', label: 'mémoire', cx: 351, col: th.seed, glow: th.seedGlow, href: th.memHref, aria: 'Ce que je sais de toi. Touche, ou tire le point vers le centre.' }
+    ];
+  }
+  openPortal(t, x, y, bot) {
+    if (this.state.portal) return;
+    this.setState({ portal: { x: x, y: y, bg: 'radial-gradient(circle, ' + t.col + ' 0%, ' + bot + ' 62%)' } });
+    try { if (navigator.vibrate) navigator.vibrate([6, 30, 6]); } catch (e) {}
+    clearTimeout(this._nt);
+    this._nt = setTimeout(() => this.goto(t.href), 480);
+  }
+  navHd(t, bot) {
+    return {
+      down: (e) => {
+        this._nv = { k: t.k, sx: e.clientX, sy: e.clientY, kk: this.scale(), moved: false, dx: 0, dy: 0 };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+      },
+      move: (e) => {
+        const n = this._nv;
+        if (!n || n.k !== t.k) return;
+        n.dx = (e.clientX - n.sx) / n.kk; n.dy = (e.clientY - n.sy) / n.kk;
+        if (Math.hypot(n.dx, n.dy) > 6) n.moved = true;
+        if (n.moved) this.setState({ nav: { k: t.k, dx: n.dx, dy: n.dy } });
+      },
+      up: () => {
+        const n = this._nv;
+        if (!n || n.k !== t.k) return;
+        this._nv = null;
+        if (!n.moved || Math.hypot(n.dx, n.dy) > 90) { this.openPortal(t, t.cx + n.dx, 28 + n.dy, bot); return; }
+        this.setState({ nav: null });
+      },
+      click: (e) => { if (e.detail !== 0) return; this.openPortal(t, t.cx, 28, bot); }
+    };
+  }
+  clockHd() {
+    return {
+      down: (e) => {
+        this._ck = { x: e.clientX, h: this.hourNow(), k: this.scale(), m: moment(this.hourNow()) };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+        if (!this.state.touched) this.setState({ touched: true });
+      },
+      move: (e) => {
+        const c = this._ck;
+        if (!c) return;
+        const h = c.h + (e.clientX - c.x) / c.k / 26;
+        this.setState({ hour: ((h % 24) + 24) % 24 });
+      },
+      up: () => {
+        const c = this._ck;
+        if (!c) return;
+        this._ck = null;
+        const m1 = moment(this.hourNow());
+        if (m1 !== c.m && !this.state.after) this.redeal(m1);
+      },
+      key: (e) => {
+        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        e.preventDefault();
+        const h0 = this.hourNow();
+        const m0 = moment(h0);
+        const h = (((h0 + (e.key === 'ArrowRight' ? 0.5 : -0.5)) % 24) + 24) % 24;
+        this.setState({ hour: h });
+        if (moment(h) !== m0 && !this.state.after) this.redeal(moment(h));
+      }
+    };
+  }
+
+  cookHd() {
+    return {
+      down: (e) => {
+        this._c = { sx: e.clientX, sy: e.clientY, k: this.scale(), held: false, moved: false };
+        clearTimeout(this._hold);
+        if (this.timerState() === 'running') {
+          this.setState({ holding: true });
+          this._hold = setTimeout(() => { if (this._c && !this._c.moved) { this._c.held = true; this.stopTimer(); } }, 800);
+        }
+      },
+      move: (e) => {
+        const c = this._c;
+        if (!c) return;
+        const dx = (e.clientX - c.sx) / c.k, dy = (e.clientY - c.sy) / c.k;
+        if (Math.hypot(dx, dy) > 12 && !c.moved) { c.moved = true; clearTimeout(this._hold); this.setState({ holding: false }); }
+      },
+      up: (e) => {
+        const c = this._c;
+        if (!c) return;
+        this._c = null;
+        clearTimeout(this._hold);
+        if (this.state.holding) this.setState({ holding: false });
+        if (c.held) return;
+        const dx = (e.clientX - c.sx) / c.k, dy = (e.clientY - c.sy) / c.k;
+        const ts = this.timerState();
+        if (dy > 110 && dy > Math.abs(dx)) {
+          const id = this.coreId();
+          if (id && this.state.step === R[id].steps.length - 1 && !this.running().length) return this.finishCook();
+          return this.exitCook();
+        }
+        if (dy < -70 && -dy > Math.abs(dx) && ts === 'running') return this.addMinute();
+        if (dx < -60 && Math.abs(dx) > Math.abs(dy)) return this.stepTo(1);
+        if (dx > 60 && Math.abs(dx) > Math.abs(dy)) return this.stepTo(-1);
+        if (Math.hypot(dx, dy) < 12) {
+          if (ts === 'idle') return this.startTimer();
+          if (ts === 'running') return this.say('Le minuteur continue. Maintiens pour l’arrêter, glisse ↑ pour +1 min.', false, false);
+          if (ts === 'done') return this.say('Terminé. Glisse ← pour la suite.', false, false);
+        }
+      },
+      cancel: () => { this._c = null; clearTimeout(this._hold); this.setState({ holding: false }); },
+      click: (e) => {
+        if (e.detail !== 0) return;
+        const ts = this.timerState();
+        if (ts === 'idle') return this.startTimer();
+        if (ts === 'running') {
+          if (this._kconf && Date.now() - this._kconf < 3000) { this._kconf = 0; return this.stopTimer(); }
+          this._kconf = Date.now();
+          return this.say('Appuie encore sur Entrée pour arrêter le minuteur.', false, false);
+        }
+      },
+      key: (e) => {
+        if (e.key === 'ArrowRight') { e.preventDefault(); this.stepTo(1); }
+        else if (e.key === 'ArrowLeft') { e.preventDefault(); this.stepTo(-1); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.addMinute(); }
+        else if (e.key === 'Escape') this.exitCook();
+      }
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const hour = this.hourNow();
+    const mo = moment(hour);
+    const pal = palAt(hour);
+    const th = pal.light > 0.5 ? LAIT : NUIT;
+    const dr = s.drag;
+    const live = this.liveDeck();
+    const coreId = this.coreId();
+    const aft = s.after;
+    const runIds = this.running();
+    const spring = 'transform 820ms cubic-bezier(.2,1.45,.3,1), opacity 500ms ease';
+    const roleOf = (id) => {
+      if (s.gone && s.gone.id === id) return 'gone';
+      if (s.dying === id) return 'dying';
+      if (aft) return id === coreId ? 'core' : 'hidden';
+      if (id === coreId) return 'core';
+      const rest = live.filter((x) => x !== coreId);
+      const i = rest.indexOf(id);
+      return i === 0 ? 'sat1' : i === 1 ? 'sat2' : 'hidden';
+    };
+    const place = (id) => {
+      const role = roleOf(id);
+      let x, y, sx, sy, r = 0, op = 1, tr = spring;
+      if (role === 'core') {
+        x = P.core[0]; y = P.core[1]; sx = 1; sy = 1;
+        if (s.born === id) { sx = 0.55; sy = 0.55; tr = 'none'; }
+        else if (s.open) { x = 195; y = 422; sx = 5.4; sy = 5.4; tr = 'transform 980ms cubic-bezier(.7,0,.2,1)'; }
+        else if (aft) { x = P.plate[0]; y = P.plate[1]; sx = P.plate[2]; sy = P.plate[2]; if (aft === 'done') { sx = 0.5; sy = 0.5; } tr = 'transform 1100ms cubic-bezier(.2,1.3,.3,1)'; }
+        else if (dr && dr.kind === 'core') {
+          const ax = Math.abs(dr.dx), py = Math.max(0, dr.dy);
+          x += dr.dx; y += dr.dy * 0.55;
+          sx = 1 + ax / 520 - py / 1500; sy = 1 - ax / 900 + py / 650; r = dr.dx / 28; tr = 'none';
+        }
+      } else if (role === 'dying') {
+        x = P.core[0]; y = P.core[1]; sx = 0.35; sy = 0.35; op = 0; tr = 'transform 380ms ease, opacity 320ms ease';
+      } else if (role === 'sat1' || role === 'sat2') {
+        const p = P[role];
+        x = p[0]; y = p[1]; sx = p[2]; sy = p[2];
+        if (s.open) { sx = 0.01; sy = 0.01; op = 0; }
+        if (dr && dr.kind === 'sat' && dr.id === id) { x += dr.dx; y += dr.dy; sx = p[2] * 1.18; sy = p[2] * 1.18; tr = 'none'; }
+      } else if (role === 'gone') {
+        x = 195 + s.gone.dir * 250; y = 290; sx = 0.3; sy = 0.12; r = s.gone.dir * 25; op = 0;
+        tr = 'transform 640ms cubic-bezier(.5,0,.7,.4), opacity 600ms ease';
+      } else {
+        x = P.hidden[0]; y = P.hidden[1]; sx = P.hidden[2]; sy = P.hidden[2]; op = 0;
+      }
+      return { role: role, x: x, y: y, sx: sx, sy: sy, r: r, op: op, tr: tr };
+    };
+
+    const blobs = [];
+    const hits = [];
+    ALL.forEach((id, i) => {
+      const c = R[id];
+      const p = place(id);
+      const delay = (-i * 1.3).toFixed(1) + 's';
+      blobs.push({ bg: c.bg, a1: c.a1, tf: tf(p.x, p.y, p.sx, p.sy, p.r), tr: p.tr, op: String(p.op), delay: delay });
+      const isCore = p.role === 'core' && !s.open;
+      const isSat = (p.role === 'sat1' || p.role === 'sat2') && !s.open;
+      const h = this.hd(isCore ? 'core' : 'sat', id);
+      const small = isCore && aft;
+      hits.push({
+        title: c.title, short: c.short, ink: c.ink, isCore: isCore, isSat: isSat,
+        size: isCore ? (small ? '180' : '232') : '96', titleW: small ? '140' : '172', titleSize: small ? '21' : '26',
+        tf: tf(p.x, p.y, 1, 1, isCore ? p.r * 0.5 : 0),
+        tr: p.tr, op: isCore || isSat ? '1' : '0', pe: (isCore || isSat) && !s.composing ? 'auto' : 'none', delay: delay,
+        aria: isCore ? (aft ? c.title + ', l’assiette. Glisse ta réponse dedans.' : runIds.length ? c.title + ', en cuisine. Touche pour y revenir.' : c.title + '. Touche pour cuisiner, maintiens pour une variante, pousse sur le côté pour passer.') : ('Autre idée : ' + c.title + '. Touche pour la mettre au centre.'),
+        down: h.down, move: h.move, up: h.up, click: h.click
+      });
+    });
+
+    let anchor = { bg: 'transparent', tf: tf(P.core[0], P.core[1], 0, 0), tr: spring };
+    if (coreId) {
+      let sc = 0;
+      if (dr && dr.kind === 'core' && !s.open && !aft) sc = Math.max(0, 0.5 - Math.hypot(dr.dx, dr.dy * 0.55) / 520);
+      anchor = { bg: R[coreId].bg, tf: tf(P.core[0], P.core[1], sc, sc), tr: dr && dr.kind === 'core' ? 'none' : 'transform 600ms cubic-bezier(.2,1.4,.3,1)' };
+    }
+
+    const c0 = coreId ? R[coreId] : null;
+    const items = c0 ? c0.uses.map((u) => ({ f: FRIDGE[u] })).concat(c0.missing.map((mm) => ({ miss: mm }))).slice(0, 3) : [];
+    const hideSats = !c0 || s.open || !!aft || !!s.gone || (dr && dr.kind === 'core') || !!s.born;
+    const satAnim = (s.deal % 2 ? 'satA' : 'satB') + ' 760ms cubic-bezier(.2,1.5,.3,1) both';
+    const sats = SATPOS.map((pos, i) => {
+      const it = items[i];
+      const show = !!it && !hideSats;
+      let bg = th.ghostBg, glow = th.ghostGlow, name = '', note = '', noteInk = th.sub, urgent = false, aria = '';
+      if (it && it.f) {
+        urgent = it.f.days <= 2;
+        bg = urgent ? 'radial-gradient(circle at 38% 30%, #FFE2C8 0%, #FF7A2E 58%, #D9480F 100%)' : 'radial-gradient(circle at 38% 30%, #FFFFFF 0%, ' + it.f.col + ' 72%)';
+        glow = urgent ? '#FF6A1F' : it.f.col;
+        name = it.f.name; note = it.f.note; noteInk = urgent ? th.ember : th.sub;
+        aria = it.f.label + ', ' + it.f.note + '. Touche pour savoir d’où je le sais.';
+      } else if (it && it.miss) {
+        const ad = !!s.added[it.miss];
+        bg = ad ? th.addBg : th.ghostBg; glow = ad ? '#5FCFB8' : th.ghostGlow;
+        name = it.miss; note = ad ? 'au panier' : 'manque · touche'; noteInk = ad ? th.sea : th.sub;
+        aria = ad ? (it.miss + ' est dans tes courses. Touche pour le retirer.') : ('Il manque ' + it.miss + '. Touche pour l’ajouter aux courses.');
+      }
+      const sc = show ? (urgent ? 1 : 0.8) : 0.01;
+      const item = it ? Object.assign({ x: pos[0], y: pos[1] }, it) : null;
+      return {
+        tf: tf(pos[0], pos[1], sc, sc), bg: bg, glow: glow, anim: show ? satAnim : 'none',
+        glowAnim: show && urgent ? 'ember 1.5s ease-in-out infinite' : 'none',
+        htf: 'translate(' + (pos[0] - 50) + 'px,' + (pos[1] - 20) + 'px)',
+        name: name, note: note, noteInk: noteInk, aria: aria || 'Ingrédient',
+        op: show ? '1' : '0', pe: show && !s.composing ? 'auto' : 'none',
+        tap: () => { if (item) this.satTap(item); }
+      };
+    });
+
+    const moods = MOODS.map((m, i) => {
+      const c = R[m[0]];
+      let x = m[2], y = m[3], sc = 1, tr = 'transform 760ms cubic-bezier(.2,1.5,.3,1)';
+      const hide = s.open || aft || runIds.length;
+      if (hide) sc = 0.01;
+      if (s.listening || s.typing) y -= 16;
+      if (dr && dr.kind === 'mood' && dr.id === m[0]) { x += dr.dx; y += dr.dy; sc = 1.12; tr = 'none'; }
+      if (s.absorbing === m[0]) { x = P.core[0]; y = P.core[1]; sc = 0.2; tr = 'transform 430ms cubic-bezier(.5,0,.6,1)'; }
+      if (s.reborn === m[0]) { sc = 0.01; tr = 'none'; }
+      const h = this.hd('mood', m[0]);
+      return {
+        label: m[1], bg: c.bg, ink: c.ink, tf: tf(x, y, sc, sc), tr: tr,
+        delay: (-i * 1.1).toFixed(1) + 's',
+        labelOp: s.absorbing === m[0] || s.reborn === m[0] || hide ? '0' : '1',
+        pe: hide || s.composing ? 'none' : 'auto',
+        aria: m[1] + ' : glisse cette envie dans le cœur pour changer de plat.',
+        down: h.down, move: h.move, up: h.up, click: h.click
+      };
+    });
+
+    const rset = aft === 'react' ? REACT : aft === 'why' ? WHY : [];
+    const reacts = [0, 1, 2, 3].map((i) => {
+      const r = rset[i];
+      const h = this.hd('react', r ? r[0] : '');
+      if (!r) return { label: '', bg: BOFBG, ink: '#000', tf: tf(P.plate[0], P.plate[1] + 60, 0.01, 0.01), tr: 'transform 500ms ease', delay: '0s', labelOp: '0', pe: 'none', aria: '', down: h.down, move: h.move, up: h.up, click: h.click };
+      let x = r[2], y = r[3], sc = aft === 'why' ? 0.92 : 1, tr = 'transform 820ms cubic-bezier(.2,1.5,.3,1)';
+      if (dr && dr.kind === 'react' && dr.id === r[0]) { x += dr.dx; y += dr.dy; sc *= 1.12; tr = 'none'; }
+      if (s.reactAbs === r[0]) { x = P.plate[0]; y = P.plate[1]; sc = 0.2; tr = 'transform 420ms cubic-bezier(.5,0,.6,1)'; }
+      return {
+        label: r[1], bg: aft === 'why' ? BOFBG : r[4], ink: aft === 'why' ? '#1C1A26' : r[5], tf: tf(x, y, sc, sc), tr: tr,
+        delay: (-i * 0.9).toFixed(1) + 's', labelOp: s.reactAbs === r[0] ? '0' : '1', pe: s.composing ? 'none' : 'auto',
+        aria: r[1] + ' : glisse dans l’assiette ou touche pour répondre.',
+        down: h.down, move: h.move, up: h.up, click: h.click
+      };
+    });
+
+    const swelling = s.listening || s.typing;
+    const breathTf = swelling ? tf(195, 868, 1.22, 1.38) : (s.open ? tf(195, 940, 0.7, 0.7) : tf(195, 905, 1, 1));
+    const n = live.length;
+    const now = this.simNow();
+
+    const vizOff = {}; VIZ.forEach((v) => { vizOff[v] = false; });
+    let ck = { n: '1', total: '1', text: '', hasTimer: false, running: false, timer: '', tSize: '15', tFont: "'Outfit', system-ui, sans-serif", tWeight: '500', tLs: '0.02em', tAnim: 'none', pills: [], lanes: [], anim: 'riseA', aria: '', level: '0', liq: 'transparent', liqOp: '0', ready: '', delta: '', startAt: '', nowAt: '', nowX: '72', nowGlow: 'transparent', hasNext: false, next: '', nextAt: '', viz: vizOff, play: 'paused', hasHeat: false, heat: '', ing: [], holdAnim: 'none', stopOp: '0.35', holdHint: '' };
+    if (c0 && s.open) {
+      const steps = c0.steps;
+      const si = Math.min(s.step, steps.length - 1);
+      const st = steps[si];
+      const tv = s.timers[si];
+      const sch = schedule(steps, s.cookT0, s.timers, s.entered, si, now);
+      let timer = '', tSize = '15', tFont = "'Outfit', system-ui, sans-serif", tWeight = '500', tLs = '0.02em', tAnim = 'none';
+      const isRun = !!(tv && !tv.done);
+      if (st.timer) {
+        if (isRun) { const left = (tv.end - now) / 1000; timer = fmt(left); tSize = '58'; tFont = "'Fraunces', Georgia, serif"; tWeight = '300'; tLs = '-0.02em'; if (left < 60) tAnim = 'urgent 1s ease-in-out infinite'; }
+        else if (tv && tv.done) timer = 'Terminé · glisse ← pour la suite';
+        else timer = 'Touche l’écran pour lancer ' + fmt(st.timer);
+      }
+      let drive = isRun ? tv : null;
+      if (!drive) Object.keys(s.timers).forEach((k) => { const v = s.timers[k]; if (v && !v.done && (!drive || v.end < drive.end)) drive = v; });
+      let level = 0, liq = 'transparent', liqOp = '0';
+      if (drive) {
+        const left = Math.max(0, (drive.end - now) / 1000);
+        level = Math.max(0, Math.min(1, left / drive.dur));
+        liq = left < 60 ? 'rgba(255,92,24,0.30)' : rgba(c0.ink, 0.13);
+        liqOp = '1';
+      }
+      const winStart = s.cookT0;
+      const winEnd = Math.max(sch.ready, now + 1000);
+      const span = winEnd - winStart;
+      const W = 256;
+      const lanesOrder = [];
+      steps.forEach((x) => { if (lanesOrder.indexOf(x.lane) < 0) lanesOrder.push(x.lane); });
+      lanesOrder.sort((a, b) => (a === 'toi' ? -1 : b === 'toi' ? 1 : 0));
+      const lanes = lanesOrder.map((ln) => ({
+        name: ln,
+        bars: steps.map((x, i) => ({ x: x, i: i })).filter((o) => o.x.lane === ln).map((o) => {
+          const a = sch.starts[o.i], e = sch.ends[o.i];
+          const t = s.timers[o.i];
+          let p = 0;
+          if (t && !t.done) p = Math.max(0, Math.min(100, (now - t.start) / (t.end - t.start) * 100));
+          else if (t && t.done) p = 100;
+          else if (o.i < si) p = 100;
+          const bg = o.i === si ? rgba(c0.ink, 0.42) : rgba(c0.ink, o.i < si ? 0.14 : 0.24);
+          return { x: ((a - winStart) / span * W).toFixed(1), w: Math.max(8, (e - a) / span * W).toFixed(1), bg: bg, p: p.toFixed(1), fill: rgba(c0.ink, 0.55) };
+        })
+      }));
+      const dmin = Math.round(sch.delay / 60000);
+      const nxt = steps[si + 1];
+      const viz = Object.assign({}, vizOff); viz[st.viz] = true;
+      const play = isRun || !st.timer ? 'running' : 'paused';
+      const hd = this.cookHd();
+      ck = {
+        n: String(si + 1), total: String(steps.length), text: st.t, hasTimer: !!st.timer, running: isRun,
+        timer: timer, tSize: tSize, tFont: tFont, tWeight: tWeight, tLs: tLs, tAnim: tAnim,
+        anim: s.ck % 2 ? 'riseA' : 'riseB',
+        level: (level * 100).toFixed(1), liq: liq, liqOp: liqOp,
+        ready: this.clockAt(sch.ready), delta: dmin >= 1 ? '(+' + dmin + ' min)' : dmin <= -1 ? '(' + dmin + ' min)' : '',
+        startAt: this.clockAt(winStart), nowAt: this.clockAt(sch.starts[si]),
+        nowX: (72 + Math.max(0, Math.min(1, (now - winStart) / span)) * W).toFixed(1), nowGlow: rgba(c0.ink, 0.35),
+        hasNext: !!nxt, next: nxt ? nxt.t : 'Dernière étape. Glisse ← pour finir.', nextAt: nxt ? this.clockAt(sch.starts[si + 1]) : '',
+        lanes: lanes, viz: viz, play: play,
+        hasHeat: !!st.heat, heat: st.heat, ing: st.ing.map((t) => ({ t: t })),
+        holdAnim: s.holding ? 'holdFill 800ms linear forwards' : 'none',
+        stopOp: s.holding ? '1' : '0.35',
+        holdHint: s.holding ? 'garde le doigt… arrêt' : 'maintiens pour arrêter · glisse ↑ pour +1 min',
+        pills: Object.keys(s.timers).filter((k) => +k !== si).map((k) => {
+          const v = s.timers[k];
+          const lab = steps[+k].tag || ('étape ' + (+k + 1));
+          return { label: lab, left: v.done ? 'prêt' : fmt((v.end - now) / 1000), bg: rgba(c0.ink, v.done ? 0.24 : 0.14), aria: 'Minuteur ' + lab + '. Aller à cette étape.', jump: () => this.setState((x) => ({ step: +k, ck: x.ck + 1 })) };
+        }),
+        aria: 'Étape ' + (si + 1) + ' sur ' + steps.length + ' : ' + st.t + (st.timer ? (isRun ? ' Minuteur en cours : Entrée deux fois pour l’arrêter, flèche haut pour une minute de plus.' : ' Entrée pour lancer le minuteur.') : '') + ' Flèches gauche et droite pour changer d’étape, Échap pour sortir.',
+        down: hd.down, move: hd.move, up: hd.up, cancel: hd.cancel, click: hd.click, key: hd.key
+      };
+    }
+
+    const core = c0
+      ? { title: c0.title, hook: c0.hook, rest: c0.rest, ink: c0.ink, a1: c0.a1, a2: c0.a2 }
+      : { title: '', hook: '', rest: '', ink: th.ink, a1: rgb(pal.amb), a2: rgb(pal.amb) };
+
+    // bandeau
+    const t = s.toast;
+    const resumable = !s.open && runIds.length > 0 && !aft;
+    let whisper;
+    if (aft === 'react') whisper = 'Alors, ' + (c0 ? c0.short.toLowerCase() : 'ce plat') + ' ?';
+    else if (aft === 'why') whisper = 'Qu’est-ce qui a coincé ?';
+    else if (aft === 'rest') whisper = 'Il en reste ? Tire le bocal vers le haut.';
+    else if (aft === 'done') whisper = 'Bonne soirée. Noté : ' + s.summary.join(', ') + '.';
+    else if (resumable && c0) whisper = 'En cuisine : ' + runIds.map((k) => (c0.steps[+k].tag || 'étape') + ' ' + fmt((s.timers[k].end - now) / 1000)).join(' · ') + '.';
+    else if (!s.touched) whisper = 'Touche le plat pour cuisiner. Maintiens-le pour une variante.';
+    else whisper = mo === 'soir' ? NUM[Math.min(3, n)] : WHISPER[mo];
+    const btxt = t ? t.text : whisper;
+    // en cuisine, les messages montent du bas (là où sont les consignes de gestes) pour ne jamais couvrir l'étape
+    const inCook = s.open && !!t;
+    const size = inCook ? 16 : t ? 18 : 21;
+    const lines = Math.max(1, Math.ceil(btxt.length / (inCook ? 34 : t ? 27 : 23)));
+    const textTop = 48;
+    const bandH = inCook
+      ? 26 + (t.memo ? 18 : 0) + lines * size * 1.3 + (t.undo ? 42 : 0) + 26
+      : textTop + (t && t.memo ? 18 : 0) + lines * size * 1.22 + ((t && t.undo) || (!t && resumable) ? 42 : 0) + 30;
+    const bgTop = inCook ? 844 - bandH : 0;
+    const band = {
+      show: !s.open || !!t,
+      h: Math.round(bandH).toString(),
+      bgTop: Math.round(bgTop).toString(),
+      mask: inCook ? 'linear-gradient(0deg, #000 74%, rgba(0,0,0,0) 100%)' : 'linear-gradient(180deg, #000 74%, rgba(0,0,0,0) 100%)',
+      right: inCook ? '22' : '124',
+      textTop: String(inCook ? Math.round(bgTop + 30) : textTop),
+      text: btxt,
+      hasKicker: !!(t && t.memo) || (!t && resumable), kicker: t && t.memo ? 'je retiens' : 'minuteurs en cours',
+      fstyle: t || resumable ? 'normal' : 'italic', size: String(size), fw: t ? '500' : '400',
+      undo: !!(t && t.undo), undoLabel: t ? t.undoText : '',
+      resume: !t && resumable,
+      anim: (t ? s.tn : MOMENTS.indexOf(mo) + (aft ? 7 : 0) + (resumable ? 3 : 0)) % 2 ? 'riseA' : 'riseB',
+      chromeOp: s.open ? '0' : '1'
+    };
+
+    const jh = this.jarHd();
+    const pr = Math.round(s.portions);
+    const jar = {
+      show: aft === 'rest' || aft === 'done',
+      level: (s.portions / 2 * 100).toFixed(1),
+      fill: c0 ? 'linear-gradient(180deg, ' + c0.a1 + ', ' + c0.a2 + ')' : th.jar,
+      glow: c0 ? rgba(c0.a1, 0.35) : 'transparent',
+      tr: s.jarDrag ? 'none' : 'height 500ms cubic-bezier(.2,1.4,.3,1)',
+      label: pr === 0 ? 'rien à garder' : pr + ' portion' + (pr > 1 ? 's' : '') + ' · demain midi',
+      aria: 'Restes : ' + (pr === 0 ? 'aucun' : pr + ' portion' + (pr > 1 ? 's' : '')) + '. Tire vers le haut ou utilise les flèches, puis relâche pour ranger au frigo.',
+      down: jh.down, move: jh.move, up: jh.up, click: jh.click, key: jh.key
+    };
+
+    const hh = Math.floor(hour), mm = Math.floor((hour - hh) * 60);
+    const clockText = DAYS[new Date().getDay()] + ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    const murmurs = (s.open ? MURMURS.cook : MURMURS.deck).map((mu, i) => ({ t: mu, indent: String([0, 18, 6, 26, 10][i % 5]), delay: (-i * 1.5).toFixed(1) + 's', pick: () => this.typeOut(mu) }));
+    const lerp = (a, b) => a + (b - a) * pal.light;
+
+    return {
+      setRoot: this.setRoot, setInput: this.setInput,
+      th: th,
+      bg: 'linear-gradient(180deg, ' + rgb(pal.top) + ' 0%, ' + rgb(pal.bot) + ' 100%)',
+      amb: rgb(pal.amb),
+      auraOp: lerp(0.78, 0.5).toFixed(2), auraSat: lerp(1.25, 0.95).toFixed(2), glowOp: lerp(0.9, 0.38).toFixed(2),
+      hue: swelling ? '58' : '0',
+      wob: s.wob ? ((s.wob % 2 ? 'wobA' : 'wobB') + ' 950ms cubic-bezier(.2,1.2,.3,1)') : 'none',
+      blobs: blobs, hits: hits, anchor: anchor, sats: sats, moods: moods, reacts: reacts,
+      breath: this.breathHd(), breathTf: breathTf,
+      breathHitTop: s.open ? '784' : '760', breathHitH: s.open ? '60' : '84',
+      breathAria: s.listening ? 'Je t’écoute. Relâche pour terminer.' : 'Le souffle : touche pour écrire, maintiens pour parler.',
+      clock: this.clockHd(), clockText: clockText,
+      clockAria: 'Heure simulée ' + clockText + '. Glisse ou utilise les flèches pour changer le moment de la journée.',
+      band: band, resume: this.resume,
+      chromePe: s.open || s.composing ? 'none' : 'auto',
+      navs: this.navTargets(th).map((t, k) => {
+        const dr = s.nav && s.nav.k === t.k ? s.nav : null;
+        const dist = dr ? Math.hypot(dr.dx, dr.dy) : 0;
+        const h = this.navHd(t, rgb(pal.bot));
+        return {
+          col: t.col, glow: t.glow, label: t.label, aria: t.aria, delay: (-k * 1.3) + 's',
+          tf: dr ? 'translate(' + dr.dx.toFixed(1) + 'px,' + dr.dy.toFixed(1) + 'px) scale(' + (1 + Math.min(2.4, dist / 45)).toFixed(2) + ')' : 'none',
+          tr: dr ? 'none' : 'transform 520ms cubic-bezier(.2,1.5,.3,1)',
+          lop: dr ? Math.max(0, 1 - dist / 40).toFixed(2) : '1',
+          down: h.down, move: h.move, up: h.up, click: h.click
+        };
+      }),
+      hasPortal: !!s.portal, portalX: s.portal ? s.portal.x.toFixed(0) : '0', portalY: s.portal ? s.portal.y.toFixed(0) : '0', portalBg: s.portal ? s.portal.bg : 'transparent',
+      hasCore: !!coreId && !s.open && !aft,
+      core: core,
+      pitchOp: dr && dr.kind === 'core' ? Math.max(0, 1 - Math.hypot(dr.dx, dr.dy) / 110).toFixed(2) : (s.gone ? '0' : '1'),
+      pitchAnim: s.deal % 2 ? 'riseA' : 'riseB',
+      open: s.open && !!coreId,
+      ck: ck,
+      afterHint: { show: aft === 'react' || aft === 'why', text: aft === 'why' ? 'glisse la raison dans l’assiette' : 'glisse ta réponse dans l’assiette' },
+      jar: jar,
+      listening: s.listening, swelling: swelling, demo: this._demo || '',
+      listenInk: s.open && c0 ? c0.ink : th.ink, listenShadow: s.open ? 'none' : th.textShadow,
+      showBreathHint: !s.breathUsed && !s.listening && !s.open && !aft,
+      hasRipple: s.ripple > 0,
+      ripAnim: s.ripple % 2 ? 'ripA' : 'ripB',
+      rx: String(s.rx), ry: String(s.ry),
+      composing: s.composing, murmurs: murmurs, text: s.text, onText: this.onText, onKey: this.onKey, closeComposer: this.closeComposer,
+      toastTap: this.toastTap
+    };
+  }
+}
+</script>
+</body>
+</html>

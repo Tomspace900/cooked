@@ -1,0 +1,2248 @@
+{
+  "_note": "Données de démo extraites des maquettes. Fictives mais réalistes (goûts réels de Thomas). À utiliser comme seed Convex.",
+  "tastes": [
+    {
+      "key": "pates",
+      "label": "Pâtes",
+      "kind": "love",
+      "sub": null,
+      "weight": 1,
+      "rule": "Pâtes : valeur sûre, sans discussion."
+    },
+    {
+      "key": "mozza",
+      "label": "Mozzarella",
+      "kind": "love",
+      "sub": null,
+      "weight": 1,
+      "rule": "Mozzarella : valeur sûre, fondue de préférence."
+    },
+    {
+      "key": "rizpoulet",
+      "label": "Riz + poulet",
+      "kind": "love",
+      "sub": null,
+      "weight": 0.92,
+      "rule": "Riz + poulet : ton duo réconfort."
+    },
+    {
+      "key": "curry",
+      "label": "Curry coco",
+      "kind": "love",
+      "sub": null,
+      "weight": 0.82,
+      "rule": "Curry coco : valeur sûre."
+    },
+    {
+      "key": "soja",
+      "label": "Sucré-salé soja",
+      "kind": "love",
+      "sub": null,
+      "weight": 0.75,
+      "rule": "Sucré-salé soja : valeur sûre."
+    },
+    {
+      "key": "tomate",
+      "label": "Sauce tomate cuite",
+      "kind": "love",
+      "sub": null,
+      "weight": 0.7,
+      "rule": "Sauce tomate : oui, tant qu’elle est cuite."
+    },
+    {
+      "key": "quiche",
+      "label": "Quiche courgettes",
+      "kind": "love",
+      "sub": null,
+      "weight": 0.8,
+      "rule": "Quiche courgettes-champignons : ta préférée."
+    },
+    {
+      "key": "nouilles",
+      "label": "Nouilles sautées",
+      "kind": "love",
+      "sub": null,
+      "weight": 0.8,
+      "rule": "Nouilles sautées : valeur sûre, au soja."
+    },
+    {
+      "key": "tomates",
+      "label": "Tomates",
+      "kind": "nuance",
+      "sub": "cuites seulement",
+      "weight": null,
+      "rule": "Tomates : cuites seulement. Jamais crues."
+    },
+    {
+      "key": "oignons",
+      "label": "Oignons",
+      "kind": "nuance",
+      "sub": "fondus ou mixés",
+      "weight": null,
+      "rule": "Oignons : fondus ou mixés. Jamais crus, jamais en gros bouts."
+    },
+    {
+      "key": "carottes",
+      "label": "Carottes",
+      "kind": "nuance",
+      "sub": "fondantes, rôties",
+      "weight": null,
+      "rule": "Carottes : fondantes ou rôties uniquement."
+    },
+    {
+      "key": "moutarde",
+      "label": "Moutarde",
+      "kind": "ban",
+      "sub": null,
+      "weight": null,
+      "rule": "Moutarde : jamais, sous aucune forme."
+    },
+    {
+      "key": "vinaigre",
+      "label": "Vinaigre",
+      "kind": "ban",
+      "sub": null,
+      "weight": null,
+      "rule": "Vinaigre : jamais, sous aucune forme."
+    },
+    {
+      "key": "crudites",
+      "label": "Salade",
+      "kind": "ban",
+      "sub": null,
+      "weight": null,
+      "rule": "Salade : jamais. Ni crudités : concombre, carottes râpées, betteraves."
+    },
+    {
+      "key": "choux",
+      "label": "Choux & endives",
+      "kind": "ban",
+      "sub": null,
+      "weight": null,
+      "rule": "Choux & endives : jamais."
+    },
+    {
+      "key": "ricecooker",
+      "label": "Rice cooker",
+      "kind": "gear",
+      "sub": null,
+      "weight": null,
+      "rule": "Rice cooker : dans ta cuisine, c’est lui qui fait le riz."
+    },
+    {
+      "key": "four",
+      "label": "Four",
+      "kind": "gear",
+      "sub": null,
+      "weight": null,
+      "rule": "Four : dans ta cuisine."
+    },
+    {
+      "key": "poele",
+      "label": "Poêle inox",
+      "kind": "gear",
+      "sub": null,
+      "weight": null,
+      "rule": "Poêle inox : dans ta cuisine."
+    }
+  ],
+  "pantry": [
+    {
+      "key": "creme",
+      "label": "Fond de crème",
+      "short": "Crème",
+      "aisle": "cremerie",
+      "state": "have",
+      "daysLeft": 2,
+      "quantity": 0.35,
+      "isReserve": false,
+      "color": "#F4EBDD",
+      "why": "ouvert mardi, tu me l’as dit"
+    },
+    {
+      "key": "mozza",
+      "label": "Mozzarella",
+      "short": "Mozza",
+      "aisle": "cremerie",
+      "state": "have",
+      "daysLeft": 3,
+      "quantity": 0.55,
+      "isReserve": false,
+      "color": "#F7F3EA",
+      "why": "ouverte mardi, vue sur ton ticket Carrefour du 31/10"
+    },
+    {
+      "key": "parmesan",
+      "label": "Parmesan en bloc",
+      "short": "Parmesan",
+      "aisle": "cremerie",
+      "state": "have",
+      "daysLeft": 40,
+      "quantity": 0.6,
+      "isReserve": false,
+      "color": "#EAD7A0",
+      "why": "tu en as presque toujours un bloc entamé"
+    },
+    {
+      "key": "oeufs",
+      "label": "Œufs ×4",
+      "short": "Œufs",
+      "aisle": "cremerie",
+      "state": "have",
+      "daysLeft": 9,
+      "quantity": 0.7,
+      "isReserve": false,
+      "color": "#F4C95D",
+      "why": "estimé d’après tes derniers repas"
+    },
+    {
+      "key": "poulet",
+      "label": "Blancs de poulet",
+      "short": "Poulet",
+      "aisle": "viande",
+      "state": "have",
+      "daysLeft": 1,
+      "quantity": 1,
+      "isReserve": false,
+      "color": "#F2B8A0",
+      "why": "vus sur ton ticket Carrefour du 31/10"
+    },
+    {
+      "key": "jambon",
+      "label": "Jambon ×2",
+      "short": "Jambon",
+      "aisle": "viande",
+      "state": "have",
+      "daysLeft": 4,
+      "quantity": 0.5,
+      "isReserve": false,
+      "color": "#F4B9B9",
+      "why": "vu sur ton ticket Carrefour du 31/10"
+    },
+    {
+      "key": "courgettes",
+      "label": "Courgettes ×2",
+      "short": "Courgettes",
+      "aisle": "legumes",
+      "state": "have",
+      "daysLeft": 4,
+      "quantity": 0.7,
+      "isReserve": false,
+      "color": "#9FCB72",
+      "why": "vues sur ton ticket Monoprix du 29/10"
+    },
+    {
+      "key": "tomates",
+      "label": "Tomates cerises",
+      "short": "Tomates",
+      "aisle": "legumes",
+      "state": "have",
+      "daysLeft": 5,
+      "quantity": 0.6,
+      "isReserve": false,
+      "color": "#F06A4E",
+      "why": "vues sur ton ticket Monoprix du 29/10"
+    },
+    {
+      "key": "patate",
+      "label": "Patate douce ×2",
+      "short": "Patate douce",
+      "aisle": "legumes",
+      "state": "have",
+      "daysLeft": 10,
+      "quantity": 0.9,
+      "isReserve": false,
+      "color": "#FF9A4D",
+      "why": "estimé : tu en achètes souvent"
+    },
+    {
+      "key": "lait",
+      "label": "Lait demi-écrémé",
+      "short": "Lait",
+      "aisle": "cremerie",
+      "state": "have",
+      "daysLeft": 5,
+      "quantity": 0.35,
+      "isReserve": true,
+      "color": "#F4F4EE",
+      "why": "la bouteille entamée dimanche"
+    },
+    {
+      "key": "riz",
+      "label": "Riz basmati",
+      "short": "Riz",
+      "aisle": "epicerie",
+      "state": "have",
+      "daysLeft": 120,
+      "quantity": 0.8,
+      "isReserve": true,
+      "color": "#EFE6CF",
+      "why": "au placard, pour ton rice cooker"
+    },
+    {
+      "key": "nouilles",
+      "label": "Nouilles chinoises",
+      "short": "Nouilles",
+      "aisle": "epicerie",
+      "state": "have",
+      "daysLeft": 200,
+      "quantity": 0.6,
+      "isReserve": true,
+      "color": "#F1D9A0",
+      "why": "au placard, pour tes nouilles sautées"
+    },
+    {
+      "key": "soja",
+      "label": "Sauce soja",
+      "short": "Soja",
+      "aisle": "epicerie",
+      "state": "have",
+      "daysLeft": 300,
+      "quantity": 0.15,
+      "isReserve": true,
+      "color": "#B98A62",
+      "why": "au placard, la bouteille est presque vide"
+    },
+    {
+      "key": "pennes",
+      "label": "Penne",
+      "short": "Penne",
+      "aisle": "epicerie",
+      "state": "have",
+      "daysLeft": 300,
+      "quantity": 0.12,
+      "isReserve": true,
+      "color": "#F1CF7A",
+      "why": "au placard, le fond du paquet"
+    },
+    {
+      "key": "huile",
+      "label": "Huile d’olive",
+      "short": "Huile",
+      "aisle": "epicerie",
+      "state": "have",
+      "daysLeft": 300,
+      "quantity": 0.55,
+      "isReserve": true,
+      "color": "#C9C255",
+      "why": "au placard"
+    },
+    {
+      "key": "champis",
+      "label": "Champignons 250 g",
+      "short": "Champignons",
+      "aisle": "legumes",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#C9A98A",
+      "why": "pour ta quiche courgettes-champignons"
+    },
+    {
+      "key": "poireaux",
+      "label": "Poireaux ×2",
+      "short": "Poireaux",
+      "aisle": "legumes",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#9ED07A",
+      "why": "pour le riz-poulet aux poireaux fondus"
+    },
+    {
+      "key": "oignons",
+      "label": "Oignons ×3",
+      "short": "Oignons",
+      "aisle": "legumes",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#E9C27A",
+      "why": "réserve pour ta semaine floue : fondus ou mixés, ils vont partout"
+    },
+    {
+      "key": "bananes",
+      "label": "Bananes",
+      "short": "Bananes",
+      "aisle": "legumes",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#F6D04D",
+      "why": "tu en prends presque à chaque passage"
+    },
+    {
+      "key": "pate",
+      "label": "Pâte brisée",
+      "short": "Pâte brisée",
+      "aisle": "cremerie",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#EBCB8B",
+      "why": "pour ta quiche courgettes-champignons"
+    },
+    {
+      "key": "mozza2",
+      "label": "Mozzarella ×2",
+      "short": "Mozza ×2",
+      "aisle": "cremerie",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#F4F1EA",
+      "why": "ta valeur sûre, celle du frigo est ouverte"
+    },
+    {
+      "key": "creme2",
+      "label": "Crème épaisse 20 cl",
+      "short": "Crème",
+      "aisle": "cremerie",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#F1E6D2",
+      "why": "réserve pour ta semaine floue : quiche, pâtes ou curry, elle tient fermée"
+    },
+    {
+      "key": "saucisses",
+      "label": "Saucisses ×4",
+      "short": "Saucisses",
+      "aisle": "viande",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#E58C6A",
+      "why": "pour tes lentilles-saucisses"
+    },
+    {
+      "key": "lardons",
+      "label": "Lardons 2 × 75 g",
+      "short": "Lardons",
+      "aisle": "viande",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#EFA3A0",
+      "why": "réserve pour ta semaine floue : quiche ou pâtes, une semaine au frigo"
+    },
+    {
+      "key": "lentilles",
+      "label": "Lentilles vertes",
+      "short": "Lentilles",
+      "aisle": "epicerie",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#A39C55",
+      "why": "ça fait 38 jours que tu n’en as pas mangé"
+    },
+    {
+      "key": "coco",
+      "label": "Lait de coco",
+      "short": "Lait coco",
+      "aisle": "epicerie",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#F2EEE6",
+      "why": "pour le poulet curry-coco"
+    },
+    {
+      "key": "penne",
+      "label": "Penne 1 kg",
+      "short": "Penne",
+      "aisle": "epicerie",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#F1CF7A",
+      "why": "ton paquet est presque fini"
+    },
+    {
+      "key": "lessive",
+      "label": "Lessive",
+      "short": "Lessive",
+      "aisle": "maison",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#8EC1F2",
+      "why": "tu l’as ajoutée dimanche"
+    },
+    {
+      "key": "mouchoirs",
+      "label": "Mouchoirs",
+      "short": "Mouchoirs",
+      "aisle": "maison",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#C9DBF5",
+      "why": "tu l’as ajouté lundi"
+    },
+    {
+      "key": "sopalin",
+      "label": "Sopalin",
+      "short": "Sopalin",
+      "aisle": "maison",
+      "state": "buy",
+      "daysLeft": null,
+      "quantity": null,
+      "isReserve": false,
+      "color": "#DCE8F6",
+      "why": "tu l’as ajouté lundi"
+    }
+  ],
+  "aisles": [
+    {
+      "id": "legumes",
+      "name": "Fruits & légumes",
+      "fridgeName": "Fruits & légumes",
+      "color": "#8CCB5E",
+      "inFridge": true,
+      "storeOrder": 0
+    },
+    {
+      "id": "cremerie",
+      "name": "Crèmerie",
+      "fridgeName": "Crèmerie",
+      "color": "#EFDDB8",
+      "inFridge": true,
+      "storeOrder": 1
+    },
+    {
+      "id": "viande",
+      "name": "Boucherie",
+      "fridgeName": "Boucherie",
+      "color": "#EE9A86",
+      "inFridge": true,
+      "storeOrder": 2
+    },
+    {
+      "id": "epicerie",
+      "name": "Épicerie & boissons",
+      "fridgeName": "Placard",
+      "color": "#E3C07A",
+      "inFridge": true,
+      "storeOrder": 3
+    },
+    {
+      "id": "maison",
+      "name": "Maison & hygiène",
+      "fridgeName": null,
+      "color": "#9EC5F0",
+      "inFridge": false,
+      "storeOrder": 4
+    }
+  ],
+  "catalog": [
+    {
+      "label": "Lessive",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "linge"
+      ],
+      "color": "#8EC1F2"
+    },
+    {
+      "label": "Mouchoirs",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "kleenex",
+        "mouchoir"
+      ],
+      "color": "#C9DBF5"
+    },
+    {
+      "label": "Sopalin",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "essuie-tout",
+        "essuie tout"
+      ],
+      "color": "#DCE8F6"
+    },
+    {
+      "label": "Papier toilette",
+      "aisle": "maison",
+      "short": "Papier WC",
+      "keywords": [
+        "pq",
+        "wc"
+      ],
+      "color": "#E6EEF8"
+    },
+    {
+      "label": "Liquide vaisselle",
+      "aisle": "maison",
+      "short": "Vaisselle",
+      "keywords": [
+        "vaisselle",
+        "paic"
+      ],
+      "color": "#9FE0B0"
+    },
+    {
+      "label": "Éponges",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "eponge"
+      ],
+      "color": "#F5D76E"
+    },
+    {
+      "label": "Sacs poubelle",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "poubelle"
+      ],
+      "color": "#8A93A6"
+    },
+    {
+      "label": "Dentifrice",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "dents"
+      ],
+      "color": "#A8E2EE"
+    },
+    {
+      "label": "Gel douche",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "douche",
+        "savon"
+      ],
+      "color": "#B8C8F4"
+    },
+    {
+      "label": "Shampoing",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "shampooing"
+      ],
+      "color": "#D2B8F0"
+    },
+    {
+      "label": "Déodorant",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "deo"
+      ],
+      "color": "#B0D4E8"
+    },
+    {
+      "label": "Coton-tiges",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [
+        "coton"
+      ],
+      "color": "#F2F2F2"
+    },
+    {
+      "label": "Piles",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [],
+      "color": "#9AA3B5"
+    },
+    {
+      "label": "Ampoule",
+      "aisle": "maison",
+      "short": null,
+      "keywords": [],
+      "color": "#F7E8A0"
+    },
+    {
+      "label": "Lait",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [],
+      "color": "#F4F4EE"
+    },
+    {
+      "label": "Beurre",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [],
+      "color": "#F6E08A"
+    },
+    {
+      "label": "Yaourts",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [
+        "yaourt",
+        "yogourt"
+      ],
+      "color": "#F2F0EA"
+    },
+    {
+      "label": "Œufs",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [
+        "oeuf",
+        "oeufs"
+      ],
+      "color": "#F4C95D"
+    },
+    {
+      "label": "Parmesan",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [
+        "parmigiano"
+      ],
+      "color": "#EAD7A0"
+    },
+    {
+      "label": "Mozzarella",
+      "aisle": "cremerie",
+      "short": "Mozza",
+      "keywords": [
+        "mozza"
+      ],
+      "color": "#F7F3EA"
+    },
+    {
+      "label": "Crème épaisse",
+      "aisle": "cremerie",
+      "short": "Crème",
+      "keywords": [
+        "creme"
+      ],
+      "color": "#F1E6D2"
+    },
+    {
+      "label": "Emmental râpé",
+      "aisle": "cremerie",
+      "short": "Emmental",
+      "keywords": [
+        "gruyere",
+        "fromage rape",
+        "fromage"
+      ],
+      "color": "#F0D78A"
+    },
+    {
+      "label": "Pâte brisée",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [
+        "pate a tarte"
+      ],
+      "color": "#EBCB8B"
+    },
+    {
+      "label": "Mascarpone",
+      "aisle": "cremerie",
+      "short": null,
+      "keywords": [],
+      "color": "#F6F0E2"
+    },
+    {
+      "label": "Blancs de poulet",
+      "aisle": "viande",
+      "short": "Poulet",
+      "keywords": [
+        "poulet"
+      ],
+      "color": "#F2B8A0"
+    },
+    {
+      "label": "Jambon",
+      "aisle": "viande",
+      "short": null,
+      "keywords": [],
+      "color": "#F4B9B9"
+    },
+    {
+      "label": "Lardons",
+      "aisle": "viande",
+      "short": null,
+      "keywords": [],
+      "color": "#EFA3A0"
+    },
+    {
+      "label": "Saucisses",
+      "aisle": "viande",
+      "short": null,
+      "keywords": [
+        "saucisse"
+      ],
+      "color": "#E58C6A"
+    },
+    {
+      "label": "Steak haché",
+      "aisle": "viande",
+      "short": "Steak",
+      "keywords": [
+        "steak",
+        "boeuf"
+      ],
+      "color": "#C8574A"
+    },
+    {
+      "label": "Saumon",
+      "aisle": "viande",
+      "short": null,
+      "keywords": [
+        "poisson"
+      ],
+      "color": "#F59C7C"
+    },
+    {
+      "label": "Courgettes",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "courgette"
+      ],
+      "color": "#9FCB72"
+    },
+    {
+      "label": "Champignons",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "champi",
+        "champis"
+      ],
+      "color": "#C9A98A"
+    },
+    {
+      "label": "Tomates cerises",
+      "aisle": "legumes",
+      "short": "Tomates",
+      "keywords": [
+        "tomate"
+      ],
+      "color": "#F06A4E"
+    },
+    {
+      "label": "Oignons",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "oignon"
+      ],
+      "color": "#E9C27A"
+    },
+    {
+      "label": "Ail",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [],
+      "color": "#F2EBDD"
+    },
+    {
+      "label": "Poireaux",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "poireau"
+      ],
+      "color": "#9ED07A"
+    },
+    {
+      "label": "Patate douce",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "patate"
+      ],
+      "color": "#FF9A4D"
+    },
+    {
+      "label": "Bananes",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "banane"
+      ],
+      "color": "#F6D04D"
+    },
+    {
+      "label": "Pommes",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "pomme"
+      ],
+      "color": "#E8584A"
+    },
+    {
+      "label": "Citrons",
+      "aisle": "legumes",
+      "short": null,
+      "keywords": [
+        "citron"
+      ],
+      "color": "#F5E356"
+    },
+    {
+      "label": "Pommes de terre",
+      "aisle": "legumes",
+      "short": "Pdt",
+      "keywords": [
+        "patates"
+      ],
+      "color": "#D9B57A"
+    },
+    {
+      "label": "Penne",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [
+        "pates",
+        "pâtes"
+      ],
+      "color": "#F1CF7A"
+    },
+    {
+      "label": "Riz basmati",
+      "aisle": "epicerie",
+      "short": "Riz",
+      "keywords": [
+        "riz"
+      ],
+      "color": "#EFE6CF"
+    },
+    {
+      "label": "Nouilles chinoises",
+      "aisle": "epicerie",
+      "short": "Nouilles",
+      "keywords": [
+        "nouilles"
+      ],
+      "color": "#F1D9A0"
+    },
+    {
+      "label": "Sauce soja",
+      "aisle": "epicerie",
+      "short": "Soja",
+      "keywords": [
+        "soja"
+      ],
+      "color": "#B98A62"
+    },
+    {
+      "label": "Lait de coco",
+      "aisle": "epicerie",
+      "short": "Lait coco",
+      "keywords": [
+        "coco"
+      ],
+      "color": "#F2EEE6"
+    },
+    {
+      "label": "Lentilles vertes",
+      "aisle": "epicerie",
+      "short": "Lentilles",
+      "keywords": [
+        "lentilles"
+      ],
+      "color": "#A39C55"
+    },
+    {
+      "label": "Farine",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [],
+      "color": "#F5F0E6"
+    },
+    {
+      "label": "Sucre",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [],
+      "color": "#F7F4EE"
+    },
+    {
+      "label": "Café",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [
+        "cafe"
+      ],
+      "color": "#8A5A3A"
+    },
+    {
+      "label": "Chocolat",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [],
+      "color": "#7A4A2E"
+    },
+    {
+      "label": "Miel",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [],
+      "color": "#F2B53A"
+    },
+    {
+      "label": "Eau pétillante",
+      "aisle": "epicerie",
+      "short": "Eau",
+      "keywords": [
+        "eau"
+      ],
+      "color": "#BFE6F5"
+    },
+    {
+      "label": "Jus d’orange",
+      "aisle": "epicerie",
+      "short": "Jus",
+      "keywords": [
+        "jus"
+      ],
+      "color": "#FFB13D"
+    },
+    {
+      "label": "Pain de mie",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [
+        "pain"
+      ],
+      "color": "#EFD3A0"
+    },
+    {
+      "label": "Boudoirs",
+      "aisle": "epicerie",
+      "short": null,
+      "keywords": [],
+      "color": "#EFCF9A"
+    },
+    {
+      "label": "Cacao amer",
+      "aisle": "epicerie",
+      "short": "Cacao",
+      "keywords": [
+        "cacao"
+      ],
+      "color": "#6E4027"
+    }
+  ],
+  "recipes": [
+    {
+      "id": "poulet",
+      "title": "Poulet croustillant miel-soja-ail",
+      "short": "Poulet miel-soja",
+      "hook": "Change du curry de la semaine dernière.",
+      "rest": "Tes blancs de poulet sont à finir demain. Riz au rice cooker, une seule poêle.",
+      "uses": [
+        "poulet",
+        "riz"
+      ],
+      "missing": [],
+      "variant": "poulet2",
+      "colors": {
+        "aura": "#FF8A1F",
+        "aura2": "#C2410C",
+        "ink": "#2A1205",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF4D2 0%, #FFC24F 34%, #F27D1C 70%, #B9470B 95%)"
+      },
+      "steps": [
+        {
+          "text": "Riz rincé dans le rice cooker, 1 volume, 1,2 d’eau. Lance-le.",
+          "timerSec": 1200,
+          "timerTag": "riz",
+          "plannedStartSec": 0,
+          "workSec": 60,
+          "lane": "rice cooker",
+          "visual": "cooker",
+          "heat": "cuisson auto",
+          "ingredients": [
+            "riz · 150 g",
+            "eau · 180 ml",
+            "sel"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : poulet en dés, fécule, sel. Mélange miel, soja, ail râpé.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 60,
+          "workSec": 240,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "",
+          "ingredients": [
+            "poulet · 2 blancs",
+            "fécule · 1 c.",
+            "miel · 2 c.",
+            "soja · 3 c.",
+            "ail · 1 gousse"
+          ]
+        },
+        {
+          "text": "Poêle bien chaude : poulet doré sur toutes les faces.",
+          "timerSec": 480,
+          "timerTag": "poulet",
+          "plannedStartSec": 300,
+          "workSec": 60,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "poulet enrobé",
+            "huile"
+          ]
+        },
+        {
+          "text": "Verse la sauce : elle caramélise et laque le poulet.",
+          "timerSec": 180,
+          "timerTag": "laque",
+          "plannedStartSec": 780,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu moyen",
+          "ingredients": [
+            "sauce miel-soja"
+          ]
+        },
+        {
+          "text": "Le rice cooker passe en maintien au chaud : rien à faire.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1200,
+          "workSec": 10,
+          "lane": "rice cooker",
+          "visual": "cooker",
+          "heat": "maintien au chaud",
+          "ingredients": []
+        },
+        {
+          "text": "Sur le riz, nappe du jus collant de la poêle.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1210,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": [
+            "riz",
+            "poulet laqué"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "poulet2",
+      "title": "Poulet curry-coco express",
+      "short": "Poulet curry-coco",
+      "hook": "Même poulet à sauver, version douce.",
+      "rest": "Ton duo riz-poulet curry, une seule poêle.",
+      "uses": [
+        "poulet",
+        "riz"
+      ],
+      "missing": [
+        "lait de coco"
+      ],
+      "variant": "poulet",
+      "colors": {
+        "aura": "#F2B629",
+        "aura2": "#C2700C",
+        "ink": "#2A1A02",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF8D8 0%, #F7CF52 34%, #E39A16 70%, #A86A08 95%)"
+      },
+      "steps": [
+        {
+          "text": "Riz dans le rice cooker, lance-le.",
+          "timerSec": 1200,
+          "timerTag": "riz",
+          "plannedStartSec": 0,
+          "workSec": 60,
+          "lane": "rice cooker",
+          "visual": "cooker",
+          "heat": "cuisson auto",
+          "ingredients": [
+            "riz · 150 g",
+            "eau · 180 ml"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : poulet en dés, doré à la poêle.",
+          "timerSec": 360,
+          "timerTag": "poulet",
+          "plannedStartSec": 60,
+          "workSec": 60,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "poulet · 2 blancs",
+            "huile"
+          ]
+        },
+        {
+          "text": "Curry, puis lait de coco. Laisse mijoter.",
+          "timerSec": 480,
+          "timerTag": "curry",
+          "plannedStartSec": 420,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu doux",
+          "ingredients": [
+            "curry doux · 1 c.",
+            "lait de coco · 20 cl"
+          ]
+        },
+        {
+          "text": "Sur le riz, bien nappé.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 900,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "pates",
+      "title": "Pâtes, tomates rôties & mozza fondue",
+      "short": "Pâtes tomates-mozza",
+      "hook": "Zéro découpe, sauce chaude 100 % fondante.",
+      "rest": "Utilise ta boule de mozza ouverte mardi.",
+      "uses": [
+        "tomates",
+        "mozza"
+      ],
+      "missing": [],
+      "variant": "pates2",
+      "colors": {
+        "aura": "#E5354A",
+        "aura2": "#FFD9C4",
+        "ink": "#2A0710",
+        "bg": "radial-gradient(circle at 66% 28%, #FFFBF2 0%, #FFF3E6 15%, rgba(255,243,230,0) 33%), radial-gradient(circle at 30% 62%, #FFF1E8 0%, rgba(255,241,232,0) 20%), radial-gradient(circle at 46% 46%, #FF9483 0%, #E5354A 42%, #9C0F2B 80%, #5E0718 100%)"
+      },
+      "steps": [
+        {
+          "text": "Four 220 °C. Tomates cerises entières, huile, sel.",
+          "timerSec": 900,
+          "timerTag": "tomates",
+          "plannedStartSec": 0,
+          "workSec": 120,
+          "lane": "four",
+          "visual": "oven",
+          "heat": "220 °C",
+          "ingredients": [
+            "tomates cerises · 250 g",
+            "huile d’olive",
+            "sel"
+          ]
+        },
+        {
+          "text": "Mets l’eau des pâtes à chauffer, bien salée.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 120,
+          "workSec": 30,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "feu vif",
+          "ingredients": [
+            "eau · 2 l",
+            "gros sel"
+          ]
+        },
+        {
+          "text": "L’eau bout : pâtes dedans.",
+          "timerSec": 600,
+          "timerTag": "pâtes",
+          "plannedStartSec": 300,
+          "workSec": 30,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "gros bouillons",
+          "ingredients": [
+            "rigatoni · 120 g"
+          ]
+        },
+        {
+          "text": "Écrase les tomates rôties, ajoute les pâtes.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 900,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "",
+          "ingredients": [
+            "tomates rôties",
+            "pâtes égouttées"
+          ]
+        },
+        {
+          "text": "Mozza déchirée hors du feu, couvre 1 min.",
+          "timerSec": 60,
+          "timerTag": "mozza",
+          "plannedStartSec": 960,
+          "workSec": 20,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "hors du feu",
+          "ingredients": [
+            "mozza · 1 boule"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pates2",
+      "title": "Pâtes à la mozza qui file",
+      "short": "Pâtes mozza",
+      "hook": "Mozza à sauver, fondue dans les pâtes brûlantes.",
+      "rest": "Rien d’autre. Douze minutes.",
+      "uses": [
+        "mozza",
+        "creme"
+      ],
+      "missing": [],
+      "variant": "pates",
+      "colors": {
+        "aura": "#F1D9A8",
+        "aura2": "#E8A36A",
+        "ink": "#2A1A08",
+        "bg": "radial-gradient(circle at 42% 36%, #FFFFFF 0%, #FFF0D8 34%, #EBC995 70%, #B98B4E 95%)"
+      },
+      "steps": [
+        {
+          "text": "Pâtes à l’eau bouillante salée.",
+          "timerSec": 600,
+          "timerTag": "pâtes",
+          "plannedStartSec": 0,
+          "workSec": 30,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "gros bouillons",
+          "ingredients": [
+            "penne · 120 g",
+            "eau · 2 l",
+            "gros sel"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : mozza en dés.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 30,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "",
+          "ingredients": [
+            "mozza · ½ boule"
+          ]
+        },
+        {
+          "text": "Égoutte, crème, mozza. Couvre 1 min.",
+          "timerSec": 60,
+          "timerTag": "mozza",
+          "plannedStartSec": 600,
+          "workSec": 20,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "hors du feu",
+          "ingredients": [
+            "fond de crème",
+            "mozza en dés"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lentilles",
+      "title": "Lentilles-saucisses",
+      "short": "Lentilles-saucisses",
+      "hook": "Ça fait 38 jours que tu n’en as pas mangé.",
+      "rest": "Il te manque juste les saucisses.",
+      "uses": [],
+      "missing": [
+        "saucisses"
+      ],
+      "variant": "lentilles2",
+      "colors": {
+        "aura": "#9C9A3F",
+        "aura2": "#7A4A22",
+        "ink": "#1E1A08",
+        "bg": "radial-gradient(circle at 42% 36%, #F6EDC9 0%, #C2BC72 34%, #7F7837 70%, #4A3F1C 95%)"
+      },
+      "steps": [
+        {
+          "text": "Lentilles rincées, eau froide, laisse frémir.",
+          "timerSec": 1500,
+          "timerTag": "lentilles",
+          "plannedStartSec": 0,
+          "workSec": 90,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "frémissement",
+          "ingredients": [
+            "lentilles vertes · 200 g",
+            "eau froide · 3 fois leur volume"
+          ]
+        },
+        {
+          "text": "Oignon mixé, feu doux, jusqu’à ce qu’il disparaisse.",
+          "timerSec": 600,
+          "timerTag": "oignon",
+          "plannedStartSec": 120,
+          "workSec": 60,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu doux",
+          "ingredients": [
+            "oignon · 1, mixé"
+          ]
+        },
+        {
+          "text": "Saucisses dorées entières dans la même poêle.",
+          "timerSec": 360,
+          "timerTag": "saucisses",
+          "plannedStartSec": 720,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu moyen",
+          "ingredients": [
+            "saucisses · 2"
+          ]
+        },
+        {
+          "text": "Égoutte, mélange tout, laisse s’imprégner.",
+          "timerSec": 300,
+          "timerTag": "repos",
+          "plannedStartSec": 1500,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "feu coupé",
+          "ingredients": [
+            "paprika fumé · 1 c."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lentilles2",
+      "title": "Lentilles corail, coco & saucisse",
+      "short": "Lentilles corail",
+      "hook": "Plus rapide : les corail fondent en 15 min.",
+      "rest": "La saucisse dore à part.",
+      "uses": [],
+      "missing": [
+        "saucisses",
+        "lait de coco"
+      ],
+      "variant": "lentilles",
+      "colors": {
+        "aura": "#E07B4F",
+        "aura2": "#9C4A22",
+        "ink": "#2A0E05",
+        "bg": "radial-gradient(circle at 42% 36%, #FFE9D6 0%, #F29A63 34%, #C9562E 70%, #7E2E17 95%)"
+      },
+      "steps": [
+        {
+          "text": "Oignon mixé, fondu à feu doux.",
+          "timerSec": 600,
+          "timerTag": "oignon",
+          "plannedStartSec": 0,
+          "workSec": 60,
+          "lane": "cocotte",
+          "visual": "pan",
+          "heat": "feu doux",
+          "ingredients": [
+            "oignon · 1, mixé"
+          ]
+        },
+        {
+          "text": "Saucisses en rondelles, dorées à part.",
+          "timerSec": 300,
+          "timerTag": "saucisses",
+          "plannedStartSec": 300,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu moyen",
+          "ingredients": [
+            "saucisses · 2"
+          ]
+        },
+        {
+          "text": "Corail, coco, eau dans la cocotte.",
+          "timerSec": 900,
+          "timerTag": "corail",
+          "plannedStartSec": 600,
+          "workSec": 30,
+          "lane": "cocotte",
+          "visual": "pot",
+          "heat": "frémissement",
+          "ingredients": [
+            "lentilles corail · 200 g",
+            "lait de coco · 40 cl",
+            "curry doux"
+          ]
+        },
+        {
+          "text": "Tout ensemble. Sel.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1500,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "flemme",
+      "title": "Croque mozza-parmesan à la poêle",
+      "short": "Croque mozza",
+      "hook": "Une seule assiette à laver.",
+      "rest": "Pain de mie, mozza, un peu de ton parmesan : rien à couper.",
+      "uses": [
+        "mozza",
+        "creme",
+        "parmesan"
+      ],
+      "missing": [],
+      "variant": null,
+      "colors": {
+        "aura": "#FFD23F",
+        "aura2": "#FF9F1C",
+        "ink": "#2A1D00",
+        "bg": "radial-gradient(circle at 42% 36%, #FFFCE4 0%, #FFE066 34%, #F5B700 70%, #C98A00 95%)"
+      },
+      "steps": [
+        {
+          "text": "Tartine de crème, mozza, parmesan râpé, referme.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 0,
+          "workSec": 90,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "",
+          "ingredients": [
+            "pain de mie · 2 tranches",
+            "fond de crème",
+            "mozza",
+            "parmesan"
+          ]
+        },
+        {
+          "text": "Poêle feu moyen, couvercle, 3 min par face.",
+          "timerSec": 360,
+          "timerTag": "croque",
+          "plannedStartSec": 90,
+          "workSec": 20,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu moyen",
+          "ingredients": [
+            "le croque",
+            "noisette de beurre"
+          ]
+        },
+        {
+          "text": "Coupe en triangles, mange chaud.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 510,
+          "workSec": 30,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "leger",
+      "title": "Riz, poulet & poireaux fondus",
+      "short": "Riz-poireaux",
+      "hook": "Ton duo riz-poulet, en plus léger.",
+      "rest": "Les poireaux fondus passent tout seuls, rien de cru.",
+      "uses": [
+        "poulet",
+        "riz"
+      ],
+      "missing": [
+        "poireaux"
+      ],
+      "variant": null,
+      "colors": {
+        "aura": "#8FE06A",
+        "aura2": "#2FA58A",
+        "ink": "#0F2A12",
+        "bg": "radial-gradient(circle at 42% 36%, #F5FFE8 0%, #BDEC90 34%, #5DB462 70%, #2F7A4A 95%)"
+      },
+      "steps": [
+        {
+          "text": "Riz dans le rice cooker, lance-le.",
+          "timerSec": 1200,
+          "timerTag": "riz",
+          "plannedStartSec": 0,
+          "workSec": 60,
+          "lane": "rice cooker",
+          "visual": "cooker",
+          "heat": "cuisson auto",
+          "ingredients": [
+            "riz · 150 g",
+            "eau · 180 ml"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : poireaux émincés, fondus à couvert.",
+          "timerSec": 900,
+          "timerTag": "poireaux",
+          "plannedStartSec": 60,
+          "workSec": 180,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu doux",
+          "ingredients": [
+            "poireaux · 2",
+            "beurre"
+          ]
+        },
+        {
+          "text": "Poulet poêlé avec les poireaux.",
+          "timerSec": 360,
+          "timerTag": "poulet",
+          "plannedStartSec": 960,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu moyen",
+          "ingredients": [
+            "poulet · 1 blanc"
+          ]
+        },
+        {
+          "text": "Riz, poulet, poireaux : on mélange.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1320,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "patate",
+      "title": "Patate douce rôtie & poulet miel-soja",
+      "short": "Patate douce",
+      "hook": "Tu voulais de la patate douce.",
+      "rest": "Rôtie, elle prend le sucré-salé que tu aimes.",
+      "uses": [
+        "patate",
+        "poulet"
+      ],
+      "missing": [],
+      "variant": "patate2",
+      "colors": {
+        "aura": "#FF7A2E",
+        "aura2": "#D9467A",
+        "ink": "#2A0E05",
+        "bg": "radial-gradient(circle at 42% 36%, #FFEDD9 0%, #FFA05A 34%, #E8562A 70%, #A8311E 95%)"
+      },
+      "steps": [
+        {
+          "text": "Four 210 °C. Patate douce en cubes, huile, sel, sur la plaque.",
+          "timerSec": 1500,
+          "timerTag": "patate",
+          "plannedStartSec": 0,
+          "workSec": 180,
+          "lane": "four",
+          "visual": "oven",
+          "heat": "210 °C",
+          "ingredients": [
+            "patate douce · 2",
+            "huile",
+            "sel"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : poulet en dés, sauce miel-soja.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 180,
+          "workSec": 240,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "",
+          "ingredients": [
+            "poulet · 2 blancs",
+            "miel · 2 c.",
+            "soja · 3 c."
+          ]
+        },
+        {
+          "text": "Poulet à la poêle, la sauce à la fin pour laquer.",
+          "timerSec": 480,
+          "timerTag": "poulet",
+          "plannedStartSec": 1020,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "poulet",
+            "sauce miel-soja"
+          ]
+        },
+        {
+          "text": "Mélange, sers chaud.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1500,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "patate2",
+      "title": "Gratin patate douce-mozza",
+      "short": "Gratin patate douce",
+      "hook": "Fondant, gratiné, rien de cru.",
+      "rest": "Et ta mozza ne tournera pas.",
+      "uses": [
+        "patate",
+        "mozza",
+        "creme"
+      ],
+      "missing": [],
+      "variant": "patate",
+      "colors": {
+        "aura": "#F28C38",
+        "aura2": "#C2502A",
+        "ink": "#2A1205",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF0DE 0%, #F7B26A 34%, #DE6E33 70%, #9C3A18 95%)"
+      },
+      "steps": [
+        {
+          "text": "Four 190 °C. Patate douce en fines rondelles.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 0,
+          "workSec": 420,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "190 °C",
+          "ingredients": [
+            "patate douce · 2"
+          ]
+        },
+        {
+          "text": "Couches de patate, crème, sel, muscade.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 420,
+          "workSec": 300,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "",
+          "ingredients": [
+            "fond de crème",
+            "muscade",
+            "sel"
+          ]
+        },
+        {
+          "text": "Mozza dessus, au four.",
+          "timerSec": 2100,
+          "timerTag": "gratin",
+          "plannedStartSec": 720,
+          "workSec": 20,
+          "lane": "four",
+          "visual": "oven",
+          "heat": "190 °C",
+          "ingredients": [
+            "mozza · 1 boule"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rizsaute",
+      "title": "Riz sauté poulet-soja",
+      "short": "Riz sauté",
+      "hook": "Le poulet à sauver et un reste de riz.",
+      "rest": "Dix minutes à la poêle, parfait pour midi.",
+      "uses": [
+        "poulet",
+        "riz",
+        "oeufs"
+      ],
+      "missing": [],
+      "variant": null,
+      "colors": {
+        "aura": "#D99A4E",
+        "aura2": "#8E5A1F",
+        "ink": "#2A1605",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF3DC 0%, #E9B864 34%, #C47A2A 70%, #7E4512 95%)"
+      },
+      "steps": [
+        {
+          "text": "Poulet en dés, saisi à feu vif.",
+          "timerSec": 300,
+          "timerTag": "poulet",
+          "plannedStartSec": 0,
+          "workSec": 60,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "poulet · 1 blanc"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : bats l’œuf.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 60,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "",
+          "ingredients": [
+            "œuf · 1"
+          ]
+        },
+        {
+          "text": "Riz, soja, œuf battu.",
+          "timerSec": 240,
+          "timerTag": "riz",
+          "plannedStartSec": 300,
+          "workSec": 20,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "riz d’hier",
+            "soja · 2 c."
+          ]
+        },
+        {
+          "text": "Saute 2 min. Sers.",
+          "timerSec": 120,
+          "timerTag": "final",
+          "plannedStartSec": 540,
+          "workSec": 10,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "velpd",
+      "title": "Velouté patate douce, mozza fondue",
+      "short": "Velouté patate douce",
+      "hook": "Un bol doux, tard le soir.",
+      "rest": "La mozza file au fond du bol.",
+      "uses": [
+        "patate",
+        "mozza"
+      ],
+      "missing": [],
+      "variant": null,
+      "colors": {
+        "aura": "#F0A35E",
+        "aura2": "#B9567D",
+        "ink": "#2A1205",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF2E2 0%, #F6BA7A 34%, #E2803F 70%, #9E4A1C 95%)"
+      },
+      "steps": [
+        {
+          "text": "Patate douce en cubes dans le bouillon.",
+          "timerSec": 1080,
+          "timerTag": "velouté",
+          "plannedStartSec": 0,
+          "workSec": 240,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "frémissement",
+          "ingredients": [
+            "patate douce · 2",
+            "bouillon · 75 cl"
+          ]
+        },
+        {
+          "text": "Mixe.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1080,
+          "workSec": 120,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "",
+          "ingredients": [
+            "mixeur plongeant"
+          ]
+        },
+        {
+          "text": "Mozza en morceaux au fond du bol.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 1200,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": [
+            "mozza · ½ boule"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quiche",
+      "title": "Quiche courgettes-champignons",
+      "short": "Quiche courgettes",
+      "hook": "Ta préférée, et ta crème à finir dedans.",
+      "rest": "Il te manque juste les champignons. Le parmesan, tu l’as.",
+      "uses": [
+        "creme",
+        "courgette"
+      ],
+      "missing": [
+        "champignons"
+      ],
+      "variant": null,
+      "colors": {
+        "aura": "#D9C25E",
+        "aura2": "#7FA046",
+        "ink": "#1E1A06",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF8E0 0%, #F2D48A 34%, #B9B45A 70%, #6F7A2E 95%)"
+      },
+      "steps": [
+        {
+          "text": "Four 190 °C. Étale la pâte dans le moule, pique-la.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 0,
+          "workSec": 120,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "190 °C",
+          "ingredients": [
+            "pâte brisée · 1"
+          ]
+        },
+        {
+          "text": "Courgette et champignons en lamelles, poêlés jusqu’à ce qu’ils rendent leur eau.",
+          "timerSec": 480,
+          "timerTag": "légumes",
+          "plannedStartSec": 120,
+          "workSec": 180,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "courgette · 1",
+            "champignons · 250 g",
+            "huile"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : bats œufs, crème, parmesan râpé, sel, poivre.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 300,
+          "workSec": 180,
+          "lane": "toi",
+          "visual": "bowl",
+          "heat": "",
+          "ingredients": [
+            "œufs · 3",
+            "fond de crème",
+            "parmesan · 40 g"
+          ]
+        },
+        {
+          "text": "Légumes sur la pâte, appareil par-dessus. Au four.",
+          "timerSec": 1800,
+          "timerTag": "quiche",
+          "plannedStartSec": 660,
+          "workSec": 60,
+          "lane": "four",
+          "visual": "oven",
+          "heat": "190 °C",
+          "ingredients": [
+            "appareil",
+            "légumes poêlés"
+          ]
+        },
+        {
+          "text": "Laisse tiédir avant de couper.",
+          "timerSec": 300,
+          "timerTag": "repos",
+          "plannedStartSec": 2460,
+          "workSec": 20,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": []
+        }
+      ]
+    },
+    {
+      "id": "nouilles",
+      "title": "Nouilles sautées poulet-courgette",
+      "short": "Nouilles sautées",
+      "hook": "Le poulet à sauver, sauté en 12 minutes.",
+      "rest": "Nouilles et soja au placard, courgette au frigo.",
+      "uses": [
+        "poulet",
+        "nouilles",
+        "courgette"
+      ],
+      "missing": [],
+      "variant": null,
+      "colors": {
+        "aura": "#E8A048",
+        "aura2": "#8E4A18",
+        "ink": "#2A1405",
+        "bg": "radial-gradient(circle at 42% 36%, #FFF0D2 0%, #F0B456 34%, #C46E24 70%, #6E3810 95%)"
+      },
+      "steps": [
+        {
+          "text": "Mets l’eau à bouillir pour les nouilles.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 0,
+          "workSec": 30,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "feu vif",
+          "ingredients": [
+            "eau · 1,5 l"
+          ]
+        },
+        {
+          "text": "Pendant ce temps : poulet en lanières, courgette en bâtonnets, sauce soja-miel-ail.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 30,
+          "workSec": 240,
+          "lane": "toi",
+          "visual": "board",
+          "heat": "",
+          "ingredients": [
+            "poulet · 1 blanc",
+            "courgette · 1",
+            "soja · 3 c.",
+            "miel · 1 c.",
+            "ail · 1 gousse"
+          ]
+        },
+        {
+          "text": "Nouilles dans l’eau bouillante, puis égoutte.",
+          "timerSec": 240,
+          "timerTag": "nouilles",
+          "plannedStartSec": 270,
+          "workSec": 20,
+          "lane": "casserole",
+          "visual": "pot",
+          "heat": "gros bouillons",
+          "ingredients": [
+            "nouilles · 125 g"
+          ]
+        },
+        {
+          "text": "Poulet saisi à feu vif.",
+          "timerSec": 240,
+          "timerTag": "poulet",
+          "plannedStartSec": 290,
+          "workSec": 30,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "huile",
+            "poulet"
+          ]
+        },
+        {
+          "text": "Courgette, nouilles, sauce : saute 2 min.",
+          "timerSec": 120,
+          "timerTag": "sauté",
+          "plannedStartSec": 530,
+          "workSec": 20,
+          "lane": "poêle",
+          "visual": "pan",
+          "heat": "feu vif",
+          "ingredients": [
+            "nouilles",
+            "courgette",
+            "sauce"
+          ]
+        },
+        {
+          "text": "Un œuf au plat dessus si tu veux.",
+          "timerSec": 0,
+          "timerTag": "",
+          "plannedStartSec": 650,
+          "workSec": 60,
+          "lane": "toi",
+          "visual": "plate",
+          "heat": "",
+          "ingredients": [
+            "œuf · 1"
+          ]
+        }
+      ]
+    }
+  ],
+  "deckByMoment": {
+    "nuit": [
+      "flemme",
+      "pates2",
+      "velpd"
+    ],
+    "matin": [
+      "poulet",
+      "quiche",
+      "lentilles"
+    ],
+    "midi": [
+      "nouilles",
+      "pates2",
+      "leger"
+    ],
+    "finjour": [
+      "poulet",
+      "quiche",
+      "nouilles"
+    ],
+    "soir": [
+      "poulet",
+      "quiche",
+      "nouilles"
+    ]
+  },
+  "whisperByMoment": {
+    "nuit": "Tard. Quelque chose de doux, vite.",
+    "matin": "Le frigo se réveille. Pour ce soir, le poulet est à finir demain.",
+    "midi": "Trois idées légères pour midi.",
+    "finjour": "La lumière baisse. On prépare ce soir ?"
+  },
+  "moods": [
+    {
+      "recipeId": "flemme",
+      "label": "Flemme totale"
+    },
+    {
+      "recipeId": "leger",
+      "label": "Plus léger"
+    },
+    {
+      "recipeId": "patate",
+      "label": "Patate douce"
+    }
+  ],
+  "afterMeal": {
+    "reactions": [
+      {
+        "id": "encore",
+        "label": "Encore !"
+      },
+      {
+        "id": "bof",
+        "label": "Bof"
+      },
+      {
+        "id": "jamais",
+        "label": "Plus jamais"
+      }
+    ],
+    "reasons": [
+      {
+        "id": "sec",
+        "label": "Trop sec",
+        "learning": "la prochaine fois : plus de sauce, 2 min de moins à la poêle."
+      },
+      {
+        "id": "long",
+        "label": "Trop long",
+        "learning": "la prochaine fois, je te propose sa version express."
+      },
+      {
+        "id": "sauce",
+        "label": "Pas assez de sauce",
+        "learning": "la prochaine fois, double laque."
+      },
+      {
+        "id": "envie",
+        "label": "Juste pas envie",
+        "learning": "rien à changer, juste pas ce soir."
+      }
+    ]
+  },
+  "voiceDemos": {
+    "deck": [
+      "Finalement ok pour les carottes si elles sont bien cuites",
+      "Donne-moi 3 idées avec de la patate douce",
+      "J’ai mangé dehors ce soir",
+      "Fais les courses pour un tiramisu"
+    ],
+    "cook": [
+      "Lance le minuteur",
+      "Ajoute une minute",
+      "Étape suivante"
+    ],
+    "frigo": [
+      "Ajoute du papier toilette et du liquide vaisselle",
+      "J’ai fini la crème",
+      "Fais les courses pour un tiramisu"
+    ]
+  }
+}

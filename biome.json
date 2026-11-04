@@ -1,0 +1,104 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "assist": { "actions": { "source": { "organizeImports": "on" } } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "complexity": {
+        "noForEach": "off"
+      },
+      "style": {
+        "noNonNullAssertion": "off",
+        "noRestrictedImports": {
+          "level": "error",
+          "options": {
+            "paths": {
+              "react-native-reanimated": "Reanimated is only allowed in src/ui/ and src/engine/ (D-012).",
+              "react-native-worklets": "Worklets are only allowed in src/ui/ and src/engine/ (D-012).",
+              "@shopify/react-native-skia": "Skia is only allowed in src/ui/ and src/engine/ (D-012).",
+              "convex/react": "Convex is only allowed in src/data/ and convex/ (D-012)."
+            }
+          }
+        }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/ui/**", "src/engine/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "convex/react": "Convex is only allowed in src/data/ and convex/ (D-012)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/data/**", "convex/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react-native-reanimated": "Reanimated is only allowed in src/ui/ and src/engine/ (D-012).",
+                  "@shopify/react-native-skia": "Skia is only allowed in src/ui/ and src/engine/ (D-012)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/engine/physics/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react": "The physics integrator is pure: no React (handoff/docs/02).",
+                  "react-native": "The physics integrator is pure: no React Native (handoff/docs/02).",
+                  "react-native-reanimated": "The physics integrator is pure: it runs as a worklet but imports nothing.",
+                  "@shopify/react-native-skia": "The physics integrator is pure: no Skia."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "files": {
+    "includes": [
+      "**",
+      "!**/node_modules",
+      "!**/.expo",
+      "!**/android",
+      "!**/ios",
+      "!**/dist",
+      "!**/.claude",
+      "!**/convex/_generated",
+      "!**/handoff",
+      "!**/.pnpm-store",
+      "!**/coverage"
+    ]
+  }
+}

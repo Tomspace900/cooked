@@ -1,0 +1,110 @@
+import { StyleSheet, Text, View } from "react-native";
+import Animated, { Easing, FadeIn } from "react-native-reanimated";
+import {
+  FONTS,
+  FRAME,
+  MOTION,
+  THEMES,
+  type ThemeName,
+  TYPE,
+} from "@/design/tokens";
+
+type Props = {
+  theme: ThemeName;
+  scale: number;
+  top: number;
+  /** Surtitre en majuscules et indicateur de page (deux traits), ou rien. */
+  eyebrow?: { text: string; page: number; pages: number };
+  /** La voix du copilote : un seul message à la fois. */
+  message: string;
+  /** Un message d'événement s'affiche droit, la voix d'ambiance en italique. */
+  emphasis: boolean;
+};
+
+const BAND = {
+  left: 22,
+  right: 120,
+  eyebrowTop: 18,
+  messageTop: 44,
+  size: 17,
+  lineHeight: 1.28,
+  dotHeight: 5,
+  dotWide: 14,
+  dotNarrow: 5,
+} as const;
+
+/** Bandeau du haut : surtitre, puis le chuchotement qui entre en montant (handoff/docs/03 §4). */
+export function Band({ theme, scale, top, eyebrow, message, emphasis }: Props) {
+  const th = THEMES[theme];
+  const k = scale;
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.root, { top, left: BAND.left * k, right: BAND.right * k }]}
+    >
+      {eyebrow ? (
+        <View
+          style={[
+            styles.eyebrow,
+            { marginTop: BAND.eyebrowTop * k, height: 18 * k, gap: 10 * k },
+          ]}
+        >
+          <View style={[styles.dots, { gap: 4 * k }]}>
+            {Array.from({ length: eyebrow.pages }, (_, i) => (
+              <View
+                key={String(i)}
+                style={{
+                  height: BAND.dotHeight * k,
+                  width:
+                    (i === eyebrow.page ? BAND.dotWide : BAND.dotNarrow) * k,
+                  borderRadius: 3 * k,
+                  backgroundColor: th.ink,
+                  opacity: i === eyebrow.page ? 0.9 : 0.4,
+                }}
+              />
+            ))}
+          </View>
+          <Text
+            style={{
+              fontFamily: FONTS.uiBold,
+              fontSize: TYPE.eyebrow * k,
+              letterSpacing: TYPE.eyebrow * TYPE.eyebrowTracking * k,
+              color: th.sub,
+            }}
+          >
+            {eyebrow.text.toUpperCase()}
+          </Text>
+        </View>
+      ) : null}
+      <Animated.View
+        key={message}
+        entering={FadeIn.duration(MOTION.dur.text).easing(
+          Easing.bezier(...MOTION.settle),
+        )}
+      >
+        <Text
+          accessibilityRole="text"
+          accessibilityLiveRegion="polite"
+          style={{
+            marginTop: (BAND.messageTop - BAND.eyebrowTop - 18) * k,
+            fontFamily: emphasis ? FONTS.voiceMedium : FONTS.voiceItalic,
+            fontSize: BAND.size * k,
+            lineHeight: BAND.size * BAND.lineHeight * k,
+            color: th.ink,
+            textShadowColor: th.textShadow.color,
+            textShadowRadius: th.textShadow.radius,
+            textShadowOffset: { width: 0, height: th.textShadow.offsetY },
+          }}
+        >
+          {message}
+        </Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { position: "absolute", maxWidth: FRAME.width * 4 },
+  eyebrow: { flexDirection: "row", alignItems: "center" },
+  dots: { flexDirection: "row" },
+});

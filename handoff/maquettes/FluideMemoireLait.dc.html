@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Fluide — Écosystème de ma mémoire (lait d’avoine)</title>
+<script src="./runtime/preact.min.js"></script>
+<script src="./runtime/dc-shim.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:inherit}
+@keyframes morph{0%,100%{border-radius:52% 48% 46% 54% / 50% 56% 44% 50%}25%{border-radius:45% 55% 57% 43% / 57% 45% 55% 43%}50%{border-radius:57% 43% 47% 53% / 43% 53% 47% 57%}75%{border-radius:47% 53% 55% 45% / 53% 43% 57% 47%}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,1.12)}}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(60px,50px) scale(1.15)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-50px,-60px) scale(.94)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-40px)}}
+@keyframes ripA{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@keyframes ripB{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@keyframes ripLoop{0%{transform:translate(-50%,-50%) scale(.5);opacity:.8}100%{transform:translate(-50%,-50%) scale(3.6);opacity:0}}
+@keyframes dropIn{0%{opacity:0;transform:translateY(-30px) scale(.6);filter:blur(10px)}60%{opacity:1;transform:translateY(5px) scale(1.04);filter:blur(0)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes whisper{0%{opacity:0;filter:blur(6px);transform:translateY(6px)}100%{opacity:1;filter:blur(0);transform:none}}
+@keyframes seed{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.22);opacity:1}}
+@keyframes portal{0%{transform:translate(-50%,-50%) scale(.3)}100%{transform:translate(-50%,-50%) scale(46)}}
+@keyframes speak{0%{opacity:0;letter-spacing:.18em;filter:blur(6px)}100%{opacity:1;letter-spacing:0;filter:blur(0)}}
+@keyframes ghost{0%,100%{opacity:.55}50%{opacity:.95}}
+.hit{background:transparent;border:0;padding:0;margin:0;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;appearance:none}
+.hit:focus{outline:none}
+.hit:focus-visible{outline:2px dotted currentColor;outline-offset:6px;border-radius:50%}
+</style>
+</helmet>
+<div ref="{{setRoot}}" style="width: 390px; height: 844px; position: relative; overflow: hidden; background: {{th.bg}}; color: {{th.ink}}; font-family: 'Outfit', system-ui, sans-serif;">
+  <div aria-hidden="true" onPointerDown="{{pull.down}}" onPointerMove="{{pull.move}}" onPointerUp="{{pull.up}}" onPointerCancel="{{pull.up}}" style="position: absolute; inset: 0; touch-action: none;"></div>
+
+  <svg width="0" height="0" aria-hidden="true" style="position: absolute;">
+    <defs>
+      <filter id="goomem-{{theme}}" x="-20%" y="-20%" width="140%" height="140%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="9" result="blur"></feGaussianBlur>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo"></feColorMatrix>
+        <feComposite in="SourceGraphic" in2="goo" operator="atop"></feComposite>
+      </filter>
+    </defs>
+  </svg>
+
+  <div aria-hidden="true" style="position: absolute; inset: -90px; filter: blur(80px) hue-rotate({{hue}}deg); opacity: {{th.auraOp}}; transition: filter 1100ms ease; pointer-events: none;">
+    <div style="position: absolute; left: 60px; top: 220px; width: 380px; height: 380px; border-radius: 50%; background: {{th.auraA}}; animation: drift1 18s ease-in-out infinite;"></div>
+    <div style="position: absolute; left: 120px; top: 680px; width: 340px; height: 300px; border-radius: 50%; background: {{th.auraB}}; animation: drift2 22s ease-in-out infinite;"></div>
+    <div style="position: absolute; left: 70px; top: 830px; width: 430px; height: 300px; border-radius: 50%; background: {{th.breathAura}}; animation: drift3 13s ease-in-out infinite;"></div>
+  </div>
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; filter: blur(30px); opacity: {{th.glowOp}}; pointer-events: none;">
+    <sc-for list="{{bubbles}}" as="b" hint-placeholder-count="16">
+      <div style="position: absolute; left: 0; top: 0; width: {{b.d}}px; height: {{b.d}}px; border-radius: 50%; background: {{b.glow}}; transform: {{b.tf}}; opacity: {{b.op}};"></div>
+    </sc-for>
+  </div>
+
+  <div aria-hidden="true" style="position: absolute; inset: 0; filter: url(#goomem-{{theme}}); pointer-events: none;">
+    <sc-for list="{{bubbles}}" as="b" hint-placeholder-count="16">
+      <div style="position: absolute; left: 0; top: 0; width: {{b.d}}px; height: {{b.d}}px; transform: {{b.tf}}; opacity: {{b.op}};">
+        <div style="width: 100%; height: 100%; background: {{b.bg}}; animation: morph {{b.morph}} ease-in-out {{b.delay}} infinite;"></div>
+      </div>
+    </sc-for>
+    <div style="position: absolute; left: 0; top: 0; width: 440px; height: 280px; transform: {{breathTf}}; transition: transform 950ms cubic-bezier(.2,1.35,.3,1);">
+      <div style="width: 100%; height: 100%; border-radius: 50%; background: {{th.breath}}; animation: breathe 5.5s ease-in-out infinite;"></div>
+    </div>
+  </div>
+
+  <div style="position: absolute; inset: 0; pointer-events: none;">
+    <p style="position: absolute; left: 24px; top: 30px; margin: 0; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100, 'opsz' 24; font-size: 16px; color: {{th.sub}}; text-shadow: {{th.textShadow}};">ce que je sais de toi</p>
+
+    <sc-for list="{{bubbles}}" as="b" hint-placeholder-count="16">
+      <button class="hit" aria-label="{{b.aria}}" onPointerDown="{{b.down}}" onPointerMove="{{b.move}}" onPointerUp="{{b.up}}" onPointerCancel="{{b.up}}" onClick="{{b.click}}" style="position: absolute; left: 0; top: 0; width: {{b.d}}px; height: {{b.d}}px; border-radius: 50%; transform: {{b.tf}}; opacity: {{b.op}}; pointer-events: {{b.pe}}; cursor: grab; display: grid; place-items: center;">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 1px; width: 84%; text-align: center; color: {{b.ink}};">
+          <span style="font-family: {{b.font}}; font-variation-settings: 'SOFT' 100, 'WONK' 1, 'opsz' 36; font-size: {{b.fs}}px; font-weight: {{b.fw}}; line-height: 1.04; letter-spacing: -0.005em;">{{b.label}}</span>
+          <sc-if value="{{b.hasSub}}" hint-placeholder-val="{{ false }}">
+            <span style="font-size: 11px; font-weight: 500; line-height: 1.1;">{{b.sub}}</span>
+          </sc-if>
+        </span>
+      </button>
+    </sc-for>
+
+    <button class="hit" aria-label="{{breathAria}}" onPointerDown="{{breath.down}}" onPointerMove="{{breath.move}}" onPointerUp="{{breath.up}}" onPointerCancel="{{breath.up}}" onClick="{{breath.click}}" style="position: absolute; left: 30px; width: 330px; top: 772px; height: 72px; border-radius: 50% 50% 0 0; pointer-events: auto; cursor: pointer;"></button>
+
+    <sc-if value="{{showHint}}" hint-placeholder-val="{{ true }}">
+      <p style="position: absolute; left: 20px; right: 20px; top: 744px; margin: 0; text-align: center; font-size: 12.5px; color: {{th.sub}}; text-shadow: {{th.textShadow}}; animation: whisper 900ms ease 700ms both;">touche une bulle · jette-la hors de l’écran pour l’oublier</p>
+    </sc-if>
+    <sc-if value="{{showBreathHint}}" hint-placeholder-val="{{ true }}">
+      <p style="position: absolute; left: 0; right: 0; bottom: 20px; margin: 0; text-align: center; font-size: 13px; font-weight: 500; color: {{th.breathInk}}; animation: ghost 3.5s ease-in-out infinite;">maintiens le souffle pour m’apprendre</p>
+    </sc-if>
+
+    <sc-if value="{{listening}}" hint-placeholder-val="{{ false }}">
+      <p style="position: absolute; left: 30px; right: 30px; top: 610px; margin: 0; text-align: center; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100, 'opsz' 24; font-size: 21px; line-height: 1.35; color: {{th.ink}}; text-shadow: {{th.textShadow}}; animation: speak 2s ease both;">« {{demo}} »</p>
+    </sc-if>
+
+    <sc-if value="{{hasCaption}}" hint-placeholder-val="{{ false }}">
+      <p style="position: absolute; left: 24px; right: 124px; top: 58px; margin: 0; font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'opsz' 24; font-size: 18px; line-height: 1.3; color: {{th.ink}}; text-shadow: {{th.textShadow}}; animation: {{captionAnim}} 600ms ease both;">{{caption}}</p>
+    </sc-if>
+
+    <sc-for list="{{navs}}" as="n" hint-placeholder-count="2">
+      <button class="hit" aria-label="{{n.aria}}" onPointerDown="{{n.down}}" onPointerMove="{{n.move}}" onPointerUp="{{n.up}}" onPointerCancel="{{n.up}}" onClick="{{n.click}}" style="position: absolute; left: {{n.left}}px; top: 10px; width: 50px; height: 56px; cursor: grab; pointer-events: auto; background: transparent; border: 0; padding: 0; color: inherit; font: inherit; touch-action: none;">
+        <span aria-hidden="true" style="position: absolute; left: 25px; top: 20px; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: {{n.col}}; box-shadow: 0 0 16px 6px {{n.glow}}; transform: {{n.tf}}; transition: {{n.tr}};">
+          <span style="position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: seed 3.8s ease-in-out {{n.delay}} infinite;"></span>
+        </span>
+        <span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-size: 10.5px; font-weight: 500; color: {{th.sub}}; opacity: {{n.lop}};">{{n.label}}</span>
+      </button>
+    </sc-for>
+  </div>
+
+  <sc-if value="{{hasRipple}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: {{rx}}px; top: {{ry}}px; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,0) 54%, {{th.ripple}} 63%, rgba(0,0,0,0) 74%); animation: {{ripAnim}} 1100ms cubic-bezier(.15,.7,.3,1) both; pointer-events: none;"></div>
+  </sc-if>
+  <sc-if value="{{listening}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: 195px; top: 820px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,0) 54%, {{th.ripple}} 63%, rgba(0,0,0,0) 74%); animation: ripLoop 1.6s ease-out infinite; pointer-events: none;"></div>
+    <div aria-hidden="true" style="position: absolute; left: 195px; top: 820px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(0,0,0,0) 54%, {{th.ripple}} 63%, rgba(0,0,0,0) 74%); animation: ripLoop 1.6s ease-out 0.8s infinite; pointer-events: none;"></div>
+  </sc-if>
+
+  <sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+    <button class="hit" onClick="{{toastTap}}" aria-label="{{toastAria}}" style="position: absolute; left: 14px; right: 14px; top: 26px; padding: 26px 40px; border-radius: 50%; background: radial-gradient(closest-side, {{th.toastBg}} 0%, {{th.toastBg}} 55%, rgba(0,0,0,0) 100%); display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; cursor: pointer; touch-action: auto; animation: dropIn 700ms cubic-bezier(.2,1.3,.35,1) both;">
+      <sc-if value="{{toastMemo}}" hint-placeholder-val="{{ false }}">
+        <span style="font-size: 11px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: {{th.accent}};">mémoire</span>
+      </sc-if>
+      <span style="font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'opsz' 24; font-size: 18px; line-height: 1.3; color: {{th.ink}};">{{toastText}}</span>
+      <sc-if value="{{toastUndo}}" hint-placeholder-val="{{ false }}">
+        <span style="font-size: 12px; font-weight: 500; color: {{th.sub}};">{{toastUndoText}}</span>
+      </sc-if>
+    </button>
+  </sc-if>
+  <sc-if value="{{hasPortal}}" hint-placeholder-val="{{ false }}">
+    <div aria-hidden="true" style="position: absolute; left: {{portalX}}px; top: {{portalY}}px; width: 40px; height: 40px; border-radius: 50%; background: {{portalBg}}; animation: portal 560ms cubic-bezier(.5,0,.2,1) both; pointer-events: none;"></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["nuit","lait"],"default":"lait"},"$preview":{"width":390,"height":844}}'>
+const DEFAULT_THEME = 'lait';
+const DEMO = 'Au fait, j’aime pas le lapin';
+const LOVE = {
+  pates: ['#FFF4D6', '#F9C35A', '#D98A1E'],
+  mozza: ['#FFFFFF', '#FFF0D8', '#E6C394'],
+  rizpoulet: ['#FFF1CF', '#FFB447', '#E0711C'],
+  curry: ['#FFF7DC', '#F5C542', '#C98A12'],
+  soja: ['#FFE6C9', '#EC9548', '#A9521A'],
+  tomate: ['#FFE2D8', '#F4705A', '#B93222'],
+  quiche: ['#FFF8DE', '#E6CF72', '#8FA042'],
+  nouilles: ['#FFF0D2', '#F0B456', '#B0601E']
+};
+const ITEMS = [
+  { k: 'pates', label: 'Pâtes', type: 'love', w: 1, home: [195, 300], say: 'Pâtes : valeur sûre, sans discussion.' },
+  { k: 'mozza', label: 'Mozzarella', type: 'love', w: 1, home: [108, 372], say: 'Mozzarella : valeur sûre, fondue de préférence.' },
+  { k: 'rizpoulet', label: 'Riz + poulet', type: 'love', w: 0.92, home: [284, 366], say: 'Riz + poulet : ton duo réconfort.' },
+  { k: 'curry', label: 'Curry coco', type: 'love', w: 0.82, home: [136, 472], say: 'Curry coco : valeur sûre.' },
+  { k: 'soja', label: 'Sucré-salé soja', type: 'love', w: 0.75, home: [258, 476], say: 'Sucré-salé soja : valeur sûre.' },
+  { k: 'tomate', label: 'Sauce tomate cuite', type: 'love', w: 0.7, home: [195, 198], say: 'Sauce tomate : oui, tant qu’elle est cuite.' },
+  { k: 'quiche', label: 'Quiche courgettes', type: 'love', w: 0.8, home: [76, 262], say: 'Quiche courgettes-champignons : ta préférée.' },
+  { k: 'nouilles', label: 'Nouilles sautées', type: 'love', w: 0.8, home: [314, 258], say: 'Nouilles sautées : valeur sûre, au soja.' },
+  { k: 'tomates', label: 'Tomates', sub: 'cuites seulement', type: 'nuance', raw: '#FFDCD2', cooked: '#EC5A42', home: [64, 580], say: 'Tomates : cuites seulement. Jamais crues.' },
+  { k: 'oignons', label: 'Oignons', sub: 'fondus ou mixés', type: 'nuance', raw: '#F8F0DC', cooked: '#CC8C40', home: [195, 596], say: 'Oignons : fondus ou mixés. Jamais crus, jamais en gros bouts.' },
+  { k: 'carottes', label: 'Carottes', sub: 'fondantes, rôties', type: 'nuance', raw: '#FFE3C4', cooked: '#EE8426', home: [326, 580], say: 'Carottes : fondantes ou rôties uniquement.' },
+  { k: 'moutarde', label: 'Moutarde', type: 'ban', home: [64, 676], say: 'Moutarde : jamais, sous aucune forme.' },
+  { k: 'vinaigre', label: 'Vinaigre', type: 'ban', home: [150, 704], say: 'Vinaigre : jamais, sous aucune forme.' },
+  { k: 'crudites', label: 'Salade', type: 'ban', home: [240, 678], say: 'Salade : jamais. Ni crudités : concombre, carottes râpées, betteraves.' },
+  { k: 'choux', label: 'Choux & endives', type: 'ban', home: [326, 704], say: 'Choux & endives : jamais.' },
+  { k: 'ricecooker', label: 'Rice cooker', type: 'gear', home: [80, 120], say: 'Rice cooker : dans ta cuisine, c’est lui qui fait le riz.' },
+  { k: 'four', label: 'Four', type: 'gear', home: [195, 104], say: 'Four : dans ta cuisine.' },
+  { k: 'poele', label: 'Poêle inox', type: 'gear', home: [310, 120], say: 'Poêle inox : dans ta cuisine.' }
+];
+const THEMES = {
+  nuit: { bg: '#070914', ink: '#EFEAF9', sub: '#B9B3D3', textShadow: '0 1px 14px rgba(4,5,15,0.9)', auraA: '#FF8A1F', auraB: '#5B3CFF', auraOp: '0.55', glowOp: '0.9', loveInk: '#2A1205', banBg: 'radial-gradient(circle at 34% 28%, #5D5479 0%, #241D36 52%, #0C0A14 100%)', banInk: '#E2DCF4', banGlow: '#6A4BFF', gearBg: 'radial-gradient(circle at 38% 30%, #F4FBFF 0%, #AFCBFF 55%, #6A7FE0 100%)', gearInk: '#0E1440', gearGlow: '#7FA0FF', breath: 'radial-gradient(ellipse at 50% 26%, #E4FCFF 0%, #86E6FF 24%, #5B6CFF 56%, #3A1F8F 88%)', breathAura: '#3B4BFF', breathInk: '#0A0D2E', toastBg: 'rgba(30,40,90,0.92)', accent: '#9EF0FF', ripple: 'rgba(160,230,255,0.6)', seed: '#C4F6FF', seedGlow: 'rgba(127,227,255,0.65)', backHref: 'CopiloteSoir.dc.html' },
+  lait: { bg: '#F3ECE2', ink: '#33231A', sub: '#6B5646', textShadow: '0 1px 12px rgba(243,236,226,0.95)', auraA: '#FFB27A', auraB: '#E6C7F2', auraOp: '0.5', glowOp: '0.35', loveInk: '#2A1205', banBg: 'radial-gradient(circle at 34% 28%, #8C776A 0%, #47352B 52%, #22160F 100%)', banInk: '#F7F0E7', banGlow: '#5A4030', gearBg: 'radial-gradient(circle at 38% 30%, #FFFFFF 0%, #F0E8DD 55%, #CDBBA6 100%)', gearInk: '#33231A', gearGlow: '#E2D3C0', breath: 'radial-gradient(ellipse at 50% 26%, #FFFFFF 0%, #FFE9DA 30%, #F7BA9E 66%, #E28A74 94%)', breathAura: '#FFC9AE', breathInk: '#3A2014', toastBg: 'rgba(255,252,247,0.96)', accent: '#A84A22', ripple: 'rgba(214,120,92,0.5)', seed: '#F29A76', seedGlow: 'rgba(242,154,118,0.6)', backHref: 'CopiloteSoir.dc.html' }
+};
+
+function radiusOf(it) {
+  if (it.type === 'love') return 40 + 18 * it.w;
+  if (it.type === 'nuance') return 47;
+  if (it.type === 'ban') return it.k === 'choux' || it.k === 'crudites' ? 45 : 41;
+  return 31;
+}
+function tf(x, y, sx, sy) {
+  return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + sx.toFixed(3) + ',' + sy.toFixed(3) + ')';
+}
+function seeded(i) { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }
+function makeBubble(it, i, x, y) {
+  return Object.assign({}, it, {
+    hx: it.home[0], hy: it.home[1], x: x, y: y, vx: 0, vy: 0, r: radiusOf(it), s: 0.02,
+    ph: seeded(i) * 6.28, w1: 0.7 + seeded(i + 7) * 0.6, w2: 0.7 + seeded(i + 13) * 0.6,
+    jig: 0, jt: 0, pop: 0, dead: false, drag: false
+  });
+}
+
+class Component extends DCLogic {
+  state = { f: 0, toast: null, caption: '', cap: 0, listening: false, ripple: 0, rx: 195, ry: 400, touched: false, breathUsed: false, nav: null, portal: null };
+
+  setRoot = (el) => { this._root = el; };
+
+  ensure() {
+    if (this._b) return;
+    this._b = ITEMS.map((it, i) => makeBubble(it, i, it.home[0] + (seeded(i + 3) - 0.5) * 60, it.home[1] + (seeded(i + 5) - 0.5) * 60));
+  }
+
+  componentDidMount() {
+    this.ensure();
+    const tick = (t) => {
+      this.step(t || 0);
+      this._f = (this._f || 0) + 1;
+      this.setState({ f: this._f });
+      this._raf = requestAnimationFrame(tick);
+    };
+    this._raf = requestAnimationFrame(tick);
+  }
+
+  componentWillUnmount() {
+    cancelAnimationFrame(this._raf);
+    ['_tt', '_ct', '_lt', '_lp'].forEach((k) => clearTimeout(this[k]));
+  }
+
+  step(t) {
+    const B = this._b;
+    const n = B.length;
+    for (let i = 0; i < n; i++) {
+      const b = B[i];
+      if (b.dead) continue;
+      if (b.pop > 0) { b.pop += 0.055; if (b.pop >= 1) { b.dead = true; b.pop = 0; } continue; }
+      b.s += (1 - b.s) * 0.07;
+      b.jt += 0.55; b.jig *= 0.93;
+      if (b.drag) continue;
+      const hx = b.hx + Math.sin(t * 0.00042 * b.w1 + b.ph) * 16;
+      const hy = b.hy + Math.cos(t * 0.00036 * b.w2 + b.ph) * 13;
+      b.vx += (hx - b.x) * 0.0026;
+      b.vy += (hy - b.y) * 0.0026;
+    }
+    for (let i = 0; i < n; i++) {
+      const a = B[i];
+      if (a.dead || a.pop > 0) continue;
+      for (let j = i + 1; j < n; j++) {
+        const c = B[j];
+        if (c.dead || c.pop > 0) continue;
+        const dx = c.x - a.x, dy = c.y - a.y;
+        const d = Math.hypot(dx, dy) || 0.01;
+        const foe = (a.type === 'ban') !== (c.type === 'ban');
+        const min = a.r * a.s + c.r * c.s + (foe ? 34 : 5);
+        if (d < min) {
+          const f = (min - d) * (foe ? 0.06 : 0.034);
+          const nx = dx / d, ny = dy / d;
+          if (!a.drag) { a.vx -= nx * f; a.vy -= ny * f; }
+          if (!c.drag) { c.vx += nx * f; c.vy += ny * f; }
+        }
+      }
+    }
+    for (let i = 0; i < n; i++) {
+      const b = B[i];
+      if (b.dead || b.drag || b.pop > 0) continue;
+      b.vx *= 0.9; b.vy *= 0.9;
+      b.x += b.vx; b.y += b.vy;
+      if (b.x < b.r * 0.7) b.vx += 0.7;
+      if (b.x > 390 - b.r * 0.7) b.vx -= 0.7;
+      if (b.y < 80) b.vy += 0.7;
+      if (b.y > 738) b.vy -= 0.9;
+    }
+  }
+
+  say(text, undo, memo, undoText) {
+    clearTimeout(this._tt);
+    this.setState({ toast: { text: text, undo: !!undo, memo: !!memo, undoText: undoText || '' } });
+    this._tt = setTimeout(() => this.setState({ toast: null }), 4600);
+  }
+
+  murmur(text) {
+    clearTimeout(this._ct);
+    this.setState((st) => ({ caption: text, cap: st.cap + 1 }));
+    this._ct = setTimeout(() => this.setState({ caption: '' }), 3200);
+  }
+
+  pulse(x, y) { this.setState((st) => ({ ripple: st.ripple + 1, rx: x, ry: y })); }
+
+  goto(href) {
+    try { const a = document.createElement('a'); a.href = href; a.style.display = 'none'; this._root.appendChild(a); a.click(); } catch (e) {}
+  }
+  navTargets(th) {
+    const light = th.bg.charAt(1).toUpperCase() === 'F';
+    return [
+      { k: 'plat', label: 'plat', left: 272, cx: 297, col: '#FFB547', glow: 'rgba(255,181,71,0.6)', href: 'CopiloteSoir.dc.html', aria: 'Le plat du moment. Touche, ou tire le point vers le centre.' },
+      { k: 'frigo', label: 'frigo', left: 326, cx: 351, col: light ? '#2E9C86' : '#7FE6CF', glow: light ? 'rgba(46,156,134,0.4)' : 'rgba(127,230,207,0.55)', href: 'CopiloteFrigo.dc.html', aria: 'Frigo et magasin. Touche, ou tire le point vers le centre.' }
+    ];
+  }
+  openPortal(t, x, y, bg) {
+    if (this.state.portal) return;
+    this.setState({ portal: { x: x, y: y, bg: 'radial-gradient(circle, ' + t.col + ' 0%, ' + bg + ' 62%)' } });
+    try { if (navigator.vibrate) navigator.vibrate([6, 30, 6]); } catch (e) {}
+    clearTimeout(this._nt);
+    this._nt = setTimeout(() => this.goto(t.href), 480);
+  }
+  navHd(t, bg) {
+    return {
+      down: (e) => {
+        this._nv = { k: t.k, sx: e.clientX, sy: e.clientY, kk: this.scale(), moved: false, dx: 0, dy: 0 };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+      },
+      move: (e) => {
+        const n = this._nv;
+        if (!n || n.k !== t.k) return;
+        n.dx = (e.clientX - n.sx) / n.kk; n.dy = (e.clientY - n.sy) / n.kk;
+        if (Math.hypot(n.dx, n.dy) > 6) n.moved = true;
+        if (n.moved) this.setState({ nav: { k: t.k, dx: n.dx, dy: n.dy } });
+      },
+      up: () => {
+        const n = this._nv;
+        if (!n || n.k !== t.k) return;
+        this._nv = null;
+        if (!n.moved || Math.hypot(n.dx, n.dy) > 90) { this.openPortal(t, t.cx + n.dx, 30 + n.dy, bg); return; }
+        this.setState({ nav: null });
+      },
+      click: (e) => { if (e.detail !== 0) return; this.openPortal(t, t.cx, 30, bg); }
+    };
+  }
+  pullHd(th) {
+    return {
+      down: (e) => { this._pl = { sx: e.clientX, sy: e.clientY, k: this.scale(), t: Date.now() }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} },
+      move: () => {},
+      up: (e) => {
+        const p = this._pl;
+        if (!p) return;
+        this._pl = null;
+        const dx = (e.clientX - p.sx) / p.k, dy = (e.clientY - p.sy) / p.k;
+        if (dy > 110 && dy > Math.abs(dx) * 1.3) this.openPortal(this.navTargets(th)[0], 195, 40, th.bg);
+      }
+    };
+  }
+  scale() {
+    try { const r = this._root.getBoundingClientRect(); return r.width / 390 || 1; } catch (e) { return 1; }
+  }
+
+  forget(i) {
+    const b = this._b[i];
+    b.pop = 0.01; b.drag = false;
+    this._last = { kind: 'forget', i: i };
+    this.pulse(b.x, b.y);
+    this.say('J’oublie : ' + b.label.toLowerCase() + '.', true, true, 'touche la goutte pour la faire revenir');
+  }
+
+  spawnLapin() {
+    const B = this._b;
+    const existing = B.findIndex((b) => b.k === 'lapin' && !b.dead);
+    if (existing >= 0) { B[existing].jig = 1; this.say('Le lapin, je le savais déjà.', false, false); return; }
+    const it = { k: 'lapin', label: 'Lapin', type: 'ban', home: [195, 652], say: 'Lapin : jamais.' };
+    B.push(makeBubble(it, B.length, 195, 832));
+    this._last = { kind: 'spawn', i: B.length - 1 };
+    this.pulse(195, 800);
+    this.say('Plus jamais de lapin.', true, true, 'touche la goutte pour oublier');
+  }
+
+  toastTap = () => {
+    const t = this.state.toast;
+    const l = this._last;
+    if (t && t.undo && l) {
+      const b = this._b[l.i];
+      if (l.kind === 'forget') { b.dead = false; b.pop = 0; b.s = 0.02; b.x = b.hx; b.y = b.hy; b.vx = 0; b.vy = 0; this.pulse(b.hx, b.hy); this.say(b.label + ' revient.', false, false); }
+      else if (l.kind === 'spawn') { b.pop = 0.01; this.pulse(b.x, b.y); this.say('Oublié. Rien n’a changé.', false, false); }
+      this._last = null;
+      return;
+    }
+    clearTimeout(this._tt);
+    this.setState({ toast: null });
+  };
+
+  startListen() {
+    this.setState({ listening: true, breathUsed: true });
+    clearTimeout(this._lt);
+    this._lt = setTimeout(() => { if (this.state.listening) this.stopListen(); }, 4200);
+  }
+
+  stopListen() {
+    clearTimeout(this._lt);
+    this.setState({ listening: false });
+    this.spawnLapin();
+  }
+
+  hd(i) {
+    return {
+      down: (e) => {
+        const b = this._b[i];
+        if (!b || b.dead || b.pop > 0) return;
+        b.drag = true;
+        this._d = { i: i, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y, lx: b.x, ly: b.y, k: this.scale(), t: Date.now() };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+        if (!this.state.touched) this.setState({ touched: true });
+      },
+      move: (e) => {
+        const d = this._d;
+        if (!d || d.i !== i) return;
+        const b = this._b[i];
+        b.x = d.bx + (e.clientX - d.sx) / d.k;
+        b.y = d.by + (e.clientY - d.sy) / d.k;
+        b.vx = b.x - d.lx; b.vy = b.y - d.ly;
+        d.lx = b.x; d.ly = b.y;
+      },
+      up: () => {
+        const d = this._d;
+        if (!d || d.i !== i) return;
+        this._d = null;
+        const b = this._b[i];
+        b.drag = false;
+        const moved = Math.hypot(b.x - d.bx, b.y - d.by);
+        if (moved < 8 && Date.now() - d.t < 400) { b.jig = 1; this.murmur(b.say); return; }
+        if (b.x < 30 || b.x > 360 || b.y < 40 || b.y > 806) { this.forget(i); return; }
+        b.vx *= 1.6; b.vy *= 1.6;
+      },
+      click: (e) => {
+        if (e.detail !== 0) return;
+        const b = this._b[i];
+        b.jig = 1;
+        this.murmur(b.say);
+      }
+    };
+  }
+
+  breathHd() {
+    return {
+      down: (e) => {
+        this._bd = { t: Date.now() };
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {}
+        if (!this.state.touched) this.setState({ touched: true });
+        clearTimeout(this._lp);
+        this._lp = setTimeout(() => this.startListen(), 380);
+      },
+      move: () => {},
+      up: () => {
+        if (!this._bd) return;
+        this._bd = null;
+        clearTimeout(this._lp);
+        if (this.state.listening) { this.stopListen(); return; }
+        this.say('Maintiens le souffle, et apprends-moi un goût.', false, false);
+      },
+      click: (e) => {
+        if (e.detail !== 0) return;
+        if (this.state.listening) this.stopListen(); else this.startListen();
+      }
+    };
+  }
+
+  renderVals() {
+    this.ensure();
+    const s = this.state;
+    const themeKey = THEMES[this.props.theme] ? this.props.theme : DEFAULT_THEME;
+    const th = THEMES[themeKey];
+    const bubbles = this._b.map((b, i) => {
+      const wob = 0.16 * b.jig * Math.sin(b.jt);
+      const grow = b.pop > 0 ? 1 + b.pop * 0.8 : 1;
+      const sx = b.s * grow * (1 + wob);
+      const sy = b.s * grow * (1 - wob);
+      const op = b.dead ? 0 : (b.pop > 0 ? Math.max(0, 1 - b.pop) : 1);
+      let bg, ink, glow, font, fs, fw;
+      if (b.type === 'love') {
+        const c = LOVE[b.k];
+        bg = 'radial-gradient(circle at 38% 30%, ' + c[0] + ' 0%, ' + c[1] + ' 52%, ' + c[2] + ' 100%)';
+        ink = th.loveInk; glow = c[1]; font = "'Fraunces', Georgia, serif"; fs = (13 + 4 * b.w).toFixed(1); fw = '650';
+      } else if (b.type === 'nuance') {
+        bg = 'linear-gradient(118deg, ' + b.raw + ' 0%, ' + b.raw + ' 44%, ' + b.cooked + ' 56%, ' + b.cooked + ' 100%)';
+        ink = '#2A1205'; glow = b.cooked; font = "'Outfit', system-ui, sans-serif"; fs = '14'; fw = '650';
+      } else if (b.type === 'ban') {
+        bg = th.banBg; ink = th.banInk; glow = th.banGlow; font = "'Outfit', system-ui, sans-serif"; fs = '13'; fw = '600';
+      } else {
+        bg = th.gearBg; ink = th.gearInk; glow = th.gearGlow; font = "'Outfit', system-ui, sans-serif"; fs = '10.5'; fw = '600';
+      }
+      const h = this.hd(i);
+      const kind = b.type === 'love' ? 'Valeur sûre' : b.type === 'nuance' ? 'Nuance' : b.type === 'ban' ? 'Interdit' : 'Matériel';
+      return {
+        d: String(Math.round(b.r * 2)),
+        tf: tf(b.x, b.y, sx, sy),
+        op: op.toFixed(2),
+        pe: b.dead || b.pop > 0 ? 'none' : 'auto',
+        bg: bg, ink: ink, glow: glow, font: font, fs: fs, fw: fw,
+        morph: (7 + (i % 4)) + 's', delay: (-i * 0.9).toFixed(1) + 's',
+        label: b.label, sub: b.sub || '', hasSub: !!b.sub,
+        aria: kind + ' : ' + b.label + (b.sub ? ', ' + b.sub : '') + '. Touche pour entendre la règle, jette hors de l’écran pour l’oublier.',
+        down: h.down, move: h.move, up: h.up, click: h.click
+      };
+    });
+    const t = s.toast;
+    return {
+      theme: themeKey,
+      th: th,
+      setRoot: this.setRoot,
+      pull: this.pullHd(th),
+      navs: this.navTargets(th).map((t, k) => {
+        const dr = s.nav && s.nav.k === t.k ? s.nav : null;
+        const dist = dr ? Math.hypot(dr.dx, dr.dy) : 0;
+        const h = this.navHd(t, th.bg);
+        return {
+          left: String(t.left), col: t.col, glow: t.glow, label: t.label, aria: t.aria, delay: (-k * 1.3) + 's',
+          tf: dr ? 'translate(' + dr.dx.toFixed(1) + 'px,' + dr.dy.toFixed(1) + 'px) scale(' + (1 + Math.min(2.4, dist / 45)).toFixed(2) + ')' : 'none',
+          tr: dr ? 'none' : 'transform 520ms cubic-bezier(.2,1.5,.3,1)',
+          lop: dr ? Math.max(0, 1 - dist / 40).toFixed(2) : '1',
+          down: h.down, move: h.move, up: h.up, click: h.click
+        };
+      }),
+      hasPortal: !!s.portal, portalX: s.portal ? s.portal.x.toFixed(0) : '0', portalY: s.portal ? s.portal.y.toFixed(0) : '0', portalBg: s.portal ? s.portal.bg : 'transparent',
+      bubbles: bubbles,
+      breath: this.breathHd(),
+      breathTf: s.listening ? tf(195, 868, 1.22, 1.38) : tf(195, 905, 1, 1),
+      breathAria: s.listening ? 'Je t’écoute. Relâche pour terminer.' : 'Le souffle : maintiens pour m’apprendre un goût.',
+      hue: s.listening ? '58' : '0',
+      listening: s.listening,
+      demo: DEMO,
+      showHint: !s.touched,
+      showBreathHint: !s.breathUsed && !s.listening,
+      hasCaption: !!s.caption && !t,
+      caption: s.caption,
+      captionAnim: 'whisper',
+      hasRipple: s.ripple > 0,
+      ripAnim: s.ripple % 2 ? 'ripA' : 'ripB',
+      rx: s.rx.toFixed(0),
+      ry: s.ry.toFixed(0),
+      hasToast: !!t,
+      toastText: t ? t.text : '',
+      toastMemo: !!(t && t.memo),
+      toastUndo: !!(t && t.undo),
+      toastUndoText: t ? t.undoText : '',
+      toastAria: t && t.undo ? 'Touche pour annuler' : 'Fermer',
+      toastTap: this.toastTap
+    };
+  }
+}
+</script>
+</body>
+</html>

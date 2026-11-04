@@ -1,0 +1,99 @@
+/*
+ * Copilote culinaire — tokens CSS.
+ * Thème posé sur <html data-theme="nuit|lait"> par le shell, d'après l'heure (themeAt() dans tokens.ts).
+ * --bg-top / --bg-bottom / --ambient sont mis à jour en JS chaque minute via palAt() (transition 1100 ms).
+ * RÉFÉRENCE WEB : l'app est native (Expo). La source de vérité est tokens.ts ; ce fichier sert à lire et ajuster les maquettes.
+ */
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap');
+
+:root {
+  /* typographie */
+  --font-voice: 'Fraunces', Georgia, serif;   /* narration, bandeau, plats : italique SOFT 100 */
+  --font-ui: 'Outfit', system-ui, sans-serif; /* étiquettes, chiffres, consignes */
+  --fs-overline: 11.5px; --tracking-overline: 0.16em; /* MAJUSCULES : nom d'écran, rayons */
+  --fs-label: 11px;      /* texte dans une bulle (10.5 / 9.5 / 9 si long) */
+  --fs-hint: 12px;       /* consignes de gestes */
+  --fs-band: 17px;       /* bandeau frigo ; 21px pour le chuchotement du plat */
+  --fs-step: 34px;       /* étape de recette en cours */
+  --fs-timer: 64px;
+
+  /* cadre */
+  --frame-w: 390px; --frame-h: 844px; --gutter: 22px; --hit-min: 44px;
+
+  /* mouvement */
+  --ease-elastic: cubic-bezier(.2,1.35,.3,1);
+  --ease-settle: cubic-bezier(.2,1,.3,1);
+  --ease-portal: cubic-bezier(.5,0,.2,1);
+  --dur-text: 420ms; --dur-ripple: 1100ms; --dur-portal: 560ms; --dur-breath: 950ms;
+
+  /* destinations (points de navigation, portails) */
+  --dest-plat: #FFB547; --dest-plat-glow: rgba(255,181,71,0.6);
+
+  /* rayons */
+  --aisle-legumes: #8CCB5E; --aisle-cremerie: #EFDDB8; --aisle-viande: #EE9A86;
+  --aisle-epicerie: #E3C07A; --aisle-maison: #9EC5F0;
+
+  /* urgence (frais à finir ≤ 2 jours) */
+  --ember: #FF7A2E;
+  --ember-fill: radial-gradient(circle at 38% 30%, #FFE2C8 0%, #FF8A3E 60%, #E0601E 100%);
+
+  /* fond dynamique — valeurs par défaut = 19h45 */
+  --bg-top: #18110F; --bg-bottom: #29190F; --ambient: #FF833B;
+  --bg: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+}
+
+[data-theme='nuit'] {
+  color-scheme: dark;
+  --ink: #F3EDF6; --sub: #C2BBD6; --accent: #FFB27A; --urgent: #FFB27A;
+  --text-shadow: 0 1px 14px rgba(4,5,15,0.85);
+  --band: rgba(14,11,22,0.84);
+  --scrim: rgba(5,6,14,0.6);
+  --ripple: rgba(160,230,255,0.6);
+  --breath: radial-gradient(ellipse at 50% 26%, #E4FCFF 0%, #86E6FF 24%, #5B6CFF 56%, #3A1F8F 88%);
+  --breath-ink: #0A0D2E;
+  --dest-frigo: #7FE6CF; --dest-frigo-glow: rgba(127,230,207,0.55);
+  --dest-memoire: #C4F6FF; --dest-memoire-glow: rgba(127,227,255,0.65);
+  --glass-body-alpha: 0.14; --glow-opacity: 0.75;
+}
+
+[data-theme='lait'] {
+  color-scheme: light;
+  --ink: #2E1F16; --sub: #62503F; --accent: #A0441E; --urgent: #B4471A;
+  --text-shadow: 0 1px 12px rgba(243,236,226,0.95);
+  --band: rgba(247,241,233,0.88);
+  --scrim: rgba(243,236,226,0.7);
+  --ripple: rgba(214,120,92,0.5);
+  --breath: radial-gradient(ellipse at 50% 26%, #FFFFFF 0%, #FFE9DA 30%, #F7BA9E 66%, #E28A74 94%);
+  --breath-ink: #3A2014;
+  --dest-frigo: #2E9C86; --dest-frigo-glow: rgba(46,156,134,0.4);
+  --dest-memoire: #F29A76; --dest-memoire-glow: rgba(242,154,118,0.6);
+  --glass-body-alpha: 0.22; --glow-opacity: 0.3;
+}
+
+/* Matières (à composer avec une couleur produit --c en hex) */
+.bubble-glass {
+  border-radius: 50%;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--c) calc(var(--glass-body-alpha) * 100%), transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 80%, transparent),
+              inset -6px -8px 16px color-mix(in srgb, var(--c) 25%, transparent);
+  animation: morph 9s ease-in-out infinite;
+}
+.bubble-full { border-radius: 50%; background: radial-gradient(circle at 38% 30%, #fff 0%, var(--c) 72%); animation: morph 9s ease-in-out infinite; }
+.band { background: var(--band); backdrop-filter: blur(22px) saturate(1.3); -webkit-backdrop-filter: blur(22px) saturate(1.3); }
+
+/* Boucles organiques */
+@keyframes morph { 0%,100% { border-radius: 52% 48% 46% 54% / 50% 56% 44% 50% } 25% { border-radius: 45% 55% 57% 43% / 57% 45% 55% 43% } 50% { border-radius: 57% 43% 47% 53% / 43% 53% 47% 57% } 75% { border-radius: 47% 53% 55% 45% / 53% 43% 57% 47% } }
+@keyframes breathe { 0%,100% { transform: scale(1,1) } 50% { transform: scale(1.06,1.12) } }
+@keyframes ember { 0%,100% { opacity: .45; transform: scale(.9) } 50% { opacity: 1; transform: scale(1.15) } }
+@keyframes slosh { 0%,100% { transform: translateX(-4%) rotate(-3deg) } 50% { transform: translateX(4%) rotate(3deg) } }
+@keyframes seed { 0%,100% { transform: scale(1); opacity: .8 } 50% { transform: scale(1.22); opacity: 1 } }
+@keyframes rise { 0% { opacity: 0; transform: translateY(10px); filter: blur(6px) } 100% { opacity: 1; transform: none; filter: blur(0) } }
+@keyframes ripple { 0% { transform: translate(-50%,-50%) scale(.2); opacity: .95 } 100% { transform: translate(-50%,-50%) scale(3.4); opacity: 0 } }
+@keyframes portal { 0% { transform: translate(-50%,-50%) scale(.3) } 100% { transform: translate(-50%,-50%) scale(46) } }
+
+/* Mouvement réduit : on garde les changements d'état, on coupe les boucles décoratives */
+@media (prefers-reduced-motion: reduce) {
+  .bubble-glass, .bubble-full { animation: none; }
+  * { animation-iteration-count: 1 !important; }
+}

@@ -1,0 +1,76 @@
+# CLAUDE.md — Cooked (copilote culinaire)
+
+Tu construis **Cooked**, une **app Android personnelle en React Native avec Expo** pour Thomas, développeur frontend React/TypeScript, sur un Pixel 9 Pro. Il lira ton code.
+
+Avant d'écrire la moindre ligne, lis dans `handoff/` :
+1. `handoff/README.md` ;
+2. puis `handoff/docs/01` à `09`.
+
+## Avant tout : l'interview de cadrage
+
+**Ta première tâche n'est pas de coder : c'est d'interviewer Thomas** (`handoff/docs/00-interview-de-cadrage.md`).
+- Les docs 02 à 08 contiennent des **recommandations**. Seules les décisions listées comme « déjà décidé » sont acquises.
+- Pose les questions de cadrage, consigne les réponses dans `docs/decisions.md`, attends son « go ».
+- Au début de chaque phase, refais une mini-interview sur les sujets de cette phase.
+- En cas de conflit entre une recommandation des docs et `docs/decisions.md`, **c'est `docs/decisions.md` qui fait foi**.
+
+## Ce qui compte le plus
+
+1. **Fidélité à l'expérience, pas au code des maquettes.** Les maquettes (`handoff/maquettes/*.dc.html`) sont la référence pour le rendu, les gestes, les timings et les textes. Ouvre-les dans Chrome et joue-les. Elles sont en HTML, CSS et SVG : **tu traduis en React Native, Reanimated et Skia, tu ne recopies pas.**
+2. **Zéro bouton visible, zéro formulaire, zéro boîte.** Toute action est un geste sur de la matière : toucher, maintenir, jeter, glisser, tirer. Chaque geste a quand même un équivalent accessible :
+   - `accessibilityRole`, `accessibilityLabel` et `accessibilityActions` pour TalkBack (« fini », « à racheter », « dans le panier »…) ;
+   - une zone tactile de 48 dp minimum.
+
+   Ne jamais livrer un geste sans son équivalent.
+3. **Une seule grammaire de gestes** (docs/04). Avant d'ajouter un geste, vérifie qu'il ne contredit aucune règle existante :
+   - glisser vers le bas = revenir, et le retour système Android fait la même chose ;
+   - gauche-droite = pages ou étapes ;
+   - maintenir = action secondaire, avec un anneau de progression ;
+   - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
+   - le souffle en bas = parler ou écrire ;
+   - les points en haut à droite = aller ailleurs.
+4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 9 Pro, **qui chauffe vite** :
+   - la physique des bulles tourne en worklets Reanimated, sur le thread UI, jamais dans un état React à chaque image ;
+   - la matière est dessinée en Skia ;
+   - tout se met en pause quand rien ne bouge ou que l'écran n'est pas visible ;
+   - mesurer la chauffe dès la Phase 0.
+5. **Simple, minimal, robuste, générique.** Le style de Thomas :
+   - pas d'abstraction prématurée ;
+   - `forEach`, `map`, `flatMap` plutôt que `for…of` ;
+   - types explicites plutôt que génériques dans le code de petite portée ;
+   - JSDoc sur toute exception d'architecture ;
+   - isolation des librairies via Biome `noRestrictedImports` (overrides par dossier, D-012) : Reanimated et Skia seulement dans `src/ui/` et `src/engine/`, Convex seulement dans `src/data/` et `convex/` ;
+   - **tout le code en anglais**, valeurs d'énumérations comprises (`'dairy'`, pas `'cremerie'`) ; JSDoc et commentaires en français autorisés (D-010, glossaire `docs/glossary.md`) ;
+   - design system : `src/design/` est la seule source de couleurs, tailles et durées, vérifiée par `check:design-system` (D-016) ;
+   - projet de référence pour les conventions : **geodoku** (`~/Dev/perso/geodoku`), pas budgette (D-017).
+6. **Patches ciblés.** Quand on te demande une modification, fais le plus petit changement correct. Ne réécris pas un module entier sans le proposer d'abord.
+
+## Identité
+
+- Nom affiché : **Cooked**. Identifiant : `fr.thomasgendron.cooked` (`android.package`), slug Expo `cooked`.
+- Le nom joue sur l'argot « t'es cooked » (t'es foutu) : l'app sert les soirs où on n'a plus d'énergie. Ce clin d'œil reste dans le nom et l'icône. **L'interface, elle, ne se moque jamais** : le ton reste chaleureux et rassurant.
+
+## Langue et ton de l'interface
+
+- **Français et anglais**, selon la langue du téléphone, livrés ensemble à chaque phase (D-011). Tout texte passe par `translate()` (`locales/fr.ts` et `locales/en.ts`). Pas de tiret cadratin « — » dans un texte affiché.
+- Tutoiement (ton familier équivalent en anglais), phrases courtes et chaleureuses, comme un proche qui cuisine avec toi. Aucun jargon technique dans l'interface.
+- Le bandeau du haut ne dit qu'une chose à la fois. Les consignes de gestes sont en petit, en bas, et disparaissent une fois apprises (trois usages).
+- Fraunces pour la voix du copilote, Outfit pour les étiquettes. Les textes de référence sont dans les maquettes et `data/seed.json`.
+
+## Ne pas faire
+
+- Pas de composants d'UI génériques : Material, Paper, cartes, modales, onglets, toggles, champs bordés, barre de navigation du bas. Thomas les a explicitement refusés.
+- Pas de code couleur arbitraire : chaque couleur a un sens physique (couleur du produit, lumière de l'heure, orange = à finir vite) ou désigne une destination.
+- Ne jamais présenter une estimation comme une certitude. Le copilote dit d'où il sait quelque chose : « coché au magasin le 31/10 », « tu me l'as dit », « estimé ».
+- Pas de fonctionnalité reportée (docs/09) sans accord de Thomas.
+
+## Méthode
+
+- Commence par l'interview de cadrage (docs/00). Puis avance phase par phase (docs/08), chacune ouverte par sa mini-interview. La **Phase 0 est un prototype de risque**, avec matière Skia, physique, gestes et mesure de chauffe : elle se valide avec Thomas sur son Pixel avant la suite.
+- Chaque phase se termine par ses critères d'acceptation vérifiés et un build de développement installé sur le Pixel (EAS).
+- Tests (D-013) :
+  - Jest (jest-expo) pour la logique pure : recalage des minuteurs, lumière horaire, correspondance des courses, intégrateur physique déterministe, file hors ligne ;
+  - Maestro **reporté** : les parcours gestuels et le mode avion sont vérifiés à la main sur le Pixel, avec une checklist par phase ;
+  - captures d'écran comparées à la main aux PNG de `handoff/screens/`.
+- Git (D-014, D-015) : commits directs sur `main`, format `[FEAT]`, `[FIX]`, `[UPDATE]`, `[DOC]` + description en français ; push à la fin de chaque étape validée. Pre-commit Husky (Biome, tsc, Jest) et job CI `quality`.
+- Si une décision de docs/09 bloque ta phase, pose la question à Thomas au lieu de choisir à sa place.
