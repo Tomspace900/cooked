@@ -1,3 +1,4 @@
+import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { AppState } from "react-native";
 import { usePanGesture } from "react-native-gesture-handler";
@@ -143,6 +144,10 @@ export function useField(
     [],
   );
 
+  // Défini avant la boucle : un worklet capture ses dépendances à sa création.
+  const pauseRef = useRef<() => void>(() => undefined);
+  const pause = useCallback(() => pauseRef.current(), []);
+
   const loop = useFrameCallback((info) => {
     "worklet";
     const dt = info.timeSincePreviousFrame ?? PHYSICS.frameMs;
@@ -193,7 +198,16 @@ export function useField(
     }
 
     const settled = p.mode === "none" && isSettled(f, energy);
-    settledFor.value = settled ? settledFor.value + dt : 0;
+    const before = settledFor.value;
+    settledFor.value = settled ? before + dt : 0;
+    const quiet = !idleLoops.value || calm.value;
+    if (
+      quiet &&
+      before <= SETTLE_GRACE_MS &&
+      settledFor.value > SETTLE_GRACE_MS
+    ) {
+      scheduleOnRN(pause);
+    }
     if (settled && snapshotWanted.value) {
       snapshotWanted.value = false;
       const shot: BubbleSnapshot[] = [];
@@ -218,7 +232,16 @@ export function useField(
     }
   }, true);
 
-  const setActive = loop.setActive;
+  const focused = useRef(true);
+  /** Toute reprise remet le compteur de repos à zéro, pour que la prochaine pause soit bien redemandée. */
+  const setActive = useCallback(
+    (active: boolean) => {
+      if (active) settledFor.value = 0;
+      loop.setActive(active);
+    },
+    [loop, settledFor],
+  );
+  pauseRef.current = () => loop.setActive(false);
   const wake = useCallback(() => setActive(true), [setActive]);
 
   // Pause : quand plus rien ne bouge (si les boucles décoratives sont coupées) et quand l'app passe en arrière-plan.
@@ -229,18 +252,23 @@ export function useField(
   }, [options.calm, options.idleLoops, calm, idleLoops, setActive]);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      const quiet = !idleLoops.value || calm.value;
-      if (quiet && settledFor.value > SETTLE_GRACE_MS) setActive(false);
-    }, SETTLE_GRACE_MS);
     const sub = AppState.addEventListener("change", (state) =>
-      setActive(state === "active"),
+      setActive(state === "active" && focused.current),
     );
-    return () => {
-      clearInterval(timer);
-      sub.remove();
-    };
-  }, [calm, idleLoops, settledFor, setActive]);
+    return () => sub.remove();
+  }, [setActive]);
+
+  // Écran sans focus (un autre écran par-dessus) : la boucle d'images s'arrête.
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      setActive(true);
+      return () => {
+        focused.current = false;
+        setActive(false);
+      };
+    }, [setActive]),
+  );
 
   const scale = options.scale;
   const originY = options.originY;

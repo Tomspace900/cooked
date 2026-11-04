@@ -34,7 +34,7 @@ py() { printf "%.0f" "$(echo "$TOP + $1 * $SCALE" | bc -l)"; }
 swipe() { adb shell input swipe "$(px "$1")" "$(py "$2")" "$(px "$3")" "$(py "$4")" "$5"; }
 tap() { adb shell input tap "$(px "$1")" "$(py "$2")"; }
 
-if [ "$(powered)" = "oui" ]; then
+if [ "$(powered)" = "oui" ] && [ "${ALLOW_POWERED:-0}" != "1" ]; then
   echo "Le téléphone est branché : la charge fausse la température. Débranche-le et relance." >&2
   exit 1
 fi
@@ -45,9 +45,11 @@ adb shell am force-stop "$PKG"
 adb shell svc power stayon true
 URL="cooked://bench?$PARAMS"
 if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="cooked://"; fi
-adb shell am start -W -a android.intent.action.VIEW -d "$URL" "$PKG" > /dev/null
+adb shell am start -W -a android.intent.action.VIEW -d "'$URL'" "$PKG" > /dev/null  # guillemets internes : le shell distant couperait l'URL au &
 sleep 3
 adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
+# La matière Skia est une SurfaceView : gfxinfo ne la voit pas, SurfaceFlinger si.
+adb shell dumpsys SurfaceFlinger --timestats -enable -clear > /dev/null
 
 END=$(( $(date +%s) + MINUTES * 60 ))
 CYCLES=0
@@ -66,6 +68,19 @@ while [ "$(date +%s)" -lt "$END" ]; do
   CYCLES=$((CYCLES + 1))
 done
 
+# Couche Skia : images présentées, perdues, moyenne et percentiles du temps entre deux images.
+SKIA=$(adb shell dumpsys SurfaceFlinger --timestats -dump | awk -v pkg="$PKG" '
+  /^layerName = / { keep = index($0, pkg) > 0 && index($0, "SurfaceView") > 0 }
+  keep && /^(totalFrames|droppedFrames|averageFPS) = / { print }
+  keep && /^present2present histogram/ { getline; n = split($0, bins, " "); total = 0
+    for (i = 1; i <= n; i++) { split(bins[i], kv, "ms="); ms[i] = kv[1]; c[i] = kv[2]; total += kv[2] }
+    acc = 0; p50 = p95 = p99 = "";
+    for (i = 1; i <= n; i++) { acc += c[i]
+      if (p50 == "" && acc >= total * 0.50) p50 = ms[i]
+      if (p95 == "" && acc >= total * 0.95) p95 = ms[i]
+      if (p99 == "" && acc >= total * 0.99) p99 = ms[i] }
+    printf "present2present p50 = %s ms, p95 = %s ms, p99 = %s ms\n", p50, p95, p99 }')
+adb shell dumpsys SurfaceFlinger --timestats -disable > /dev/null
 GFX=$(adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync|Number Slow UI thread|Number Frame deadline missed" | sed 's/^ *//')
 T1=$(battery_temp)
 S1=$(thermal_status)
@@ -79,6 +94,13 @@ adb shell svc power stayon false
   echo "- Température batterie : $T0 °C → $T1 °C"
   echo "- État thermique : $S0 → $S1"
   echo
+  echo
+  echo "Matière (couche Skia) :"
+  echo '```'
+  echo "$SKIA"
+  echo '```'
+  echo
+  echo "Interface React Native (bandeau, textes) :"
   echo '```'
   echo "$GFX"
   echo '```'

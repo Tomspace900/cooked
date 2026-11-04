@@ -130,7 +130,7 @@ export function GooCanvas({
   }, [drops, light, calm, width, height, originY]);
 
   return (
-    <Canvas style={StyleSheet.absoluteFill}>
+    <Canvas opaque style={StyleSheet.absoluteFill}>
       <Picture picture={picture} />
     </Canvas>
   );

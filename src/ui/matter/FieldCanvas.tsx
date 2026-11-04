@@ -105,7 +105,7 @@ export function FieldCanvas({
   ]);
 
   return (
-    <Canvas style={StyleSheet.absoluteFill}>
+    <Canvas opaque style={StyleSheet.absoluteFill}>
       <Picture picture={picture} />
     </Canvas>
   );
