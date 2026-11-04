@@ -1,3 +1,4 @@
+import { StatusBar } from "expo-status-bar";
 import { StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import {
@@ -42,6 +43,7 @@ export function Band({ theme, scale, top, eyebrow, message, emphasis }: Props) {
       pointerEvents="none"
       style={[styles.root, { top, left: BAND.left * k, right: BAND.right * k }]}
     >
+      <StatusBar style={theme === "milk" ? "dark" : "light"} />
       {eyebrow ? (
         <View
           style={[

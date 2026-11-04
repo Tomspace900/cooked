@@ -593,7 +593,11 @@ function drawBand(canvas: SkCanvas, scene: FieldScene) {
     Skia.Shader.MakeLinearGradient(
       { x: 0, y: rect.y },
       { x: 0, y: rect.y + rect.height },
-      [color(th.band), color(th.band), color(MATTER.transparent)],
+      [
+        color(th.band),
+        color(th.band),
+        color(th.band.replace(/[\d.]+\)$/, "0)")),
+      ],
       [0, BAND_FADE, 1],
       TileMode.Clamp,
     ),
@@ -628,7 +632,7 @@ function drawSeeds(canvas: SkCanvas, scene: FieldScene) {
       Skia.Shader.MakeRadialGradient(
         { x: seed.x, y: seed.y },
         SEED.radius + SEED.glow,
-        [color(seed.glow), color(MATTER.transparent)],
+        [color(seed.glow), color(seed.glow.replace(/[\d.]+\)$/, "0)"))],
         null,
         TileMode.Clamp,
       ),

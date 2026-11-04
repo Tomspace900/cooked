@@ -52,6 +52,13 @@ export type BenchOptions = {
 };
 
 const BAND_HEIGHT = 114;
+const INITIAL_SNAPSHOT: BubbleSnapshot[] = BENCH_ITEMS.map((item, index) => ({
+  ...item,
+  index,
+  x: 0,
+  y: 0,
+  r: 0,
+}));
 const HINT_FROM_BOTTOM = 128;
 const DISH_SEED = { x: 292, y: 26 } as const;
 const SEED_HIT = 56;
@@ -70,7 +77,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   const today = useMemo(() => new Date(), []);
 
   const [page, setPage] = useState<Page>(options.page);
-  const [snapshot, setSnapshot] = useState<BubbleSnapshot[]>([]);
+  const [snapshot, setSnapshot] = useState<BubbleSnapshot[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaving = useRef(false);
@@ -180,7 +187,9 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
     [t],
   );
 
-  const onPage = snapshot.filter((b) => (b.state === "have" ? 0 : 1) === page);
+  // Avant que le champ ne se pose, la voix parle d'après les données ; la couche TalkBack attend les positions.
+  const known = snapshot ?? INITIAL_SNAPSHOT;
+  const onPage = known.filter((b) => (b.state === "have" ? 0 : 1) === page);
   const whisper =
     page === 0
       ? fridgeWhisper(locale, onPage, today)
@@ -273,7 +282,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
         }}
       />
 
-      {screenReader ? (
+      {screenReader && snapshot ? (
         <BubbleA11yLayer
           bubbles={a11yBubbles}
           scale={scale}
