@@ -7,13 +7,23 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "environment": "development"
+      "android": {
+        "buildType": "apk"
+      },
+      "environment": "development",
+      "env": {
+        "GRADLE_OPTS": "-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false"
+      }
     },
     "preview": {
       "distribution": "internal",
-      "android": { "buildType": "apk" },
-      "environment": "production"
+      "android": {
+        "buildType": "apk"
+      },
+      "environment": "production",
+      "env": {
+        "GRADLE_OPTS": "-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false"
+      }
     }
   }
 }
