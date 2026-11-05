@@ -22,7 +22,11 @@
               "react-native-reanimated": "Reanimated is only allowed in src/ui/ and src/engine/ (D-012).",
               "react-native-worklets": "Worklets are only allowed in src/ui/ and src/engine/ (D-012).",
               "@shopify/react-native-skia": "Skia is only allowed in src/ui/ and src/engine/ (D-012).",
-              "convex/react": "Convex is only allowed in src/data/ and convex/ (D-012)."
+              "convex/react": "Convex is only allowed in src/data/ and convex/ (D-012).",
+              "convex/server": "Convex is only allowed in src/data/ and convex/ (D-012).",
+              "convex/values": "Convex is only allowed in src/data/ and convex/ (D-012).",
+              "@convex-dev/auth/react": "Convex is only allowed in src/data/ and convex/ (D-012).",
+              "@convex-dev/auth/server": "Convex is only allowed in src/data/ and convex/ (D-012)."
             }
           }
         }
@@ -39,7 +43,11 @@
               "level": "error",
               "options": {
                 "paths": {
-                  "convex/react": "Convex is only allowed in src/data/ and convex/ (D-012)."
+                  "convex/react": "Convex is only allowed in src/data/ and convex/ (D-012).",
+                  "convex/server": "Convex is only allowed in src/data/ and convex/ (D-012).",
+                  "convex/values": "Convex is only allowed in src/data/ and convex/ (D-012).",
+                  "@convex-dev/auth/react": "Convex is only allowed in src/data/ and convex/ (D-012).",
+                  "@convex-dev/auth/server": "Convex is only allowed in src/data/ and convex/ (D-012)."
                 }
               }
             }
@@ -96,6 +104,7 @@
       "!**/ios",
       "!**/dist",
       "!**/.claude",
+      "!**/.agents",
       "!**/convex/_generated",
       "!**/handoff",
       "!**/.pnpm-store",

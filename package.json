@@ -9,8 +9,11 @@
   },
   "scripts": {
     "start": "expo start --dev-client",
+    "convex:dev": "convex dev",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "pnpm typecheck:app && pnpm typecheck:convex",
+    "typecheck:app": "tsc --noEmit -p tsconfig.json",
+    "typecheck:convex": "tsc --noEmit -p convex/tsconfig.json",
     "lint": "biome check . && pnpm typecheck",
     "format": "biome format --write .",
     "test": "jest",
@@ -20,7 +23,10 @@
     "bench:heat": "bash scripts/bench/measure-heat.sh"
   },
   "dependencies": {
+    "@auth/core": "^0.41.3",
+    "@convex-dev/auth": "^0.0.96",
     "@shopify/react-native-skia": "2.14.0",
+    "convex": "^1.49.0",
     "expo": "~58.0.23",
     "expo-build-properties": "~58.0.12",
     "expo-constants": "~58.0.15",
@@ -45,6 +51,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.4",
     "@types/jest": "30.0.0",
+    "@types/node": "^26.6.6",
     "@types/react": "~19.3.0",
     "husky": "^9.1.7",
     "jest": "~30.5.2",

@@ -44,3 +44,7 @@ yarn-error.*
 .pnpm-store/
 coverage/
 .claude/settings.local.json
+
+# Fichiers IA installés par la CLI Convex (comme geodoku : AGENTS.md et skills-lock.json restent suivis)
+.agents/
+.claude/skills/
