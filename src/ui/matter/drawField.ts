@@ -104,7 +104,8 @@ const AURA = {
   driftScale: 0.12,
 } as const;
 const AMBIENT = { x: 285, belowBottom: 166, rx: 330, ry: 230 } as const;
-const BREATH = {
+/** Géométrie du souffle (px du cadre 390), partagée avec `BreathCanvas`. */
+export const BREATH = {
   x: 195,
   belowBottom: 61,
   rx: 220,

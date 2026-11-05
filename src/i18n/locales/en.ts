@@ -16,6 +16,14 @@ export const en: Record<MessageKey, string> = {
   "mood.light": "Something lighter",
   "mood.sweetPotato": "Sweet potato",
 
+  "session.ask": "Is that you? Your password.",
+  "session.askFirst": "Welcome. Pick a password, I’ll remember it.",
+  "session.checking": "Checking…",
+  "session.wrong": "That’s not the right password. Try again, no rush.",
+  "session.tooShort": "A bit short. It needs at least {min} characters.",
+  "session.unreachable": "I can’t reach home. Try again when you have signal.",
+  "session.placeholder": "Your password…",
+
   "fridge.eyebrow": "Your fridge",
   "store.eyebrow": "At the store",
   "fridge.whisper.urgent": "Finish soon: {items}.",
@@ -77,6 +85,7 @@ export const en: Record<MessageKey, string> = {
   "why.rebuy": "You wanted to buy it again",
   "why.boughtToday": "Bought today",
 
+  "hint.session": "touch the breath to write",
   "hint.fridge": "swipe ←: the store · swipe ↓: back to the dish",
   "hint.store": "touch: in the cart · to the breath: bought · throw: removed",
 
@@ -94,6 +103,8 @@ export const en: Record<MessageKey, string> = {
   "a11y.action.remove": "remove from the list",
   "a11y.action.reason": "why",
   "a11y.ghost": "Undo: bring back {short}",
+  "a11y.session.breath": "Write your password",
+  "a11y.session.input": "Your password",
   "a11y.toStore": "Go to the store",
   "a11y.toFridge": "Go to the fridge",
   "a11y.back": "Back to the dish",

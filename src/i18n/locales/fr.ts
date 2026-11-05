@@ -14,6 +14,17 @@ export const fr = {
   "mood.light": "Plus léger",
   "mood.sweetPotato": "Patate douce",
 
+  "session.ask": "C’est toi ? Ton mot de passe.",
+  "session.askFirst":
+    "Bienvenue. Choisis ton mot de passe, je m’en souviendrai.",
+  "session.checking": "Je vérifie…",
+  "session.wrong":
+    "Ce n’est pas le bon mot de passe. Réessaie, rien ne presse.",
+  "session.tooShort": "Un peu court. Il faut au moins {min} caractères.",
+  "session.unreachable":
+    "Je n’arrive pas à joindre la maison. Réessaie quand tu as du réseau.",
+  "session.placeholder": "Ton mot de passe…",
+
   "fridge.eyebrow": "Ton frigo",
   "store.eyebrow": "Au magasin",
   "fridge.whisper.urgent": "À finir vite : {items}.",
@@ -75,6 +86,7 @@ export const fr = {
   "why.rebuy": "Tu as voulu le racheter",
   "why.boughtToday": "Acheté aujourd’hui",
 
+  "hint.session": "touche le souffle pour écrire",
   "hint.fridge": "glisse ← : le magasin · glisse ↓ : retour au plat",
   "hint.store":
     "touche : dans le panier · vers le souffle : acheté · jette : retiré",
@@ -94,6 +106,8 @@ export const fr = {
   "a11y.action.remove": "retirer de la liste",
   "a11y.action.reason": "pourquoi",
   "a11y.ghost": "Annuler : faire revenir {short}",
+  "a11y.session.breath": "Écrire ton mot de passe",
+  "a11y.session.input": "Ton mot de passe",
   "a11y.toStore": "Aller au magasin",
   "a11y.toFridge": "Aller au frigo",
   "a11y.back": "Revenir au plat",
