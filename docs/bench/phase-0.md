@@ -30,3 +30,22 @@ Interface React Native (bandeau, textes) : 1,4 % et 0,8 % d'images en retard sur
 | Animations réduites d'Android respectées              | ✅ vérifié sur émulateur                                                          |
 | Tests de lumière, moments et intégrateur déterministe | ✅ 30 tests Jest                                                                  |
 | Équivalents TalkBack                                  | ⚠️ couche en place, pas encore testée avec TalkBack                               |
+
+## Mode « mouvement » (D-023, D-024) — mesures du 2026-11-05
+
+| Mesure                                                       | Batterie (10 min)         | Matière             | Remarque                                                                                                                  |
+| ------------------------------------------------------------ | ------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `loops=motion`, départ chaud, téléphone manipulé juste avant | 33,6 → 35,7 °C (+2,1)     | 92 img/s en moyenne | non concluante                                                                                                            |
+| `loops=motion`, échantillonneur d'accéléromètre en parallèle | 30,1 → 33,9 °C (+3,8)     | 76 img/s            | téléphone immobile (éveillé 1 % du temps), mais l'échantillonneur (`dumpsys` toutes les 3 s) fait travailler le téléphone |
+| `loops=motion`, mesure propre                                | 30,4 → **37,1 °C** (+6,7) | 107 img/s           | 120 Hz tenus, aucune image perdue                                                                                         |
+
+Ce que l'on sait :
+- **Téléphone posé et champ posé**, le mode mouvement coûte autant que le mode figé : la boucle se met en pause environ 13 s après l'ouverture (12 s pour se poser sur l'appareil, plus 1 s de grâce), le capteur ne coûte rien de mesurable.
+- **Le socle React Native** réveille le thread principal à chaque vsync (boucle d'événements Fabric, `BatchEventDispatchedListeners`) : environ 13 % d'un cœur au repos, écran allumé, dans tous les modes et sur tous les écrans. Ce coût existait déjà pendant la mesure à +0,2 °C.
+- **Avec les gestes du script** (un toutes les 1 à 2 s), le champ ne se pose presque jamais : il lui faut 5 à 8 s après un cycle, et les vibrations de choc (D-024) allongent ce retour au calme d'environ 2 s (simulation).
+- **Écart non expliqué** : +0,2 °C pour l'ancienne build en mode figé contre +6,7 °C pour la nouvelle en mode mouvement. Il faut mesurer les deux modes sur la **même build**, dans les mêmes conditions.
+
+Pistes, à trancher avec Thomas :
+1. mesurer `loops=off` et `loops=motion` sur la même build, à température de départ identique ;
+2. alléger le dessin du champ (réutiliser pinceaux et couleurs au lieu de les recréer à chaque image) : cela réduit le coût de chaque image, quel que soit le mode ;
+3. raccourcir le retour au calme (vibration de choc qui s'amortit plus vite, seuil de repos moins strict).
