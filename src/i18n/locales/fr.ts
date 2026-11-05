@@ -83,6 +83,7 @@ export const fr = {
   "why.habit": "Tu en as presque toujours",
   "why.recipe": "Pour {recipe}",
   "why.reserve": "Réserve pour ta semaine floue",
+  "why.finishedOn": "Fini le {date}",
   "why.rebuy": "Tu as voulu le racheter",
   "why.boughtToday": "Acheté aujourd’hui",
 

@@ -82,6 +82,7 @@ export const en: Record<MessageKey, string> = {
   "why.habit": "You almost always have some",
   "why.recipe": "For {recipe}",
   "why.reserve": "A spare for your foggy week",
+  "why.finishedOn": "Finished on {date}",
   "why.rebuy": "You wanted to buy it again",
   "why.boughtToday": "Bought today",
 

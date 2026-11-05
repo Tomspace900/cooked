@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   StyleSheet,
@@ -9,6 +9,13 @@ import {
 } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import {
+  type Item,
+  newClientId,
+  useDemo,
+  useItems,
+  useItemWriter,
+} from "@/data/items";
 import {
   AISLES,
   type AisleId,
@@ -29,6 +36,13 @@ import {
   type IdleMode,
   useField,
 } from "@/engine/useField";
+import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
+import {
+  itemNames,
+  type Restore,
+  toFieldItem,
+  writesFor,
+} from "@/features/fridge/logic/fieldItems";
 import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
 import { type A11yBubble, BubbleA11yLayer } from "@/ui/BubbleA11yLayer";
@@ -40,11 +54,9 @@ import {
   aisleName,
   fridgeWhisper,
   noticeText,
-  shortLabel,
   storeWhisper,
   whenLabels,
 } from "./benchMessages";
-import { BENCH_ITEMS } from "./data/benchItems";
 
 export type BenchOptions = {
   /** Heure simulée (mode développeur), sinon l'heure réelle. */
@@ -57,14 +69,6 @@ export type BenchOptions = {
 };
 
 const BAND_HEIGHT = 114;
-const PALETTE = BENCH_ITEMS.map((item) => item.color);
-const INITIAL_SNAPSHOT: BubbleSnapshot[] = BENCH_ITEMS.map((item, index) => ({
-  ...item,
-  index,
-  x: 0,
-  y: 0,
-  r: 0,
-}));
 const HINT_FROM_BOTTOM = 128;
 const DISH_SEED = { x: 292, y: 26 } as const;
 const SEED_HIT = 56;
@@ -99,8 +103,49 @@ function aislesOn(page: Page): AisleId[] {
   return AISLES.map((a) => a.id).filter((id) => layout[id] !== undefined);
 }
 
-/** Écran-banc de la Phase 0 : 40 bulles, frigo et magasin, tous les gestes du champ (handoff/docs/08). */
+/**
+ * Frigo et magasin, lus depuis Convex. Sur `dev`, un compte vide reçoit la démo, écrite dans la langue du
+ * téléphone (D-033, D-034) : les 40 bulles de l'écran-banc de la Phase 0, qui reste l'écran de mesure.
+ *
+ * Exception d'architecture : le champ est construit une fois, sur la première liste reçue. Ensuite, c'est lui
+ * qui fait foi pour l'animation, et chaque geste écrit sa mutation ; Convex ne fait que confirmer.
+ */
 export function BenchScreen({ options }: { options: BenchOptions }) {
+  const { locale } = useLocale();
+  const items = useItems();
+  const demo = useDemo();
+  const [initial, setInitial] = useState<Item[] | null>(null);
+  const demoAsked = useRef(false);
+
+  useEffect(() => {
+    if (initial || !items) return;
+    if (items.length > 0 || demo.available === false) {
+      setInitial(items);
+      return;
+    }
+    if (demo.available && !demoAsked.current) {
+      demoAsked.current = true;
+      demo.play(buildDemoItems(locale, Date.now(), newClientId));
+    }
+  }, [initial, items, demo, locale]);
+
+  if (!initial) return <View style={styles.root} />;
+  return (
+    <FieldScreen options={options} items={initial} live={items ?? initial} />
+  );
+}
+
+function FieldScreen({
+  options,
+  items,
+  live,
+}: {
+  options: BenchOptions;
+  /** La liste qui a construit le champ. */
+  items: Item[];
+  /** La liste à jour, pour nommer les bulles et savoir ce que l'ombre doit remettre. */
+  live: Item[];
+}) {
   const router = useRouter();
   const { locale, t } = useLocale();
   const { width, height } = useWindowDimensions();
@@ -121,6 +166,31 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   const [ghostKey, setGhostKey] = useState<string | null>(null);
   const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaving = useRef(false);
+
+  // Tout item vu reste connu (un item enlevé sort de la liste mais son ombre peut le faire revenir).
+  const known = useRef(new Map<string, Item>());
+  live.forEach((item) => {
+    known.current.set(item.clientId, item);
+  });
+  /** Bulles de rachat créées par le champ → l'item créé pour elles. */
+  const aliases = useRef(new Map<string, string>());
+  const ghostRestore = useRef<Restore | null>(null);
+  const find = useCallback(
+    (key: string) => known.current.get(aliases.current.get(key) ?? key),
+    [],
+  );
+  const names = useMemo(() => itemNames(find, locale), [find, locale]);
+  const writer = useItemWriter();
+  const fieldItems = useMemo(() => {
+    const now = Date.now();
+    return items.map((item) => toFieldItem(item, now));
+  }, [items]);
+  const palette = useMemo(() => items.map((item) => item.color), [items]);
+  const initialSnapshot = useMemo<BubbleSnapshot[]>(
+    () =>
+      fieldItems.map((item, index) => ({ ...item, index, x: 0, y: 0, r: 0 })),
+    [fieldItems],
+  );
 
   const say = useCallback((text: string) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -157,14 +227,29 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
           );
         }
         if (notice.kind === "revived") setGhostKey(null);
-        const text = noticeText(locale, notice, today);
+        const result = writesFor(
+          notice,
+          { locale, now: Date.now(), find, newId: newClientId },
+          ghostRestore.current,
+        );
+        result.writes.forEach((w) => {
+          if (w.kind === "create") {
+            known.current.set(w.item.clientId, { ...w.item, updatedAt: 0 });
+            writer.create(w.item);
+          } else writer.update(w.clientId, w.patch);
+        });
+        if (result.alias)
+          aliases.current.set(result.alias.key, result.alias.clientId);
+        if (result.restore) ghostRestore.current = result.restore;
+        if (notice.kind === "revived") ghostRestore.current = null;
+        const text = noticeText(locale, notice, today, names);
         if (text) say(text);
       });
     },
-    [locale, today, say],
+    [locale, today, say, find, names, writer],
   );
 
-  const controller = useField(BENCH_ITEMS, {
+  const controller = useField(fieldItems, {
     page: options.page,
     calm,
     idle: options.idle,
@@ -204,8 +289,8 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
 
   const texts = useMemo(() => {
     const labels: Record<string, string> = {};
-    BENCH_ITEMS.forEach((item) => {
-      labels[item.key] = shortLabel(locale, item.key);
+    items.forEach((item) => {
+      labels[item.clientId] = names.short(item.clientId);
     });
     const pools: Record<string, string> = {};
     AISLES.forEach((a) => {
@@ -222,7 +307,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
       when: whenLabels(locale, today),
       inDays: t("when.inDays"),
     };
-  }, [locale, t, today]);
+  }, [locale, t, today, items, names]);
 
   const seeds = useMemo(
     () => [
@@ -238,11 +323,11 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   );
 
   // Avant que le champ ne se pose, la voix parle d'après les données ; la couche TalkBack attend les positions.
-  const known = snapshot ?? INITIAL_SNAPSHOT;
-  const onPage = known.filter((b) => (b.state === "have" ? 0 : 1) === page);
+  const shown = snapshot ?? initialSnapshot;
+  const onPage = shown.filter((b) => (b.state === "have" ? 0 : 1) === page);
   const whisper =
     page === 0
-      ? fridgeWhisper(locale, onPage, today)
+      ? fridgeWhisper(locale, onPage, today, names)
       : storeWhisper(locale, onPage);
 
   const a11yBubbles = useMemo<A11yBubble[]>(() => {
@@ -278,11 +363,11 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
       return {
         ...b,
         x: b.x - bubblePage * FRAME.width,
-        label: a11yLabel(locale, b, today),
+        label: a11yLabel(locale, b, today, names),
         actions: [...actions, ...recat],
       };
     });
-  }, [screenReader, onPage, locale, t, today]);
+  }, [screenReader, onPage, locale, t, today, names]);
 
   return (
     <View style={[styles.root, { backgroundColor: th.band }]}>
@@ -300,7 +385,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
             bandHeight={BAND_HEIGHT}
             bandBlur={options.bandBlur}
             seeds={seeds}
-            palette={PALETTE}
+            palette={palette}
           />
         </View>
       </GestureDetector>
@@ -365,7 +450,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
                   {
                     key: "ghost",
                     label: t("a11y.ghost", {
-                      short: shortLabel(locale, ghostKey),
+                      short: names.short(ghostKey),
                     }),
                     onPress: controller.revive,
                   },

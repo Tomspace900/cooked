@@ -101,7 +101,6 @@ export type FieldEvent =
         | "revived"
         | "taken"
         | "untaken"
-        | "rebuy"
         | "alreadyListed"
         | "why"
         | "info"
@@ -113,6 +112,8 @@ export type FieldEvent =
       index: number;
     }
   | { kind: "recat"; index: number; aisle: AisleId; page: Page }
+  /** Un verre vide est parti vers le magasin : `spawned` est la bulle créée. */
+  | { kind: "rebuy"; index: number; spawned: number }
   | { kind: "stowed"; count: number }
   | { kind: "page"; page: Page };
 
@@ -844,7 +845,7 @@ export function rebuyBubble(field: Field, index: number): number {
     b.x,
     b.y,
   );
-  push(field, { kind: "rebuy", index });
+  push(field, { kind: "rebuy", index, spawned: created });
   return created;
 }
 
@@ -1007,7 +1008,8 @@ export function recatBubble(
 
 /**
  * Bulle lâchée après un glissé, à sa position actuelle, avec la vitesse du doigt (px/ms). Dans l'ordre : déposée sur
- * le souffle, sur un autre tas, lancée vers le souffle, lancée sur le côté ; sinon elle rentre dans son tas.
+ * le souffle, déposée sur un autre tas (lâchée lentement : un lancer qui finit au-dessus d'un tas reste un lancer),
+ * lancée vers le souffle, lancée sur le côté ; sinon elle rentre dans son tas.
  */
 export function releaseBubble(
   field: Field,
@@ -1024,7 +1026,8 @@ export function releaseBubble(
     sendToYou(field, index, 0, 0, originX, originY);
     return "toYou";
   }
-  if (recatBubble(field, index, b.x, b.y)) return "recat";
+  const dropped = Math.hypot(vx, vy) <= GESTURES.flickSpeed;
+  if (dropped && recatBubble(field, index, b.x, b.y)) return "recat";
   if (aimsAtBreath(field, b.x, b.y, vx, vy)) {
     sendToYou(field, index, vx, vy, originX, originY);
     return "toYou";

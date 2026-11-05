@@ -78,6 +78,8 @@ export type FieldNotice = {
   aisle?: FieldItem["aisle"];
   page?: Page;
   count?: number;
+  /** Rachat : la clé de la bulle de verre vide créée. */
+  spawnedKey?: string;
 };
 
 export type IdleMode = "motion" | "always" | "never";
@@ -219,9 +221,15 @@ export function useField(
               isReserve: b.isReserve,
             }
           : null;
-        return e.kind === "recat"
-          ? { kind: e.kind, bubble, aisle: e.aisle, page: e.page }
-          : { kind: e.kind, bubble };
+        if (e.kind === "recat")
+          return { kind: e.kind, bubble, aisle: e.aisle, page: e.page };
+        if (e.kind === "rebuy")
+          return {
+            kind: e.kind,
+            bubble,
+            spawnedKey: f.bubbles[e.spawned]?.key,
+          };
+        return { kind: e.kind, bubble };
       });
       f.events.length = 0;
       scheduleOnRN(emit, notices, f.page);

@@ -1,36 +1,19 @@
 import { FRESHNESS } from "@/design/tokens";
 import { type FieldItem, isUrgent } from "@/engine/physics/field";
 import type { BubbleSnapshot, FieldNotice } from "@/engine/useField";
+import type { ItemNames } from "@/features/fridge/logic/fieldItems";
 import {
   joinList,
   type Locale,
   type MessageKey,
-  type MessageParams,
   translate,
 } from "@/i18n/translate";
-import { BENCH_ITEMS } from "./data/benchItems";
 
 /** Logique pure des textes de l'écran-banc : ce que dit le bandeau selon l'état du champ et les événements. */
 
 const WEEK = 7;
 const PERCENT = 100;
 const ROUND_TO = 10;
-
-export function baseKey(key: string): string {
-  return key.replace(/-re\d+$/, "");
-}
-
-function productKey(key: string, short: boolean): MessageKey {
-  return `product.${baseKey(key)}${short ? ".short" : ""}` as MessageKey;
-}
-
-export function shortLabel(locale: Locale, key: string): string {
-  return translate(locale, productKey(key, true));
-}
-
-export function fullLabel(locale: Locale, key: string): string {
-  return translate(locale, productKey(key, false));
-}
 
 /** Échéance lisible : aujourd'hui, demain, un jour de la semaine, puis « dans N j ». */
 export function whenLabel(locale: Locale, days: number, today: Date): string {
@@ -51,15 +34,6 @@ export function whenLabels(locale: Locale, today: Date): string[] {
   );
 }
 
-function whyText(locale: Locale, key: string): string {
-  const item = BENCH_ITEMS.find((i) => i.key === baseKey(key));
-  if (!item || key !== baseKey(key)) return translate(locale, "why.rebuy");
-  const params: MessageParams = { ...item.whyParams };
-  if (typeof params.recipe === "string")
-    params.recipe = translate(locale, `recipe.${params.recipe}` as MessageKey);
-  return translate(locale, item.why, params);
-}
-
 export function aisleName(
   locale: Locale,
   aisle: FieldItem["aisle"],
@@ -71,9 +45,14 @@ export function aisleName(
 }
 
 /** Ce que le copilote dit d'un produit au frigo quand on le touche. */
-function infoText(locale: Locale, b: FieldItem, today: Date): string {
-  const label = fullLabel(locale, b.key);
-  const why = whyText(locale, b.key);
+function infoText(
+  locale: Locale,
+  b: FieldItem,
+  today: Date,
+  names: ItemNames,
+): string {
+  const label = names.full(b.key);
+  const why = names.why(b.key);
   if (b.isReserve) {
     if (b.quantity < FRESHNESS.lowReserve)
       return translate(locale, "say.have.reserveLow", { label, why });
@@ -97,6 +76,7 @@ export function noticeText(
   locale: Locale,
   notice: FieldNotice,
   today: Date,
+  names: ItemNames,
 ): string | null {
   if (notice.kind === "stowed") {
     const count = notice.count ?? 0;
@@ -106,18 +86,18 @@ export function noticeText(
   }
   const b = notice.bubble;
   if (!b) return null;
-  const short = shortLabel(locale, b.key);
+  const short = names.short(b.key);
   switch (notice.kind) {
     case "info":
-      return infoText(locale, b, today);
+      return infoText(locale, b, today, names);
     case "taken":
       return translate(locale, "say.taken", { short });
     case "untaken":
       return translate(locale, "say.untaken", { short });
     case "why":
       return translate(locale, "say.why", {
-        label: fullLabel(locale, b.key),
-        why: whyText(locale, b.key),
+        label: names.full(b.key),
+        why: names.why(b.key),
       });
     case "rebuy":
       return translate(locale, "say.rebuy", { short });
@@ -158,20 +138,21 @@ export function fridgeWhisper(
   locale: Locale,
   bubbles: readonly BubbleSnapshot[],
   today: Date,
+  names: ItemNames,
 ): string {
   const urgent = bubbles
     .filter((b) => isUrgent(b))
     .sort((a, b) => a.daysLeft - b.daysLeft)
     .map(
       (b) =>
-        `${shortLabel(locale, b.key).toLowerCase()} ${whenLabel(locale, b.daysLeft, today)}`,
+        `${names.short(b.key).toLowerCase()} ${whenLabel(locale, b.daysLeft, today)}`,
     );
   const low = bubbles
     .filter(
       (b) =>
         b.state === "have" && b.isReserve && b.quantity < FRESHNESS.lowReserve,
     )
-    .map((b) => shortLabel(locale, b.key).toLowerCase());
+    .map((b) => names.short(b.key).toLowerCase());
   const parts: string[] = [];
   if (urgent.length)
     parts.push(
@@ -203,8 +184,9 @@ export function a11yLabel(
   locale: Locale,
   b: BubbleSnapshot,
   today: Date,
+  names: ItemNames,
 ): string {
-  const label = fullLabel(locale, b.key);
+  const label = names.full(b.key);
   const aisle = aisleName(locale, b.aisle, b.state === "have" ? 0 : 1);
   if (b.state === "buy")
     return translate(locale, "a11y.bubble.buy", { label, aisle });

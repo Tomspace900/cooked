@@ -249,6 +249,23 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
     expect(releaseBubble(field, 0, -0.5, 1.2, 30, 300)).toBe("none");
   });
 
+  it("keeps a fast throw a throw even when it ends over another heap", () => {
+    const field = createField(
+      [onions, { ...onions, key: "milk", aisle: "dairy" }],
+      1,
+    );
+    run(field, 120);
+    const dairy = field.pools.find((p) => p.page === 1 && p.aisle === "dairy")!;
+    const b = field.bubbles[0]!;
+    const origin = { x: b.x, y: b.y };
+    b.x = dairy.x;
+    b.y = dairy.y;
+    expect([
+      releaseBubble(field, 0, 1.5, -0.2, origin.x, origin.y),
+      field.bubbles[0]!.aisle,
+    ]).toEqual(["thrown", "produce"]);
+  });
+
   it("keeps the side throw: removed from the store list", () => {
     const field = createField([onions], 1);
     run(field, 120);

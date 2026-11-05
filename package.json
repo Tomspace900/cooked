@@ -10,6 +10,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "convex:dev": "convex dev",
+    "demo:reset": "convex run items:resetDemo",
     "android": "expo run:android",
     "typecheck": "pnpm typecheck:app && pnpm typecheck:convex",
     "typecheck:app": "tsc --noEmit -p tsconfig.json",
