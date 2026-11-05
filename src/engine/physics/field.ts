@@ -51,9 +51,18 @@ export type Bubble = FieldItem & {
   dragged: boolean;
   thrown: boolean;
   thrownAt: number;
+  /** Amenée vers toi : le souffle l'aspire (D-026). */
+  toYou: boolean;
+  toYouAt: number;
   originX: number;
   originY: number;
 };
+
+/** Ce qu'une bulle était avant d'être enlevée, pour que l'ombre la remette telle quelle. */
+export type BubbleMemory = Pick<
+  FieldItem,
+  "state" | "aisle" | "quantity" | "daysLeft"
+>;
 
 export type Pool = {
   page: Page;
@@ -73,6 +82,7 @@ export type Ghost = {
   y: number;
   at: number;
   spawned: number[];
+  prev: BubbleMemory;
 };
 
 /** Ce qui vient d'arriver dans le champ, à traduire en message pour le bandeau côté JS. */
@@ -80,6 +90,8 @@ export type FieldEvent =
   | {
       kind:
         | "finished"
+        | "emptied"
+        | "bought"
         | "removed"
         | "revived"
         | "taken"
@@ -94,6 +106,9 @@ export type FieldEvent =
   | { kind: "stowed"; count: number }
   | { kind: "page"; page: Page };
 
+/** Ce que devient une bulle lâchée après un glissé (D-026 à D-029). */
+export type Release = "toYou" | "recat" | "thrown" | "none";
+
 export type Field = {
   bubbles: Bubble[];
   pools: Pool[];
@@ -106,6 +121,8 @@ export type Field = {
   /** Descente de la feuille (tirer vers le bas), en px du cadre. */
   pull: number;
   pullDragging: boolean;
+  /** Hauteur visible du champ, en px du cadre : le souffle est en bas. */
+  height: number;
   leaving: boolean;
   ghost: Ghost | null;
   /** Mouvement réduit : coupe le flottement décoratif. */
@@ -124,7 +141,7 @@ export function pageOf(state: BubbleState): Page {
 
 function isAlive(b: Bubble): boolean {
   "worklet";
-  return !b.dead && b.pop === 0 && !b.thrown;
+  return !b.dead && b.pop === 0 && !b.thrown && !b.toYou;
 }
 
 export function isUrgent(b: FieldItem): boolean {
@@ -240,6 +257,8 @@ function makeBubble(item: FieldItem, id: number, x: number, y: number): Bubble {
     dragged: false,
     thrown: false,
     thrownAt: 0,
+    toYou: false,
+    toYouAt: 0,
     originX: x,
     originY: y,
   };
@@ -248,6 +267,7 @@ function makeBubble(item: FieldItem, id: number, x: number, y: number): Bubble {
 export function createField(
   items: readonly FieldItem[],
   page: Page = 0,
+  height: number = FRAME.height,
 ): Field {
   const field: Field = {
     bubbles: [],
@@ -258,6 +278,7 @@ export function createField(
     pagerDragging: false,
     pull: 0,
     pullDragging: false,
+    height,
     leaving: false,
     ghost: null,
     calm: false,
@@ -282,20 +303,144 @@ function push(field: Field, event: FieldEvent): void {
   field.events.push(event);
 }
 
-export function killBubble(
+function normalizeKey(key: string): string {
+  "worklet";
+  return key.replace(/-re\d+$/, "");
+}
+
+/** Une bulle à acheter ou prise, pour le même produit, existe déjà. */
+function listedIndex(field: Field, key: string): number {
+  "worklet";
+  const k = normalizeKey(key);
+  for (let i = 0; i < field.bubbles.length; i++) {
+    const c = field.bubbles[i]!;
+    if (isAlive(c) && c.state !== "have" && normalizeKey(c.key) === k) return i;
+  }
+  return -1;
+}
+
+function memoryOf(b: Bubble): BubbleMemory {
+  "worklet";
+  return {
+    state: b.state,
+    aisle: b.aisle,
+    quantity: b.quantity,
+    daysLeft: b.daysLeft,
+  };
+}
+
+/** Pose une bulle qui change de page directement sur son tas : elle y grandit, hors de la vue. */
+function placeAtHome(field: Field, b: Bubble): void {
+  "worklet";
+  const pool = field.pools[homePoolOf(field, b)]!;
+  b.x = pool.x + (seeded(b.id + 3) - 0.5) * SPAWN_JITTER;
+  b.y = pool.y + (seeded(b.id + 5) - 0.5) * SPAWN_JITTER;
+  b.vx = 0;
+  b.vy = 0;
+  b.scale = 0.3;
+}
+
+/** La bulle disparaît : d'un coup (déjà hors de l'écran) ou en se dissolvant sur place. */
+function vanish(b: Bubble, fade: boolean): void {
+  "worklet";
+  if (fade) b.pop = 0.01;
+  else b.dead = true;
+}
+
+/**
+ * Fini, au frigo (D-028) : vers toi ou sur le côté, c'est pareil. Le frais disparaît ; une réserve repart en verre
+ * vide vers le magasin, sauf si elle est déjà sur la liste. Laisse une ombre à (x, y) pour annuler.
+ */
+function finishBubble(
   field: Field,
   index: number,
   x: number,
   y: number,
-  spawned: number[],
+  fade: boolean,
 ): void {
   "worklet";
   const b = field.bubbles[index]!;
-  b.dead = true;
+  const prev = memoryOf(b);
+  field.ghost = { index, x, y, at: field.time, spawned: [], prev };
+  const dup = b.isReserve ? listedIndex(field, b.key) : -1;
+  if (b.isReserve && dup < 0) {
+    b.state = "buy";
+    b.quantity = 0;
+    b.daysLeft = 0;
+    placeAtHome(field, b);
+    push(field, { kind: "emptied", index });
+    return;
+  }
+  if (dup >= 0) field.bubbles[dup]!.jiggle = 1;
+  vanish(b, fade);
+  push(field, { kind: "finished", index });
+}
+
+/** Enlever une bulle (lancer de côté, ou TalkBack) : finie au frigo, retirée de la liste au magasin. */
+export function removeBubble(
+  field: Field,
+  index: number,
+  x: number,
+  y: number,
+  fade: boolean,
+): void {
+  "worklet";
+  const b = field.bubbles[index]!;
   b.thrown = false;
   b.dragged = false;
-  field.ghost = { index, x, y, at: field.time, spawned };
-  push(field, { kind: b.state === "have" ? "finished" : "removed", index });
+  if (b.state === "have") {
+    finishBubble(field, index, x, y, fade);
+    return;
+  }
+  field.ghost = {
+    index,
+    x,
+    y,
+    at: field.time,
+    spawned: [],
+    prev: memoryOf(b),
+  };
+  vanish(b, fade);
+  push(field, { kind: "removed", index });
+}
+
+/**
+ * Une course achetée se range : au frigo avec la durée de son rayon (estimée, D-031) ; le non-alimentaire disparaît.
+ * Renvoie vrai si elle est au frigo.
+ */
+function stowBubble(field: Field, b: Bubble, fade: boolean): boolean {
+  "worklet";
+  if (findPool(field, 0, b.aisle) < 0) {
+    vanish(b, fade);
+    return false;
+  }
+  b.state = "have";
+  b.quantity = FULL;
+  b.daysLeft = SHELF_LIFE_DAYS[b.aisle];
+  return true;
+}
+
+/** Le souffle a reçu la bulle : finie au frigo, achetée et rangée au magasin (D-027 à D-029). */
+function arriveToYou(field: Field, index: number): void {
+  "worklet";
+  const b = field.bubbles[index]!;
+  b.toYou = false;
+  b.dragged = false;
+  if (b.state === "have") {
+    finishBubble(field, index, b.originX, b.originY, false);
+    return;
+  }
+  const prev = memoryOf(b);
+  field.ghost = {
+    index,
+    x: b.originX,
+    y: b.originY,
+    at: field.time,
+    spawned: [],
+    prev,
+  };
+  if (stowBubble(field, b, false)) placeAtHome(field, b);
+  push(field, { kind: "bought", index });
 }
 
 /** Facteur d'un lissage exponentiel calé sur 60 Hz, corrigé pour un pas de temps quelconque. */
@@ -411,7 +556,25 @@ export function stepField(field: Field, dtMs: number): number {
         b.y < -PHYSICS.offscreenMargin ||
         b.y > FRAME.height + PHYSICS.offscreenMargin;
       if (out || field.time - b.thrownAt > PHYSICS.thrownMaxMs)
-        killBubble(field, i, b.originX, b.originY, []);
+        removeBubble(field, i, b.originX, b.originY, false);
+      return;
+    }
+    if (b.toYou) {
+      const tx = FRAME.width / 2 + pageOf(b.state) * FRAME.width;
+      const ty = field.height - PHYSICS.breath.fromBottom;
+      const damping = PHYSICS.toYou.damping ** s;
+      b.vx = (b.vx + (tx - b.x) * PHYSICS.toYou.pull * s) * damping;
+      b.vy = (b.vy + (ty - b.y) * PHYSICS.toYou.pull * s) * damping;
+      b.x += b.vx * s;
+      b.y += b.vy * s;
+      b.scale +=
+        (PHYSICS.toYou.minScale - b.scale) *
+        lerpFactor(PHYSICS.toYou.shrink, s);
+      if (
+        Math.hypot(tx - b.x, ty - b.y) < PHYSICS.toYou.arrive ||
+        field.time - b.toYouAt > PHYSICS.toYou.maxMs
+      )
+        arriveToYou(field, i);
       return;
     }
     if (b.pop > 0) {
@@ -517,7 +680,7 @@ export function isSettled(field: Field, energy: number): boolean {
   for (let i = 0; i < field.bubbles.length; i++) {
     const b = field.bubbles[i]!;
     if (b.dead) continue;
-    if (b.thrown || b.pop > 0 || b.dragged) return false;
+    if (b.thrown || b.toYou || b.pop > 0 || b.dragged) return false;
     if (Math.abs(levelOf(b) - b.fill) > PHYSICS.restEpsilon) return false;
     if (
       Math.abs(1 - b.scale) > PHYSICS.restEpsilon ||
@@ -560,22 +723,6 @@ export function hitGhost(
     !!g &&
     Math.hypot(x - g.x, y - g.y) <= Math.max(minRadius, GESTURES.ghostSize / 2)
   );
-}
-
-function normalizeKey(key: string): string {
-  "worklet";
-  return key.replace(/-re\d+$/, "");
-}
-
-/** Une bulle à acheter ou prise, pour le même produit, existe déjà. */
-function listedIndex(field: Field, key: string): number {
-  "worklet";
-  const k = normalizeKey(key);
-  for (let i = 0; i < field.bubbles.length; i++) {
-    const c = field.bubbles[i]!;
-    if (isAlive(c) && c.state !== "have" && normalizeKey(c.key) === k) return i;
-  }
-  return -1;
 }
 
 export function spawnBubble(
@@ -652,7 +799,7 @@ export function holdBubble(field: Field, index: number): void {
   push(field, { kind: "why", index });
 }
 
-/** Jeter (jamais vers le bas) : la bulle file hors de l'écran puis laisse son ombre. Vitesses en px/ms. */
+/** Lancer de côté (jamais vers le bas : c'est le souffle ou le retour) : la bulle file hors de l'écran. Vitesses en px/ms. */
 export function throwBubble(
   field: Field,
   index: number,
@@ -678,7 +825,62 @@ export function throwBubble(
   return true;
 }
 
-/** Toucher l'ombre en pointillés : la bulle revient à l'endroit d'où elle a été jetée. */
+/** Centre du souffle sur la page courante (coordonnées de la bande des deux pages). */
+function breathX(field: Field): number {
+  "worklet";
+  return FRAME.width / 2 + field.page * FRAME.width;
+}
+
+/** Le point (x, y) est dans la zone du souffle, en bas de la page courante (D-026). */
+export function inBreath(field: Field, x: number, y: number): boolean {
+  "worklet";
+  return (
+    y >= field.height - GESTURES.breathDropHeight &&
+    Math.abs(x - breathX(field)) <= GESTURES.breathHalfWidth
+  );
+}
+
+/** Un lancer parti de (x, y) à (vx, vy) px/ms vise le souffle : sa trajectoire coupe la zone du souffle. */
+export function aimsAtBreath(
+  field: Field,
+  x: number,
+  y: number,
+  vx: number,
+  vy: number,
+): boolean {
+  "worklet";
+  if (vy <= 0 || Math.hypot(vx, vy) <= GESTURES.flickSpeed) return false;
+  const targetY = field.height - GESTURES.breathDropHeight / 2;
+  if (y >= targetY) return inBreath(field, x, y);
+  const xAt = x + (vx * (targetY - y)) / vy;
+  return Math.abs(xAt - breathX(field)) <= GESTURES.breathHalfWidth;
+}
+
+/**
+ * Amener une bulle vers toi (D-026) : le souffle l'aspire, puis elle est finie (frigo) ou achetée et rangée
+ * (magasin). (vx, vy) en px/ms : l'élan du lancer, nul pour un dépôt. (originX, originY) : où laisser l'ombre.
+ */
+export function sendToYou(
+  field: Field,
+  index: number,
+  vx: number,
+  vy: number,
+  originX: number,
+  originY: number,
+): void {
+  "worklet";
+  const b = field.bubbles[index];
+  if (!b || !isAlive(b)) return;
+  b.toYou = true;
+  b.toYouAt = field.time;
+  b.dragged = false;
+  b.originX = originX;
+  b.originY = originY;
+  b.vx = vx * PHYSICS.frameMs;
+  b.vy = vy * PHYSICS.frameMs;
+}
+
+/** Toucher l'ombre en pointillés : la bulle revient telle qu'elle était, à l'endroit d'où elle est partie. */
 export function reviveGhost(field: Field): void {
   "worklet";
   const g = field.ghost;
@@ -687,6 +889,11 @@ export function reviveGhost(field: Field): void {
   b.dead = false;
   b.pop = 0;
   b.thrown = false;
+  b.toYou = false;
+  b.state = g.prev.state;
+  b.aisle = g.prev.aisle;
+  b.quantity = g.prev.quantity;
+  b.daysLeft = g.prev.daysLeft;
   b.x = g.x;
   b.y = g.y;
   b.vx = 0;
@@ -699,6 +906,19 @@ export function reviveGhost(field: Field): void {
   });
   field.ghost = null;
   push(field, { kind: "revived", index: g.index });
+}
+
+/** La bulle change de rayon (même page) ; renvoie faux si ce rayon n'a pas de tas sur sa page. */
+export function recatTo(field: Field, index: number, aisle: AisleId): boolean {
+  "worklet";
+  const b = field.bubbles[index];
+  if (!b || !isAlive(b) || b.aisle === aisle) return false;
+  const page = pageOf(b.state);
+  if (findPool(field, page, aisle) < 0) return false;
+  b.aisle = aisle;
+  b.jiggle = 1;
+  push(field, { kind: "recat", index, aisle, page });
+  return true;
 }
 
 /** Déposer sur un autre tas de la même page : la bulle change de rayon. */
@@ -717,39 +937,73 @@ export function recatBubble(
     if (
       Math.hypot(x - p.x, y - p.y) <
       Math.max(GESTURES.recatRadiusMin, p.radius + GESTURES.recatRadiusPad)
-    ) {
-      b.aisle = p.aisle;
-      b.jiggle = 1;
-      push(field, { kind: "recat", index, aisle: p.aisle, page });
-      return true;
-    }
+    )
+      return recatTo(field, index, p.aisle);
   }
   return false;
 }
 
-/** En revenant au frigo, les courses prises se rangent ; le non-alimentaire disparaît (handoff/docs/06). */
+/**
+ * Bulle lâchée après un glissé, à sa position actuelle, avec la vitesse du doigt (px/ms). Dans l'ordre : déposée sur
+ * le souffle, sur un autre tas, lancée vers le souffle, lancée sur le côté ; sinon elle rentre dans son tas.
+ */
+export function releaseBubble(
+  field: Field,
+  index: number,
+  vx: number,
+  vy: number,
+  originX: number,
+  originY: number,
+): Release {
+  "worklet";
+  const b = field.bubbles[index]!;
+  b.dragged = false;
+  if (inBreath(field, b.x, b.y)) {
+    sendToYou(field, index, 0, 0, originX, originY);
+    return "toYou";
+  }
+  if (recatBubble(field, index, b.x, b.y)) return "recat";
+  if (aimsAtBreath(field, b.x, b.y, vx, vy)) {
+    sendToYou(field, index, vx, vy, originX, originY);
+    return "toYou";
+  }
+  if (throwBubble(field, index, vx, vy, originX, originY)) return "thrown";
+  return "none";
+}
+
+/**
+ * Tout le panier se range d'un coup. Plus appelé en changeant de page (D-027) : gardé pour l'intention « j'ai fini
+ * mes courses » de la Phase 4.
+ */
 export function stowTaken(field: Field): number {
   "worklet";
   let count = 0;
   field.bubbles.forEach((b) => {
     if (!isAlive(b) || b.state !== "taken") return;
     count++;
-    if (findPool(field, 0, b.aisle) < 0) {
-      b.pop = 0.01;
-      return;
-    }
-    b.state = "have";
-    b.quantity = FULL;
-    b.daysLeft = SHELF_LIFE_DAYS[b.aisle];
+    stowBubble(field, b, true);
   });
   if (count) push(field, { kind: "stowed", count });
   return count;
 }
 
+/** Changer de page ne range rien (D-027) : les bulles du panier attendent qu'on les amène vers soi. */
 export function goToPage(field: Field, page: Page): void {
   "worklet";
   if (page === field.page) return;
   field.page = page;
   push(field, { kind: "page", page });
-  if (page === 0) stowTaken(field);
+}
+
+/** Un glissé parti du vide : gauche-droite = pages, vers le bas = revenir. Null tant que l'axe n'est pas clair. */
+export function voidDrag(dx: number, dy: number): "pager" | "pull" | null {
+  "worklet";
+  if (
+    Math.abs(dx) > GESTURES.axisLock &&
+    Math.abs(dx) > Math.abs(dy) * GESTURES.axisRatio
+  )
+    return "pager";
+  if (dy > GESTURES.axisLock && dy > Math.abs(dx) * GESTURES.axisRatio)
+    return "pull";
+  return null;
 }

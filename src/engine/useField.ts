@@ -9,7 +9,7 @@ import {
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { FRAME, GESTURES, PHYSICS } from "@/design/tokens";
+import { type AisleId, FRAME, GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
   createField,
@@ -22,11 +22,14 @@ import {
   holdBubble,
   isSettled,
   type Page,
-  recatBubble,
+  recatTo,
+  releaseBubble,
+  removeBubble,
   reviveGhost,
+  sendToYou,
   stepField,
   tapBubble,
-  throwBubble,
+  voidDrag,
 } from "./physics/field";
 
 type Sample = { x: number; y: number; t: number };
@@ -53,7 +56,16 @@ export type BubbleSnapshot = FieldItem & {
   r: number;
 };
 
-export type A11yAction = "tap" | "hold" | "finish";
+/**
+ * Équivalents TalkBack des gestes : toucher, maintenir, enlever (lancer de côté), amener vers toi (vers le souffle)
+ * et déposer sur le tas d'un autre rayon.
+ */
+export type A11yAction =
+  | "tap"
+  | "hold"
+  | "finish"
+  | "toYou"
+  | `recat:${AisleId}`;
 
 /** Un événement du champ, enrichi de ce que le thread JS doit savoir de la bulle pour en parler. */
 export type FieldNotice = {
@@ -78,6 +90,8 @@ export type FieldOptions = {
   /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */
   scale: number;
   originY: number;
+  /** Hauteur visible du champ, en px du cadre (le souffle est en bas). */
+  height: number;
   onEvents: (notices: FieldNotice[], page: Page) => void;
   onHoldStart: () => void;
   onLeave: () => void;
@@ -113,8 +127,8 @@ export function useField(
   options: FieldOptions,
 ): FieldController {
   const initial = useMemo(
-    () => createField(items, options.page),
-    [items, options.page],
+    () => createField(items, options.page, options.height),
+    [items, options.page, options.height],
   );
   const field = useSharedValue<Field>(initial);
   const frame = useSharedValue(0);
@@ -230,6 +244,7 @@ export function useField(
           b.dead ||
           b.pop > 0 ||
           b.thrown ||
+          b.toYou ||
           (b.state === "have" ? 0 : 1) !== f.page
         )
           return;
@@ -362,19 +377,10 @@ export function useField(
         return;
       }
       if (p.mode === "field") {
-        if (
-          Math.abs(dx) > GESTURES.axisLock &&
-          Math.abs(dx) > Math.abs(dy) * GESTURES.axisRatio
-        ) {
-          p.mode = "pager";
-          f.pagerDragging = true;
-        } else if (
-          dy > GESTURES.axisLock &&
-          dy > Math.abs(dx) * GESTURES.axisRatio
-        ) {
-          p.mode = "pull";
-          f.pullDragging = true;
-        }
+        const drag = voidDrag(dx, dy);
+        if (drag === "pager") f.pagerDragging = true;
+        if (drag === "pull") f.pullDragging = true;
+        if (drag) p.mode = drag;
       }
       if (p.mode === "pager") {
         let o = p.baseOffset + dx;
@@ -412,8 +418,7 @@ export function useField(
           if (Date.now() - p.downAt < GESTURES.tapMaxMs) tapBubble(f, p.index);
           return;
         }
-        if (recatBubble(f, p.index, b.x, b.y)) return;
-        throwBubble(f, p.index, vx, vy, p.originX, p.originY);
+        releaseBubble(f, p.index, vx, vy, p.originX, p.originY);
         return;
       }
       if (mode === "pager") {
@@ -446,15 +451,10 @@ export function useField(
         if (!b) return;
         if (action === "tap") tapBubble(f, index);
         if (action === "hold") holdBubble(f, index);
-        if (action === "finish") {
-          const { x, y } = b;
-          b.pop = 0.01;
-          f.ghost = { index, x, y, at: f.time, spawned: [] };
-          f.events.push({
-            kind: b.state === "have" ? "finished" : "removed",
-            index,
-          });
-        }
+        if (action === "finish") removeBubble(f, index, b.x, b.y, true);
+        if (action === "toYou") sendToYou(f, index, 0, 0, b.x, b.y);
+        if (action.startsWith("recat:"))
+          recatTo(f, index, action.slice("recat:".length) as AisleId);
       });
     },
     [field, setActive],

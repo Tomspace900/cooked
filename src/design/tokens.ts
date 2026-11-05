@@ -283,6 +283,19 @@ export const PHYSICS = {
   thrownSpeedGain: 16,
   thrownMaxMs: 1000,
   offscreenMargin: 80,
+  /**
+   * Bulle amenée vers toi (D-026) : le souffle l'aspire. Attraction par image à 60 Hz, rétrécissement, distance
+   * d'arrivée (px du cadre) et durée maximale. Le souffle reçoit la bulle à `fromBottom` px du bas du champ.
+   */
+  toYou: {
+    pull: 0.03,
+    damping: 0.8,
+    shrink: 0.12,
+    minScale: 0.2,
+    arrive: 18,
+    maxMs: 700,
+  },
+  breath: { fromBottom: 24 },
   takenScale: 0.86,
   pool: { min: 48, max: 92, empty: 34, gain: 1.15, pad: 18, bubblePad: 4 },
   bubble: { freshMin: 24, freshPerQty: 6, glass: 28, defaultQty: 0.5 },
@@ -382,6 +395,12 @@ export const GESTURES = {
   recatRadiusMin: 60,
   recatRadiusPad: 14,
   minTouchDp: 48,
+  /**
+   * Zone du souffle où déposer une bulle (D-026), en px du cadre : bande en bas du champ, centrée. Un lancer vise
+   * le souffle si sa trajectoire coupe cette bande à moins de `breathHalfWidth` du centre.
+   */
+  breathDropHeight: 110,
+  breathHalfWidth: 150,
   velocitySamples: 6,
   ghostSize: 58,
 } as const;

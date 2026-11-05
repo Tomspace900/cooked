@@ -60,7 +60,7 @@ function whyText(locale: Locale, key: string): string {
   return translate(locale, item.why, params);
 }
 
-function aisleName(
+export function aisleName(
   locale: Locale,
   aisle: FieldItem["aisle"],
   page: number,
@@ -125,6 +125,17 @@ export function noticeText(
       return translate(locale, "say.alreadyListed", { short });
     case "finished":
       return translate(locale, "say.finished", { short });
+    case "emptied":
+      return translate(locale, "say.emptied", { short });
+    case "bought":
+      if (b.state !== "have")
+        return translate(locale, "say.bought.gone", { short });
+      if (b.daysLeft >= FRESHNESS.stockDays)
+        return translate(locale, "say.bought.cupboard", { short });
+      return translate(locale, "say.bought.fridge", {
+        short,
+        when: whenLabel(locale, b.daysLeft, today),
+      });
     case "removed":
       return translate(locale, "say.removed", { short });
     case "revived":

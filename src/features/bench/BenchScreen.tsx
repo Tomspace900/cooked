@@ -11,16 +11,19 @@ import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AISLES,
+  type AisleId,
   DESTINATIONS,
   FONTS,
   FRAME,
   MOTION,
+  POOL_LAYOUT,
   THEMES,
   TYPE,
 } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
 import type { Page } from "@/engine/physics/field";
 import {
+  type A11yAction,
   type BubbleSnapshot,
   type FieldNotice,
   type IdleMode,
@@ -34,6 +37,7 @@ import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import {
   a11yLabel,
+  aisleName,
   fridgeWhisper,
   noticeText,
   shortLabel,
@@ -64,6 +68,19 @@ const INITIAL_SNAPSHOT: BubbleSnapshot[] = BENCH_ITEMS.map((item, index) => ({
 const HINT_FROM_BOTTOM = 128;
 const DISH_SEED = { x: 292, y: 26 } as const;
 const SEED_HIT = 56;
+/** Événements qui laissent une ombre à toucher pour annuler (5 s). */
+const LEAVES_GHOST: FieldNotice["kind"][] = [
+  "finished",
+  "emptied",
+  "bought",
+  "removed",
+];
+
+/** Les rayons qui ont un tas sur une page : cibles de l'action TalkBack « ranger en… ». */
+function aislesOn(page: Page): AisleId[] {
+  const layout = page === 0 ? POOL_LAYOUT.fridge : POOL_LAYOUT.store;
+  return AISLES.map((a) => a.id).filter((id) => layout[id] !== undefined);
+}
 
 /** Écran-banc de la Phase 0 : 40 bulles, frigo et magasin, tous les gestes du champ (handoff/docs/08). */
 export function BenchScreen({ options }: { options: BenchOptions }) {
@@ -76,12 +93,16 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   const th = THEMES[daylight.theme];
   const scale = width / FRAME.width;
   const originY = insets.top;
+  const fieldHeight = height / scale - originY / scale;
   const today = useMemo(() => new Date(), []);
 
   const [page, setPage] = useState<Page>(options.page);
   const [snapshot, setSnapshot] = useState<BubbleSnapshot[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Produit dont l'ombre est encore là : TalkBack propose alors « Annuler ». */
+  const [ghostKey, setGhostKey] = useState<string | null>(null);
+  const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaving = useRef(false);
 
   const say = useCallback((text: string) => {
@@ -108,8 +129,18 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
           return;
         }
         if (notice.kind === "taken") haptic("take");
-        else if (notice.kind === "rebuy") haptic("confirm");
+        else if (notice.kind === "rebuy" || notice.kind === "bought")
+          haptic("confirm");
         else haptic("tap");
+        if (LEAVES_GHOST.includes(notice.kind) && notice.bubble) {
+          if (ghostTimer.current) clearTimeout(ghostTimer.current);
+          setGhostKey(notice.bubble.key);
+          ghostTimer.current = setTimeout(
+            () => setGhostKey(null),
+            MOTION.dur.ghost,
+          );
+        }
+        if (notice.kind === "revived") setGhostKey(null);
         const text = noticeText(locale, notice, today);
         if (text) say(text);
       });
@@ -123,6 +154,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
     idle: options.idle,
     scale,
     originY,
+    height: fieldHeight,
     onEvents,
     onHoldStart: () => haptic("tick"),
     onLeave: goBack,
@@ -199,14 +231,21 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
 
   const a11yBubbles = useMemo<A11yBubble[]>(() => {
     if (!screenReader) return [];
-    return onPage.map((b) => ({
-      ...b,
-      label: a11yLabel(locale, b, today),
-      actions:
+    return onPage.map((b) => {
+      const bubblePage: Page = b.state === "have" ? 0 : 1;
+      const recat = aislesOn(bubblePage)
+        .filter((id) => id !== b.aisle)
+        .map((id) => ({
+          name: `recat:${id}` as A11yAction,
+          label: t("a11y.action.recat", {
+            aisle: aisleName(locale, id, bubblePage).toLowerCase(),
+          }),
+        }));
+      const actions: A11yBubble["actions"] =
         b.state === "have"
           ? [
               { name: "tap", label: t("a11y.action.why") },
-              { name: "finish", label: t("a11y.action.finished") },
+              { name: "toYou", label: t("a11y.action.finished") },
               { name: "hold", label: t("a11y.action.rebuy") },
             ]
           : [
@@ -216,10 +255,16 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
                   b.state === "buy" ? "a11y.action.take" : "a11y.action.untake",
                 ),
               },
+              { name: "toYou", label: t("a11y.action.bought") },
               { name: "finish", label: t("a11y.action.remove") },
               { name: "hold", label: t("a11y.action.reason") },
-            ],
-    }));
+            ];
+      return {
+        ...b,
+        label: a11yLabel(locale, b, today),
+        actions: [...actions, ...recat],
+      };
+    });
   }, [screenReader, onPage, locale, t, today]);
 
   return (
@@ -298,6 +343,17 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
               onPress: () => switchPage(page === 0 ? 1 : 0),
             },
             { key: "back", label: t("a11y.back"), onPress: leave },
+            ...(ghostKey
+              ? [
+                  {
+                    key: "ghost",
+                    label: t("a11y.ghost", {
+                      short: shortLabel(locale, ghostKey),
+                    }),
+                    onPress: controller.revive,
+                  },
+                ]
+              : []),
           ]}
         />
       ) : null}

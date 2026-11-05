@@ -646,7 +646,7 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
   drawPoolLabels(canvas, scene);
   visible.forEach((i) => {
     const b = field.bubbles[i]!;
-    if (b.pop === 0) drawBubbleLabel(canvas, b, scene);
+    if (b.pop === 0 && !b.toYou) drawBubbleLabel(canvas, b, scene);
   });
   canvas.restore();
 

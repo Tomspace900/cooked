@@ -21,7 +21,7 @@ export const fr = {
   "fridge.whisper.calm": "Rien ne presse dans ton frigo.",
   "store.whisper.toTake": "{count} à prendre, dans l’ordre des rayons.",
   "store.whisper.allTaken":
-    "Tout est dans ton panier. Glisse vers ton frigo pour ranger.",
+    "Tout est dans ton panier. Amène-les vers toi pour ranger.",
   "store.whisper.empty": "Liste vide. Touche le souffle pour ajouter.",
   "list.and": " et ",
 
@@ -55,6 +55,11 @@ export const fr = {
   "say.rebuy": "{short} : une bulle vide part vers ta liste du magasin.",
   "say.alreadyListed": "{short} : déjà sur ta liste.",
   "say.finished": "{short} : fini. Touche son ombre pour annuler.",
+  "say.emptied":
+    "{short} : fini, de retour sur ta liste. Touche son ombre pour annuler.",
+  "say.bought.fridge": "{short} : au frigo. À finir {when}, estimé.",
+  "say.bought.cupboard": "{short} : rangé au placard.",
+  "say.bought.gone": "{short} : acheté.",
   "say.removed": "{short} : retiré de la liste. Touche son ombre pour annuler.",
   "say.revived": "{short} : revenu.",
   "say.recat": "{short} : rangé en {aisle}.",
@@ -72,7 +77,7 @@ export const fr = {
 
   "hint.fridge": "glisse ← : le magasin · glisse ↓ : retour au plat",
   "hint.store":
-    "touche : dans le panier · jette : retiré · maintiens : pourquoi",
+    "touche : dans le panier · vers le souffle : acheté · jette : retiré",
 
   "a11y.bubble.have": "{label}, au frigo, {status}, {aisle}.",
   "a11y.bubble.reserve":
@@ -84,6 +89,8 @@ export const fr = {
   "a11y.action.rebuy": "à racheter",
   "a11y.action.take": "dans le panier",
   "a11y.action.untake": "ressortir du panier",
+  "a11y.action.bought": "acheté, ranger au frigo",
+  "a11y.action.recat": "ranger en {aisle}",
   "a11y.action.remove": "retirer de la liste",
   "a11y.action.reason": "pourquoi",
   "a11y.ghost": "Annuler : faire revenir {short}",

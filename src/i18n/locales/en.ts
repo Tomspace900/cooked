@@ -23,7 +23,7 @@ export const en: Record<MessageKey, string> = {
   "fridge.whisper.calm": "Nothing urgent in your fridge.",
   "store.whisper.toTake": "{count} to grab, in aisle order.",
   "store.whisper.allTaken":
-    "Everything’s in your cart. Swipe to your fridge to put it away.",
+    "Everything’s in your cart. Bring them to you to put them away.",
   "store.whisper.empty": "Empty list. Touch the breath to add something.",
   "list.and": " and ",
 
@@ -57,6 +57,11 @@ export const en: Record<MessageKey, string> = {
   "say.rebuy": "{short}: an empty bubble is off to your store list.",
   "say.alreadyListed": "{short}: already on your list.",
   "say.finished": "{short}: finished. Touch its shadow to undo.",
+  "say.emptied":
+    "{short}: finished, back on your list. Touch its shadow to undo.",
+  "say.bought.fridge": "{short}: in the fridge. Finish it {when}, estimated.",
+  "say.bought.cupboard": "{short}: in the pantry.",
+  "say.bought.gone": "{short}: bought.",
   "say.removed": "{short}: off the list. Touch its shadow to undo.",
   "say.revived": "{short}: back.",
   "say.recat": "{short}: moved to {aisle}.",
@@ -73,7 +78,7 @@ export const en: Record<MessageKey, string> = {
   "why.boughtToday": "Bought today",
 
   "hint.fridge": "swipe ←: the store · swipe ↓: back to the dish",
-  "hint.store": "touch: in the cart · throw: removed · hold: why",
+  "hint.store": "touch: in the cart · to the breath: bought · throw: removed",
 
   "a11y.bubble.have": "{label}, in the fridge, {status}, {aisle}.",
   "a11y.bubble.reserve": "{label}, in reserve, {percent}% left, {aisle}.",
@@ -84,6 +89,8 @@ export const en: Record<MessageKey, string> = {
   "a11y.action.rebuy": "buy again",
   "a11y.action.take": "in the cart",
   "a11y.action.untake": "take out of the cart",
+  "a11y.action.bought": "bought, put it away",
+  "a11y.action.recat": "move to {aisle}",
   "a11y.action.remove": "remove from the list",
   "a11y.action.reason": "why",
   "a11y.ghost": "Undo: bring back {short}",

@@ -24,8 +24,8 @@ Build lue : celle installée sur le Pixel le 2026-11-05 à 10:05 (code de `62d40
 
 ## À corriger (étape 10, ou dès l'étape qui touche le code)
 
-1. Exposer l'ombre : élément « Annuler : faire revenir {short} » (`a11y.ghost`) tant que l'ombre vit, branché sur `revive()`.
-2. Ajouter à `A11yAction` « vers toi » et « changer de rayon » (étape 2), avec leurs libellés fr et en.
+1. Exposer l'ombre : élément « Annuler : faire revenir {short} » (`a11y.ghost`) tant que l'ombre vit, branché sur `revive()`. **Codé à l'étape 2**, à vérifier avec TalkBack.
+2. Ajouter à `A11yAction` « vers toi » et « changer de rayon », avec leurs libellés fr et en. **Codé à l'étape 2** (`toYou`, `recat:<rayon>` : « fini » au frigo, « acheté, ranger au frigo » au magasin, « ranger en… » par rayon), à vérifier avec TalkBack.
 3. Remplacer les `onTouchEnd` des éléments accessibles par un `onPress` (ou ajouter `onAccessibilityTap`), et ne garder qu'un seul « Revenir au plat ».
 4. Faire dire le résultat d'une action : `accessibilityLiveRegion="polite"` sur le message du bandeau, ou une annonce explicite.
 5. Dérouler ensuite le test sur le Pixel avec Thomas : lire une bulle, chaque action, 48 dp (`uiautomator dump`, 1 dp = 3 px sur le Pixel 11 Pro), changer de page, revenir, annuler.
