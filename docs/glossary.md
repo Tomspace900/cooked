@@ -33,3 +33,8 @@ Le code est entièrement en anglais, valeurs d'énumérations comprises. Ce tabl
 | racheter                                                                             | `rebuy`                                                     |
 | humeur                                                                               | `mood`                                                      |
 | chef d'orchestre                                                                     | `conductor`                                                 |
+| vers toi (déposer ou lancer une bulle sur le souffle, D-026)                         | `toBreath` (nom provisoire)                                 |
+| fini (au frigo)                                                                      | `finish`                                                    |
+| acheté, rangé au frigo (au magasin)                                                  | `stow`                                                      |
+| clé d'un produit du catalogue                                                        | `catalogKey`                                                |
+| pourquoi (« coché au magasin le 31/10 »)                                             | `why`                                                       |

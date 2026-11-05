@@ -23,11 +23,12 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 
    Ne jamais livrer un geste sans son équivalent.
 3. **Une seule grammaire de gestes** (docs/04). Avant d'ajouter un geste, vérifie qu'il ne contredit aucune règle existante :
-   - glisser vers le bas = revenir, et le retour système Android fait la même chose ;
+   - glisser vers le bas **depuis le vide** = revenir, et le retour système Android fait la même chose ;
+   - déposer ou lancer une bulle **vers le souffle** = vers toi : fini au frigo, acheté et rangé au magasin (D-026) ;
    - gauche-droite = pages ou étapes ;
    - maintenir = action secondaire, avec un anneau de progression ;
    - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
-   - le souffle en bas = parler ou écrire ;
+   - le souffle en bas = écrire (toucher), parler (maintenir), recevoir une bulle ;
    - les points en haut à droite = aller ailleurs.
 4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 11 Pro (le handoff craignait la chauffe du Pixel 9 Pro) :
    - la physique des bulles tourne en worklets Reanimated, sur le thread UI, jamais dans un état React à chaque image ;
