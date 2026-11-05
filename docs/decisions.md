@@ -181,3 +181,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : premier essai de D-023 sur le Pixel : réveiller seulement les boucles décoratives (morph, clapotis) est imperceptible.
 - Décision (Thomas) : quand il se balade avec le téléphone ou le secoue, les bulles s'agitent, s'entrechoquent et se déforment de manière fluide et organique.
 - Conséquences : l'accélération linéaire du téléphone (sans la gravité) entre dans l'intégrateur comme une force d'inertie ; les chocs font vibrer les bulles ; étirement selon la vitesse ; le liquide penche ; les gouttes du plat sont tenues par des ressorts. Capteur à 60 Hz en mouvement, 10 Hz au repos. Seuil de réveil calibré : 0,15 g (posé : max 0,005 g ; tenu immobile : max 0,121 g ; en marchant : médiane 0,23 g). Intensité réglée avec Thomas sur le Pixel en trois essais (réaction ÷4 par rapport au premier jet) ; les bulles ne vibrent qu'aux chocs francs (vitesse de rapprochement > 0,6 px/image), pas en se baladant.
+
+## D-025 — Phase 0 validée, TalkBack en dette (2026-11-05)
+
+- Contexte : critères de la Phase 0 vérifiés sur le Pixel 11 Pro (docs/bench/phase-0.md) : 120 Hz tenus sans image perdue, +0,4 °C en 10 min en mode mouvement après allègement du dessin, pause au repos, mouvement réduit respecté (émulateur), 38 tests Jest. Seul le test avec TalkBack n'a pas été fait.
+- Options : tester TalkBack avant de valider · valider sans
+- Décision (Thomas) : Phase 0 validée sans test TalkBack.
+- Conséquences : **dette** : la couche accessible du champ (actions nommées, zones de 48 dp, éléments invisibles pour changer de page, revenir, annuler) doit être testée avec TalkBack au début de la Phase 1, avant de bâtir le frigo dessus. Push sur GitHub et build EAS de dev à jour, comme prévu à la fin d'une phase (D-014, D-001).
