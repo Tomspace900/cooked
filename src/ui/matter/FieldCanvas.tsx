@@ -11,6 +11,7 @@ import {
   type FieldTexts,
   type Seed,
 } from "./drawField";
+import { createMatterKit } from "./matterKit";
 
 const outfitSemiBold = require("../../../assets/fonts/Outfit-SemiBold.ttf");
 const outfitBold = require("../../../assets/fonts/Outfit-Bold.ttf");
@@ -29,6 +30,8 @@ type Props = {
   bandHeight: number;
   bandBlur: boolean;
   seeds: Seed[];
+  /** Couleurs des produits du champ : leurs dégradés sont préparés une fois. */
+  palette: readonly string[];
 };
 
 /** Toile Skia du champ : un seul enregistrement (Picture) par image, rejoué par le GPU. */
@@ -44,6 +47,7 @@ export function FieldCanvas({
   bandHeight,
   bandBlur,
   seeds,
+  palette,
 }: Props) {
   const semiBold = useTypeface(outfitSemiBold);
   const bold = useTypeface(outfitBold);
@@ -65,15 +69,37 @@ export function FieldCanvas({
   const frameHeight = height / scale - top;
   const { field, frame, clock, hold } = controller;
 
+  // Préparé une fois par thème, lumière, langue ou taille : rien de tout ça ne se recrée à chaque image.
+  const kit = useMemo(
+    () =>
+      fonts
+        ? createMatterKit({
+            theme,
+            light,
+            palette,
+            fonts,
+            labels: texts.labels,
+            pools: texts.pools,
+            when: texts.when,
+            seeds,
+            top,
+            height: frameHeight,
+            bandHeight,
+          })
+        : null,
+    [fonts, theme, light, palette, texts, seeds, top, frameHeight, bandHeight],
+  );
+
   const picture = useDerivedValue(() => {
     frame.value;
     const recorder = Skia.PictureRecorder();
     const canvas = recorder.beginRecording(Skia.XYWHRect(0, 0, width, height));
-    if (fonts) {
+    if (fonts && kit) {
       canvas.scale(scale, scale);
       canvas.translate(0, top);
       drawField(canvas, {
         field: field.value,
+        kit,
         texts,
         fonts,
         theme,
@@ -92,6 +118,7 @@ export function FieldCanvas({
     return recorder.finishRecordingAsPicture();
   }, [
     fonts,
+    kit,
     texts,
     theme,
     light,

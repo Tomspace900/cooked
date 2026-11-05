@@ -53,6 +53,7 @@ export type BenchOptions = {
 };
 
 const BAND_HEIGHT = 114;
+const PALETTE = BENCH_ITEMS.map((item) => item.color);
 const INITIAL_SNAPSHOT: BubbleSnapshot[] = BENCH_ITEMS.map((item, index) => ({
   ...item,
   index,
@@ -237,6 +238,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
             bandHeight={BAND_HEIGHT}
             bandBlur={options.bandBlur}
             seeds={seeds}
+            palette={PALETTE}
           />
         </View>
       </GestureDetector>

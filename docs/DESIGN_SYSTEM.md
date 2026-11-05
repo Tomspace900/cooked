@@ -13,13 +13,14 @@ Les couleurs de **produits** et de **plats** sont des données : elles vivent da
 
 ## Où se dessine la matière
 
-| Couche                        | Rôle                                                                                                                                                           |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/engine/physics/field.ts` | Intégrateur du champ de bulles : pur, déterministe, worklet, sans React.                                                                                       |
-| `src/engine/useField.ts`      | Boucle d'images sur le thread UI, pause quand tout est immobile, geste unique avec test de touche.                                                             |
-| `src/ui/matter/`              | **Seul endroit qui importe Skia.** `drawField` (bulles, verre, liquide, lueur, ombre, anneau, bandeau, points, souffle), `GooCanvas` (gouttes qui fusionnent). |
-| `src/ui/`                     | Composants React Native de l'interface : bandeau, couche TalkBack, horloge de la matière.                                                                      |
-| `src/features/`               | Écrans : composent `ui` et `engine`, sans Reanimated ni Skia.                                                                                                  |
+| Couche                        | Rôle                                                                                                                                                                       |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/engine/physics/field.ts` | Intégrateur du champ de bulles : pur, déterministe, worklet, sans React.                                                                                                   |
+| `src/engine/useField.ts`      | Boucle d'images sur le thread UI, pause quand tout est immobile, geste unique avec test de touche.                                                                         |
+| `src/ui/matter/`              | **Seul endroit qui importe Skia.** `drawField` (bulles, verre, liquide, lueur, ombre, anneau, bandeau, points, souffle), `GooCanvas` (gouttes qui fusionnent).             |
+| `src/ui/matter/matterKit.ts`  | Couleurs, dégradés (en repère unité), pinceaux et largeurs de texte préparés une fois par thème, lumière ou langue : la boucle d'images ne fait plus que placer et tracer. |
+| `src/ui/`                     | Composants React Native de l'interface : bandeau, couche TalkBack, horloge de la matière.                                                                                  |
+| `src/features/`               | Écrans : composent `ui` et `engine`, sans Reanimated ni Skia.                                                                                                              |
 
 ## Traduction web → natif
 

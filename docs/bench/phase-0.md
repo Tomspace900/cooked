@@ -49,3 +49,15 @@ Pistes, à trancher avec Thomas :
 1. mesurer `loops=off` et `loops=motion` sur la même build, à température de départ identique ;
 2. alléger le dessin du champ (réutiliser pinceaux et couleurs au lieu de les recréer à chaque image) : cela réduit le coût de chaque image, quel que soit le mode ;
 3. raccourcir le retour au calme (vibration de choc qui s'amortit plus vite, seuil de repos moins strict).
+
+## Allègement du dessin (2026-11-05)
+
+Couleurs, dégradés, pinceaux et largeurs de texte sont préparés une fois (`src/ui/matter/matterKit.ts`) ; chaque bulle est tracée dans un repère unité où le même dégradé sert à toutes les tailles.
+Mesure relative sur l'émulateur (60 Hz, `scripts/bench/ui-cpu.sh`), matière animée en continu (`loops=on`) :
+
+|       | Thread UI (part d'un cœur) |
+| ----- | -------------------------- |
+| Avant | 50 %                       |
+| Après | 26 à 28 %                  |
+
+À confirmer sur le Pixel 11 Pro (120 Hz) avec `pnpm bench:heat` en `loops=off` et `loops=motion` sur la même build.

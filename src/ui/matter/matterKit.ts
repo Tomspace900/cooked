@@ -1,0 +1,322 @@
+import {
+  BlurStyle,
+  PaintStyle,
+  type SkColor,
+  type SkFont,
+  type SkImageFilter,
+  Skia,
+  type SkMaskFilter,
+  type SkPaint,
+  type SkPath,
+  type SkPathEffect,
+  type SkPoint,
+  type SkShader,
+  TileMode,
+} from "@shopify/react-native-skia";
+import type { Light } from "@/design/light";
+import {
+  MATTER,
+  type Rgb,
+  THEMES,
+  type ThemeName,
+  TYPE,
+} from "@/design/tokens";
+import { hexAlpha, mixRgb, rgba, shade } from "./color";
+
+/**
+ * Tout ce que le dessin du champ peut préparer une fois, hors de la boucle d'images : couleurs, dégradés,
+ * pinceaux, largeurs de texte. À chaque image, le worklet ne fait plus que placer et tracer.
+ *
+ * Exception d'architecture : les pinceaux (`paints`) sont partagés et MUTÉS par le worklet de dessin
+ * (couleur, dégradé, opacité) juste avant chaque tracé. L'enregistreur Skia copie l'état du pinceau au moment
+ * du tracé, la mutation suivante ne réécrit donc pas ce qui est déjà enregistré.
+ *
+ * Les dégradés de bulles sont en « repère unité » : centre (0, 0), rayon 1. Le dessin met le canvas à
+ * l'échelle de la bulle, si bien qu'un seul dégradé sert à toutes les tailles et positions.
+ */
+
+/** Ce qui ne dépend que de la couleur d'un produit (et du thème). */
+export type BubbleStyle = {
+  body: SkColor;
+  rim: SkColor;
+  /** Liquide plein (« bulle pleine ») : dégradé radial blanc → produit → ombre. */
+  liquidFull: SkShader;
+  /** Liquide partiel : dégradé vertical de la surface (y = 0) au fond (y = 1). */
+  liquidLevel: SkShader;
+  /** Ombre intérieure en bas à droite (inset des maquettes). */
+  inner: SkShader;
+};
+
+export type LabelLayout = { text: string; font: SkFont; width: number };
+export type TrackedTitle = {
+  glyphs: number[];
+  positions: SkPoint[];
+  width: number;
+};
+
+export type MatterKit = {
+  paints: {
+    fill: SkPaint;
+    shader: SkPaint;
+    stroke: SkPaint;
+    text: SkPaint;
+    layer: SkPaint;
+  };
+  colors: {
+    ink: SkColor;
+    sub: SkColor;
+    darkInk: SkColor;
+    urgent: SkColor;
+    urgentOnFull: SkColor;
+    holdInk: SkColor;
+    under: SkColor;
+    seeds: SkColor[];
+  };
+  styles: Record<string, BubbleStyle>;
+  /** Le thème, pour construire un style manquant (produit inconnu, chemin lent). */
+  theme: ThemeName;
+  shaders: {
+    background: SkShader;
+    aura: SkShader;
+    auraStore: SkShader;
+    ambient: SkShader;
+    breath: SkShader;
+    band: SkShader;
+    ember: SkShader;
+    highlight: SkShader;
+    orb: SkShader;
+    seedGlows: SkShader[];
+  };
+  unitCircle: SkPath;
+  dash: SkPathEffect;
+  orbBlur: SkMaskFilter;
+  bandBlur: SkImageFilter;
+  labels: Record<string, LabelLayout>;
+  when: LabelLayout[];
+  titles: Record<string, TrackedTitle>;
+};
+
+const UNIT = { x: 0, y: 0 } as const;
+const BAND_FADE = 0.76;
+const BAND_BLUR = 22;
+const ORB_BLUR = 2;
+const UNDER_DARKEN = 0.35;
+const BLACK: Rgb = [0, 0, 0];
+
+function transparent(rgbaString: string): string {
+  return rgbaString.replace(/[\d.]+\)$/, "0)");
+}
+
+/** Style d'une couleur de produit. Exporté pour le chemin lent du worklet (couleur inconnue). */
+export function bubbleStyle(color: string, theme: ThemeName): BubbleStyle {
+  "worklet";
+  const milk = theme === "milk";
+  return {
+    body: Skia.Color(
+      hexAlpha(color, milk ? MATTER.glassBody.milk : MATTER.glassBody.night),
+    ),
+    rim: Skia.Color(milk ? shade(color, 0.42, 0.75) : hexAlpha(color, 0.8)),
+    liquidFull: Skia.Shader.MakeRadialGradient(
+      { x: -0.2, y: -0.6 },
+      1.6,
+      [
+        Skia.Color(MATTER.white),
+        Skia.Color(color),
+        Skia.Color(shade(color, 0.25, 1)),
+      ],
+      [0, 0.45, 1],
+      TileMode.Clamp,
+    ),
+    liquidLevel: Skia.Shader.MakeLinearGradient(
+      { x: 0, y: 0 },
+      { x: 0, y: 1 },
+      [Skia.Color(color), Skia.Color(shade(color, 0.3, 1))],
+      null,
+      TileMode.Clamp,
+    ),
+    inner: Skia.Shader.MakeRadialGradient(
+      { x: -0.18, y: -0.24 },
+      1.15,
+      [
+        Skia.Color(hexAlpha(color, 0)),
+        Skia.Color(hexAlpha(color, 0)),
+        Skia.Color(hexAlpha(color, 0.25)),
+      ],
+      [0, 0.7, 1],
+      TileMode.Clamp,
+    ),
+  };
+}
+
+function layout(text: string, font: SkFont): LabelLayout {
+  return { text, font, width: font.getTextWidth(text) };
+}
+
+/** Taille de police d'une étiquette de bulle selon sa longueur (handoff/docs/03 §2). */
+function labelFont(fonts: SkFont[], text: string): SkFont {
+  if (text.length > 10) return fonts[3]!;
+  if (text.length > 9) return fonts[2]!;
+  if (text.length > 7) return fonts[1]!;
+  return fonts[0]!;
+}
+
+/** Titre en capitales avec interlettrage : glyphes et positions calculés une fois, un seul tracé par image. */
+function tracked(text: string, font: SkFont, tracking: number): TrackedTitle {
+  const glyphs = font.getGlyphIDs(text);
+  const widths = font.getGlyphWidths(glyphs);
+  const spacing = font.getSize() * tracking;
+  const positions: SkPoint[] = [];
+  let x = 0;
+  widths.forEach((w, i) => {
+    positions.push(Skia.Point(x, 0));
+    x += w + (i < widths.length - 1 ? spacing : 0);
+  });
+  return { glyphs, positions, width: x };
+}
+
+export type KitInput = {
+  theme: ThemeName;
+  light: Light;
+  palette: readonly string[];
+  fonts: { labels: SkFont[]; when: SkFont; poolName: SkFont };
+  labels: Record<string, string>;
+  pools: Record<string, string>;
+  when: string[];
+  seeds: { color: string; glow: string }[];
+  /** Hauteurs en px du cadre : au-dessus de l'origine, en dessous, et bandeau. */
+  top: number;
+  height: number;
+  bandHeight: number;
+};
+
+/** Prépare le kit (thread JS, une fois par changement de thème, de lumière, de langue ou de taille). */
+export function createMatterKit(input: KitInput): MatterKit {
+  const { theme, light, fonts } = input;
+  const th = THEMES[theme];
+  const paint = (style: PaintStyle) => {
+    const p = Skia.Paint();
+    p.setAntiAlias(true);
+    p.setStyle(style);
+    return p;
+  };
+
+  const styles: Record<string, BubbleStyle> = {};
+  input.palette.forEach((c) => {
+    if (!styles[c]) styles[c] = bubbleStyle(c, theme);
+  });
+
+  const labels: Record<string, LabelLayout> = {};
+  Object.entries(input.labels).forEach(([key, text]) => {
+    labels[key] = layout(text, labelFont(fonts.labels, text));
+  });
+  const titles: Record<string, TrackedTitle> = {};
+  Object.entries(input.pools).forEach(([key, text]) => {
+    titles[key] = tracked(
+      text.toUpperCase(),
+      fonts.poolName,
+      TYPE.poolTracking,
+    );
+  });
+
+  const unitRadial = (colors: string[], positions: number[] | null) =>
+    Skia.Shader.MakeRadialGradient(
+      UNIT,
+      1,
+      colors.map((c) => Skia.Color(c)),
+      positions,
+      TileMode.Clamp,
+    );
+
+  const auraOpacity = 0.55 - light.light * 0.2;
+  const bandTop = -input.top;
+  const bandBottom = input.bandHeight;
+
+  return {
+    paints: {
+      fill: paint(PaintStyle.Fill),
+      shader: paint(PaintStyle.Fill),
+      stroke: paint(PaintStyle.Stroke),
+      text: paint(PaintStyle.Fill),
+      layer: Skia.Paint(),
+    },
+    colors: {
+      ink: Skia.Color(th.ink),
+      sub: Skia.Color(th.sub),
+      darkInk: Skia.Color(MATTER.darkInk),
+      urgent: Skia.Color(th.urgent),
+      urgentOnFull: Skia.Color(MATTER.urgentOnFull),
+      holdInk: Skia.Color(th.holdInk),
+      under: Skia.Color(rgba(mixRgb(light.top, BLACK, UNDER_DARKEN), 1)),
+      seeds: input.seeds.map((s) => Skia.Color(s.color)),
+    },
+    styles,
+    theme,
+    shaders: {
+      background: Skia.Shader.MakeLinearGradient(
+        { x: 0, y: -input.top },
+        { x: 0, y: input.height },
+        [Skia.Color(rgba(light.top, 1)), Skia.Color(rgba(light.bottom, 1))],
+        null,
+        TileMode.Clamp,
+      ),
+      aura: unitRadial(
+        [hexAlpha(th.aura, auraOpacity), hexAlpha(th.aura, 0)],
+        null,
+      ),
+      auraStore: unitRadial(
+        [hexAlpha(th.auraStore, auraOpacity), hexAlpha(th.auraStore, 0)],
+        null,
+      ),
+      ambient: unitRadial(
+        [rgba(light.ambient, 0.7), rgba(light.ambient, 0)],
+        null,
+      ),
+      breath: unitRadial([...th.breath.colors], [...th.breath.positions]),
+      band: Skia.Shader.MakeLinearGradient(
+        { x: 0, y: bandTop },
+        { x: 0, y: bandBottom },
+        [
+          Skia.Color(th.band),
+          Skia.Color(th.band),
+          Skia.Color(transparent(th.band)),
+        ],
+        [0, BAND_FADE, 1],
+        TileMode.Clamp,
+      ),
+      ember: unitRadial(
+        [
+          hexAlpha(MATTER.ember, 1),
+          hexAlpha(MATTER.ember, 0.5),
+          hexAlpha(MATTER.ember, 0),
+        ],
+        [0, 0.45, 1],
+      ),
+      highlight: unitRadial(
+        [MATTER.highlight, MATTER.highlight, transparent(MATTER.highlight)],
+        [0, 0.6, 1],
+      ),
+      orb: Skia.Shader.MakeRadialGradient(
+        { x: -0.16, y: -0.28 },
+        1.1,
+        MATTER.dishOrb.colors.map((c) => Skia.Color(c)),
+        [...MATTER.dishOrb.positions],
+        TileMode.Clamp,
+      ),
+      seedGlows: input.seeds.map((s) =>
+        unitRadial([s.glow, transparent(s.glow)], null),
+      ),
+    },
+    unitCircle: Skia.Path.Circle(0, 0, 1),
+    dash: Skia.PathEffect.MakeDash([6, 5], 0),
+    orbBlur: Skia.MaskFilter.MakeBlur(BlurStyle.Normal, ORB_BLUR, true),
+    bandBlur: Skia.ImageFilter.MakeBlur(
+      BAND_BLUR,
+      BAND_BLUR,
+      TileMode.Clamp,
+      null,
+    ),
+    labels,
+    when: input.when.map((text) => layout(text, fonts.when)),
+    titles,
+  };
+}
