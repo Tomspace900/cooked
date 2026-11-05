@@ -20,7 +20,7 @@ import {
   THEMES,
   TYPE,
 } from "@/design/tokens";
-import { haptic } from "@/engine/haptics";
+import { type HapticName, haptic } from "@/engine/haptics";
 import type { Page } from "@/engine/physics/field";
 import {
   type A11yAction,
@@ -76,6 +76,23 @@ const LEAVES_GHOST: FieldNotice["kind"][] = [
   "removed",
 ];
 
+/**
+ * Une vibration par événement du champ (Thomas les veut généreuses). Le souffle qui reçoit une bulle (`absorbed`)
+ * vibre pour toute l'action : « fini » et « acheté » qui suivent dans la même image n'en ajoutent pas.
+ */
+const HAPTIC_OF: Partial<Record<FieldNotice["kind"], HapticName>> = {
+  lifted: "lift",
+  near: "near",
+  absorbed: "absorb",
+  thrown: "throw",
+  taken: "take",
+  untaken: "tap",
+  rebuy: "confirm",
+  revived: "confirm",
+  recat: "take",
+  alreadyListed: "stop",
+};
+
 /** Les rayons qui ont un tas sur une page : cibles de l'action TalkBack « ranger en… ». */
 function aislesOn(page: Page): AisleId[] {
   const layout = page === 0 ? POOL_LAYOUT.fridge : POOL_LAYOUT.store;
@@ -123,15 +140,14 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   const onEvents = useCallback(
     (notices: FieldNotice[], current: Page) => {
       setPage(current);
+      const absorbed = notices.some((n) => n.kind === "absorbed");
       notices.forEach((notice) => {
         if (notice.kind === "page") {
           haptic("tap");
           return;
         }
-        if (notice.kind === "taken") haptic("take");
-        else if (notice.kind === "rebuy" || notice.kind === "bought")
-          haptic("confirm");
-        else haptic("tap");
+        if (!(absorbed && LEAVES_GHOST.includes(notice.kind)))
+          haptic(HAPTIC_OF[notice.kind] ?? "tap");
         if (LEAVES_GHOST.includes(notice.kind) && notice.bubble) {
           if (ghostTimer.current) clearTimeout(ghostTimer.current);
           setGhostKey(notice.bubble.key);
@@ -261,6 +277,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
             ];
       return {
         ...b,
+        x: b.x - bubblePage * FRAME.width,
         label: a11yLabel(locale, b, today),
         actions: [...actions, ...recat],
       };

@@ -213,6 +213,25 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
     ]);
   });
 
+  it("does not list a finished reserve twice, even under another bubble key of the same product", () => {
+    const field = createField([
+      rice,
+      {
+        ...rice,
+        key: "riceBag",
+        catalogKey: "rice",
+        state: "buy",
+        quantity: 0,
+      },
+    ]);
+    run(field, 120);
+    dropOnBreath(field, 0);
+    expect(field.bubbles.map((b) => [b.dead, b.state])).toEqual([
+      [true, "have"],
+      [false, "buy"],
+    ]);
+  });
+
   it("does not list a finished reserve twice", () => {
     const field = createField([rice, { ...rice, state: "buy", quantity: 0 }]);
     run(field, 120);
@@ -240,6 +259,34 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
       true,
       "buy",
     ]);
+  });
+});
+
+describe("the breath as matter", () => {
+  it("swells under a held bubble, bounces when it receives it, then settles", () => {
+    const field = createField([chicken]);
+    run(field, 120);
+    field.breath.hover = true;
+    run(field, 30);
+    const swollen = field.breath.swell;
+    field.breath.hover = false;
+    const b = field.bubbles[0]!;
+    const at = breathPoint(field);
+    b.x = at.x;
+    b.y = at.y;
+    releaseBubble(field, 0, 0, 0, at.x, at.y - 300);
+    const swings: number[] = [];
+    for (let i = 0; i < 120; i++) {
+      stepField(field, FRAME_MS);
+      swings.push(field.breath.swell);
+    }
+    const energy = run(field, 600);
+    expect([
+      swollen > 0.2,
+      Math.max(...swings) > swollen,
+      Math.min(...swings) < 0,
+      isSettled(field, energy),
+    ]).toEqual([true, true, true, true]);
   });
 });
 

@@ -295,7 +295,20 @@ export const PHYSICS = {
     arrive: 18,
     maxMs: 700,
   },
-  breath: { fromBottom: 24 },
+  /**
+   * Le souffle réagit comme la matière (D-026) : il se gonfle quand une bulle le survole ou s'approche (`hover`),
+   * puis rebondit en la recevant (`kick`, ressort amorti : raideur et frottement par image à 60 Hz). Les bulles
+   * à moins de `waveRadius` px sont repoussées par l'onde (`wavePush` px/image au contact).
+   */
+  breath: {
+    fromBottom: 24,
+    hover: 0.35,
+    stiffness: 0.08,
+    friction: 0.12,
+    kick: 0.16,
+    waveRadius: 190,
+    wavePush: 4,
+  },
   takenScale: 0.86,
   pool: { min: 48, max: 92, empty: 34, gain: 1.15, pad: 18, bubblePad: 4 },
   bubble: { freshMin: 24, freshPerQty: 6, glass: 28, defaultQty: 0.5 },
@@ -439,6 +452,10 @@ export const GOO_SPRING = {
 export const HAPTICS = {
   tick: 6,
   tap: 8,
+  lift: 6,
+  near: 8,
+  throw: 8,
+  absorb: [10, 20, 14],
   take: 10,
   confirm: [6, 30, 6],
   mutate: [6, 40, 12],

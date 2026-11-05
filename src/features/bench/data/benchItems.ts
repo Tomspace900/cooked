@@ -349,6 +349,7 @@ export const BENCH_ITEMS: readonly BenchItem[] = [
   },
   {
     key: "pennePack",
+    catalogKey: "penne",
     aisle: "grocery",
     state: "buy",
     daysLeft: 0,

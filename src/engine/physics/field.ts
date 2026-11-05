@@ -26,6 +26,11 @@ export type Page = 0 | 1;
 /** Ce que les données disent d'un produit (sans dynamique). */
 export type FieldItem = {
   key: string;
+  /**
+   * Le produit (clé du catalogue, D-032) : deux bulles du même produit ne vont jamais deux fois sur la liste.
+   * Par défaut, la clé de la bulle sans son suffixe de rachat.
+   */
+  catalogKey?: string;
   aisle: AisleId;
   state: BubbleState;
   color: string;
@@ -99,7 +104,12 @@ export type FieldEvent =
         | "rebuy"
         | "alreadyListed"
         | "why"
-        | "info";
+        | "info"
+        /** Retours sans texte, pour les vibrations : bulle soulevée, au-dessus du souffle, reçue, lancée. */
+        | "lifted"
+        | "near"
+        | "absorbed"
+        | "thrown";
       index: number;
     }
   | { kind: "recat"; index: number; aisle: AisleId; page: Page }
@@ -123,6 +133,11 @@ export type Field = {
   pullDragging: boolean;
   /** Hauteur visible du champ, en px du cadre : le souffle est en bas. */
   height: number;
+  /**
+   * Le souffle comme matière : gonflement (0 = au repos, peut passer sous 0 en rebondissant) et sa vitesse ;
+   * `hover` : une bulle tenue le survole.
+   */
+  breath: { swell: number; velocity: number; hover: boolean };
   leaving: boolean;
   ghost: Ghost | null;
   /** Mouvement réduit : coupe le flottement décoratif. */
@@ -279,6 +294,7 @@ export function createField(
     pull: 0,
     pullDragging: false,
     height,
+    breath: { swell: 0, velocity: 0, hover: false },
     leaving: false,
     ghost: null,
     calm: false,
@@ -303,18 +319,18 @@ function push(field: Field, event: FieldEvent): void {
   field.events.push(event);
 }
 
-function normalizeKey(key: string): string {
+function productOf(b: FieldItem): string {
   "worklet";
-  return key.replace(/-re\d+$/, "");
+  return b.catalogKey ?? b.key.replace(/-re\d+$/, "");
 }
 
 /** Une bulle à acheter ou prise, pour le même produit, existe déjà. */
-function listedIndex(field: Field, key: string): number {
+function listedIndex(field: Field, item: FieldItem): number {
   "worklet";
-  const k = normalizeKey(key);
+  const product = productOf(item);
   for (let i = 0; i < field.bubbles.length; i++) {
     const c = field.bubbles[i]!;
-    if (isAlive(c) && c.state !== "have" && normalizeKey(c.key) === k) return i;
+    if (isAlive(c) && c.state !== "have" && productOf(c) === product) return i;
   }
   return -1;
 }
@@ -362,7 +378,7 @@ function finishBubble(
   const b = field.bubbles[index]!;
   const prev = memoryOf(b);
   field.ghost = { index, x, y, at: field.time, spawned: [], prev };
-  const dup = b.isReserve ? listedIndex(field, b.key) : -1;
+  const dup = b.isReserve ? listedIndex(field, b) : -1;
   if (b.isReserve && dup < 0) {
     b.state = "buy";
     b.quantity = 0;
@@ -420,12 +436,33 @@ function stowBubble(field: Field, b: Bubble, fade: boolean): boolean {
   return true;
 }
 
+/** Le souffle reçoit une bulle : il rebondit, et son onde bouscule les bulles proches. */
+function breathGulp(field: Field, index: number, x: number, y: number): void {
+  "worklet";
+  push(field, { kind: "absorbed", index });
+  if (field.calm) return;
+  const br = PHYSICS.breath;
+  field.breath.velocity += br.kick;
+  field.bubbles.forEach((c) => {
+    if (!isAlive(c) || pageOf(c.state) !== field.page) return;
+    const dx = c.x - x;
+    const dy = c.y - y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d >= br.waveRadius) return;
+    const wave = (1 - d / br.waveRadius) * br.wavePush;
+    c.vx += (dx / d) * wave;
+    c.vy += (dy / d) * wave;
+    c.jiggle = Math.max(c.jiggle, 1 - d / br.waveRadius);
+  });
+}
+
 /** Le souffle a reçu la bulle : finie au frigo, achetée et rangée au magasin (D-027 à D-029). */
 function arriveToYou(field: Field, index: number): void {
   "worklet";
   const b = field.bubbles[index]!;
   b.toYou = false;
   b.dragged = false;
+  breathGulp(field, index, b.x, b.y);
   if (b.state === "have") {
     finishBubble(field, index, b.originX, b.originY, false);
     return;
@@ -472,6 +509,24 @@ export function stepField(field: Field, dtMs: number): number {
 
   if (field.ghost && field.time - field.ghost.at > MOTION.dur.ghost)
     field.ghost = null;
+
+  // Souffle : ressort amorti vers son gonflement cible (une bulle le survole ou s'en approche).
+  let approaching = field.breath.hover;
+  B.forEach((b) => {
+    if (b.toYou) approaching = true;
+  });
+  const breathTarget = approaching ? PHYSICS.breath.hover : 0;
+  const br = field.breath;
+  if (field.calm) {
+    br.swell = breathTarget;
+    br.velocity = 0;
+  } else {
+    br.velocity +=
+      ((breathTarget - br.swell) * PHYSICS.breath.stiffness -
+        br.velocity * PHYSICS.breath.friction) *
+      s;
+    br.swell += br.velocity * s;
+  }
 
   // Tas : rayon cible, places en phyllotaxie, étiquette.
   field.pools.forEach((pool, poolIndex) => {
@@ -673,6 +728,12 @@ export function isSettled(field: Field, energy: number): boolean {
   if (field.ghost || field.leaving || field.pagerDragging || field.pullDragging)
     return false;
   if (
+    field.breath.hover ||
+    Math.abs(field.breath.swell) > PHYSICS.restEpsilon ||
+    Math.abs(field.breath.velocity) > PHYSICS.restEpsilon
+  )
+    return false;
+  if (
     Math.abs(field.offset + field.page * FRAME.width) > 0.5 ||
     Math.abs(field.pull) > 0.5
   )
@@ -761,7 +822,7 @@ export function rebuyBubble(field: Field, index: number): number {
   "worklet";
   const b = field.bubbles[index];
   if (!b) return -1;
-  const dup = listedIndex(field, b.key);
+  const dup = listedIndex(field, b);
   if (dup >= 0) {
     field.bubbles[dup]!.jiggle = 1;
     push(field, { kind: "alreadyListed", index });
@@ -772,6 +833,7 @@ export function rebuyBubble(field: Field, index: number): number {
     field,
     {
       key: `${b.key}-re${field.bubbles.length}`,
+      catalogKey: b.catalogKey,
       aisle: b.aisle,
       state: "buy",
       color: b.color,
@@ -967,7 +1029,10 @@ export function releaseBubble(
     sendToYou(field, index, vx, vy, originX, originY);
     return "toYou";
   }
-  if (throwBubble(field, index, vx, vy, originX, originY)) return "thrown";
+  if (throwBubble(field, index, vx, vy, originX, originY)) {
+    push(field, { kind: "thrown", index });
+    return "thrown";
+  }
   return "none";
 }
 

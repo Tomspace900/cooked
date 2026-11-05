@@ -10,6 +10,10 @@ export type HapticName = keyof typeof HAPTICS;
 const ANDROID: Record<HapticName, AndroidHaptics> = {
   tick: AndroidHaptics.Clock_Tick,
   tap: AndroidHaptics.Context_Click,
+  lift: AndroidHaptics.Drag_Start,
+  near: AndroidHaptics.Gesture_Start,
+  throw: AndroidHaptics.Gesture_End,
+  absorb: AndroidHaptics.Long_Press,
   take: AndroidHaptics.Virtual_Key,
   confirm: AndroidHaptics.Confirm,
   mutate: AndroidHaptics.Long_Press,

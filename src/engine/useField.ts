@@ -20,6 +20,7 @@ import {
   hitBubble,
   hitGhost,
   holdBubble,
+  inBreath,
   isSettled,
   type Page,
   recatTo,
@@ -48,7 +49,10 @@ type Pointer = {
   samples: Sample[];
 };
 
-/** Instantané d'une bulle visible, pour la couche TalkBack (coordonnées du cadre 390, page courante). */
+/**
+ * Instantané d'une bulle vivante, des deux pages : pour le bandeau et la couche TalkBack. x est dans la bande des
+ * deux pages (magasin = +390) ; à l'écran, retirer la page × 390.
+ */
 export type BubbleSnapshot = FieldItem & {
   index: number;
   x: number;
@@ -206,6 +210,7 @@ export function useField(
         const bubble: FieldItem | null = b
           ? {
               key: b.key,
+              catalogKey: b.catalogKey,
               aisle: b.aisle,
               state: b.state,
               color: b.color,
@@ -240,15 +245,9 @@ export function useField(
       snapshotWanted.value = false;
       const shot: BubbleSnapshot[] = [];
       f.bubbles.forEach((b, index) => {
-        if (
-          b.dead ||
-          b.pop > 0 ||
-          b.thrown ||
-          b.toYou ||
-          (b.state === "have" ? 0 : 1) !== f.page
-        )
-          return;
-        shot.push({ ...b, index, x: b.x + f.offset, y: b.y, r: b.r });
+        // Les deux pages : le bandeau parle de la page affichée même juste après un changement de page.
+        if (b.dead || b.pop > 0 || b.thrown || b.toYou) return;
+        shot.push({ ...b, index, x: b.x, y: b.y, r: b.r });
       });
       scheduleOnRN(snapshot, shot);
     }
@@ -364,11 +363,16 @@ export function useField(
         const b = f.bubbles[p.index];
         if (!b) return;
         if (p.moved || Math.hypot(dx, dy) > GESTURES.dragStart) {
+          if (!p.moved) f.events.push({ kind: "lifted", index: p.index });
           p.moved = true;
           hold.value = NO_HOLD;
           b.dragged = true;
           b.x = p.originX + dx;
           b.y = p.originY + dy;
+          const over = inBreath(f, b.x, b.y);
+          if (over && !f.breath.hover)
+            f.events.push({ kind: "near", index: p.index });
+          f.breath.hover = over;
         }
         return;
       }
@@ -400,6 +404,7 @@ export function useField(
       const mode = p.mode;
       p.mode = "none";
       hold.value = NO_HOLD;
+      f.breath.hover = false;
       const first = p.samples[0] ?? { x, y, t: Date.now() };
       const dt = Math.max(1, Date.now() - first.t);
       const vx = (x - first.x) / dt;

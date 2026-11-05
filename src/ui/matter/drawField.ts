@@ -88,6 +88,8 @@ const LIQUID_BOTTOM = 0.06;
 const LIQUID_DOME = 0.07;
 const LIQUID_WIDTH = 1.4;
 const FULL_LIQUID = 0.97;
+/** Au-delà de ce niveau, le reflet blanc du liquide plein apparaît en fondu (sinon il surgit d'un coup à 97 %). */
+const FULL_FADE_FROM = 0.85;
 const EMBER_REACH = 1.9;
 const SHEET_PULL_RATIO = 0.6;
 const SHEET_SHRINK = 0.06;
@@ -111,6 +113,9 @@ const BREATH = {
   reach: 1.25,
   swellX: 0.06,
   swellY: 0.12,
+  /** Réaction à une bulle (gonflement du champ, D-026) : le souffle s'élargit un peu et monte beaucoup. */
+  reactX: 0.12,
+  reactY: 0.4,
 } as const;
 /** Reflet en haut à gauche d'une bulle (repère unité) : centre, demi-axes, inclinaison. */
 const HIGHLIGHT = {
@@ -295,17 +300,7 @@ function drawGlassBubble(
     const liquid = kit.paints.shader;
     liquid.setAlphaf(1);
     const dome = LIQUID_DOME * level;
-    if (b.fill > FULL_LIQUID) {
-      liquid.setShader(style.liquidFull);
-      canvas.drawRect(
-        Skia.XYWHRect(-LIQUID_WIDTH, top, LIQUID_WIDTH * 2, 2),
-        liquid,
-      );
-      canvas.drawOval(
-        Skia.XYWHRect(-LIQUID_WIDTH, top - dome, LIQUID_WIDTH * 2, dome * 2),
-        liquid,
-      );
-    } else {
+    if (b.fill <= FULL_LIQUID) {
       // Dégradé vertical de la surface au fond : repère où la surface est en y = 0 et le fond en y = 1.
       const depth = Math.max(0.01, 1 - top);
       liquid.setShader(style.liquidLevel);
@@ -326,6 +321,24 @@ function drawGlassBubble(
         liquid,
       );
       canvas.restore();
+    }
+    const full = Math.min(
+      1,
+      Math.max(0, (b.fill - FULL_FADE_FROM) / (FULL_LIQUID - FULL_FADE_FROM)),
+    );
+    if (full > 0) {
+      // Même forme que le liquide à niveau, avec le dégradé du plein par-dessus.
+      liquid.setShader(style.liquidFull);
+      liquid.setAlphaf(full);
+      canvas.drawRect(
+        Skia.XYWHRect(-LIQUID_WIDTH, top, LIQUID_WIDTH * 2, 2),
+        liquid,
+      );
+      canvas.drawOval(
+        Skia.XYWHRect(-LIQUID_WIDTH, top - dome, LIQUID_WIDTH * 2, dome * 2),
+        liquid,
+      );
+      liquid.setAlphaf(1);
     }
     canvas.restore();
   }
@@ -479,8 +492,9 @@ function drawBreath(canvas: SkCanvas, scene: FieldScene) {
   const swell = scene.calm
     ? 0
     : (loop(scene.clock, MOTION.loops.breathe, 0) + 1) / 2;
-  const rx = BREATH.rx * (1 + BREATH.swellX * swell);
-  const ry = BREATH.ry * (1 + BREATH.swellY * swell);
+  const react = scene.field.breath.swell;
+  const rx = BREATH.rx * (1 + BREATH.swellX * swell + BREATH.reactX * react);
+  const ry = BREATH.ry * (1 + BREATH.swellY * swell + BREATH.reactY * react);
   const by = scene.height + BREATH.belowBottom;
   const focusY = by - ry + ry * 2 * BREATH.focusY;
   // L'ovale du souffle, découpé dans le dégradé centré sur son foyer (en haut de l'ovale).
@@ -630,8 +644,14 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
     const b = field.bubbles[i]!;
     if (isUrgent(b) && b.pop === 0) drawEmber(canvas, b, radiusOf(b), scene);
   });
+  // La bulle tenue et celle que le souffle aspire passent au-dessus du souffle : dessinées à la fin.
+  const lifted = visible.filter((i) => {
+    const b = field.bubbles[i]!;
+    return b.dragged || b.toYou;
+  });
   visible.forEach((i) => {
     const b = field.bubbles[i]!;
+    if (b.dragged || b.toYou) return;
     if (b.pop > 0) {
       kit.paints.layer.setAlphaf(Math.max(0, 1 - b.pop));
       canvas.saveLayer(kit.paints.layer);
@@ -646,12 +666,23 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
   drawPoolLabels(canvas, scene);
   visible.forEach((i) => {
     const b = field.bubbles[i]!;
-    if (b.pop === 0 && !b.toYou) drawBubbleLabel(canvas, b, scene);
+    if (b.pop === 0 && !b.toYou && !b.dragged)
+      drawBubbleLabel(canvas, b, scene);
   });
   canvas.restore();
 
   drawBand(canvas, scene);
   drawSeeds(canvas, scene);
   drawBreath(canvas, scene);
+  if (lifted.length) {
+    canvas.save();
+    canvas.translate(field.offset, 0);
+    lifted.forEach((i) => {
+      const b = field.bubbles[i]!;
+      drawGlassBubble(canvas, b, i, radiusOf(b), scene);
+      if (!b.toYou) drawBubbleLabel(canvas, b, scene);
+    });
+    canvas.restore();
+  }
   canvas.restore();
 }
