@@ -22,14 +22,14 @@ Interface React Native (bandeau, textes) : 1,4 % et 0,8 % d'images en retard sur
 
 ## Critères de la Phase 0 (handoff/docs/08)
 
-| Critère                                               | État                                                                              |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------- |
-| 60 fps tenus, 120 Hz si possible                      | ✅ 120 Hz, 0 image perdue                                                         |
-| Pixel tiède après 10 min d'utilisation continue       | ✅ avec pause au repos (+0,2 °C) ; ❌ avec boucles décoratives au repos (+6,4 °C) |
-| La physique se met en pause quand tout est immobile   | ✅ 0 image au repos                                                               |
-| Animations réduites d'Android respectées              | ✅ vérifié sur émulateur                                                          |
-| Tests de lumière, moments et intégrateur déterministe | ✅ 30 tests Jest                                                                  |
-| Équivalents TalkBack                                  | ⚠️ couche en place, pas encore testée avec TalkBack                               |
+| Critère                                               | État                                                          |
+| ----------------------------------------------------- | ------------------------------------------------------------- |
+| 60 fps tenus, 120 Hz si possible                      | ✅ 120 Hz, 0 image perdue                                     |
+| Pixel tiède après 10 min d'utilisation continue       | ✅ +0,4 °C en mode mouvement après allègement (voir plus bas) |
+| La physique se met en pause quand tout est immobile   | ✅ 0 image au repos                                           |
+| Animations réduites d'Android respectées              | ✅ vérifié sur émulateur                                      |
+| Tests de lumière, moments et intégrateur déterministe | ✅ 30 tests Jest                                              |
+| Équivalents TalkBack                                  | ⚠️ couche en place, pas encore testée avec TalkBack           |
 
 ## Mode « mouvement » (D-023, D-024) — mesures du 2026-11-05
 
@@ -60,4 +60,12 @@ Mesure relative sur l'émulateur (60 Hz, `scripts/bench/ui-cpu.sh`), matière an
 | Avant | 50 %                       |
 | Après | 26 à 28 %                  |
 
-À confirmer sur le Pixel 11 Pro (120 Hz) avec `pnpm bench:heat` en `loops=off` et `loops=motion` sur la même build.
+Confirmé sur le Pixel 11 Pro, mode mouvement (`loops=motion`), même script de gestes, départ à 29,9 °C :
+
+| Build                | Batterie (10 min)         | Matière   | p50 / p95 / p99 | Images perdues |
+| -------------------- | ------------------------- | --------- | --------------- | -------------- |
+| Avant allègement     | 30,4 → 37,1 °C (+6,7)     | 107 img/s | 8 / 8 / 8 ms    | 0              |
+| **Après allègement** | **29,9 → 30,3 °C (+0,4)** | 105 img/s | 8 / 8 / 8 ms    | 0              |
+
+Autant d'images, six fois moins de chauffe : c'était le coût de chaque image, pas leur nombre.
+**Critère « Pixel tiède après 10 min » rempli en mode mouvement.**
