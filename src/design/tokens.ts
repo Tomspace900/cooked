@@ -176,6 +176,8 @@ export const MATTER = {
   shadeTarget: hex("#281A10"),
   highlight: "rgba(255,255,255,0.55)",
   white: "#FFFFFF",
+  /** Noir pur : seulement comme poids neutre dans les calques du gluant, jamais affiché. */
+  black: "#000000",
   transparent: "rgba(0,0,0,0)",
   /** Opacité du corps d'une bulle de verre : nuit, lait. */
   glassBody: { night: 0.14, milk: 0.22 },
@@ -456,6 +458,29 @@ export const GOO_SPRING = {
   maxOffset: 45,
   stretchPerSpeed: 0.03,
   stretchMax: 0.22,
+} as const;
+
+/**
+ * Gluant entre les bulles du champ (demande de Thomas après la Phase 1, docs/bilans/goo-champ.md) : un calque
+ * flouté-seuillé, comme le goo du plat, fait fusionner les bulles qui s'approchent. Les ponts recouvrent les
+ * liserés aux jonctions.
+ */
+export const FIELD_GOO = {
+  /** Flou (px du cadre 390) : plus il est grand, plus les ponts se forment de loin. */
+  blur: 7,
+  /** Seuil alpha `20, -10.5` : un peu au-dessus de 0,5, le bord libre d'une bulle reste sous son liseré. */
+  alpha: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 20, -10.5],
+  /**
+   * Couleur des ponts : chaque bulle pèse sur les ponts voisins par un halo qui décroît de son centre jusqu'à
+   * `reach` × rayon ; un pont prend la moyenne des couleurs des bulles qui le touchent, pondérée par ce poids.
+   * `weight` garde la somme des poids sous 1 là où trois bulles se rejoignent (le calque sature à 1).
+   */
+  reach: 2,
+  weight: 0.6,
+  /** Décroissance du poids (positions sur `reach`) : raide après le bord (0,5), la bulle garde sa couleur. */
+  falloff: { positions: [0, 0.5, 0.65, 1], weights: [1, 0.5, 0.12, 0] },
+  /** Teinte des ponts d'une bulle pleine : un peu assombrie, comme le bord de son liquide. */
+  shade: 0.15,
 } as const;
 
 /** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */

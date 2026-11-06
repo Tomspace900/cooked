@@ -90,8 +90,8 @@ export type FieldOptions = {
   /** Mouvement réduit (useReducedMotion). */
   calm: boolean;
   /**
-   * Boucles décoratives quand le champ est posé (D-023) : `motion` = seulement quand le téléphone bouge,
-   * `always` / `never` pour les mesures de l'écran-banc.
+   * Boucles décoratives quand le champ est posé : `always` par défaut (la matière vit toujours, D-023 levée),
+   * `motion` = seulement quand le téléphone bouge (ancien D-023), `never` pour les mesures de l'écran-banc.
    */
   idle: IdleMode;
   /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */

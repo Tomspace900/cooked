@@ -3,16 +3,14 @@ import { useCallback, useEffect, useRef } from "react";
 import { AppState } from "react-native";
 import {
   type SharedValue,
-  useAnimatedReaction,
   useFrameCallback,
   useSharedValue,
 } from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
-import { useDeviceMotion } from "@/engine/motion/MotionProvider";
 
 /**
- * Horloge des boucles décoratives (morph, respiration du goo). Elle n'avance que si l'écran est affiché,
- * l'app au premier plan, hors mouvement réduit, et quand le téléphone bouge (D-023) : posé, tout se fige.
+ * Horloge des boucles décoratives (morph, respiration du goo). Elle avance dès que l'écran est affiché, l'app
+ * au premier plan et hors mouvement réduit, téléphone posé ou non : Thomas préfère une matière toujours un peu
+ * vivante au gel du téléphone posé (D-023 levée, docs/bilans/goo-champ.md).
  */
 export function useMatterClock(
   calm: boolean,
@@ -20,7 +18,6 @@ export function useMatterClock(
   onFrame?: (dt: number) => void,
 ): SharedValue<number> {
   const clock = useSharedValue(0);
-  const motion = useDeviceMotion();
   const focused = useRef(false);
   const foreground = useRef(true);
   const loop = useFrameCallback((info) => {
@@ -32,17 +29,8 @@ export function useMatterClock(
   const setActive = loop.setActive;
 
   const refresh = useCallback(() => {
-    setActive(
-      focused.current && foreground.current && !calm && motion.awake.value,
-    );
-  }, [calm, motion, setActive]);
-
-  useAnimatedReaction(
-    () => motion.awake.value,
-    (moving, wasMoving) => {
-      if (moving !== wasMoving) scheduleOnRN(refresh);
-    },
-  );
+    setActive(focused.current && foreground.current && !calm);
+  }, [calm, setActive]);
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (state) => {

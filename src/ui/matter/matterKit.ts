@@ -1,4 +1,5 @@
 import {
+  BlendMode,
   BlurStyle,
   PaintStyle,
   type SkColor,
@@ -15,6 +16,7 @@ import {
 } from "@shopify/react-native-skia";
 import type { Light } from "@/design/light";
 import {
+  FIELD_GOO,
   MATTER,
   type Rgb,
   THEMES,
@@ -38,6 +40,8 @@ import { hexAlpha, mixRgb, rgba, shade } from "./color";
 /** Ce qui ne dépend que de la couleur d'un produit (et du thème). */
 export type BubbleStyle = {
   body: SkColor;
+  /** Halo de couleur des ponts du gluant : opaque au centre, transparent à `FIELD_GOO.reach` (repère unité). */
+  goo: SkShader;
   rim: SkColor;
   /** Liquide plein (« bulle pleine ») : dégradé radial blanc → produit → ombre. */
   liquidFull: SkShader;
@@ -87,6 +91,23 @@ export type MatterKit = {
     orb: SkShader;
     seedGlows: SkShader[];
   };
+  /**
+   * Gluant entre les bulles, voir `drawGoo` :
+   * - `halo` additionne les halos (Plus) ; `colors` rend opaque leur moyenne pondérée ;
+   * - `density` change la densité moyenne (halos `white` et `black`) en opacité, appliquée en DstIn ;
+   * - `shape` seuille la forme et ne garde que les ponts (DstIn) ; `cut` gomme l'intérieur des bulles ;
+   * - `glass` est l'opacité du verre vide.
+   */
+  goo: {
+    halo: SkPaint;
+    colors: SkPaint;
+    density: SkPaint;
+    shape: SkPaint;
+    cut: SkPaint;
+    white: SkShader;
+    black: SkShader;
+    glass: number;
+  };
   unitCircle: SkPath;
   dash: SkPathEffect;
   orbBlur: SkMaskFilter;
@@ -114,6 +135,15 @@ export function bubbleStyle(color: string, theme: ThemeName): BubbleStyle {
   return {
     body: Skia.Color(
       hexAlpha(color, milk ? MATTER.glassBody.milk : MATTER.glassBody.night),
+    ),
+    goo: Skia.Shader.MakeRadialGradient(
+      { x: 0, y: 0 },
+      FIELD_GOO.reach,
+      FIELD_GOO.falloff.weights.map((w) =>
+        Skia.Color(shade(color, FIELD_GOO.shade, w)),
+      ),
+      [...FIELD_GOO.falloff.positions],
+      TileMode.Clamp,
     ),
     rim: Skia.Color(milk ? shade(color, 0.42, 0.75) : hexAlpha(color, 0.8)),
     liquidFull: Skia.Shader.MakeRadialGradient(
@@ -227,6 +257,47 @@ export function createMatterKit(input: KitInput): MatterKit {
       TileMode.Clamp,
     );
 
+  const gooShape = Skia.Paint();
+  gooShape.setBlendMode(BlendMode.DstIn);
+  gooShape.setImageFilter(
+    Skia.ImageFilter.MakeColorFilter(
+      Skia.ColorFilter.MakeMatrix([...FIELD_GOO.alpha]),
+      Skia.ImageFilter.MakeBlur(
+        FIELD_GOO.blur,
+        FIELD_GOO.blur,
+        TileMode.Decal,
+        null,
+      ),
+    ),
+  );
+  const gooCut = paint(PaintStyle.Fill);
+  gooCut.setBlendMode(BlendMode.DstOut);
+  const gooHalo = paint(PaintStyle.Fill);
+  gooHalo.setBlendMode(BlendMode.Plus);
+  // Couleur dé-prémultipliée = somme des poids × couleurs / somme des poids : on garde la couleur, opaque.
+  const gooColors = Skia.Paint();
+  gooColors.setColorFilter(
+    Skia.ColorFilter.MakeMatrix([
+      1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1,
+    ]),
+  );
+  // Densité moyenne (rouge du calque gris) → opacité.
+  const gooDensity = Skia.Paint();
+  gooDensity.setBlendMode(BlendMode.DstIn);
+  gooDensity.setColorFilter(
+    Skia.ColorFilter.MakeMatrix([
+      0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0,
+    ]),
+  );
+  const gooWeight = (c: string) =>
+    Skia.Shader.MakeRadialGradient(
+      UNIT,
+      FIELD_GOO.reach,
+      FIELD_GOO.falloff.weights.map((w) => Skia.Color(hexAlpha(c, w))),
+      [...FIELD_GOO.falloff.positions],
+      TileMode.Clamp,
+    );
+
   const auraOpacity = 0.55 - light.light * 0.2;
   const bandTop = -input.top;
   const bandBottom = input.bandHeight;
@@ -305,6 +376,16 @@ export function createMatterKit(input: KitInput): MatterKit {
       seedGlows: input.seeds.map((s) =>
         unitRadial([s.glow, transparent(s.glow)], null),
       ),
+    },
+    goo: {
+      halo: gooHalo,
+      colors: gooColors,
+      density: gooDensity,
+      shape: gooShape,
+      cut: gooCut,
+      white: gooWeight(MATTER.white),
+      black: gooWeight(MATTER.black),
+      glass: theme === "milk" ? MATTER.glassBody.milk : MATTER.glassBody.night,
     },
     unitCircle: Skia.Path.Circle(0, 0, 1),
     dash: Skia.PathEffect.MakeDash([6, 5], 0),

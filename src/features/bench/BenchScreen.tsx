@@ -82,6 +82,8 @@ export type BenchOptions = {
   idle: IdleMode;
   /** Flou d'arrière-plan du bandeau (Skia backdrop) : à mesurer pour la chauffe. */
   bandBlur: boolean;
+  /** Gluant entre les bulles (actif par défaut ; `goo=0` pour comparer). */
+  goo: boolean;
   page: Page;
 };
 
@@ -524,6 +526,7 @@ function FieldScreen({
             originY={originY}
             bandHeight={BAND_HEIGHT}
             bandBlur={options.bandBlur}
+            goo={options.goo}
             seeds={seeds}
             palette={palette}
           />

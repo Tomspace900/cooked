@@ -32,6 +32,8 @@ type Props = {
   seeds: Seed[];
   /** Couleurs des produits du champ : leurs dégradés sont préparés une fois. */
   palette: readonly string[];
+  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur l'écran-banc pour comparer). */
+  goo: boolean;
 };
 
 /** Toile Skia du champ : un seul enregistrement (Picture) par image, rejoué par le GPU. */
@@ -48,6 +50,7 @@ export function FieldCanvas({
   bandBlur,
   seeds,
   palette,
+  goo,
 }: Props) {
   const semiBold = useTypeface(outfitSemiBold);
   const bold = useTypeface(outfitBold);
@@ -113,6 +116,7 @@ export function FieldCanvas({
         bandHeight,
         bandBlur,
         seeds,
+        goo,
       });
     }
     return recorder.finishRecordingAsPicture();
@@ -129,6 +133,7 @@ export function FieldCanvas({
     bandHeight,
     bandBlur,
     seeds,
+    goo,
   ]);
 
   return (

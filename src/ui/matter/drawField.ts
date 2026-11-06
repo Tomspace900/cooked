@@ -7,6 +7,7 @@ import {
 } from "@shopify/react-native-skia";
 import type { Light } from "@/design/light";
 import {
+  FIELD_GOO,
   FRAME,
   GESTURES,
   MATTER,
@@ -76,6 +77,8 @@ export type FieldScene = {
   bandHeight: number;
   bandBlur: boolean;
   seeds: Seed[];
+  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur l'écran-banc pour comparer). */
+  goo: boolean;
 };
 
 const TAU = Math.PI * 2;
@@ -241,7 +244,11 @@ function drawEmber(
   );
 }
 
-function drawGlassBubble(
+/**
+ * Place le repère unité d'une bulle (centre, souplesse, étirement, morph, rayon) : la bulle y est le cercle
+ * de rayon 1. Partagé par le verre et le gluant pour qu'ils se déforment ensemble. À entourer de save/restore.
+ */
+function shapeBubble(
   canvas: SkCanvas,
   b: Bubble,
   index: number,
@@ -249,15 +256,12 @@ function drawGlassBubble(
   scene: FieldScene,
 ) {
   "worklet";
-  const { kit, clock, calm } = scene;
-  const style = styleOf(kit, b.color);
-  const urgent = isUrgent(b);
+  const { clock, calm } = scene;
   const wobble = PHYSICS.jiggleAmount * b.jiggle * Math.sin(b.jiggleT);
   const morphPeriod = MOTION.loops.morphMin + (index % 4) * 1000;
   const morph = calm ? 0 : MORPH_AMPLITUDE * loop(clock, morphPeriod, b.phase);
   const morphAngle = calm ? 0 : (clock / morphPeriod) * 360 + b.phase * DEG;
 
-  canvas.save();
   canvas.translate(b.x, b.y);
   canvas.scale(1 + wobble, 1 - wobble);
   // Étirement dans le sens de la vitesse (secousse, jet) : la bulle reste souple (D-024).
@@ -279,6 +283,108 @@ function drawGlassBubble(
   }
   // Repère unité : la bulle est le cercle de rayon 1.
   canvas.scale(radius, radius);
+}
+
+/**
+ * Gluant entre les bulles, dessiné par-dessus le verre et sous les étiquettes.
+ * Chaque bulle pèse sur les ponts voisins par un halo qui décroît avec la distance (additionnés en Plus) :
+ * 1. couleur : la couleur dé-prémultipliée des halos est leur moyenne pondérée, rendue opaque ;
+ * 2. densité : même moyenne sur la densité de chaque bulle (verre vide → liquide plein), en opacité ;
+ * 3. forme : le calque flouté-seuillé des bulles ne garde que les ponts ;
+ * 4. l'intérieur des bulles est gommé jusqu'au liseré : les ponts recouvrent les liserés aux jonctions et les
+ *    bulles ont l'air de fusionner, alors que leur bord libre reste net.
+ */
+function drawGoo(
+  canvas: SkCanvas,
+  indices: readonly number[],
+  radiusOf: (b: Bubble) => number,
+  scene: FieldScene,
+) {
+  "worklet";
+  const { kit, field } = scene;
+  const { goo } = kit;
+  if (indices.length < 2) return;
+  // Calque limité aux bulles concernées : le flou ne coûte que là où il y a de la matière.
+  const pad = FIELD_GOO.blur * 3;
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  indices.forEach((i) => {
+    const b = field.bubbles[i]!;
+    const reach = radiusOf(b) * (1 + PHYSICS.stretchMax) + pad;
+    minX = Math.min(minX, b.x - reach);
+    minY = Math.min(minY, b.y - reach);
+    maxX = Math.max(maxX, b.x + reach);
+    maxY = Math.max(maxY, b.y + reach);
+  });
+  const bounds = Skia.XYWHRect(minX, minY, maxX - minX, maxY - minY);
+  const halo = goo.halo;
+  const inUnit = (i: number, draw: (b: Bubble) => void) => {
+    const b = field.bubbles[i]!;
+    canvas.save();
+    shapeBubble(canvas, b, i, radiusOf(b), scene);
+    draw(b);
+    canvas.restore();
+  };
+
+  canvas.saveLayer(undefined, bounds);
+  canvas.saveLayer(goo.colors, bounds);
+  halo.setAlphaf(FIELD_GOO.weight);
+  indices.forEach((i) => {
+    inUnit(i, (b) => {
+      halo.setShader(styleOf(kit, b.color).goo);
+      canvas.drawCircle(0, 0, FIELD_GOO.reach, halo);
+    });
+  });
+  canvas.restore();
+
+  canvas.saveLayer(goo.density, bounds);
+  indices.forEach((i) => {
+    inUnit(i, (b) => {
+      const density = goo.glass + (1 - goo.glass) * b.fill;
+      halo.setShader(goo.white);
+      halo.setAlphaf(FIELD_GOO.weight * density);
+      canvas.drawCircle(0, 0, FIELD_GOO.reach, halo);
+      halo.setShader(goo.black);
+      halo.setAlphaf(FIELD_GOO.weight * (1 - density));
+      canvas.drawCircle(0, 0, FIELD_GOO.reach, halo);
+    });
+  });
+  canvas.restore();
+
+  canvas.saveLayer(goo.shape, bounds);
+  const fill = kit.paints.fill;
+  fill.setColor(kit.colors.ink);
+  fill.setAlphaf(1);
+  indices.forEach((i) => {
+    inUnit(i, () => {
+      canvas.drawCircle(0, 0, 1, fill);
+    });
+  });
+  canvas.restore();
+
+  indices.forEach((i) => {
+    inUnit(i, (b) => {
+      canvas.drawCircle(0, 0, 1 - MATTER.rimWidth / radiusOf(b), goo.cut);
+    });
+  });
+  canvas.restore();
+}
+
+function drawGlassBubble(
+  canvas: SkCanvas,
+  b: Bubble,
+  index: number,
+  radius: number,
+  scene: FieldScene,
+) {
+  "worklet";
+  const { kit, clock, calm } = scene;
+  const style = styleOf(kit, b.color);
+  const urgent = isUrgent(b);
+  canvas.save();
+  shapeBubble(canvas, b, index, radius, scene);
 
   const fill = kit.paints.fill;
   fill.setColor(style.body);
@@ -662,6 +768,16 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
     }
     drawGlassBubble(canvas, b, i, radiusOf(b), scene);
   });
+  if (scene.goo)
+    drawGoo(
+      canvas,
+      visible.filter((i) => {
+        const b = field.bubbles[i]!;
+        return b.pop === 0 && !b.toYou;
+      }),
+      radiusOf,
+      scene,
+    );
   drawGhost(canvas, scene);
   drawHoldRing(canvas, scene);
   drawPoolLabels(canvas, scene);
