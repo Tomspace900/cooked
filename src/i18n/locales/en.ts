@@ -33,6 +33,7 @@ export const en: Record<MessageKey, string> = {
   "fridge.whisper.low": "Almost out of {items}.",
   "fridge.whisper.calm": "Nothing urgent in your fridge.",
   "store.whisper.toTake": "{count} to grab, in aisle order.",
+  "store.whisper.toTakeAndTaken": "{count} to grab, {taken} in your cart.",
   "store.whisper.allTaken":
     "Everything’s in your cart. Bring them to you to put them away.",
   "store.whisper.empty": "Empty list. Touch the breath to add something.",
@@ -74,7 +75,7 @@ export const en: Record<MessageKey, string> = {
   "say.finished": "{short}: finished. Touch its shadow to undo.",
   "say.emptied":
     "{short}: finished, back on your list. Touch its shadow to undo.",
-  "say.bought.fridge": "{short}: in the fridge. Finish it {when}, estimated.",
+  "say.bought.fridge": "{short}: in the fridge. Finish it {when}.",
   "say.bought.cupboard": "{short}: in the pantry.",
   "say.bought.gone": "{short}: bought.",
   "say.removed": "{short}: off the list. Touch its shadow to undo.",

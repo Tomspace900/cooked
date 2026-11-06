@@ -442,7 +442,7 @@ function FieldScreen({
   const onPage = shown.filter((b) => (b.state === "have" ? 0 : 1) === page);
   const whisper =
     page === 0
-      ? fridgeWhisper(locale, onPage, today, names)
+      ? fridgeWhisper(locale, shown, today, names)
       : storeWhisper(locale, onPage);
 
   const a11yBubbles = useMemo<A11yBubble[]>(() => {

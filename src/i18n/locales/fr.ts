@@ -33,6 +33,7 @@ export const fr = {
   "fridge.whisper.low": "Presque plus de {items}.",
   "fridge.whisper.calm": "Rien ne presse dans ton frigo.",
   "store.whisper.toTake": "{count} à prendre, dans l’ordre des rayons.",
+  "store.whisper.toTakeAndTaken": "{count} à prendre, {taken} dans ton panier.",
   "store.whisper.allTaken":
     "Tout est dans ton panier. Amène-les vers toi pour ranger.",
   "store.whisper.empty": "Liste vide. Touche le souffle pour ajouter.",
@@ -74,7 +75,7 @@ export const fr = {
   "say.finished": "{short} : fini. Touche son ombre pour annuler.",
   "say.emptied":
     "{short} : fini, de retour sur ta liste. Touche son ombre pour annuler.",
-  "say.bought.fridge": "{short} : au frigo. À finir {when}, estimé.",
+  "say.bought.fridge": "{short} : au frigo. À finir {when}.",
   "say.bought.cupboard": "{short} : rangé au placard.",
   "say.bought.gone": "{short} : acheté.",
   "say.removed": "{short} : retiré de la liste. Touche son ombre pour annuler.",

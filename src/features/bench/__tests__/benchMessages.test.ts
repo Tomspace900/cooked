@@ -54,9 +54,20 @@ describe("whenLabel", () => {
 });
 
 describe("fridgeWhisper", () => {
-  it("names what to finish soon, the most urgent first, then the almost empty reserves", () => {
+  it("names what to finish soon, the most urgent first, then the almost empty reserves not already on the list", () => {
+    // Les penne sont presque vides, mais déjà à prendre au magasin : le bandeau n'en parle pas (handoff/docs/06).
     expect(fridgeWhisper("fr", snapshot(), WEDNESDAY, fr)).toBe(
-      "À finir vite : poulet demain, crème vendredi et steak vendredi. Presque plus de soja et penne.",
+      "À finir vite : poulet demain, crème vendredi et steak vendredi. Presque plus de soja.",
+    );
+    expect(fridgeWhisper("en", snapshot(), WEDNESDAY, en)).toBe(
+      "Finish soon: chicken tomorrow, cream Friday and beef Friday. Almost out of soy.",
+    );
+  });
+
+  it("stays calm when nothing presses", () => {
+    const calm = snapshot().filter((b) => b.state !== "have");
+    expect(fridgeWhisper("fr", calm, WEDNESDAY, fr)).toBe(
+      "Rien ne presse dans ton frigo.",
     );
   });
 });
@@ -64,6 +75,35 @@ describe("fridgeWhisper", () => {
 describe("storeWhisper", () => {
   it("counts what is left to grab", () => {
     expect(storeWhisper("en", snapshot())).toBe("20 to grab, in aisle order.");
+  });
+
+  it("counts the cart too, then says everything is in it (D-027)", () => {
+    const list = snapshot().filter((b) => b.state !== "have");
+    const someTaken = list.map((b, i) =>
+      i < 3 ? { ...b, state: "taken" as const } : b,
+    );
+    const allTaken = list.map((b) => ({ ...b, state: "taken" as const }));
+    expect([
+      storeWhisper("fr", someTaken),
+      storeWhisper("fr", allTaken),
+      storeWhisper("en", allTaken),
+      storeWhisper("fr", []),
+    ]).toEqual([
+      "17 à prendre, 3 dans ton panier.",
+      "Tout est dans ton panier. Amène-les vers toi pour ranger.",
+      "Everything’s in your cart. Bring them to you to put them away.",
+      "Liste vide. Touche le souffle pour ajouter.",
+    ]);
+  });
+
+  it("says one thing at a time, without an em dash, in both languages", () => {
+    const texts = (["fr", "en"] as const).flatMap((locale) => [
+      fridgeWhisper(locale, snapshot(), WEDNESDAY, locale === "fr" ? fr : en),
+      storeWhisper(locale, snapshot()),
+    ]);
+    expect(texts.filter((t) => t.includes("—") || t.includes("\n"))).toEqual(
+      [],
+    );
   });
 });
 
@@ -87,7 +127,7 @@ describe("noticeText", () => {
       noticeText("fr", { kind: "bought", bubble: b }, WEDNESDAY, fr),
     );
     expect(bought).toEqual([
-      "Oignons : au frigo. À finir mardi, estimé.",
+      "Oignons : au frigo. À finir mardi.",
       "Riz : rangé au placard.",
       "Lessive : acheté.",
     ]);

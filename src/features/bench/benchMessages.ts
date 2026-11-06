@@ -133,13 +133,24 @@ export function noticeText(
   return null;
 }
 
-/** Voix d'ambiance du frigo : ce qui est à finir vite, puis les réserves presque vides. */
+/** Le produit d'une bulle : sa clé du catalogue, sinon sa clé sans suffixe de rachat. */
+function productOf(b: BubbleSnapshot): string {
+  return b.catalogKey ?? b.key.replace(/-re\d+$/, "");
+}
+
+/**
+ * Voix d'ambiance du frigo (handoff/docs/06, règles métier) : ce qui est à finir sous 2 jours, puis les réserves
+ * presque vides qui ne sont pas déjà sur la liste. `bubbles` : les deux pages, pour voir la liste.
+ */
 export function fridgeWhisper(
   locale: Locale,
   bubbles: readonly BubbleSnapshot[],
   today: Date,
   names: ItemNames,
 ): string {
+  const listed = new Set(
+    bubbles.filter((b) => b.state !== "have").map(productOf),
+  );
   const urgent = bubbles
     .filter((b) => isUrgent(b))
     .sort((a, b) => a.daysLeft - b.daysLeft)
@@ -150,7 +161,10 @@ export function fridgeWhisper(
   const low = bubbles
     .filter(
       (b) =>
-        b.state === "have" && b.isReserve && b.quantity < FRESHNESS.lowReserve,
+        b.state === "have" &&
+        b.isReserve &&
+        b.quantity < FRESHNESS.lowReserve &&
+        !listed.has(productOf(b)),
     )
     .map((b) => names.short(b.key).toLowerCase());
   const parts: string[] = [];
@@ -177,6 +191,11 @@ export function storeWhisper(
   const taken = bubbles.filter((b) => b.state === "taken").length;
   if (!toTake && taken) return translate(locale, "store.whisper.allTaken");
   if (!toTake) return translate(locale, "store.whisper.empty");
+  if (taken)
+    return translate(locale, "store.whisper.toTakeAndTaken", {
+      count: toTake,
+      taken,
+    });
   return translate(locale, "store.whisper.toTake", { count: toTake });
 }
 
