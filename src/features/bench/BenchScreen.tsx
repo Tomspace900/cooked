@@ -60,6 +60,7 @@ import { type A11yBubble, BubbleA11yLayer } from "@/ui/BubbleA11yLayer";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
+import { Veil } from "@/ui/Veil";
 import {
   a11yLabel,
   aisleName,
@@ -503,6 +504,10 @@ function FieldScreen({
           />
         </View>
       </GestureDetector>
+
+      {composing ? (
+        <Veil theme={daylight.theme} onPress={closeComposer} />
+      ) : null}
 
       <Band
         theme={daylight.theme}
