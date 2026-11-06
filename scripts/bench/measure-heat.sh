@@ -12,7 +12,9 @@ set -euo pipefail
 
 MINUTES="${1:-10}"
 PARAMS="${2:-loops=on}"
-PKG="fr.thomasgendron.cooked"
+# Mesures sur « Cooked dev » (démo de 40 bulles sur `dev`) ; COOKED_PKG et COOKED_SCHEME pour une autre app.
+PKG="${COOKED_PKG:-fr.thomasgendron.cooked.dev}"
+SCHEME="${COOKED_SCHEME:-cookeddev}"
 OUT_DIR="$(cd "$(dirname "$0")/../.." && pwd)/docs/bench"
 STAMP="$(date +%Y-%m-%d_%H%M)"
 REPORT="$OUT_DIR/heat-$STAMP.md"
@@ -43,8 +45,8 @@ T0=$(battery_temp)
 S0=$(thermal_status)
 adb shell am force-stop "$PKG"
 adb shell svc power stayon true
-URL="cooked://bench?$PARAMS"
-if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="cooked://"; fi
+URL="$SCHEME://bench?$PARAMS"
+if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="$SCHEME://"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "'$URL'" "$PKG" > /dev/null  # guillemets internes : le shell distant couperait l'URL au &
 sleep 3
 adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
