@@ -1,7 +1,8 @@
 import { useMutation, useQuery } from "convex/react";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
+import { itemsStore } from "./itemsStore";
 
 /** Un item du frigo ou de la liste, tel que l'app le lit (sans les champs internes de Convex). */
 export type Item = Omit<Doc<"items">, "_id" | "_creationTime" | "userId">;
@@ -17,32 +18,38 @@ export type ItemPatch = {
   removedAt?: number | null;
 };
 
-/** Le frigo et la liste, en direct ; `undefined` tant que Convex n'a pas répondu. */
+/** Le frigo et la liste : Convex, ou ce que le téléphone a gardé (D-036) ; `undefined` si rien n'est encore connu. */
 export function useItems(): Item[] | undefined {
-  const docs = useQuery(api.items.list);
-  return useMemo(
-    () => docs?.map(({ _id, _creationTime, userId, ...item }) => item as Item),
-    [docs],
-  );
+  return useSyncExternalStore(itemsStore.subscribe, itemsStore.getSnapshot);
 }
 
-/** Écrire les gestes. Chaque écriture porte l'heure du geste : la dernière gagne (D-036). */
+/**
+ * Écrire les gestes : chaque écriture porte l'heure du geste et passe par la file, gardée sur le téléphone tant que
+ * Convex ne l'a pas confirmée (D-036). La dernière modification gagne.
+ */
 export function useItemWriter(): {
   create: (item: NewItem) => void;
   update: (clientId: string, patch: ItemPatch) => void;
 } {
-  const create = useMutation(api.items.create);
-  const update = useMutation(api.items.update);
   return useMemo(
     () => ({
-      create: (item: NewItem) => {
-        void create({ item, updatedAt: Date.now() });
-      },
-      update: (clientId: string, patch: ItemPatch) => {
-        void update({ clientId, patch, updatedAt: Date.now() });
-      },
+      create: (item: NewItem) =>
+        itemsStore.write({
+          id: newClientId(),
+          kind: "create",
+          item,
+          updatedAt: Date.now(),
+        }),
+      update: (clientId: string, patch: ItemPatch) =>
+        itemsStore.write({
+          id: newClientId(),
+          kind: "update",
+          clientId,
+          patch,
+          updatedAt: Date.now(),
+        }),
     }),
-    [create, update],
+    [],
   );
 }
 

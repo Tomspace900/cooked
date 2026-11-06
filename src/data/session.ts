@@ -1,8 +1,9 @@
 import { useAuthActions } from "@convex-dev/auth/react";
 import { useConvexAuth, useQuery } from "convex/react";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { api } from "../../convex/_generated/api";
 import { ACCOUNT_ID, PASSWORD_MIN_LENGTH } from "./account";
+import { localStore } from "./localStore";
 
 export type SessionStatus = "loading" | "signedOut" | "signedIn";
 
@@ -44,10 +45,19 @@ export function useSession(): {
     [hasAccount, signIn],
   );
 
-  const status: SessionStatus = isLoading
-    ? "loading"
-    : isAuthenticated
-      ? "signedIn"
-      : "signedOut";
+  // Une session ouverte sur ce téléphone reste ouverte sans réseau : Convex ne confirme le jeton gardé qu'une fois
+  // joint (D-036). Seul un refus du serveur, réseau présent, renvoie à la connexion.
+  useEffect(() => {
+    if (isAuthenticated) localStore.setSession(true);
+    else if (!isLoading) localStore.setSession(false);
+  }, [isAuthenticated, isLoading]);
+
+  const status: SessionStatus = isAuthenticated
+    ? "signedIn"
+    : !isLoading
+      ? "signedOut"
+      : localStore.hasSession()
+        ? "signedIn"
+        : "loading";
   return { status, firstTime: hasAccount === false, signInWithPassword };
 }
