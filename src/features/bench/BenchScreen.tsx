@@ -369,6 +369,7 @@ function FieldScreen({
             return {
               key: product.key,
               label,
+              color: product.color,
               listed: onList,
               accessibilityLabel: t(
                 onList ? "a11y.drop.listed" : "a11y.drop.add",

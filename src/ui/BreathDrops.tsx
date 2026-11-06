@@ -1,10 +1,19 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { ZoomIn } from "react-native-reanimated";
-import { FONTS, GESTURES, THEMES, type ThemeName } from "@/design/tokens";
+import {
+  FONTS,
+  GESTURES,
+  MATTER,
+  THEMES,
+  type ThemeName,
+} from "@/design/tokens";
+import { parseHex, shade } from "./matter/color";
 
 export type Drop = {
   key: string;
   label: string;
+  /** Couleur du produit : la goutte a celle de sa bulle (retour de Thomas). */
+  color: string;
   /** Déjà sur la liste : « ✓ », goutte translucide. */
   listed: boolean;
   accessibilityLabel: string;
@@ -25,6 +34,24 @@ const DROP = {
   stagger: 60,
 } as const;
 const DROP_SPRING = { damping: 11, stiffness: 180 } as const;
+/** Au-dessus de cette luminance (0..1), le texte est sombre ; en dessous (café, cacao), il est clair. */
+const LIGHT_PRODUCT = 0.6;
+const LUMA = [0.299, 0.587, 0.114] as const;
+const CHANNEL_MAX = 255;
+
+/**
+ * Le liquide plein d'une bulle (même dégradé que `liquidFull` dans matterKit) : blanc en haut à gauche, la couleur
+ * du produit, puis son ombre.
+ */
+function liquidOf(color: string): string {
+  return `radial-gradient(circle at 38% 30%, ${MATTER.white} 0%, ${color} 45%, ${shade(color, 0.25, 1)} 100%)`;
+}
+
+function inkOn(color: string, dark: string): string {
+  const [r, g, b] = parseHex(color);
+  const luma = (LUMA[0] * r + LUMA[1] * g + LUMA[2] * b) / CHANNEL_MAX;
+  return luma > LIGHT_PRODUCT ? dark : MATTER.white;
+}
 
 /** Gouttes de suggestion au-dessus du souffle (handoff/docs/04) : elles tombent en place, une à une. */
 export function BreathDrops({ theme, scale, drops, onPick }: Props) {
@@ -56,14 +83,14 @@ export function BreathDrops({ theme, scale, drops, onPick }: Props) {
               justifyContent: "center",
               ...(drop.listed
                 ? { backgroundColor: th.drop.listed }
-                : { backgroundImage: th.drop.background }),
+                : { backgroundImage: liquidOf(drop.color) }),
             }}
           >
             <Text
               style={{
                 fontFamily: FONTS.uiSemiBold,
                 fontSize: DROP.size * k,
-                color: drop.listed ? th.ink : th.drop.ink,
+                color: drop.listed ? th.ink : inkOn(drop.color, th.drop.ink),
               }}
             >
               {drop.listed ? `${drop.label} ✓` : drop.label}
