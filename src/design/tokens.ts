@@ -91,6 +91,8 @@ type ThemeColors = {
   /** Dégradé radial du souffle : couleurs et positions, centre à (50 %, 26 %). */
   breath: { colors: readonly string[]; positions: readonly number[] };
   breathInk: string;
+  /** Gouttes de suggestion du souffle (maquette CopiloteFrigo, `murBg`) ; `listed` : déjà sur la liste. */
+  drop: { background: string; ink: string; listed: string };
   accent: string;
   urgent: string;
   ripple: string;
@@ -113,6 +115,12 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
       positions: [0, 0.24, 0.56, 0.88],
     },
     breathInk: "#0A0D2E",
+    drop: {
+      background:
+        "radial-gradient(circle at 38% 30%, #FFFFFF 0%, #F2E6D6 60%, #CDB79A 100%)",
+      ink: "#2A1A0C",
+      listed: "rgba(255,255,255,0.18)",
+    },
     accent: "#FFB27A",
     urgent: "#FFB27A",
     ripple: "rgba(160,230,255,0.6)",
@@ -131,6 +139,12 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
       positions: [0, 0.3, 0.66, 0.94],
     },
     breathInk: "#3A2014",
+    drop: {
+      background:
+        "radial-gradient(circle at 38% 30%, #FFFFFF 0%, #F6EBDD 60%, #D9C3A6 100%)",
+      ink: "#2A1A0C",
+      listed: "rgba(255,255,255,0.18)",
+    },
     accent: "#A0441E",
     urgent: "#B4471A",
     ripple: "rgba(214,120,92,0.5)",

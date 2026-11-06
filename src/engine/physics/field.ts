@@ -136,9 +136,9 @@ export type Field = {
   height: number;
   /**
    * Le souffle comme matière : gonflement (0 = au repos, peut passer sous 0 en rebondissant) et sa vitesse ;
-   * `hover` : une bulle tenue le survole.
+   * `hover` : une bulle tenue le survole ; `open` : il écoute (saisie au souffle ouverte).
    */
-  breath: { swell: number; velocity: number; hover: boolean };
+  breath: { swell: number; velocity: number; hover: boolean; open: boolean };
   leaving: boolean;
   ghost: Ghost | null;
   /** Mouvement réduit : coupe le flottement décoratif. */
@@ -295,7 +295,7 @@ export function createField(
     pull: 0,
     pullDragging: false,
     height,
-    breath: { swell: 0, velocity: 0, hover: false },
+    breath: { swell: 0, velocity: 0, hover: false, open: false },
     leaving: false,
     ghost: null,
     calm: false,
@@ -512,7 +512,7 @@ export function stepField(field: Field, dtMs: number): number {
     field.ghost = null;
 
   // Souffle : ressort amorti vers son gonflement cible (une bulle le survole ou s'en approche).
-  let approaching = field.breath.hover;
+  let approaching = field.breath.hover || field.breath.open;
   B.forEach((b) => {
     if (b.toYou) approaching = true;
   });
@@ -730,7 +730,9 @@ export function isSettled(field: Field, energy: number): boolean {
     return false;
   if (
     field.breath.hover ||
-    Math.abs(field.breath.swell) > PHYSICS.restEpsilon ||
+    Math.abs(
+      field.breath.swell - (field.breath.open ? PHYSICS.breath.hover : 0),
+    ) > PHYSICS.restEpsilon ||
     Math.abs(field.breath.velocity) > PHYSICS.restEpsilon
   )
     return false;
@@ -796,6 +798,19 @@ export function spawnBubble(
   "worklet";
   const index = field.bubbles.length;
   field.bubbles.push(makeBubble(item, index, x, y));
+  return index;
+}
+
+/**
+ * Une bulle naît du souffle (ajout au clavier) et file vers son tas ; le souffle rebondit. Renvoie son index.
+ */
+export function breatheOut(field: Field, item: FieldItem): number {
+  "worklet";
+  const x = FRAME.width / 2 + field.page * FRAME.width;
+  const y = field.height - PHYSICS.breath.fromBottom;
+  const index = spawnBubble(field, item, x, y);
+  field.bubbles[index]!.jiggle = 1;
+  if (!field.calm) field.breath.velocity += PHYSICS.breath.kick;
   return index;
 }
 

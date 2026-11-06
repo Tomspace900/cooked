@@ -14,6 +14,8 @@ export const fr = {
   "mood.light": "Plus léger",
   "mood.sweetPotato": "Patate douce",
 
+  "compose.ask": "Tape, Entrée, et ça file dans le bon tas. Tu peux enchaîner.",
+  "compose.placeholder": "lessive, œufs, kleenex…",
   "session.ask": "C’est toi ? Ton mot de passe.",
   "session.askFirst":
     "Bienvenue. Choisis ton mot de passe, je m’en souviendrai.",
@@ -64,6 +66,10 @@ export const fr = {
   "say.untaken": "{short} : ressorti du panier.",
   "say.why": "{label}. {why}.",
   "say.rebuy": "{short} : une bulle vide part vers ta liste du magasin.",
+  "say.added": "{short} → {aisle}.",
+  "say.addedFromFridge": "{short} → {aisle}, sur ta liste du magasin.",
+  "say.addedUnknown":
+    "« {text} » : je l’ai mis en épicerie. Fais-le glisser vers un autre tas si besoin.",
   "say.alreadyListed": "{short} : déjà sur ta liste.",
   "say.finished": "{short} : fini. Touche son ombre pour annuler.",
   "say.emptied":
@@ -84,6 +90,7 @@ export const fr = {
   "why.recipe": "Pour {recipe}",
   "why.reserve": "Réserve pour ta semaine floue",
   "why.finishedOn": "Fini le {date}",
+  "why.typed": "Ajouté à la main",
   "why.rebuy": "Tu as voulu le racheter",
   "why.boughtToday": "Acheté aujourd’hui",
 
@@ -109,6 +116,10 @@ export const fr = {
   "a11y.ghost": "Annuler : faire revenir {short}",
   "a11y.session.breath": "Écrire ton mot de passe",
   "a11y.session.input": "Ton mot de passe",
+  "a11y.breath.write": "Ajouter un produit à ta liste",
+  "a11y.compose.input": "Ajouter un produit à la liste",
+  "a11y.drop.add": "Ajouter {label} à la liste",
+  "a11y.drop.listed": "{label} est déjà sur ta liste",
   "a11y.toStore": "Aller au magasin",
   "a11y.toFridge": "Aller au frigo",
   "a11y.back": "Revenir au plat",

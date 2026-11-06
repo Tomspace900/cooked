@@ -12,6 +12,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { type AisleId, FRAME, GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
+  breatheOut,
   createField,
   type Field,
   type FieldEvent,
@@ -100,6 +101,9 @@ export type FieldOptions = {
   height: number;
   onEvents: (notices: FieldNotice[], page: Page) => void;
   onHoldStart: () => void;
+  /** Toucher le souffle (écrire), ou le vide (refermer la saisie). */
+  onBreathTap: () => void;
+  onVoidTap: () => void;
   onLeave: () => void;
   onSnapshot: (bubbles: BubbleSnapshot[]) => void;
 };
@@ -115,6 +119,10 @@ export type FieldController = {
   act: (index: number, action: A11yAction) => void;
   revive: () => void;
   setPage: (page: Page) => void;
+  /** Une bulle naît du souffle (ajout au clavier). */
+  breatheOut: (item: FieldItem) => void;
+  /** Le souffle écoute : il reste gonflé tant que la saisie est ouverte. */
+  setBreathOpen: (open: boolean) => void;
   leave: () => void;
 };
 
@@ -168,6 +176,8 @@ export function useField(
     [],
   );
   const holdStart = useCallback(() => optionsRef.current.onHoldStart(), []);
+  const breathTap = useCallback(() => optionsRef.current.onBreathTap(), []);
+  const voidTap = useCallback(() => optionsRef.current.onVoidTap(), []);
   const leaveNow = useCallback(() => optionsRef.current.onLeave(), []);
   const snapshot = useCallback(
     (bubbles: BubbleSnapshot[]) => optionsRef.current.onSnapshot(bubbles),
@@ -443,6 +453,16 @@ export function useField(
         goToPage(f, page);
         return;
       }
+      if (mode === "field") {
+        const tap =
+          Math.hypot(x - p.startX, y - p.startY) < GESTURES.tapMaxMove &&
+          Date.now() - p.downAt < GESTURES.tapMaxMs;
+        if (tap)
+          scheduleOnRN(
+            inBreath(f, p.startX - f.offset, p.startY) ? breathTap : voidTap,
+          );
+        return;
+      }
       if (mode === "pull") {
         f.pullDragging = false;
         const dy = y - p.startY;
@@ -500,5 +520,39 @@ export function useField(
     });
   }, [field, setActive]);
 
-  return { field, frame, clock, hold, gesture, act, revive, setPage, leave };
+  const breatheOutItem = useCallback(
+    (item: FieldItem) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        breatheOut(field.value, item);
+      });
+    },
+    [field, setActive],
+  );
+
+  const setBreathOpen = useCallback(
+    (open: boolean) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        field.value.breath.open = open;
+      });
+    },
+    [field, setActive],
+  );
+
+  return {
+    field,
+    frame,
+    clock,
+    hold,
+    gesture,
+    act,
+    revive,
+    setPage,
+    leave,
+    breatheOut: breatheOutItem,
+    setBreathOpen,
+  };
 }

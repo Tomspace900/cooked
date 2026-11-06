@@ -16,6 +16,9 @@ export const en: Record<MessageKey, string> = {
   "mood.light": "Something lighter",
   "mood.sweetPotato": "Sweet potato",
 
+  "compose.ask":
+    "Type, press Enter, and it lands in the right pile. Keep going.",
+  "compose.placeholder": "laundry, eggs, kleenex…",
   "session.ask": "Is that you? Your password.",
   "session.askFirst": "Welcome. Pick a password, I’ll remember it.",
   "session.checking": "Checking…",
@@ -63,6 +66,10 @@ export const en: Record<MessageKey, string> = {
   "say.untaken": "{short}: back out of the cart.",
   "say.why": "{label}. {why}.",
   "say.rebuy": "{short}: an empty bubble is off to your store list.",
+  "say.added": "{short} → {aisle}.",
+  "say.addedFromFridge": "{short} → {aisle}, on your store list.",
+  "say.addedUnknown":
+    "“{text}”: I put it with pantry & drinks. Drag it to another pile if needed.",
   "say.alreadyListed": "{short}: already on your list.",
   "say.finished": "{short}: finished. Touch its shadow to undo.",
   "say.emptied":
@@ -83,6 +90,7 @@ export const en: Record<MessageKey, string> = {
   "why.recipe": "For {recipe}",
   "why.reserve": "A spare for your foggy week",
   "why.finishedOn": "Finished on {date}",
+  "why.typed": "Added by hand",
   "why.rebuy": "You wanted to buy it again",
   "why.boughtToday": "Bought today",
 
@@ -106,6 +114,10 @@ export const en: Record<MessageKey, string> = {
   "a11y.ghost": "Undo: bring back {short}",
   "a11y.session.breath": "Write your password",
   "a11y.session.input": "Your password",
+  "a11y.breath.write": "Add a product to your list",
+  "a11y.compose.input": "Add a product to the list",
+  "a11y.drop.add": "Add {label} to the list",
+  "a11y.drop.listed": "{label} is already on your list",
   "a11y.toStore": "Go to the store",
   "a11y.toFridge": "Go to the fridge",
   "a11y.back": "Back to the dish",

@@ -2,6 +2,7 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
+  Keyboard,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -11,6 +12,7 @@ import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   type Item,
+  type NewItem,
   newClientId,
   useDemo,
   useItems,
@@ -36,6 +38,13 @@ import {
   type IdleMode,
   useField,
 } from "@/engine/useField";
+import { CATALOG } from "@/features/fridge/data/catalog";
+import {
+  type BreathEntry,
+  breathDrops,
+  breathEntry,
+  productEntry,
+} from "@/features/fridge/logic/breathEntry";
 import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
 import {
   itemNames,
@@ -45,6 +54,8 @@ import {
 } from "@/features/fridge/logic/fieldItems";
 import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
+import { BreathDrops } from "@/ui/BreathDrops";
+import { BreathInput } from "@/ui/BreathInput";
 import { type A11yBubble, BubbleA11yLayer } from "@/ui/BubbleA11yLayer";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
 import { useDaylight } from "@/ui/useDaylight";
@@ -175,6 +186,10 @@ function FieldScreen({
   /** Bulles de rachat créées par le champ → l'item créé pour elles. */
   const aliases = useRef(new Map<string, string>());
   const ghostRestore = useRef<Restore | null>(null);
+  /** Saisie au souffle ouverte, ce qui est tapé, et les items ajoutés depuis l'ouverture de l'écran. */
+  const [composing, setComposing] = useState(false);
+  const [query, setQuery] = useState("");
+  const [added, setAdded] = useState<Item[]>([]);
   const find = useCallback(
     (key: string) => known.current.get(aliases.current.get(key) ?? key),
     [],
@@ -185,7 +200,10 @@ function FieldScreen({
     const now = Date.now();
     return items.map((item) => toFieldItem(item, now));
   }, [items]);
-  const palette = useMemo(() => items.map((item) => item.color), [items]);
+  const palette = useMemo(
+    () => [...items, ...added].map((item) => item.color),
+    [items, added],
+  );
   const initialSnapshot = useMemo<BubbleSnapshot[]>(
     () =>
       fieldItems.map((item, index) => ({ ...item, index, x: 0, y: 0, r: 0 })),
@@ -258,9 +276,105 @@ function FieldScreen({
     height: fieldHeight,
     onEvents,
     onHoldStart: () => haptic("tick"),
+    // Appelées plus tard, après le rendu : les fonctions ci-dessous sont alors définies.
+    onBreathTap: () => openComposer(),
+    onVoidTap: () => closeComposer(),
     onLeave: goBack,
     onSnapshot: setSnapshot,
   });
+
+  const openComposer = useCallback(() => {
+    if (composing) return;
+    haptic("tap");
+    setToast(null);
+    setComposing(true);
+    controller.setBreathOpen(true);
+  }, [composing, controller]);
+
+  const closeComposer = useCallback(() => {
+    if (!composing) return;
+    Keyboard.dismiss();
+    setComposing(false);
+    setQuery("");
+    controller.setBreathOpen(false);
+  }, [composing, controller]);
+
+  // Clavier rangé (retour Android, geste) : le souffle se referme aussi.
+  useEffect(() => {
+    const sub = Keyboard.addListener("keyboardDidHide", closeComposer);
+    return () => sub.remove();
+  }, [closeComposer]);
+
+  /** Ce qui est sur la liste pour les doublons : la liste à jour, plus les ajouts pas encore confirmés. */
+  const listed = useMemo(() => {
+    const ids = new Set(live.map((item) => item.clientId));
+    return [...live, ...added.filter((item) => !ids.has(item.clientId))];
+  }, [live, added]);
+
+  const addEntry = useCallback(
+    (entry: BreathEntry | null) => {
+      if (!entry) return;
+      const label = (key: string) => names.short(key);
+      if (entry.kind === "duplicate") {
+        haptic("stop");
+        const product = CATALOG.find((p) => p.key === entry.typed.catalogKey);
+        const short = product
+          ? (product.short?.[locale] ?? product.name[locale])
+          : (entry.typed.text ?? "");
+        say(t("say.alreadyListed", { short }));
+        return;
+      }
+      const item: NewItem = {
+        clientId: newClientId(),
+        catalogKey: entry.typed.catalogKey,
+        text: entry.typed.text,
+        aisle: entry.typed.aisle,
+        state: "buy",
+        color: entry.typed.color,
+        quantity: 0,
+        isReserve: entry.typed.isReserve,
+        why: t("why.typed"),
+        source: "told",
+      };
+      const stored: Item = { ...item, updatedAt: 0 };
+      known.current.set(item.clientId, stored);
+      writer.create(item);
+      setAdded((prev) => [...prev, stored]);
+      controller.breatheOut(toFieldItem(stored, Date.now()));
+      haptic("confirm");
+      const aisle = aisleName(locale, item.aisle, 1).toLowerCase();
+      say(
+        entry.kind === "unknown"
+          ? t("say.addedUnknown", { text: item.text ?? "" })
+          : t(page === 0 ? "say.addedFromFridge" : "say.added", {
+              short: label(item.clientId),
+              aisle,
+            }),
+      );
+    },
+    [names, locale, t, say, writer, controller, page],
+  );
+
+  const drops = useMemo(
+    () =>
+      composing
+        ? breathDrops(query, listed).map(({ product, listed: onList }) => {
+            const label = product.short?.[locale] ?? product.name[locale];
+            return {
+              key: product.key,
+              label,
+              listed: onList,
+              accessibilityLabel: t(
+                onList ? "a11y.drop.listed" : "a11y.drop.add",
+                {
+                  label,
+                },
+              ),
+            };
+          })
+        : [],
+    [composing, query, listed, locale, t],
+  );
 
   const leave = useCallback(() => {
     controller.leave();
@@ -289,7 +403,7 @@ function FieldScreen({
 
   const texts = useMemo(() => {
     const labels: Record<string, string> = {};
-    items.forEach((item) => {
+    [...items, ...added].forEach((item) => {
       labels[item.clientId] = names.short(item.clientId);
     });
     const pools: Record<string, string> = {};
@@ -307,7 +421,7 @@ function FieldScreen({
       when: whenLabels(locale, today),
       inDays: t("when.inDays"),
     };
-  }, [locale, t, today, items, names]);
+  }, [locale, t, today, items, added, names]);
 
   const seeds = useMemo(
     () => [
@@ -399,9 +513,32 @@ function FieldScreen({
           page,
           pages: 2,
         }}
-        message={toast ?? whisper}
+        message={toast ?? (composing ? t("compose.ask") : whisper)}
         emphasis={toast !== null}
       />
+
+      {composing ? (
+        <BreathInput
+          theme={daylight.theme}
+          scale={scale}
+          centered
+          placeholder={t("compose.placeholder")}
+          accessibilityLabel={t("a11y.compose.input")}
+          onChangeText={setQuery}
+          onSubmit={(text) => addEntry(breathEntry(text, listed))}
+          above={
+            <BreathDrops
+              theme={daylight.theme}
+              scale={scale}
+              drops={drops}
+              onPick={(key) => {
+                const product = CATALOG.find((p) => p.key === key);
+                if (product) addEntry(productEntry(product, listed));
+              }}
+            />
+          }
+        />
+      ) : null}
 
       <Text
         pointerEvents="none"
@@ -412,6 +549,7 @@ function FieldScreen({
             bottom: HINT_FROM_BOTTOM * scale,
             fontSize: TYPE.hint * scale,
             color: th.sub,
+            opacity: composing ? 0 : 1,
           },
         ]}
       >
@@ -445,6 +583,11 @@ function FieldScreen({
               onPress: () => switchPage(page === 0 ? 1 : 0),
             },
             { key: "back", label: t("a11y.back"), onPress: leave },
+            {
+              key: "breath",
+              label: t("a11y.breath.write"),
+              onPress: openComposer,
+            },
             ...(ghostKey
               ? [
                   {

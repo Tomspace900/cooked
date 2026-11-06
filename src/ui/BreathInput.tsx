@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { StyleSheet, TextInput } from "react-native";
 import Animated, {
   useAnimatedKeyboard,
@@ -13,6 +13,11 @@ type Props = {
   accessibilityLabel: string;
   /** Saisie masquée (mot de passe). */
   secure?: boolean;
+  /** Texte centré (ajout de produits, handoff/screens/15) plutôt qu'aligné à gauche (« Dis-moi… »). */
+  centered?: boolean;
+  /** Ce qui flotte juste au-dessus du champ : les gouttes de suggestion. */
+  above?: ReactNode;
+  onChangeText?: (text: string) => void;
   /** Entrée : le texte est rendu, le champ reste ouvert et se vide (handoff/docs/04). */
   onSubmit: (text: string) => void;
 };
@@ -34,6 +39,9 @@ export function BreathInput({
   placeholder,
   accessibilityLabel,
   secure = false,
+  centered = false,
+  above,
+  onChangeText,
   onSubmit,
 }: Props) {
   const th = THEMES[theme];
@@ -55,10 +63,14 @@ export function BreathInput({
         lift,
       ]}
     >
+      {above}
       <TextInput
         autoFocus
         value={text}
-        onChangeText={setText}
+        onChangeText={(next) => {
+          setText(next);
+          onChangeText?.(next);
+        }}
         secureTextEntry={secure}
         autoCapitalize="none"
         autoCorrect={false}
@@ -69,6 +81,7 @@ export function BreathInput({
           if (!text) return;
           onSubmit(text);
           setText("");
+          onChangeText?.("");
         }}
         placeholder={placeholder}
         placeholderTextColor={th.sub}
@@ -81,6 +94,7 @@ export function BreathInput({
           padding: 0,
           fontFamily: FONTS.voiceItalic,
           fontSize: TYPE.whisper * k,
+          textAlign: centered ? "center" : "left",
           color: th.ink,
           textShadowColor: th.textShadow.color,
           textShadowRadius: th.textShadow.radius,
