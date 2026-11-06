@@ -1,5 +1,11 @@
 import { useRouter } from "expo-router";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   DESTINATIONS,
@@ -93,13 +99,12 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
           {t(m.key)}
         </Text>
       ))}
-      <View
-        accessible
+      <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("destination.goTo", {
           place: t("destination.fridge"),
         })}
-        onTouchEnd={() => router.push("/bench")}
+        onPress={() => router.push("/bench")}
         style={{
           position: "absolute",
           left: (FRIDGE_SEED.x - FRIDGE_SEED.hit / 2) * k,
@@ -129,7 +134,7 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
         >
           {t("destination.fridge")}
         </Text>
-      </View>
+      </Pressable>
     </View>
   );
 }

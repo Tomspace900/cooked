@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   Keyboard,
+  Pressable,
   StyleSheet,
   Text,
   useWindowDimensions,
@@ -561,11 +562,11 @@ function FieldScreen({
         {t(page === 0 ? "hint.fridge" : "hint.store")}
       </Text>
 
-      <View
-        accessible
+      {/* Un vrai appui (pas onTouchEnd) : le double toucher de TalkBack l'active aussi. */}
+      <Pressable
         accessibilityRole="button"
         accessibilityLabel={t("a11y.back")}
-        onTouchEnd={leave}
+        onPress={leave}
         style={{
           position: "absolute",
           left: (DISH_SEED.x - SEED_HIT / 2) * scale,
@@ -587,7 +588,6 @@ function FieldScreen({
               label: t(page === 0 ? "a11y.toStore" : "a11y.toFridge"),
               onPress: () => switchPage(page === 0 ? 1 : 0),
             },
-            { key: "back", label: t("a11y.back"), onPress: leave },
             {
               key: "breath",
               label: t("a11y.breath.write"),

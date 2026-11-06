@@ -13,7 +13,8 @@
       "environment": "development",
       "env": {
         "GRADLE_OPTS": "-Dorg.gradle.workers.max=2 -Dorg.gradle.daemon=false",
-        "EXPO_PUBLIC_CONVEX_URL": "https://dependable-nightingale-148.eu-west-1.convex.cloud"
+        "EXPO_PUBLIC_CONVEX_URL": "https://dependable-nightingale-148.eu-west-1.convex.cloud",
+        "APP_VARIANT": "development"
       }
     },
     "preview": {
