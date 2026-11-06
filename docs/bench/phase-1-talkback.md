@@ -29,3 +29,15 @@ Build lue : celle installée sur le Pixel le 2026-11-05 à 10:05 (code de `62d40
 3. Remplacer les `onTouchEnd` des éléments accessibles par un `onPress` (ou ajouter `onAccessibilityTap`), et ne garder qu'un seul « Revenir au plat ».
 4. Faire dire le résultat d'une action : `accessibilityLiveRegion="polite"` sur le message du bandeau, ou une annonce explicite.
 5. Dérouler ensuite le test sur le Pixel avec Thomas : lire une bulle, chaque action, 48 dp (`uiautomator dump`, 1 dp = 3 px sur le Pixel 11 Pro), changer de page, revenir, annuler.
+
+## Fin de Phase 1 (2026-11-06)
+
+Corrigé dans le code :
+
+- l'ombre a son élément « Annuler : faire revenir… » (étape 2) ;
+- actions nommées « vers toi » (« fini » au frigo, « acheté, ranger au frigo » au magasin) et « ranger en… » par rayon (étape 2) ;
+- les points du plat et du frigo sont de vrais boutons (`onPress`), activables au double toucher ; plus de « Revenir au plat » en double (`dcfbc27`) ;
+- le message du bandeau est une région annoncée (`accessibilityLiveRegion="polite"`, déjà présent dans `Band`) ;
+- saisie au souffle : élément « Ajouter un produit à ta liste », gouttes nommées (étape 7).
+
+Test sur le Pixel : TalkBack activé par Thomas, la couche des bulles se monte, mais `uiautomator` ne la montre pas. Thomas a essayé brièvement : on passe bien de bulle en bulle, dans l'ordre de l'écran, sans les noms des rayons ni regroupement par tas (souhaité, basse priorité). Après ajout d'un en-tête par tas : les en-têtes sont lus, l'ordre reste celui de l'écran ; abandonné par Thomas. Les actions nommées, l'ombre et les changements de page ne sont pas vérifiés à l'oreille. Voir le bilan de réalisation (dette 1).

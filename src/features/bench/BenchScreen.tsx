@@ -57,7 +57,11 @@ import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
 import { BreathDrops } from "@/ui/BreathDrops";
 import { BreathInput } from "@/ui/BreathInput";
-import { type A11yBubble, BubbleA11yLayer } from "@/ui/BubbleA11yLayer";
+import {
+  type A11yBubble,
+  type A11yGroup,
+  BubbleA11yLayer,
+} from "@/ui/BubbleA11yLayer";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
@@ -485,6 +489,25 @@ function FieldScreen({
     });
   }, [screenReader, onPage, locale, t, today, names]);
 
+  // Un groupe par tas, dans l'ordre des rayons du magasin (D-030) : l'en-tête dit le rayon et son compte.
+  const a11yGroups = useMemo<A11yGroup[]>(
+    () =>
+      AISLES.map((a) => a.id).flatMap((aisle) => {
+        const bubbles = a11yBubbles.filter((b) => b.aisle === aisle);
+        if (!bubbles.length) return [];
+        const name = aisleName(locale, aisle, page);
+        const toTake = bubbles.filter((b) => b.state === "buy").length;
+        const count =
+          page === 0
+            ? String(bubbles.length)
+            : toTake
+              ? t("pool.toTake", { count: toTake })
+              : t("pool.allTaken");
+        return [{ key: aisle, header: `${name}, ${count}`, bubbles }];
+      }),
+    [a11yBubbles, locale, page, t],
+  );
+
   return (
     <View style={[styles.root, { backgroundColor: th.band }]}>
       <GestureDetector gesture={controller.gesture}>
@@ -578,7 +601,7 @@ function FieldScreen({
 
       {screenReader && snapshot ? (
         <BubbleA11yLayer
-          bubbles={a11yBubbles}
+          groups={a11yGroups}
           scale={scale}
           originY={originY}
           onAction={controller.act}
