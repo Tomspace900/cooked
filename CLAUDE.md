@@ -55,7 +55,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 
 ## Langue et ton de l'interface
 
-- **Français et anglais**, selon la langue du téléphone, livrés ensemble à chaque phase (D-011). Tout texte passe par `translate()` (`locales/fr.ts` et `locales/en.ts`). Pas de tiret cadratin « — » dans un texte affiché.
+- **Français et anglais**, selon la langue du téléphone, livrés ensemble à chaque phase (D-011). Tout texte passe par `translate()` (`locales/fr.ts` et `locales/en.ts`). Pas de tiret cadratin « — » dans un texte affiché. Exception : une recette garde la langue où elle est écrite (D-053), comme le « pourquoi » d'une bulle (D-033).
 - Tutoiement (ton familier équivalent en anglais), phrases courtes et chaleureuses, comme un proche qui cuisine avec toi. Aucun jargon technique dans l'interface.
 - Le bandeau du haut ne dit qu'une chose à la fois. Les consignes de gestes sont en petit, en bas, et disparaissent une fois apprises (trois usages).
 - Fraunces pour la voix du copilote, Outfit pour les étiquettes. Les textes de référence sont dans les maquettes et `data/seed.json`.
@@ -74,6 +74,8 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 - Tests (D-013) :
   - Jest (jest-expo) pour la logique pure : recalage des minuteurs, lumière horaire, correspondance des courses, intégrateur physique déterministe, file hors ligne ;
   - Maestro **reporté** : les parcours gestuels et le mode avion sont vérifiés à la main sur le Pixel, avec une checklist par phase ;
-  - captures d'écran comparées à la main aux PNG de `handoff/screens/`.
+  - captures d'écran comparées à la main aux PNG de `handoff/screens/` ;
+  - accessibilité : les actions nommées de chaque élément de matière sont produites par des fonctions pures, et un test Jest vérifie que chaque geste a son action et que chaque libellé existe en fr et en (D-059).
 - Git (D-014, D-015) : commits directs sur `main`, format `[FEAT]`, `[FIX]`, `[UPDATE]`, `[DOC]` + description en français ; push à la fin de chaque étape validée. Pre-commit Husky (Biome, tsc, Jest) et job CI `quality`.
+- Déploiement (D-060) : le build EAS `preview` de Cooked déploie d'abord Convex `prod` (`CONVEX_DEPLOY_KEY` posée par Thomas dans EAS) ; `dev` est poussé par `convex dev`. Corriger des données (recettes) ne demande aucun déploiement.
 - Si une décision de docs/09 bloque ta phase, pose la question à Thomas au lieu de choisir à sa place.

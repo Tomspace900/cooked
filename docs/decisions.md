@@ -341,3 +341,115 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : 10 étapes livrées (`docs/bilans/phase-1-realisation.md`), 98 tests Jest, CI verte ; checklist manuelle cochée sur le Pixel sauf TalkBack (D-046) ; chauffe sans régression en fin de phase, puis nouvelle référence avec D-039 et D-040.
 - Décision : Phase 1 close par la session de réalisation, après une semaine d'usage par Thomas et ses retours (gouttes du souffle à la couleur du produit, langue de l'app dans Android, gluant).
 - Conséquences : écarts de réalisation acceptés : la démo de `dev` reprend les 40 bulles de l'écran-banc (`pnpm demo:reset`) ; les réserves du catalogue sont un choix de l'agent ; le souffle rebondit et vibre en recevant une bulle ; voile sombre pendant la saisie. Dette reprise dans `docs/roadmap.md`.
+
+## D-048 — Choix des plats : fonctions pures en attendant l'IA (2026-11-13)
+
+- Contexte : dans la maquette, chaque moment sert trois plats fixes (`deckByMoment`), quel que soit le frigo. En prod, le frigo est réel.
+- Options : règles pures sur le vrai frigo · decks fixes du seed · decks fixes réordonnés par le frigo
+- Décision (Thomas) : **fonctions pures**, testées en Jest, sur le vrai frigo (`items`) : d'abord les plats qui **sauvent un produit orange** (à finir sous 2 jours), puis ceux dont Thomas a **le plus d'ingrédients**, et ainsi de suite ; puis les variantes. L'IA prendra le relais en Phase 4.
+- Conséquences (recommandation de l'agent pour « et ainsi de suite », à corriger si besoin) :
+  - `rankDeck` dans `src/features/dish/logic/`, sans React ni Convex : 1. sauve un produit orange (le plus urgent d'abord) ; 2. moins d'ingrédients manquants ; 3. recette marquée pour le moment courant (`moments`, tirés de `deckByMoment` pour le seed) ; 4. ordre stable (clé) ;
+  - un ingrédient est présent s'il existe un item `have` de même `catalogKey` (D-032) ; les recettes ne nomment leurs ingrédients principaux que par `catalogKey` ;
+  - la variété (plat cuisiné récemment, `lastCookedAt`) arrive avec la cuisine en Phase 3, les goûts et interdits avec l'IA en Phase 4.
+
+## D-049 — Deck : 1 à 3 plats selon le frigo, jamais vide (2026-11-13)
+
+- Contexte : handoff/docs/00, « combien de plats au maximum ? ». La maquette en montre trois (noyau et deux satellites) et ressert la même fournée une fois tout poussé.
+- Options : 3 puis les suivants du classement · 3 puis la même fournée · 1 à 3 selon le frigo ; puis le seuil : ≤ 2 manquants · ≤ 1 manquant · deck vide possible
+- Décision (Thomas) : **1 à 3 plats selon le frigo**. Un plat entre dans le deck s'il lui manque **au plus 2 ingrédients**. Le deck n'est **jamais vide** : si aucun plat ne passe, le mieux classé s'affiche seul. Thomas vise une centaine de recettes, puis des variantes infinies avec l'IA.
+- Conséquences :
+  - les ingrédients manquants sont des gouttes pâles accrochées au plat ; le bandeau dit ce qui manque ;
+  - quand tous les plats du deck sont poussés, le classement sert les suivants ; quand toute la base a été poussée pour ce moment, la liste des plats poussés se vide (« Nouvelle fournée. », comme la maquette) ;
+  - seul cas sans noyau : **aucune recette dans la base** (`prod` avant l'import de D-054). Le bandeau le dit avec chaleur, sans jargon.
+
+## D-050 — Plat poussé : écarté jusqu'au moment suivant, gardé sur le téléphone (2026-11-13)
+
+- Options : écarté jusqu'au moment suivant, sur le téléphone · en mémoire seulement · table Convex `suggestions`
+- Décision (Thomas) : un plat poussé sur le côté **reste écarté jusqu'au moment suivant**, même si l'app est relancée. Gardé sur le téléphone (MMKV), par date et moment.
+- Conséquences : **pas de table `suggestions`** (handoff/docs/06) en Phase 2 ; le deck se calcule sur le téléphone ; rien n'est appris d'un plat poussé (l'IA s'en chargera peut-être en Phase 4).
+
+## D-051 — Humeurs : Flemme, Léger, Gourmand (2026-11-13)
+
+- Contexte : handoff/docs/00, « les humeurs proposées ». Celles du handoff : Flemme totale, Plus léger, Patate douce, chacune liée à une recette fixe.
+- Options : les trois du handoff · Flemme, Léger, Réconfort · au choix de Thomas
+- Décision (Thomas) : **Flemme, Léger, Gourmand** pour l'instant. À terme, ces pastilles seront **proposées par l'IA** (un produit à finir peut devenir une humeur, comme « Patate douce » dans le handoff), mais d'ici là ces trois-là suffisent.
+- Conséquences (recommandation de l'agent) :
+  - chaque recette porte des étiquettes d'humeur (`moods` : `lazy`, `light`, `indulgent`, D-010) ; glisser une humeur dans le noyau, ou la toucher, met au centre la recette la mieux classée qui porte cette étiquette (même seuil que D-049, repli sur la mieux classée de l'étiquette) ;
+  - une humeur prend la couleur de la recette qu'elle amènerait (une couleur a toujours un sens physique) ; une humeur sans aucune recette étiquetée n'apparaît pas ;
+  - libellés fr et en à écrire (par exemple « Flemme », « Léger », « Gourmand » ; « Lazy », « Light », « Indulgent »).
+
+## D-052 — Recettes : table Convex `recipes`, Convex fait foi (précise D-005) (2026-11-13)
+
+- Contexte : les recettes changeront sans cesse : corrections (« pour la quiche, 200 °C, en bas du four »), nouvelles recettes (« ajoute le tiramisu »), recettes modifiées à la volée quand on change un ingrédient au dernier moment. Dans l'app, chaque correction demanderait un nouvel APK. D-005 limite le hors ligne à `items`.
+- Options : Convex fait foi · fichier JSON du repo poussé vers Convex · (écarté après la réponse de Thomas : fichier de données dans l'app, comme le catalogue D-032)
+- Décision (Thomas) : **table Convex `recipes`, qui fait foi**, sur `dev` et `prod`. La base est importée une fois par script ; ensuite on corrige directement dans Convex (par script depuis une session, puis par l'IA en Phase 4).
+- Conséquences :
+  - **cache MMKV en lecture** des recettes, pour que le plat (et la cuisine en Phase 3) marche hors ligne et au démarrage sans réseau (D-036). Ajouter un ingrédient manquant aux courses passe par la file existante d'`items` ; les recettes elles-mêmes ne s'écrivent pas hors ligne ;
+  - l'historique des recettes n'est plus dans git ; un export de sauvegarde (`pnpm recipes:export`) est recommandé, non demandé ;
+  - champs proposés (noms anglais, D-010) : `userId`, `key` (identifiant stable), `locale`, `title`, `short`, `hook`, `moments`, `moods`, `uses` (`catalogKey` des ingrédients principaux), `variantKey` optionnel, couleurs (`aura`, `aura2`, `ink`, dégradé en arrêts et positions pour Skia, au lieu de la chaîne CSS du seed), `steps` au format du chef d'orchestre de handoff/docs/06 (`visual` en anglais : `pot`, `rice`, `pan`, `cooker`, `oven`, `board`, `bowl`, `plate`), `lastCookedAt` optionnel (Phase 3), `updatedAt`. Plus de champ `missing` : ce qui manque se calcule depuis le frigo (D-048) ;
+  - `cookSessions` (Phase 3) pourra référencer la recette par son identifiant Convex ;
+  - un changement du schéma n'atteint `prod` qu'au build suivant de Cooked (D-060) : l'import des recettes sur `prod` attend la première livraison de la Phase 2.
+
+## D-053 — Langue des recettes : une seule, celle où elle naît (précise D-011) (2026-11-13)
+
+- Contexte : l'interface est fr et en (D-011) ; le Pixel de Thomas est en anglais.
+- Options : les deux langues, toujours · une seule, celle du moment · français seulement
+- Décision (Thomas) : **une seule langue par recette**, celle dans laquelle elle est écrite, comme le « pourquoi » d'une bulle (D-033). Elle ne se retraduit pas.
+- Conséquences : champ `locale` sur chaque recette ; tout ce qui entoure la recette (bandeau, raison calculée, noms des ingrédients tirés du catalogue, consignes) suit la langue du téléphone ; **une recette écrite en français s'affiche en français sur le Pixel réglé en anglais** (à garder en tête en lançant la session recettes) ; les recettes de démo de `dev` sont chargées dans la langue de l'appareil qui joue la démo (comme D-034), donc l'agent traduit les 14 recettes du seed en anglais pour l'adaptateur.
+
+## D-054 — Base de recettes : session dédiée avec Thomas ; le seed reste une donnée de test (2026-11-13)
+
+- Contexte : le seed a 14 recettes ; Thomas en vise une centaine. Ses accroches affirment des choses sur un frigo fictif (« Tes blancs de poulet sont à finir demain »).
+- Options : l'agent en propose et Thomas valide · les 14 du seed seulement · Thomas fournit ses recettes
+- Décision (Thomas) : **une session spéciale** construira avec lui la base de recettes (la base d'abord, elle évoluera), au format attendu par Cooked. Les recettes du seed sont des **données de test** : démo sur `dev` seulement ; **`prod` démarre sans recette** (D-034).
+- Conséquences : la Phase 2 fixe le format (validateur Convex et fonction de validation pure testée en Jest) et le script d'import, pour que l'orchestrateur puisse lancer cette session dès l'étape 4 du plan ; la session recettes ne touche pas au code de l'app ; les ingrédients d'une recette absents du catalogue (l'huile d'olive, par exemple, que Thomas a toujours) posent la question d'ajouter des produits au catalogue, qui est dans l'app (voir les questions ouvertes).
+
+## D-055 — La raison du plat vient du vrai frigo (2026-11-13)
+
+- Contexte : sous le noyau, le copilote dit pourquoi il propose ce plat. Dans le seed, cette phrase est écrite dans la recette.
+- Options : accroche intemporelle + raison calculée du frigo · texte de la recette seul
+- Décision (Thomas) : **raison calculée par l'app** depuis le frigo réel ; la recette ne garde qu'une **accroche toujours vraie** (« Une seule poêle. »).
+- Conséquences : `dishReason` pure (Jest, fr et en, sans tiret cadratin) : un produit orange à sauver (« Ton poulet est à finir demain. »), tout est là, ou ce qui manque ; le copilote dit d'où il le sait (le bandeau, au toucher d'une goutte, reprend le `why` de l'item) ; les accroches qui parlent de l'historique (« Change du curry de la semaine dernière ») attendent `lastCookedAt` (Phase 3) ou l'IA.
+
+## D-056 — Toucher le plat en Phase 2 : il frémit, la cuisine arrive en Phase 3 (2026-11-13)
+
+- Options : rien de nouveau · une lecture simple des étapes
+- Décision (Thomas) : toucher (ou tirer vers le bas) le noyau **le fait frémir**, et le bandeau dit avec chaleur que la cuisine arrive bientôt. Tout le reste du plat marche.
+- Conséquences : la vue cuisine est conçue en entier en Phase 3 ; les étapes sont déjà stockées au bon format (D-052) ; la consigne de gestes du plat ne promet pas encore « touche pour cuisiner ».
+
+## D-057 — Points du plat : frigo seul jusqu'à la Phase 6 (2026-11-13)
+
+- Options : frigo seul · frigo et mémoire, mémoire muette
+- Décision (Thomas) : **un seul point, le frigo** (toucher, ou tirer vers le centre au-delà de 90 px, portail). Le point mémoire apparaît avec l'écran mémoire, en Phase 6.
+- Conséquences : mise en page un peu différente de la capture 01 ; le portail (disque de la couleur du frigo, 560 ms) et le point qui grossit en suivant le doigt (×3,4, capture 09) sont à construire.
+
+## D-058 — Le scrub de l'heure reste dans Cooked (remplace un report de handoff/docs/09) (2026-11-13)
+
+- Contexte : handoff/docs/09 voulait le scrub de l'heure (glisser l'heure en haut à gauche pour simuler la journée) derrière un mode développeur.
+- Options : dans Cooked dev seule · paramètre `?hour=` seul ; puis le retour : seul après un temps · au relâcher · jamais tout seul
+- Décision (Thomas) : **gardé aussi en prod** : il sert à se projeter sur le plat du soir, et il est discret. **Retour à l'heure réelle tout seul** : sans toucher l'écran pendant 30 s, ou en quittant le plat, la lumière glisse vers l'heure réelle ; toucher l'heure y revient tout de suite.
+- Conséquences : la lumière, le moment, le deck et le bandeau suivent l'heure simulée ; les plats poussés restent rangés sous leur vrai moment (D-050) ; le geste part de l'heure, pas du vide, donc il ne contredit pas « gauche-droite = pages » ; équivalent accessible : élément réglable (`accessibilityRole="adjustable"`, ± 30 min) et action « revenir à maintenant » ; le délai de 30 s vit dans `src/design/` ; le paramètre `?hour=` reste pour les mesures.
+
+## D-059 — Accessibilité : actions tirées de fonctions pures, testées en Jest (tranche D-046) (2026-11-13)
+
+- Options : Jest sur la logique · rendu Jest (RNTL) · revue de code seule
+- Décision (Thomas) : **Jest sur la logique**. Les actions nommées de chaque élément de matière (plat, satellite, humeur, goutte accrochée, bulle du champ, point, heure) sont produites par une fonction pure, et un test vérifie que chaque geste a son action et que chaque libellé existe en fr et en.
+- Conséquences : pas de nouvelle dépendance (pas de `@testing-library/react-native`) ; le test ne prouve pas que le composant branche bien les actions : cela reste à la revue de code ; le champ du frigo et du magasin est repris dans ce test (rattrapage de la Phase 1).
+
+## D-060 — Déployer `prod` à la livraison de Cooked, comme geodoku (tranche la dette de déploiement) (2026-11-13)
+
+- Contexte : rien n'automatise le déploiement de `prod` ; une build `prod` en avance sur ses fonctions a déjà fait planter l'app. geodoku déploie son Convex au build Vercel : `convex deploy --cmd …` avec une `CONVEX_DEPLOY_KEY` propre à chaque environnement.
+- Options : job CI sur `main` quand `convex/` change · l'agent en fin d'étape · à la main ; puis la voie de geodoku proposée par Thomas
+- Décision (Thomas) : **la manière classique, comme geodoku** : la mise en production de Cooked (build EAS `preview`) **déploie d'abord `prod`**, avec une `CONVEX_DEPLOY_KEY` de production.
+- Conséquences :
+  - **Thomas** crée la clé de déploiement de `prod` sur le tableau de bord Convex et la pose en variable secrète de l'environnement EAS `production` (l'agent ne manipule pas de secret) ;
+  - le build `preview` lance `convex deploy` avant de compiler, seulement si la clé est présente (les builds `development` et les releases locales ne déploient rien) ; le mécanisme exact (script de build EAS ou commande d'enveloppe) est laissé à la réalisation ;
+  - fonctions et APK de `prod` avancent ensemble ; `dev` reste poussé par `convex dev` ;
+  - corriger des **données** (recettes) ne demande aucun déploiement.
+
+## D-061 — Région de `prod` : gardée (2026-11-13)
+
+- Contexte : l'URL de `prod` (`uncommon-spaniel-126.convex.cloud`) n'a pas de suffixe de région, donc très probablement US ; `dev` est en Irlande. geodoku a déjà basculé en Europe (`docs/bascule-europe.md`).
+- Options : recréer en Irlande maintenant · garder · vérifier d'abord
+- Décision (Thomas) : **on garde** `prod` telle quelle.
+- Conséquences : environ 100 ms de plus par aller-retour, masqués par le cache hors ligne ; si cela change un jour, la méthode de geodoku s'applique (`convex deployment create … --type prod --region eu`, nouvelle clé de déploiement, données exportées puis importées).

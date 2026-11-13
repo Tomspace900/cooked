@@ -39,3 +39,17 @@ Le code est entièrement en anglais, valeurs d'énumérations comprises. Ce tabl
 | clé d'un produit du catalogue                                                        | `catalogKey`                                                                            |
 | pourquoi (« coché au magasin le 31/10 »)                                             | `why`                                                                                   |
 | gluant entre les bulles                                                              | `goo` (`drawGoo`, `FIELD_GOO`)                                                          |
+| recette                                                                              | `recipe` (table Convex `recipes`)                                                       |
+| deck des plats d'un moment                                                           | `deck` (`rankDeck`)                                                                     |
+| noyau (plat au centre)                                                               | `core`                                                                                  |
+| satellite                                                                            | `satellite`                                                                             |
+| goutte accrochée (ingrédient)                                                        | `ingredientDrop`                                                                        |
+| pousser un plat                                                                      | `push` (plats poussés `pushed`)                                                         |
+| variante                                                                             | `variant` (`variantKey`)                                                                |
+| accroche                                                                             | `hook`                                                                                  |
+| raison du plat                                                                       | `reason` (`dishReason`)                                                                 |
+| humeurs : Flemme, Léger, Gourmand                                                    | `lazy`, `light`, `indulgent` (`moods`)                                                  |
+| moments d'une recette                                                                | `moments`                                                                               |
+| langue d'une recette                                                                 | `locale`                                                                                |
+| scrub de l'heure                                                                     | `hourScrub`                                                                             |
+| limite d'erreur                                                                      | `ErrorBoundary`                                                                         |
