@@ -9,8 +9,10 @@
  */
 
 import type * as auth from "../auth.js";
+import type * as demo from "../demo.js";
 import type * as http from "../http.js";
 import type * as items from "../items.js";
+import type * as recipes from "../recipes.js";
 import type * as users from "../users.js";
 
 import type {
@@ -21,8 +23,10 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   auth: typeof auth;
+  demo: typeof demo;
   http: typeof http;
   items: typeof items;
+  recipes: typeof recipes;
   users: typeof users;
 }>;
 

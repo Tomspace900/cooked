@@ -23,6 +23,7 @@ import { GooCanvas } from "@/ui/matter/GooCanvas";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DISH_DROPS, DISH_INK } from "./data/dishDemo";
+import { useDemoRecipes } from "./useDemoRecipes";
 
 const TITLE = { x: 195, y: 300, width: 200, size: 24 } as const;
 const MOODS = [
@@ -42,6 +43,7 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
   const router = useRouter();
   const { locale, t } = useLocale();
   const serverStuck = useServerTrouble();
+  useDemoRecipes(locale);
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const daylight = useDaylight(hour);

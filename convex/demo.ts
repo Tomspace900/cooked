@@ -1,0 +1,34 @@
+import { ConvexError } from "convex/values";
+import { internalMutation, query } from "./_generated/server";
+
+/** Un compte, quelques dizaines d'items et une centaine de recettes : tout tient dans une lecture. */
+export const MAX_ROWS = 500;
+
+/** Données de démo seulement là où `DEMO_SEED=1` : sur `dev`, jamais sur `prod` (D-007, D-034). */
+export function demoAllowed(): boolean {
+  return process.env.DEMO_SEED === "1";
+}
+
+/** La démo se joue-t-elle sur ce déploiement ? Le téléphone la joue dans sa langue (D-033, D-053). */
+export const available = query({
+  args: {},
+  handler: async () => demoAllowed(),
+});
+
+/**
+ * Pour rejouer la démo sur `dev` : vide les items et les recettes ; l'app relancée rejoue les deux dans la langue
+ * du téléphone. `pnpm demo:reset`. Refusé sur `prod`.
+ */
+export const reset = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    if (!demoAllowed()) throw new ConvexError("demoUnavailable");
+    const items = await ctx.db.query("items").take(MAX_ROWS);
+    const recipes = await ctx.db.query("recipes").take(MAX_ROWS);
+    await Promise.all([
+      ...items.map((item) => ctx.db.delete("items", item._id)),
+      ...recipes.map((recipe) => ctx.db.delete("recipes", recipe._id)),
+    ]);
+    return { items: items.length, recipes: recipes.length };
+  },
+});

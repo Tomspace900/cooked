@@ -1,16 +1,13 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
 import {
-  internalMutation,
   type MutationCtx,
   mutation,
   type QueryCtx,
   query,
 } from "./_generated/server";
+import { demoAllowed, MAX_ROWS } from "./demo";
 import { aisle, itemState, source } from "./schema";
-
-/** Un compte, quelques dizaines d'items : la liste entière tient largement dans une lecture. */
-const MAX_ITEMS = 500;
 
 const newItem = v.object({
   clientId: v.string(),
@@ -37,7 +34,7 @@ const itemPatch = v.object({
   removedAt: v.optional(v.union(v.number(), v.null())),
 });
 
-async function requireUser(ctx: QueryCtx | MutationCtx) {
+export async function requireUser(ctx: QueryCtx | MutationCtx) {
   const userId = await getAuthUserId(ctx);
   if (!userId) throw new ConvexError("signedOut");
   return userId;
@@ -52,7 +49,7 @@ export const list = query({
     const items = await ctx.db
       .query("items")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
-      .take(MAX_ITEMS);
+      .take(MAX_ROWS);
     return items.filter((item) => item.removedAt === undefined);
   },
 });
@@ -96,16 +93,6 @@ export const update = mutation({
   },
 });
 
-/** Données de démo seulement là où `DEMO_SEED=1` : sur `dev`, jamais sur `prod` (D-007, D-034). */
-function demoAllowed(): boolean {
-  return process.env.DEMO_SEED === "1";
-}
-
-export const demoAvailable = query({
-  args: {},
-  handler: async () => demoAllowed(),
-});
-
 /**
  * Joue la démo pour un compte vide, avec des textes déjà écrits dans la langue du téléphone qui la joue
  * (D-033). Refusée sur un déploiement sans `DEMO_SEED`, ou si le compte a déjà des items.
@@ -127,16 +114,5 @@ export const playDemo = mutation({
       ),
     );
     return null;
-  },
-});
-
-/** Pour rejouer la démo sur `dev` : vide les items ; l'app relancée rejoue la démo. `pnpm demo:reset`. */
-export const resetDemo = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    if (!demoAllowed()) throw new ConvexError("demoUnavailable");
-    const items = await ctx.db.query("items").take(MAX_ITEMS);
-    await Promise.all(items.map((item) => ctx.db.delete("items", item._id)));
-    return items.length;
   },
 });

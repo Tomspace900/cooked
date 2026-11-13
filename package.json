@@ -10,7 +10,8 @@
   "scripts": {
     "start": "expo start --dev-client",
     "convex:dev": "convex dev",
-    "demo:reset": "convex run items:resetDemo",
+    "demo:reset": "convex run demo:reset",
+    "recipes:import": "tsx scripts/recipes/import.ts",
     "android": "expo run:android",
     "typecheck": "pnpm typecheck:app && pnpm typecheck:convex",
     "typecheck:app": "tsc --noEmit -p tsconfig.json",
@@ -62,6 +63,7 @@
     "jest": "~30.5.2",
     "jest-expo": "~58.0.14",
     "lint-staged": "^17.6.0",
+    "tsx": "^4.23.15",
     "typescript": "~6.0.3"
   },
   "lint-staged": {

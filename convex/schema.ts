@@ -28,6 +28,88 @@ export const source = v.union(
   v.literal("habit"),
 );
 
+/** Moments de la journée (src/design/light.ts) : ceux où une recette est servie en priorité (D-048). */
+export const moment = v.union(
+  v.literal("night"),
+  v.literal("morning"),
+  v.literal("midday"),
+  v.literal("dusk"),
+  v.literal("evening"),
+);
+
+/** Humeurs (D-051) : Flemme, Léger, Gourmand. */
+export const mood = v.union(
+  v.literal("lazy"),
+  v.literal("light"),
+  v.literal("indulgent"),
+);
+
+/** Ce que montre une étape du chef d'orchestre (handoff/docs/06). */
+export const visual = v.union(
+  v.literal("pot"),
+  v.literal("rice"),
+  v.literal("pan"),
+  v.literal("cooker"),
+  v.literal("oven"),
+  v.literal("board"),
+  v.literal("bowl"),
+  v.literal("plate"),
+);
+
+/**
+ * Une recette telle que l'importe un fichier (D-052) : tout sauf le compte et les dates. Les textes sont dans
+ * la langue où la recette est écrite (`locale`, D-053) ; les ingrédients principaux ne sont nommés que par
+ * leur clé du catalogue (`uses`, D-048).
+ */
+export const recipeFields = {
+  /** Identifiant stable, en anglais (camelCase) : l'import remplace la recette de même clé. */
+  key: v.string(),
+  locale: v.union(v.literal("fr"), v.literal("en")),
+  title: v.string(),
+  short: v.string(),
+  /** Accroche toujours vraie (D-055) : la raison du plat, elle, se calcule depuis le frigo. */
+  hook: v.string(),
+  moments: v.array(moment),
+  moods: v.array(mood),
+  uses: v.array(v.string()),
+  /** La variante obtenue en maintenant le plat ; dans le même fichier d'import. */
+  variantKey: v.optional(v.string()),
+  colors: v.object({
+    aura: v.string(),
+    aura2: v.string(),
+    ink: v.string(),
+    /**
+     * Le noyau : des dégradés radiaux, le premier dessiné au-dessus (comme en CSS). Centre et arrêts entre 0 et 1.
+     */
+    gradients: v.array(
+      v.object({
+        x: v.number(),
+        y: v.number(),
+        stops: v.array(v.object({ color: v.string(), at: v.number() })),
+      }),
+    ),
+  }),
+  steps: v.array(
+    v.object({
+      text: v.string(),
+      /** 0 : pas de minuteur. */
+      timerSec: v.number(),
+      /** Nom court du minuteur (« riz »), vide sans minuteur. */
+      timerTag: v.string(),
+      /** Départ prévu depuis le début de la cuisine. */
+      plannedStartSec: v.number(),
+      /** Temps de travail actif. */
+      workSec: v.number(),
+      /** Le poste (« toi », « poêle », « four »), dans la langue de la recette. */
+      lane: v.string(),
+      visual,
+      /** Le feu (« feu vif », « 190 °C »), vide si rien ne chauffe. */
+      heat: v.string(),
+      ingredients: v.array(v.string()),
+    }),
+  ),
+};
+
 export default defineSchema({
   ...authTables,
 
@@ -61,4 +143,15 @@ export default defineSchema({
   })
     .index("by_userId", ["userId"])
     .index("by_userId_and_clientId", ["userId", "clientId"]),
+
+  /** Les recettes du compte (D-052) : Convex fait foi, le téléphone en garde une copie pour le hors ligne. */
+  recipes: defineTable({
+    userId: v.id("users"),
+    ...recipeFields,
+    /** Phase 3 : la dernière fois que le plat a été cuisiné. */
+    lastCookedAt: v.optional(v.number()),
+    updatedAt: v.number(),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_userId_and_key", ["userId", "key"]),
 });

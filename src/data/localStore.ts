@@ -2,10 +2,11 @@ import { createMMKV } from "react-native-mmkv";
 import { deploymentUrl } from "./client";
 import type { Item } from "./items";
 import type { PendingWrite } from "./outbox";
+import type { Recipe } from "./recipes";
 
 /**
  * Ce que le téléphone garde pour démarrer sans réseau (D-005, D-036) : la dernière liste reçue de Convex, les
- * écritures en attente, et le fait qu'une session a été ouverte. Clés propres au déploiement : les données de
+ * écritures en attente, les recettes (en lecture seule, D-052), et le fait qu'une session a été ouverte. Clés propres au déploiement : les données de
  * `dev` ne se montrent jamais dans une build `prod`.
  */
 const storage = createMMKV({ id: "cooked" });
@@ -14,6 +15,7 @@ const KEYS = {
   known: `${scope}.items.known`,
   pending: `${scope}.items.pending`,
   session: `${scope}.session.open`,
+  recipes: `${scope}.recipes.known`,
 } as const;
 
 function read<T>(key: string): T | null {
@@ -34,6 +36,10 @@ export const localStore = {
   readPending: (): PendingWrite[] => read<PendingWrite[]>(KEYS.pending) ?? [],
   savePending: (pending: readonly PendingWrite[]) =>
     storage.set(KEYS.pending, JSON.stringify(pending)),
+  /** `null` : aucune liste de recettes reçue sur ce téléphone. */
+  readRecipes: (): Recipe[] | null => read<Recipe[]>(KEYS.recipes),
+  saveRecipes: (recipes: readonly Recipe[]) =>
+    storage.set(KEYS.recipes, JSON.stringify(recipes)),
   hasSession: (): boolean => storage.getBoolean(KEYS.session) ?? false,
   setSession: (open: boolean) => storage.set(KEYS.session, open),
 };

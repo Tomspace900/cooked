@@ -60,7 +60,7 @@ export function useDemo(): {
   available: boolean | undefined;
   play: (items: NewItem[]) => void;
 } {
-  const available = useServerQuery(api.items.demoAvailable, {});
+  const available = useServerQuery(api.demo.available, {});
   const playDemo = useMutation(api.items.playDemo);
   const play = useCallback(
     (items: NewItem[]) => {
