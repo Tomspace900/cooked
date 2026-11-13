@@ -1,5 +1,5 @@
 import type { NewItem } from "@/data/items";
-import { BENCH_ITEMS } from "@/features/bench/data/benchItems";
+import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import {
   type Locale,
   type MessageKey,
@@ -8,7 +8,7 @@ import {
 } from "@/i18n/translate";
 import { DAY_MS } from "./fieldItems";
 
-/** Produit du catalogue de chaque bulle du banc ; `null` : absent du catalogue, gardé en texte (l'huile). */
+/** Produit du catalogue de chaque bulle de la démo ; `null` : absent du catalogue, gardé en texte (l'huile). */
 const CATALOG_KEY: Record<string, string | null> = {
   cream: "thickCream",
   mozzarella: "mozzarella",
@@ -63,7 +63,7 @@ const SOURCE_OF: Record<string, NewItem["source"]> = {
 };
 
 /**
- * Le frigo et la liste de démo du `dev` (D-034) : les 40 bulles de l'écran-banc, aux sources déjà mises à jour.
+ * Le frigo et la liste de démo du `dev` (D-034) : les 40 bulles de la Phase 0, aux sources déjà mises à jour.
  * Les phrases sont écrites une fois dans la langue du téléphone qui joue la démo (D-033) ; les échéances partent
  * de `now`.
  */
@@ -72,7 +72,7 @@ export function buildDemoItems(
   now: number,
   newId: () => string,
 ): NewItem[] {
-  return BENCH_ITEMS.map((b) => {
+  return DEMO_ITEMS.map((b) => {
     const params: MessageParams = { ...b.whyParams };
     if (typeof params.recipe === "string")
       params.recipe = translate(

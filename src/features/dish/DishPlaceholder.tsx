@@ -36,7 +36,7 @@ const FRIDGE_SEED = { x: 347, y: 26, size: 13, hit: 56 } as const;
 
 /**
  * Plat du moment, version Phase 0 : un plat de démonstration en goo continu (mesure de chauffe) et le point
- * du frigo pour ouvrir l'écran-banc. Le vrai plat arrive en Phase 2.
+ * du frigo pour ouvrir le frigo. Le vrai plat arrive en Phase 2.
  */
 export function DishPlaceholder({ hour }: { hour?: number }) {
   const router = useRouter();
@@ -111,7 +111,7 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
         accessibilityLabel={t("destination.goTo", {
           place: t("destination.fridge"),
         })}
-        onPress={() => router.push("/bench")}
+        onPress={() => router.push("/fridge")}
         style={{
           position: "absolute",
           left: (FRIDGE_SEED.x - FRIDGE_SEED.hit / 2) * k,

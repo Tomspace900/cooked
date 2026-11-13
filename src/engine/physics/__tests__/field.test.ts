@@ -1,5 +1,5 @@
 import { FRAME, MOTION, PHYSICS, SHELF_LIFE_DAYS } from "@/design/tokens";
-import { BENCH_ITEMS } from "@/features/bench/data/benchItems";
+import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import {
   createField,
   type Field,
@@ -101,21 +101,21 @@ function flickToBreath(field: Field, index: number): void {
 
 describe("stepField", () => {
   it("is deterministic: the same field stepped the same way ends in the same state", () => {
-    const a = createField(BENCH_ITEMS);
-    const b = createField(BENCH_ITEMS);
+    const a = createField(DEMO_ITEMS);
+    const b = createField(DEMO_ITEMS);
     run(a, 300);
     run(b, 300);
     expect(snapshot(a)).toEqual(snapshot(b));
   });
 
-  it("settles the 40 bench bubbles within 20 seconds", () => {
-    const field = createField(BENCH_ITEMS);
+  it("settles the 40 demo bubbles within 20 seconds", () => {
+    const field = createField(DEMO_ITEMS);
     const energy = run(field, 60 * 20);
     expect(isSettled(field, energy)).toBe(true);
   });
 
   it("keeps 22 px between heaps of different aisles once settled", () => {
-    const field = createField(BENCH_ITEMS);
+    const field = createField(DEMO_ITEMS);
     field.calm = true;
     run(field, 60 * 20);
     const live = field.bubbles.filter((b) => !b.dead);
@@ -421,7 +421,7 @@ describe("hitBubble", () => {
 
 describe("phone jolt (D-024)", () => {
   it("pushes the bubbles against the phone's movement, then lets them settle back", () => {
-    const field = createField(BENCH_ITEMS);
+    const field = createField(DEMO_ITEMS);
     run(field, 60 * 15);
     const before = field.bubbles.map((b) => b.x);
     field.jolt = { x: -0.5, y: 0 };
@@ -436,7 +436,7 @@ describe("phone jolt (D-024)", () => {
 
   it("makes bubbles collide and quiver when the phone is shaken, not when it is carried around", () => {
     const quivering = (amplitude: number, shake: boolean) => {
-      const field = createField(BENCH_ITEMS);
+      const field = createField(DEMO_ITEMS);
       run(field, 60 * 15);
       let most = 0;
       for (let k = 0; k < 10; k++) {

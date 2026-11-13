@@ -9,7 +9,7 @@ import {
   translate,
 } from "@/i18n/translate";
 
-/** Logique pure des textes de l'écran-banc : ce que dit le bandeau selon l'état du champ et les événements. */
+/** Logique pure des textes du frigo et du magasin : ce que dit le bandeau selon l'état du champ et les événements. */
 
 const WEEK = 7;
 const PERCENT = 100;

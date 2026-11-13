@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Mesure de chauffe et de fluidité de la Phase 0 (D-020), sur le Pixel relié par adb sans fil.
 #
-#   scripts/bench/measure-heat.sh [minutes] [paramètres de l'écran-banc]
+#   scripts/bench/measure-heat.sh [minutes] [paramètres du frigo]
 #   scripts/bench/measure-heat.sh 10 "loops=on&blur=0"
 #   scripts/bench/measure-heat.sh 10 "scene=dish"          # goo du plat en continu (écran d'accueil), sans geste
 #
 # Le script lit la température batterie et l'état thermique, remet à zéro les compteurs d'images, ouvre
-# l'écran-banc, joue des gestes réalistes (pages, toucher, jeter, tirer) pendant N minutes, puis relit tout.
+# le frigo, joue des gestes réalistes (pages, toucher, jeter, tirer) pendant N minutes, puis relit tout.
 # À lancer sur une build release (pnpm android:release), téléphone NON branché au secteur.
 set -euo pipefail
 
@@ -45,7 +45,7 @@ T0=$(battery_temp)
 S0=$(thermal_status)
 adb shell am force-stop "$PKG"
 adb shell svc power stayon true
-URL="$SCHEME://bench?$PARAMS"
+URL="$SCHEME://fridge?$PARAMS"
 if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="$SCHEME://"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "'$URL'" "$PKG" > /dev/null  # guillemets internes : le shell distant couperait l'URL au &
 sleep 3

@@ -1,7 +1,7 @@
 import type { Item } from "@/data/items";
 import { SHELF_LIFE_DAYS } from "@/design/tokens";
 import type { FieldNotice } from "@/engine/useField";
-import { BENCH_ITEMS } from "@/features/bench/data/benchItems";
+import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import { buildDemoItems } from "../demoSeed";
 import {
   DAY_MS,
@@ -205,11 +205,11 @@ describe("items in the field", () => {
 });
 
 describe("buildDemoItems (D-034)", () => {
-  it("plays the 40 bench bubbles with unique ids, reasons written in the phone's language", () => {
+  it("plays the 40 demo bubbles with unique ids, reasons written in the phone's language", () => {
     let n = 0;
     const fr = buildDemoItems("fr", NOW, () => `id${n++}`);
     const en = buildDemoItems("en", NOW, () => `id${n++}`);
-    const chicken = BENCH_ITEMS.findIndex((b) => b.key === "chicken");
+    const chicken = DEMO_ITEMS.findIndex((b) => b.key === "chicken");
     expect([
       fr.length,
       new Set([...fr, ...en].map((i) => i.clientId)).size,
@@ -227,7 +227,7 @@ describe("buildDemoItems (D-034)", () => {
 
   it("keeps a product missing from the catalog as text, and dates only what is in the fridge", () => {
     const demo = buildDemoItems("fr", NOW, () => "x");
-    const oil = demo[BENCH_ITEMS.findIndex((b) => b.key === "oil")]!;
+    const oil = demo[DEMO_ITEMS.findIndex((b) => b.key === "oil")]!;
     expect([
       oil.catalogKey,
       oil.text,

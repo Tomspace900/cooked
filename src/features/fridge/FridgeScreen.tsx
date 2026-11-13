@@ -75,9 +75,9 @@ import {
   noticeText,
   storeWhisper,
   whenLabels,
-} from "./benchMessages";
+} from "./fieldMessages";
 
-export type BenchOptions = {
+export type FridgeOptions = {
   /** Heure simulée (mode développeur), sinon l'heure réelle. */
   hour?: number;
   /** Boucles décoratives quand le champ est posé : selon le mouvement du téléphone (D-023), ou forcées pour mesurer. */
@@ -126,12 +126,12 @@ function aislesOn(page: Page): AisleId[] {
 
 /**
  * Frigo et magasin, lus depuis Convex. Sur `dev`, un compte vide reçoit la démo, écrite dans la langue du
- * téléphone (D-033, D-034) : les 40 bulles de l'écran-banc de la Phase 0, qui reste l'écran de mesure.
+ * téléphone (D-033, D-034) : les 40 bulles de l'écran de mesure de la Phase 0 ; le frigo reste l'écran de mesure de la chauffe.
  *
  * Exception d'architecture : le champ est construit une fois, sur la première liste reçue. Ensuite, c'est lui
  * qui fait foi pour l'animation, et chaque geste écrit sa mutation ; Convex ne fait que confirmer.
  */
-export function BenchScreen({ options }: { options: BenchOptions }) {
+export function FridgeScreen({ options }: { options: FridgeOptions }) {
   const { locale } = useLocale();
   const items = useItems();
   const demo = useDemo();
@@ -168,7 +168,7 @@ function FieldScreen({
   items,
   live,
 }: {
-  options: BenchOptions;
+  options: FridgeOptions;
   /** La liste qui a construit le champ. */
   items: Item[];
   /** La liste à jour, pour nommer les bulles et savoir ce que l'ombre doit remettre. */

@@ -19,7 +19,6 @@ Le code est entièrement en anglais, valeurs d'énumérations comprises. Ce tabl
 | lueur orange (à finir vite)                                                          | `ember`                                                                                 |
 | matière                                                                              | `matter`                                                                                |
 | champ de bulles                                                                      | `field`                                                                                 |
-| écran-banc                                                                           | `bench`                                                                                 |
 | thème nuit / lait                                                                    | `night` / `milk`                                                                        |
 | moments : nuit, matin, midi, fin de journée, soir                                    | `night`, `morning`, `midday`, `dusk`, `evening`                                         |
 | rayons : fruits & légumes, crèmerie, boucherie, épicerie (placard), maison & hygiène | `produce`, `dairy`, `meat`, `grocery`, `household`                                      |

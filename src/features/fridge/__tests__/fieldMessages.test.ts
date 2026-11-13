@@ -2,20 +2,20 @@ import type { BubbleSnapshot } from "@/engine/useField";
 import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
 import { itemNames, toFieldItem } from "@/features/fridge/logic/fieldItems";
 import type { Locale } from "@/i18n/translate";
+import { DEMO_ITEMS } from "../data/demoItems";
 import {
   fridgeWhisper,
   noticeText,
   storeWhisper,
   whenLabel,
-} from "../benchMessages";
-import { BENCH_ITEMS } from "../data/benchItems";
+} from "../fieldMessages";
 
 // Mercredi 4 novembre 2026.
 const WEDNESDAY = new Date(2026, 10, 4);
 
-/** La démo du `dev`, avec les clés du banc pour identifiants, comme si elle était jouée ce mercredi. */
+/** La démo du `dev`, avec ses clés pour identifiants, comme si elle était jouée ce mercredi. */
 function demo(locale: Locale) {
-  const keys = BENCH_ITEMS.map((b) => b.key);
+  const keys = DEMO_ITEMS.map((b) => b.key);
   let next = 0;
   const items = buildDemoItems(
     locale,

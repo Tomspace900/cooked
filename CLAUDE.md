@@ -35,7 +35,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - la physique des bulles tourne en worklets Reanimated, sur le thread UI, jamais dans un état React à chaque image ;
    - la matière est dessinée en Skia ;
    - la matière vit en continu (D-040) ; tout se met en pause quand l'écran n'est pas visible ou l'app en arrière-plan, et s'arrête en mouvement réduit d'Android ;
-   - mesurer la chauffe à chaque phase sur l'écran-banc : référence +5,0 °C en 10 min de gestes continus, 120 Hz sans image perdue (D-040).
+   - mesurer la chauffe à chaque phase sur le frigo (`src/features/fridge/`, route `/fridge` ; l'ancien écran-banc) : référence +5,0 °C en 10 min de gestes continus, 120 Hz sans image perdue (D-040).
 5. **Simple, minimal, robuste, générique.** Le style de Thomas :
    - pas d'abstraction prématurée ;
    - `forEach`, `map`, `flatMap` plutôt que `for…of` ;

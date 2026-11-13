@@ -32,7 +32,7 @@ type Props = {
   seeds: Seed[];
   /** Couleurs des produits du champ : leurs dégradés sont préparés une fois. */
   palette: readonly string[];
-  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur l'écran-banc pour comparer). */
+  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
   goo: boolean;
 };
 

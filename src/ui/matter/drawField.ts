@@ -77,7 +77,7 @@ export type FieldScene = {
   bandHeight: number;
   bandBlur: boolean;
   seeds: Seed[];
-  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur l'écran-banc pour comparer). */
+  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
   goo: boolean;
 };
 

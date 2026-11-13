@@ -1,8 +1,8 @@
 import type { FieldItem } from "@/engine/physics/field";
 import type { MessageKey, MessageParams } from "@/i18n/translate";
 
-/** Un produit de l'écran-banc : ce que la physique voit, plus d'où le copilote le sait. */
-export type BenchItem = FieldItem & {
+/** Un produit de la démo (les 40 bulles de la Phase 0) : ce que la physique voit, plus d'où le copilote le sait. */
+export type DemoItem = FieldItem & {
   why: MessageKey;
   whyParams?: MessageParams;
 };
@@ -14,7 +14,7 @@ const LAST_SHOP = "31/10";
  * 40 bulles : le frigo et la liste des maquettes (handoff/maquettes/CopiloteFrigo), complétés pour atteindre
  * le volume du critère de Phase 0. Sources reformulées selon handoff/docs/09 (plus de tickets Gmail).
  */
-export const BENCH_ITEMS: readonly BenchItem[] = [
+export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "cream",
     aisle: "dairy",
