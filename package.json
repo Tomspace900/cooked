@@ -21,7 +21,8 @@
     "check:design-system": "node scripts/ci/check-design-system.mjs",
     "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && husky || true",
     "android:release": "expo run:android --variant release",
-    "bench:heat": "bash scripts/bench/measure-heat.sh"
+    "bench:heat": "bash scripts/bench/measure-heat.sh",
+    "eas-build-post-install": "bash scripts/eas/deploy-convex-prod.sh"
   },
   "dependencies": {
     "@auth/core": "^0.41.3",
