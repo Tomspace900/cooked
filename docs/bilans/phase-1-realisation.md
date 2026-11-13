@@ -128,6 +128,13 @@ Pas de régression : le téléphone a même un peu refroidi (départ légèremen
 - **Nom de « vers toi » dans le code** : `toYou` (événements `bought` et `emptied`, actions `toYou` et `recat:<rayon>`) ; à reporter dans `docs/glossary.md` à la place de `toBreath`.
 - La CLI Convex avait ajouté un bloc à `CLAUDE.md` : retiré (comme geodoku), le pointeur vers `convex/_generated/ai/guidelines.md` reste dans `AGENTS.md`.
 
+## Retours de Thomas après usage (2026-11-06 et 2026-11-13)
+
+- **Gouttes du souffle à la couleur du produit** (`cc5123a`) : liquide de la bulle (blanc, couleur, ombre), texte clair sur un produit sombre. Le dégradé crème de la maquette est retiré des jetons.
+- **Langue de l'app dans les réglages Android** (`cc5123a`) : français et anglais déclarés (`expo-localization`, `supportedLocales`), Cooked apparaît dans Réglages > Applis > Langue. Vérifié par Thomas.
+- **Gluant entre les bulles** : traité dans sa propre session (`98725e0`, `f23a676`, bilan dédié) ; gardé, gel au repos levé, +5,0 °C accepté par Thomas.
+- Les deux apps du Pixel ont été réinstallées depuis EAS au commit `f23a676` (Cooked mise à jour sur place ; Cooked dev réinstallée, la session du gluant ayant laissé une release locale signée autrement).
+
 ## Savoir-faire pour la suite
 
 - **Builds de travail** : release locale (`APP_VARIANT=development pnpm expo prebuild --platform android`, puis `./gradlew assembleRelease`) installée en adb, sans Metro. Une release locale et une build EAS ont des signatures différentes : passer de l'une à l'autre demande de désinstaller (la session et le cache du téléphone partent).
