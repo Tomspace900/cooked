@@ -1,8 +1,9 @@
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { useEffect } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Item } from "./items";
 import { itemsStore } from "./itemsStore";
+import { useServerQuery } from "./serverTrouble";
 
 /**
  * Relie le magasin d'items du téléphone à Convex : chaque nouvelle liste devient la base gardée sur le disque, et la
@@ -10,7 +11,7 @@ import { itemsStore } from "./itemsStore";
  */
 export function ItemsSync() {
   const { isAuthenticated } = useConvexAuth();
-  const docs = useQuery(api.items.list, isAuthenticated ? {} : "skip");
+  const docs = useServerQuery(api.items.list, isAuthenticated ? {} : "skip");
 
   useEffect(() => {
     if (!docs) return;

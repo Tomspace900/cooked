@@ -10,6 +10,10 @@ export const fr = {
   "dish.placeholderWhisper":
     "Le plat arrive bientôt. Touche le point du frigo pour essayer la matière.",
   "dish.placeholderTitle": "Poulet croustillant miel-soja-ail",
+
+  "trouble.server":
+    "Quelque chose a coincé de mon côté. Je garde ce que je sais, rien n’est perdu.",
+  "trouble.screen": "Oups, quelque chose a coincé. Rien n’est perdu.",
   "mood.lazy": "Flemme totale",
   "mood.light": "Plus léger",
   "mood.sweetPotato": "Patate douce",
@@ -99,6 +103,7 @@ export const fr = {
   "hint.fridge": "glisse ← : le magasin · glisse ↓ : retour au plat",
   "hint.store":
     "touche : dans le panier · vers le souffle : acheté · jette : retiré",
+  "hint.trouble": "touche l’écran pour reprendre",
 
   "a11y.bubble.have": "{label}, au frigo, {status}, {aisle}.",
   "a11y.bubble.reserve":
@@ -124,6 +129,7 @@ export const fr = {
   "a11y.toStore": "Aller au magasin",
   "a11y.toFridge": "Aller au frigo",
   "a11y.back": "Revenir au plat",
+  "a11y.trouble.resume": "Reprendre",
 
   "recipe.quiche": "ta quiche courgettes-champignons",
   "recipe.curry": "le poulet curry-coco",

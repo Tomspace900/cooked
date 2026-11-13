@@ -1,5 +1,12 @@
 const HOURS_PER_DAY = 24;
 
+/** Erreur provoquée en mode développeur : une requête vers une fonction absente, ou un rendu qui échoue. */
+export type Fault = "query" | "render";
+
+export function parseFault(value: string | undefined): Fault | undefined {
+  return value === "query" || value === "render" ? value : undefined;
+}
+
 /** Heure simulée passée en paramètre de route (« 19.75 » ou « 19h45 »), ou rien. */
 export function parseHour(value: string | undefined): number | undefined {
   if (!value) return undefined;

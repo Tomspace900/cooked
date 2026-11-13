@@ -1,9 +1,10 @@
 import { useAuthActions } from "@convex-dev/auth/react";
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth } from "convex/react";
 import { useCallback, useEffect } from "react";
 import { api } from "../../convex/_generated/api";
 import { ACCOUNT_ID, PASSWORD_MIN_LENGTH } from "./account";
 import { localStore } from "./localStore";
+import { useServerQuery } from "./serverTrouble";
 
 export type SessionStatus = "loading" | "signedOut" | "signedIn";
 
@@ -22,7 +23,7 @@ export function useSession(): {
   signInWithPassword: (password: string) => Promise<SignInOutcome>;
 } {
   const { isLoading, isAuthenticated } = useConvexAuth();
-  const hasAccount = useQuery(api.users.hasAccount);
+  const hasAccount = useServerQuery(api.users.hasAccount, {});
   const { signIn } = useAuthActions();
 
   const signInWithPassword = useCallback(

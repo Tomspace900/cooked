@@ -5,6 +5,9 @@ import { DataProvider } from "@/data/DataProvider";
 import { MotionProvider } from "@/engine/motion/MotionProvider";
 import { SessionGate } from "@/features/session/SessionGate";
 
+/** Dernier filet : une erreur de rendu hors des écrans (session, fournisseurs) ne ferme pas l'app. */
+export { TroubleScreen as ErrorBoundary } from "@/features/trouble/TroubleScreen";
+
 /** Les transitions entre écrans sont faites maison (portail, feuille) : la pile n'anime rien (D-002). */
 export default function RootLayout() {
   return (

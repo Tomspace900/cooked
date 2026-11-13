@@ -19,6 +19,7 @@ import {
   useItems,
   useItemWriter,
 } from "@/data/items";
+import { useServerTrouble } from "@/data/serverTrouble";
 import {
   AISLES,
   type AisleId,
@@ -53,6 +54,7 @@ import {
   toFieldItem,
   writesFor,
 } from "@/features/fridge/logic/fieldItems";
+import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
 import { BreathDrops } from "@/ui/BreathDrops";
@@ -133,11 +135,18 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
   const { locale } = useLocale();
   const items = useItems();
   const demo = useDemo();
+  const serverStuck = useServerTrouble();
   const [initial, setInitial] = useState<Item[] | null>(null);
   const demoAsked = useRef(false);
 
   useEffect(() => {
-    if (initial || !items) return;
+    if (initial) return;
+    // Un serveur qui coince ne laisse pas l'écran vide : le champ part de ce que le téléphone a gardé.
+    if (serverStuck) {
+      setInitial(items ?? []);
+      return;
+    }
+    if (!items) return;
     if (items.length > 0 || demo.available === false) {
       setInitial(items);
       return;
@@ -146,7 +155,7 @@ export function BenchScreen({ options }: { options: BenchOptions }) {
       demoAsked.current = true;
       demo.play(buildDemoItems(locale, Date.now(), newClientId));
     }
-  }, [initial, items, demo, locale]);
+  }, [initial, items, demo, locale, serverStuck]);
 
   if (!initial) return <View style={styles.root} />;
   return (
@@ -167,6 +176,7 @@ function FieldScreen({
 }) {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const serverStuck = useServerTrouble();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const daylight = useDaylight(options.hour);
@@ -448,10 +458,13 @@ function FieldScreen({
   // Avant que le champ ne se pose, la voix parle d'après les données ; la couche TalkBack attend les positions.
   const shown = snapshot ?? initialSnapshot;
   const onPage = shown.filter((b) => (b.state === "have" ? 0 : 1) === page);
-  const whisper =
+  const whisper = ambientVoice(
+    locale,
     page === 0
       ? fridgeWhisper(locale, shown, today, names)
-      : storeWhisper(locale, onPage);
+      : storeWhisper(locale, onPage),
+    serverStuck,
+  );
 
   const a11yBubbles = useMemo<A11yBubble[]>(() => {
     if (!screenReader) return [];

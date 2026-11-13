@@ -4,6 +4,7 @@ import { convex } from "./client";
 import type { Item } from "./items";
 import { localStore } from "./localStore";
 import { applyPending, type PendingWrite, withoutConfirmed } from "./outbox";
+import { serverTrouble } from "./serverTrouble";
 
 type Listener = () => void;
 
@@ -19,6 +20,7 @@ let pending: PendingWrite[] = localStore.readPending();
 /** Écritures envoyées à Convex, réponse pas encore reçue : on ne les renvoie pas. */
 const inFlight = new Set<string>();
 const listeners = new Set<Listener>();
+const WRITES = "items:writes";
 let view: Item[] | undefined;
 
 function recompute() {
@@ -44,6 +46,10 @@ function isPermanent(error: unknown): boolean {
   return error instanceof ConvexError && error.data !== "signedOut";
 }
 
+function isSignedOut(error: unknown): boolean {
+  return error instanceof ConvexError && error.data === "signedOut";
+}
+
 function send(write: PendingWrite) {
   inFlight.add(write.id);
   const call =
@@ -58,8 +64,13 @@ function send(write: PendingWrite) {
           updatedAt: write.updatedAt,
         });
   call.then(
-    () => confirm(write.id),
+    () => {
+      serverTrouble.report(WRITES, null);
+      confirm(write.id);
+    },
     (error: unknown) => {
+      // Une session pas encore prête n'est pas un souci : la file repart dès qu'elle l'est.
+      if (!isSignedOut(error)) serverTrouble.report(WRITES, error);
       if (isPermanent(error)) confirm(write.id);
       else inFlight.delete(write.id);
     },

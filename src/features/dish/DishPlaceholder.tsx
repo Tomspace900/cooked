@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useServerTrouble } from "@/data/serverTrouble";
 import {
   DESTINATIONS,
   FONTS,
@@ -15,6 +16,7 @@ import {
   THEMES,
   TYPE,
 } from "@/design/tokens";
+import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
 import { GooCanvas } from "@/ui/matter/GooCanvas";
@@ -38,7 +40,8 @@ const FRIDGE_SEED = { x: 347, y: 26, size: 13, hit: 56 } as const;
  */
 export function DishPlaceholder({ hour }: { hour?: number }) {
   const router = useRouter();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const serverStuck = useServerTrouble();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const daylight = useDaylight(hour);
@@ -62,7 +65,11 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
         theme={daylight.theme}
         scale={k}
         top={top}
-        message={t("dish.placeholderWhisper")}
+        message={ambientVoice(
+          locale,
+          t("dish.placeholderWhisper"),
+          serverStuck,
+        )}
         emphasis={false}
       />
       <Text

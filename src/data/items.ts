@@ -1,8 +1,10 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation } from "convex/react";
+import { getFunctionName } from "convex/server";
 import { useCallback, useMemo, useSyncExternalStore } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { itemsStore } from "./itemsStore";
+import { serverTrouble, useServerQuery } from "./serverTrouble";
 
 /** Un item du frigo ou de la liste, tel que l'app le lit (sans les champs internes de Convex). */
 export type Item = Omit<Doc<"items">, "_id" | "_creationTime" | "userId">;
@@ -58,11 +60,15 @@ export function useDemo(): {
   available: boolean | undefined;
   play: (items: NewItem[]) => void;
 } {
-  const available = useQuery(api.items.demoAvailable);
+  const available = useServerQuery(api.items.demoAvailable, {});
   const playDemo = useMutation(api.items.playDemo);
   const play = useCallback(
     (items: NewItem[]) => {
-      void playDemo({ items });
+      const source = getFunctionName(api.items.playDemo);
+      playDemo({ items }).then(
+        () => serverTrouble.report(source, null),
+        (error: unknown) => serverTrouble.report(source, error),
+      );
     },
     [playDemo],
   );

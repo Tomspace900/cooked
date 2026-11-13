@@ -12,6 +12,10 @@ export const en: Record<MessageKey, string> = {
   "dish.placeholderWhisper":
     "The dish is coming soon. Touch the fridge light to try the matter.",
   "dish.placeholderTitle": "Crispy honey-soy-garlic chicken",
+
+  "trouble.server":
+    "Something got stuck on my end. I’m keeping what I know, nothing is lost.",
+  "trouble.screen": "Oops, something got stuck. Nothing is lost.",
   "mood.lazy": "Zero energy",
   "mood.light": "Something lighter",
   "mood.sweetPotato": "Sweet potato",
@@ -98,6 +102,7 @@ export const en: Record<MessageKey, string> = {
   "hint.session": "touch the breath to write",
   "hint.fridge": "swipe ←: the store · swipe ↓: back to the dish",
   "hint.store": "touch: in the cart · to the breath: bought · throw: removed",
+  "hint.trouble": "touch the screen to pick up again",
 
   "a11y.bubble.have": "{label}, in the fridge, {status}, {aisle}.",
   "a11y.bubble.reserve": "{label}, in reserve, {percent}% left, {aisle}.",
@@ -122,6 +127,7 @@ export const en: Record<MessageKey, string> = {
   "a11y.toStore": "Go to the store",
   "a11y.toFridge": "Go to the fridge",
   "a11y.back": "Back to the dish",
+  "a11y.trouble.resume": "Pick up again",
 
   "recipe.quiche": "your zucchini-mushroom quiche",
   "recipe.curry": "the coconut curry chicken",
