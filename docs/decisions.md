@@ -291,3 +291,53 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **Thomas** lance une fois `pnpm dlx convex dev` dans le repo : connexion à son compte, création du projet `cooked` et du déploiement `dev` ;
   - **l'agent** écrit ensuite schéma et fonctions, pose les clés de Convex Auth (`JWT_PRIVATE_KEY`, `JWKS`) avec la CLI sur `dev` puis `prod`, crée le déploiement `prod` au premier `convex deploy`, et met l'URL de chaque déploiement dans les profils EAS (`development` → `dev`, `preview` → `prod`) ; ces URL ne sont pas secrètes ;
   - l'identifiant fixe du compte (D-035) est choisi par Thomas.
+
+## D-039 — Gluant entre les bulles du frigo et du magasin (2026-11-06)
+
+- Contexte : le handoff réservait le goo au plat, et D-003 prévoyait même de le limiter au plat en cas de chauffe. Thomas a demandé un gluant entre les bulles du champ ; prototypé dans une session dédiée (`docs/bilans/goo-champ.md`), réglé avec lui sur le Pixel en quatre essais.
+- Décision (Thomas) : **gardé, actif par défaut** (« j'aime vraiment, on reviendra pas à l'autre »). Ponts dont la couleur est la moyenne pondérée des bulles voisines et l'opacité suit leur densité ; il se forme aussi sous une bulle tenue qui passe sur un autre tas.
+- Conséquences : `drawGoo` dans `src/ui/matter/drawField.ts`, réglages `FIELD_GOO` dans `src/design/tokens.ts` ; `goo=0` sur l'écran-banc pour comparer. Le handoff reste tel quel ; cette décision prime.
+
+## D-040 — La matière vit en continu (remplace D-023 ; D-024 gardée) (2026-11-06)
+
+- Contexte : avec D-023, tout se figeait téléphone posé. Thomas n'aime pas cet arrêt.
+- Décision (Thomas) : le léger mouvement (morph, clapotis, dérive, respiration, goo du plat, gluant) **tourne en continu** dans toute l'app. Restent : pause en arrière-plan ou écran quitté, arrêt complet en mouvement réduit d'Android, réaction physique aux secousses (D-024). **Chauffe acceptée** : +5,0 °C en 10 min de gestes continus avec le gluant, 120 Hz tenus sans image perdue (`docs/bench/heat-2026-11-06_1228.md`) ; Thomas la surveille en usage réel.
+- Conséquences : le critère de la Phase 0 « Pixel tiède après 10 min » n'est plus tenu ; la nouvelle référence de non-régression est ce relevé (+5,0 °C, 125 img/s). Pistes si la chauffe gêne (rien n'est fait) : mesure témoin `goo=0`, boucles décoratives à 60 Hz sans toucher, gluant recalculé seulement quand une bulle bouge. `CLAUDE.md` §4 mis à jour. Le réveil par le capteur (`awake`) ne sert plus qu'au mode `loops=motion` de l'écran-banc : à retirer s'il devient inutile (à proposer).
+
+## D-041 — Pas de mention « estimé » sur les dates (précise D-031) (2026-11-06)
+
+- Contexte : D-031 et `CLAUDE.md` voulaient que les dates de conservation soient dites « estimées ».
+- Décision (Thomas) : la mention « estimé » n'apparaît nulle part sur les dates (« je le sais que c'est estimé »). Les sources restent dites : « coché au magasin le 06/11 », « tu me l'as dit ».
+- Conséquences : `CLAUDE.md` (« Ne pas faire ») mis à jour. Le copilote ne présente toujours rien comme certain : il dit d'où il le sait.
+
+## D-042 — Deux apps sur le Pixel : Cooked et Cooked dev (2026-11-06)
+
+- Contexte : D-007 prévoit `dev` et `prod` ; une seule app ne peut pointer que sur l'un des deux.
+- Décision (Thomas) : deux apps côte à côte. **Cooked** (`fr.thomasgendron.cooked`, schéma `cooked://`, build EAS `preview`) sur `prod` ; **Cooked dev** (`fr.thomasgendron.cooked.dev`, schéma `cookeddev://`, build EAS `development`) sur `dev`, avec la démo.
+- Conséquences : `app.config.ts` choisit l'identifiant selon `APP_VARIANT` ; mesures de chauffe sur une release de Cooked dev (`pnpm bench:heat` vise `cookeddev://`). Une release locale et une build EAS ont des signatures différentes : passer de l'une à l'autre demande de désinstaller.
+
+## D-043 — Compte : identifiant `thomas`, un seul compte (précise D-035, D-038) (2026-11-06)
+
+- Décision (Thomas) : l'identifiant fixé dans la configuration est `thomas`. Plusieurs comptes : reporté (docs/09, « multi-utilisateurs »), ne pas construire sans accord.
+- Conséquences : en `prod`, Convex masque la raison d'un refus de Convex Auth ; la requête publique `users.hasAccount` choisit entre inscription et connexion, et tout refus se dit « ce n'est pas le bon mot de passe » (écart de réalisation accepté).
+
+## D-044 — Retours haptiques généreux (2026-11-06)
+
+- Décision (Thomas) : chaque geste a un retour haptique franc (toucher, maintien, dépôt, lancer, réception par le souffle).
+- Conséquences : règle ajoutée à `CLAUDE.md` §3 ; à appliquer aux gestes des phases suivantes.
+
+## D-045 — Langue de l'app réglable dans Android (précise D-011) (2026-11-06)
+
+- Décision (Thomas) : Cooked déclare le français et l'anglais (`expo-localization`, `supportedLocales`) et apparaît dans Réglages > Applis > Langue ; sans réglage, la langue du téléphone s'applique.
+
+## D-046 — Accessibilité : équivalents dans le code, vérification TalkBack à la main abandonnée (précise D-037) (2026-11-06)
+
+- Contexte : en fin de Phase 1, TalkBack passe de bulle en bulle dans l'ordre de l'écran ; le parcours tas par tas n'a pas abouti. Thomas, voyant, ne testera pas TalkBack lui-même : l'accessibilité n'est pas prioritaire tant que l'app est faite pour lui.
+- Décision (Thomas) : la règle de `CLAUDE.md` reste (chaque geste livré avec son action nommée, zones de 48 dp), mais la vérification manuelle avec TalkBack est abandonnée ; le parcours tas par tas est abandonné.
+- Conséquences : **question ouverte pour la Phase 2** : vérifier la couche par un test automatique (rendu Jest) ou s'en tenir à la revue de code.
+
+## D-047 — Phase 1 close (2026-11-13)
+
+- Contexte : 10 étapes livrées (`docs/bilans/phase-1-realisation.md`), 98 tests Jest, CI verte ; checklist manuelle cochée sur le Pixel sauf TalkBack (D-046) ; chauffe sans régression en fin de phase, puis nouvelle référence avec D-039 et D-040.
+- Décision : Phase 1 close par la session de réalisation, après une semaine d'usage par Thomas et ses retours (gouttes du souffle à la couleur du produit, langue de l'app dans Android, gluant).
+- Conséquences : écarts de réalisation acceptés : la démo de `dev` reprend les 40 bulles de l'écran-banc (`pnpm demo:reset`) ; les réserves du catalogue sont un choix de l'agent ; le souffle rebondit et vibre en recevant une bulle ; voile sombre pendant la saisie. Dette reprise dans `docs/roadmap.md`.

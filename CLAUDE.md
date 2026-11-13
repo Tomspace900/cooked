@@ -29,12 +29,13 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - maintenir = action secondaire, avec un anneau de progression ;
    - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
    - le souffle en bas = écrire (toucher), parler (maintenir), recevoir une bulle ;
-   - les points en haut à droite = aller ailleurs.
+   - les points en haut à droite = aller ailleurs ;
+   - chaque geste a un retour haptique franc (D-044).
 4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 11 Pro (le handoff craignait la chauffe du Pixel 9 Pro) :
    - la physique des bulles tourne en worklets Reanimated, sur le thread UI, jamais dans un état React à chaque image ;
    - la matière est dessinée en Skia ;
-   - tout se met en pause quand rien ne bouge ou que l'écran n'est pas visible ;
-   - mesurer la chauffe dès la Phase 0.
+   - la matière vit en continu (D-040) ; tout se met en pause quand l'écran n'est pas visible ou l'app en arrière-plan, et s'arrête en mouvement réduit d'Android ;
+   - mesurer la chauffe à chaque phase sur l'écran-banc : référence +5,0 °C en 10 min de gestes continus, 120 Hz sans image perdue (D-040).
 5. **Simple, minimal, robuste, générique.** Le style de Thomas :
    - pas d'abstraction prématurée ;
    - `forEach`, `map`, `flatMap` plutôt que `for…of` ;
@@ -49,6 +50,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 ## Identité
 
 - Nom affiché : **Cooked**. Identifiant : `fr.thomasgendron.cooked` (`android.package`), slug Expo `cooked`.
+- Une deuxième app, **Cooked dev** (`fr.thomasgendron.cooked.dev`, schéma `cookeddev://`), pointe sur le déploiement Convex `dev` avec la démo ; `app.config.ts` choisit selon `APP_VARIANT` (D-042).
 - Le nom joue sur l'argot « t'es cooked » (t'es foutu) : l'app sert les soirs où on n'a plus d'énergie. Ce clin d'œil reste dans le nom et l'icône. **L'interface, elle, ne se moque jamais** : le ton reste chaleureux et rassurant.
 
 ## Langue et ton de l'interface
@@ -62,7 +64,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 
 - Pas de composants d'UI génériques : Material, Paper, cartes, modales, onglets, toggles, champs bordés, barre de navigation du bas. Thomas les a explicitement refusés.
 - Pas de code couleur arbitraire : chaque couleur a un sens physique (couleur du produit, lumière de l'heure, orange = à finir vite) ou désigne une destination.
-- Ne jamais présenter une estimation comme une certitude. Le copilote dit d'où il sait quelque chose : « coché au magasin le 31/10 », « tu me l'as dit », « estimé ».
+- Ne jamais présenter une estimation comme une certitude. Le copilote dit d'où il sait quelque chose : « coché au magasin le 31/10 », « tu me l'as dit ». Les dates de conservation ne portent pas la mention « estimé » (D-041).
 - Pas de fonctionnalité reportée (docs/09) sans accord de Thomas.
 
 ## Méthode
