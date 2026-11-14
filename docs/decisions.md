@@ -474,10 +474,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - `catalogKey` devient la clé d'un produit de la table ; les items existants gardent leur clé ;
   - ajouter un produit ne demande plus d'APK.
 
-## D-064 — Recettes : ingrédients structurés, pour 1 repas (précise D-052) (2026-11-14)
+## D-064 — Recettes : ingrédients structurés, nombre de repas propre à chaque recette (précise D-052) (2026-11-14)
 
 - Contexte : les ingrédients d'étape sont du texte libre (« riz · 75 g ») ; Thomas compte en repas (1, 2 ou 4), pas en personnes.
-- Décision (Thomas, avec D-062) : chaque recette porte une liste d'**ingrédients structurés** : produit (`catalogKey`), quantité et unité **pour 1 repas** ; les étapes y renvoient au lieu de les recopier en texte ; `uses` (ingrédients principaux, D-048) se déduit de cette liste.
+- Décision (Thomas, avec D-062, corrigée le même jour) : chaque recette indique **son propre nombre de repas** (`meals`), comme un livre de recettes (« une quiche c'est une quiche, c'est pour 2 ou 3 repas ») ; pas de règle « une recette = X repas ». Elle porte une liste d'**ingrédients structurés** : produit (`catalogKey`), quantité et unité **pour ce nombre de repas** ; l'app recalcule les quantités au choix de 1, 2 ou 4 repas ; les étapes y renvoient au lieu de les recopier en texte ; `uses` (ingrédients principaux, D-048) se déduit de cette liste.
 - Conséquences :
   - les placards toujours là (huile, sel, épices) peuvent être des produits marqués comme tels, sans compter comme manquants ; le détail est laissé à la réalisation ;
   - le choix de 1, 2 ou 4 repas et son geste se décident avec la phase cuisine ; le format, lui, est prêt dès maintenant ;

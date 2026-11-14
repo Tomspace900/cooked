@@ -41,8 +41,8 @@ Le code est entièrement en anglais, valeurs d'énumérations comprises. Ce tabl
 | pourquoi (« coché au magasin le 31/10 »)                                             | `why`                                                                                   |
 | gluant entre les bulles                                                              | `goo` (`drawGoo`, `FIELD_GOO`)                                                          |
 | recette                                                                              | `recipe` (table Convex `recipes`)                                                       |
-| ingrédient structuré d'une recette (pour 1 repas, D-064)                             | `ingredient` (`catalogKey`, `quantity`, `unit`)                                         |
-| repas (quantité d'une recette)                                                       | `meal`                                                                                  |
+| ingrédient structuré d'une recette (D-064)                                           | `ingredient` (`catalogKey`, `quantity`, `unit`)                                         |
+| repas ; nombre de repas d'une recette                                                | `meal` ; `meals`                                                                        |
 | deck des plats d'un moment                                                           | `deck` (`rankDeck`)                                                                     |
 | noyau (plat au centre)                                                               | `core`                                                                                  |
 | satellite                                                                            | `satellite`                                                                             |
