@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
   DESTINATIONS,
@@ -44,6 +45,8 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
   const { locale, t } = useLocale();
   const serverStuck = useServerTrouble();
   useDemoRecipes(locale);
+  // En attendant l'écran du plat (étape 6) : la première recette connue, pour voir le cache hors ligne.
+  const firstRecipe = useRecipes()?.[0];
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const daylight = useDaylight(hour);
@@ -89,7 +92,7 @@ export function DishPlaceholder({ hour }: { hour?: number }) {
           color: DISH_INK,
         }}
       >
-        {t("dish.placeholderTitle")}
+        {firstRecipe?.short ?? t("dish.placeholderTitle")}
       </Text>
       {MOODS.map((m) => (
         <Text

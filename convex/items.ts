@@ -40,12 +40,15 @@ export async function requireUser(ctx: QueryCtx | MutationCtx) {
   return userId;
 }
 
-/** Le frigo et la liste : tout ce qui n'a pas été enlevé. */
+/**
+ * Le frigo et la liste : tout ce qui n'a pas été enlevé. `null` tant que la session n'est pas confirmée : une liste
+ * vide effacerait la copie gardée par le téléphone.
+ */
 export const list = query({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
+    if (!userId) return null;
     const items = await ctx.db
       .query("items")
       .withIndex("by_userId", (q) => q.eq("userId", userId))

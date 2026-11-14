@@ -7,12 +7,15 @@ import { recipeFields } from "./schema";
 
 const recipeInput = v.object(recipeFields);
 
-/** Les recettes du compte (D-052). */
+/**
+ * Les recettes du compte (D-052). `null` tant que la session n'est pas confirmée : une liste vide effacerait la
+ * copie gardée par le téléphone et ferait rejouer la démo.
+ */
 export const list = query({
   args: {},
   handler: async (ctx) => {
     const userId = await getAuthUserId(ctx);
-    if (!userId) return [];
+    if (!userId) return null;
     return await ctx.db
       .query("recipes")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
