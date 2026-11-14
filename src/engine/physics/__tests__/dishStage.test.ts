@@ -7,6 +7,7 @@ import {
   type SceneBlob,
   setScene,
   stepStage,
+  unlockStage,
 } from "../dishStage";
 
 const look = { gradients: [], glow: "#FFFFFF" };
@@ -105,5 +106,36 @@ describe("dish stage", () => {
     moveTouch(stage, DISH.core.x - 40, DISH.core.y - 60);
     endTouch(stage, DISH.core.x - 40, DISH.core.y - 60, 500);
     expect(stage.events.at(-1)).toEqual({ kind: "promote", key: "b" });
+  });
+
+  it("opens the portal when the fridge dot is touched, then ignores touches until unlocked", () => {
+    const stage = settled();
+    tap(stage, DISH.seed.x, DISH.seed.y);
+    tap(stage, DISH.core.x, DISH.core.y);
+    expect(stage.events).toEqual([
+      { kind: "portal", x: DISH.seed.x, y: DISH.seed.y },
+    ]);
+    unlockStage(stage);
+    tap(stage, DISH.core.x, DISH.core.y);
+    expect(stage.events.at(-1)?.kind).toBe("coreTap");
+  });
+
+  it("opens the portal when the dot is pulled beyond 90 px, otherwise springs it back", () => {
+    const stage = settled();
+    const { x, y } = DISH.seed;
+    beginTouch(stage, x, y, 0, 24);
+    moveTouch(stage, x - 60, y + 40);
+    endTouch(stage, x - 60, y + 40, 300);
+    run(stage, 2000);
+    expect(Math.abs(stage.seed.dx)).toBeLessThan(0.5);
+    expect(stage.events.map((e) => e.kind)).toEqual(["seedLift"]);
+    beginTouch(stage, x, y, 3000, 24);
+    moveTouch(stage, x - 90, y + 60);
+    endTouch(stage, x - 90, y + 60, 3300);
+    expect(stage.events.at(-1)).toEqual({
+      kind: "portal",
+      x: x - 90,
+      y: y + 60,
+    });
   });
 });

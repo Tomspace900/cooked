@@ -21,7 +21,22 @@ export const DISH_GESTURES = {
   mood: { touch: "activate", dragIntoCore: "activate" },
   drop: { touch: "activate" },
   breath: { touch: "activate" },
+  seed: { touch: "activate", pullToCenter: "activate" },
 } as const;
+
+/** Le point du frigo (D-057) : toucher ou tirer ouvre le portail. */
+export function seedA11y(locale: Locale): A11yElement {
+  const place = translate(locale, "destination.fridge");
+  return {
+    label: translate(locale, "destination.goTo", { place }),
+    actions: [
+      {
+        name: "activate",
+        label: translate(locale, "destination.goTo", { place }),
+      },
+    ],
+  };
+}
 
 /** Le souffle : parler au copilote arrive avec l'IA (Phase 4 et 5). */
 export function breathA11y(locale: Locale): A11yElement {

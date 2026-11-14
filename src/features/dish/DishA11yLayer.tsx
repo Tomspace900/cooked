@@ -14,6 +14,7 @@ import {
   dropA11y,
   moodA11y,
   satelliteA11y,
+  seedA11y,
 } from "./dishA11y";
 import { DROP_SLOTS, moodPlace } from "./dishScene";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
@@ -30,6 +31,7 @@ type Props = {
   onEvent: (event: DishEvent) => void;
   onPush: (key: string) => void;
   onAbsorb: (key: string) => void;
+  onSeed: () => void;
 };
 
 type Target = {
@@ -82,6 +84,14 @@ export function DishA11yLayer(props: Props) {
       run: () =>
         props.onEvent({ kind: "drop", key: `drop:${drop.catalogKey}` }),
     })),
+    {
+      key: "seed:fridge",
+      x: DISH.seed.x,
+      y: DISH.seed.y,
+      r: DISH.seed.hit,
+      element: seedA11y(locale),
+      run: () => props.onSeed(),
+    },
     ...moods.map(({ mood, fit }) => ({
       key: `mood:${mood}`,
       ...moodPlace(mood, props.frameHeight),

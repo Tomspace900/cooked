@@ -49,7 +49,16 @@ export type StageBlob = SceneBlob & {
   phase: number;
 };
 
-type PointerMode = "none" | "blob" | "breath" | "void";
+type PointerMode = "none" | "blob" | "seed" | "breath" | "void";
+
+/** Le point du frigo : son écart à sa place, tiré par le doigt, et le ressort qui le ramène. */
+export type DishSeed = {
+  dx: number;
+  dy: number;
+  vx: number;
+  vy: number;
+  dragged: boolean;
+};
 
 export type DishPointer = {
   mode: PointerMode;
@@ -72,7 +81,10 @@ export type DishEvent =
   | { kind: "promote"; key: string }
   | { kind: "mood"; key: string }
   | { kind: "drop"; key: string }
-  | { kind: "breath" };
+  | { kind: "breath" }
+  | { kind: "seedLift" }
+  /** Toucher le point, ou le tirer au-delà de 90 px : le portail s'ouvre là où il est (D-057). */
+  | { kind: "portal"; x: number; y: number };
 
 export type DishStage = {
   blobs: StageBlob[];
@@ -80,6 +92,9 @@ export type DishStage = {
   /** Anneau du maintien sur le noyau (0..1), 0 sans maintien. */
   hold: number;
   events: DishEvent[];
+  seed: DishSeed;
+  /** Le portail est ouvert : plus aucun geste jusqu'au retour sur le plat. */
+  locked: boolean;
   /** Hauteur visible, en px du cadre (le souffle est en bas). */
   height: number;
   /** Mouvement réduit : les ressorts arrivent sans osciller. */
@@ -106,6 +121,8 @@ export function createStage(height: number): DishStage {
     },
     hold: 0,
     events: [],
+    seed: { dx: 0, dy: 0, vx: 0, vy: 0, dragged: false },
+    locked: false,
     height,
     calm: false,
   };
@@ -228,6 +245,13 @@ export function stepStage(
       (Math.abs(blob.cx - blob.x) > SETTLED_GAP ? 1 : 0) +
       (Math.abs(blob.cr - blob.r) > SETTLED_GAP ? 1 : 0);
   });
+  const seed = stage.seed;
+  if (!seed.dragged) {
+    [seed.dx, seed.vx] = springAxis(seed.dx, seed.vx, 0, s, stage.calm);
+    [seed.dy, seed.vy] = springAxis(seed.dy, seed.vy, 0, s, stage.calm);
+    energy += Math.abs(seed.vx) + Math.abs(seed.vy);
+  }
+
   const gone = (b: StageBlob) =>
     b.leaving && (b.alpha <= 0 || b.cr < GONE_RADIUS);
   if (stage.blobs.some(gone)) stage.blobs = stage.blobs.filter((b) => !gone(b));
@@ -297,6 +321,16 @@ export function beginTouch(
   p.downAt = now;
   p.moved = false;
   p.held = false;
+  p.key = "";
+  if (stage.locked) {
+    p.mode = "none";
+    return;
+  }
+  const seed = DISH.seed;
+  if (Math.hypot(x - seed.x, y - seed.y) <= Math.max(seed.hit, minRadius)) {
+    p.mode = "seed";
+    return;
+  }
   const blob = hitBlob(stage, x, y, minRadius);
   if (blob) {
     p.mode = "blob";
@@ -317,6 +351,15 @@ export function moveTouch(stage: DishStage, x: number, y: number): void {
     stage.hold = 0;
     if (p.mode === "blob" && !p.held)
       stage.events.push({ kind: "lift", key: p.key });
+  }
+  if (p.mode === "seed" && p.moved) {
+    if (!stage.seed.dragged) stage.events.push({ kind: "seedLift" });
+    stage.seed.dragged = true;
+    stage.seed.dx = dx;
+    stage.seed.dy = dy;
+    stage.seed.vx = 0;
+    stage.seed.vy = 0;
+    return;
   }
   if (p.mode !== "blob" || !p.moved || p.held) return;
   const blob = stage.blobs.find((b) => b.key === p.key);
@@ -361,6 +404,25 @@ export function absorbMood(stage: DishStage, key: string): void {
   blob.absorbing = DISH.absorbMs;
 }
 
+/** Ouvre le portail vers le frigo là où est le point ; les gestes se taisent jusqu'au retour (`unlock`). */
+export function openPortal(stage: DishStage, x: number, y: number): void {
+  "worklet";
+  if (stage.locked) return;
+  stage.locked = true;
+  stage.events.push({ kind: "portal", x, y });
+}
+
+/** De retour sur le plat : le point est à sa place, les gestes reprennent. */
+export function unlockStage(stage: DishStage): void {
+  "worklet";
+  stage.locked = false;
+  stage.seed.dx = 0;
+  stage.seed.dy = 0;
+  stage.seed.vx = 0;
+  stage.seed.vy = 0;
+  stage.seed.dragged = false;
+}
+
 export function endTouch(
   stage: DishStage,
   x: number,
@@ -375,6 +437,17 @@ export function endTouch(
   const dx = x - p.startX;
   const dy = y - p.startY;
   const tap = !p.moved && now - p.downAt < GESTURES.tapMaxMs;
+  if (mode === "seed") {
+    stage.seed.dragged = false;
+    if (tap || Math.hypot(dx, dy) > GESTURES.navSeedOpen) {
+      openPortal(
+        stage,
+        DISH.seed.x + stage.seed.dx,
+        DISH.seed.y + stage.seed.dy,
+      );
+    }
+    return;
+  }
   if (mode === "breath") {
     if (tap) stage.events.push({ kind: "breath" });
     return;

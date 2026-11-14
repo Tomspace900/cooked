@@ -33,6 +33,8 @@ const TAU = Math.PI * 2;
 
 type Props = {
   controller: DishStageController;
+  /** Couleur du point du frigo et de son halo (la destination, D-057). */
+  seed: { color: string; glow: string };
   theme: ThemeName;
   light: Light;
   /** Les deux couleurs d'aura du plat au centre, ou la lumière de l'heure sans plat. */
@@ -111,6 +113,7 @@ function drawBlobs(
  */
 export function DishCanvas({
   controller,
+  seed,
   theme,
   light,
   aura,
@@ -247,8 +250,31 @@ export function DishCanvas({
         .build();
       canvas.drawPath(path, stroke);
     }
+    // Le point du frigo : il respire, puis suit le doigt et grossit (capture 09).
+    const sd = s.seed;
+    const dist = Math.hypot(sd.dx, sd.dy);
+    const grow = 1 + Math.min(DISH.seed.growMax, dist / DISH.seed.growPer);
+    const breathe = calm ? 0 : DISH.seed.pulse * loop(t, MOTION.loops.seed);
+    const sx = DISH.seed.x + sd.dx;
+    const sy = DISH.seed.y + sd.dy;
+    const sr = DISH.seed.r * grow * (1 + breathe);
+    const halo = sr + DISH.seed.glow;
+    paint.setAlphaf(1);
+    paint.setShader(
+      Skia.Shader.MakeRadialGradient(
+        { x: sx, y: sy },
+        halo,
+        [Skia.Color(seed.glow), Skia.Color(hexAlpha(seed.color, 0))],
+        null,
+        TileMode.Clamp,
+      ),
+    );
+    canvas.drawCircle(sx, sy, halo, paint);
+    paint.setShader(null);
+    paint.setColor(Skia.Color(seed.color));
+    canvas.drawCircle(sx, sy, sr, paint);
     return recorder.finishRecordingAsPicture();
-  }, [theme, light, aura, calm, width, height, originY]);
+  }, [seed, theme, light, aura, calm, width, height, originY]);
 
   return (
     <Canvas opaque style={StyleSheet.absoluteFill}>

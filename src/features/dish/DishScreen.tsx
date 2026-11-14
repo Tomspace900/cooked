@@ -1,12 +1,6 @@
-import { useRouter } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from "react-native";
+import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newClientId, useItems, useItemWriter } from "@/data/items";
@@ -29,6 +23,7 @@ import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
 import { DishLabels } from "@/ui/DishLabels";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
+import { PortalCanvas } from "@/ui/matter/PortalCanvas";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DishA11yLayer } from "./DishA11yLayer";
@@ -55,7 +50,6 @@ import {
 } from "./logic/deck";
 import { useDemoRecipes } from "./useDemoRecipes";
 
-const FRIDGE_SEED = { x: 347, y: 26, size: 13, hit: 56 } as const;
 const HINT_FROM_BOTTOM = 40;
 /** La consigne reste dans l'ovale du souffle. */
 const HINT_SIDE = 48;
@@ -83,6 +77,7 @@ export function DishScreen({ hour }: { hour?: number }) {
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(
     null,
   );
+  const [portal, setPortal] = useState<{ x: number; y: number } | null>(null);
   useDemoRecipes(locale);
 
   const th = THEMES[daylight.theme];
@@ -229,10 +224,18 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "breath":
             tell({ kind: "breath" }, "tap");
             return;
+          case "seedLift":
+            haptic("lift");
+            return;
+          case "portal":
+            haptic("confirm");
+            setPortal({ x: e.x, y: e.y });
+            setTimeout(() => router.push("/fridge"), MOTION.dur.navigateAfter);
+            return;
         }
       });
     },
-    [locale, say, savePushed, tell, writer],
+    [locale, router, say, savePushed, tell, writer],
   );
 
   const controller = useDishStage(scene.blobs, {
@@ -243,6 +246,15 @@ export function DishScreen({ hour }: { hour?: number }) {
     onEvents,
   });
   shiverRef.current = controller.shiver;
+
+  // De retour sur le plat : le portail se referme, les gestes reprennent.
+  const { unlock } = controller;
+  useFocusEffect(
+    useCallback(() => {
+      setPortal(null);
+      unlock();
+    }, [unlock]),
+  );
 
   const reason = core ? dishReason(locale, core, now, today) : "";
   const whisper = ambientVoice(
@@ -270,6 +282,7 @@ export function DishScreen({ hour }: { hour?: number }) {
         <View style={StyleSheet.absoluteFill}>
           <DishCanvas
             controller={controller}
+            seed={fridge}
             theme={daylight.theme}
             light={daylight.light}
             aura={aura}
@@ -281,6 +294,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           <DishLabels
             controller={controller}
             labels={scene.labels}
+            seedLabel={t("destination.fridge")}
             pitch={
               core
                 ? { key: core.recipe.key, hook: core.recipe.hook, reason }
@@ -322,47 +336,6 @@ export function DishScreen({ hour }: { hour?: number }) {
         </Text>
       ) : null}
 
-      {/* Un vrai appui : le double toucher de TalkBack l'active aussi. Le point qui se tire arrive à l'étape 7. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("destination.goTo", {
-          place: t("destination.fridge"),
-        })}
-        onPress={() => {
-          haptic("tap");
-          router.push("/fridge");
-        }}
-        style={{
-          position: "absolute",
-          left: (FRIDGE_SEED.x - FRIDGE_SEED.hit / 2) * scale,
-          top: originY + (FRIDGE_SEED.y - FRIDGE_SEED.hit / 2) * scale,
-          width: FRIDGE_SEED.hit * scale,
-          height: FRIDGE_SEED.hit * scale,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <View
-          style={{
-            width: FRIDGE_SEED.size * scale,
-            height: FRIDGE_SEED.size * scale,
-            borderRadius: FRIDGE_SEED.size * scale,
-            backgroundColor: fridge.color,
-            boxShadow: `0 0 ${16 * scale}px ${6 * scale}px ${fridge.glow}`,
-          }}
-        />
-        <Text
-          style={{
-            marginTop: 6 * scale,
-            fontFamily: FONTS.ui,
-            fontSize: TYPE.seedLabel * scale,
-            color: th.sub,
-          }}
-        >
-          {t("destination.fridge")}
-        </Text>
-      </Pressable>
-
       {screenReader ? (
         <DishA11yLayer
           locale={locale}
@@ -376,6 +349,20 @@ export function DishScreen({ hour }: { hour?: number }) {
           onEvent={(e) => onEvents([e])}
           onPush={controller.push}
           onAbsorb={controller.absorb}
+          onSeed={controller.openSeed}
+        />
+      ) : null}
+
+      {portal ? (
+        <PortalCanvas
+          x={portal.x}
+          y={portal.y}
+          color={fridge.color}
+          below={daylight.light.bottom}
+          width={width}
+          height={height}
+          originY={originY}
+          calm={calm}
         />
       ) : null}
     </View>

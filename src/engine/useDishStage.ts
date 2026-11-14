@@ -8,7 +8,7 @@ import {
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { GESTURES, PHYSICS } from "@/design/tokens";
+import { DISH, GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
   absorbMood,
@@ -19,11 +19,13 @@ import {
   endTouch,
   isStageSettled,
   moveTouch,
+  openPortal,
   pushCore,
   type SceneBlob,
   setScene,
   shiverCore,
   stepStage,
+  unlockStage,
 } from "./physics/dishStage";
 
 export type DishStageOptions = {
@@ -47,6 +49,10 @@ export type DishStageController = {
   /** Équivalents TalkBack : pousser le noyau, faire entrer une humeur. */
   push: (key: string) => void;
   absorb: (key: string) => void;
+  /** Toucher le point du frigo (TalkBack) : le portail s'ouvre. */
+  openSeed: () => void;
+  /** De retour sur le plat : les gestes reprennent. */
+  unlock: () => void;
 };
 
 const SETTLE_GRACE_MS = 1000;
@@ -202,5 +208,31 @@ export function useDishStage(
     [stage, wake],
   );
 
-  return { stage, frame, clock, gesture, shiver, push, absorb };
+  const openSeed = useCallback(() => {
+    wake();
+    scheduleOnUI(() => {
+      "worklet";
+      openPortal(stage.value, DISH.seed.x, DISH.seed.y);
+    });
+  }, [stage, wake]);
+
+  const unlock = useCallback(() => {
+    wake();
+    scheduleOnUI(() => {
+      "worklet";
+      unlockStage(stage.value);
+    });
+  }, [stage, wake]);
+
+  return {
+    stage,
+    frame,
+    clock,
+    gesture,
+    shiver,
+    push,
+    absorb,
+    openSeed,
+    unlock,
+  };
 }

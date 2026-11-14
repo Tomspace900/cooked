@@ -7,6 +7,7 @@ import {
   dropA11y,
   moodA11y,
   satelliteA11y,
+  seedA11y,
 } from "../dishA11y";
 import { rankDishes } from "../logic/deck";
 import { item, NOW, recipe } from "./fixtures";
@@ -26,6 +27,7 @@ function elements(
   return {
     core: [coreA11y(locale, fit, "Tu as tout.")],
     breath: [breathA11y(locale)],
+    seed: [seedA11y(locale)],
     satellite: [satelliteA11y(locale, fit)],
     mood: [moodA11y(locale, "lazy", fit)],
     drop: [

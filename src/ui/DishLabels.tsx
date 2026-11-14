@@ -30,6 +30,8 @@ export type DishLabel = {
 type Props = {
   controller: DishStageController;
   labels: readonly DishLabel[];
+  /** Légende du point du frigo : elle s'efface quand on le tire. */
+  seedLabel: string;
   /** Accroche et raison du plat au centre, sous les gouttes. */
   pitch: { key: string; hook: string; reason: string } | null;
   theme: ThemeName;
@@ -55,7 +57,7 @@ function FollowLabel({
   calm,
   scale,
   originY,
-}: { label: DishLabel } & Omit<Props, "labels" | "pitch">) {
+}: { label: DishLabel } & Omit<Props, "labels" | "pitch" | "seedLabel">) {
   const th = THEMES[theme];
   const { stage, frame, clock } = controller;
   const width = WIDTH[label.role];
@@ -155,12 +157,65 @@ function FollowLabel({
   );
 }
 
+const SEED_LABEL_WIDTH = 60;
+
+/** La légende du point du frigo, sous lui ; elle s'efface quand on le tire (capture 09). */
+function SeedLabel({
+  text,
+  controller,
+  theme,
+  scale,
+  originY,
+}: {
+  text: string;
+  controller: DishStageController;
+  theme: ThemeName;
+  scale: number;
+  originY: number;
+}) {
+  const { stage, frame } = controller;
+  const style = useAnimatedStyle(() => {
+    frame.value;
+    const sd = stage.value.seed;
+    return {
+      opacity: Math.max(0, 1 - Math.hypot(sd.dx, sd.dy) / DISH.seed.labelFade),
+    };
+  });
+  return (
+    <Animated.Text
+      importantForAccessibility="no"
+      style={[
+        styles.text,
+        styles.seed,
+        {
+          left: (DISH.seed.x - SEED_LABEL_WIDTH / 2) * scale,
+          top: originY + (DISH.seed.y + DISH.seed.labelGap) * scale,
+          width: SEED_LABEL_WIDTH * scale,
+          fontFamily: FONTS.ui,
+          fontSize: TYPE.seedLabel * scale,
+          color: THEMES[theme].sub,
+        },
+        style,
+      ]}
+    >
+      {text}
+    </Animated.Text>
+  );
+}
+
 /** Les textes du plat, au-dessus de la toile : ils ne captent aucun toucher (la matière les reçoit). */
 export function DishLabels(props: Props) {
-  const { labels, pitch, theme, scale, originY } = props;
+  const { labels, pitch, theme, scale, originY, seedLabel, controller } = props;
   const th = THEMES[theme];
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      <SeedLabel
+        text={seedLabel}
+        controller={controller}
+        theme={theme}
+        scale={scale}
+        originY={originY}
+      />
       {labels.map((label) => (
         <FollowLabel
           key={`${label.role}:${label.key}`}
@@ -212,4 +267,5 @@ const styles = StyleSheet.create({
   centered: { justifyContent: "center" },
   text: { textAlign: "center" },
   pitch: { position: "absolute" },
+  seed: { position: "absolute" },
 });
