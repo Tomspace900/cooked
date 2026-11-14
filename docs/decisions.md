@@ -453,3 +453,43 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : recréer en Irlande maintenant · garder · vérifier d'abord
 - Décision (Thomas) : **on garde** `prod` telle quelle.
 - Conséquences : environ 100 ms de plus par aller-retour, masqués par le cache hors ligne ; si cela change un jour, la méthode de geodoku s'applique (`convex deployment create … --type prod --region eu`, nouvelle clé de déploiement, données exportées puis importées).
+
+## D-062 — Cooked est l'interface d'un agent IA (précise D-048, D-051, D-055) (2026-11-14)
+
+- Contexte : pendant la session recettes, Thomas remet en cause le cap hérité du handoff, une app « viable sans IA » à laquelle on ajoute l'IA en Phase 4. Ses mots : « ça n'a strictement aucun intérêt sans IA cette app […] le but est que tout bouge, soit éditable, c'est une espèce d'interface pour un agent IA ». Frictions concrètes : catalogue figé dans l'APK (D-032), ingrédients en texte libre, règles du plat présentées comme définitives.
+- Options : garder le cap « viable sans IA » · données prêtes pour l'agent, agent plus tôt (proposé par l'orchestrateur)
+- Décision (Thomas) : **Cooked est l'interface d'un agent.** Toute donnée est structurée, Convex en fait foi, l'agent peut la lire et la modifier, et elle reste lisible hors ligne par un cache. La forme (matière, gestes, souffle) ne change pas.
+- Conséquences :
+  - les règles fixes déjà écrites (`rankDeck`, matcher, `dishReason`, humeurs, `validateRecipe`) restent, avec un autre rôle : **filet hors ligne**, **outils** que l'agent appelle et **garde-fous** qui valident ce qu'il écrit ; « en attendant l'IA » ne veut plus dire « en attendant de les remplacer » ;
+  - les minuteurs et le chef d'orchestre restent déterministes (handoff/docs/07 §1) : un minuteur ne dépend jamais d'un modèle ;
+  - toute nouvelle donnée est conçue éditable par l'agent : pas de liste figée dans l'APK, pas de texte libre là où une structure sert.
+
+## D-063 — Catalogue : table Convex `products` (remplace D-032) (2026-11-14)
+
+- Contexte : D-032 livrait le catalogue dans l'app ; « chorizo » ou « haricots verts » ne pouvaient pas exister sans nouvel APK, et une recette ne pouvait pas les nommer.
+- Décision (Thomas, avec D-062) : **table Convex `products`**, qui fait foi, amorcée avec le catalogue actuel (bilingue, mots-clés dans les deux langues, rayon, couleur, conservation), gardée en cache MMKV comme `recipes`.
+- Conséquences :
+  - le matcher reste une fonction pure, hors ligne, appliquée au cache ;
+  - un mot inconnu crée un **produit** (en épicerie, comme aujourd'hui) que l'agent complète ensuite (rayon, couleur, conservation, recettes liées) ; hors ligne, l'item garde son texte et le produit se crée à la synchronisation ; le détail est laissé à la réalisation, au plus simple ;
+  - `catalogKey` devient la clé d'un produit de la table ; les items existants gardent leur clé ;
+  - ajouter un produit ne demande plus d'APK.
+
+## D-064 — Recettes : ingrédients structurés, pour 1 repas (précise D-052) (2026-11-14)
+
+- Contexte : les ingrédients d'étape sont du texte libre (« riz · 75 g ») ; Thomas compte en repas (1, 2 ou 4), pas en personnes.
+- Décision (Thomas, avec D-062) : chaque recette porte une liste d'**ingrédients structurés** : produit (`catalogKey`), quantité et unité **pour 1 repas** ; les étapes y renvoient au lieu de les recopier en texte ; `uses` (ingrédients principaux, D-048) se déduit de cette liste.
+- Conséquences :
+  - les placards toujours là (huile, sel, épices) peuvent être des produits marqués comme tels, sans compter comme manquants ; le détail est laissé à la réalisation ;
+  - le choix de 1, 2 ou 4 repas et son geste se décident avec la phase cuisine ; le format, lui, est prêt dès maintenant ;
+  - `validateRecipe`, l'import et les 14 recettes de démo passent au nouveau format ; les 7 recettes de Thomas (session recettes) sont réécrites dans ce format, puis importées sur `prod`.
+
+## D-065 — Ordre des phases : l'agent avant la cuisine (2026-11-14)
+
+- Décision (Thomas, avec D-062) : la **Phase 3 devient l'agent** : par le souffle, il reconnaît et complète un produit inconnu, écrit ou corrige une recette, propose un plat ; Claude et Gemini y sont comparés sur banc et Thomas choisit sur les chiffres, comme prévu (budget D-008). La cuisine et le chef d'orchestre deviennent la **Phase 4**. Voix et photo (5), mémoire et finitions (6) ne bougent pas.
+- Conséquences : les renvois « l'IA en Phase 4 » des décisions antérieures (D-031, D-048, D-051, D-027…) se lisent désormais « l'agent en Phase 3 » ; ceux qui visent la cuisine en Phase 3 (D-056, `lastCookedAt`) se lisent « Phase 4 ».
+
+## D-066 — Phase 2 : étape « produits et ingrédients structurés » avant l'écran du plat (2026-11-14)
+
+- Contexte : l'étape 5 (logique du plat, `b7e447f`) était déjà poussée quand D-062 a été prise ; l'étape 6 (écran du plat) a commencé.
+- Décision (Thomas) : une étape **5b** s'ajoute à la réalisation de la Phase 2 : table `products` et son cache (D-063), ingrédients structurés (D-064), adaptation de `rankDeck` et des gouttes accrochées, démo et import au nouveau format. Elle passe avant la fin de l'étape 6, dans l'ordre que la session de réalisation juge le plus simple vu son travail en cours.
+- Conséquences : la session recettes réécrit ensuite les 7 recettes au nouveau format et les importe sur `dev`, puis sur `prod` avec l'accord de Thomas, après le build `preview` qui crée la table `products`.

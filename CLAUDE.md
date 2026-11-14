@@ -2,6 +2,8 @@
 
 Tu construis **Cooked**, une **app Android personnelle en React Native avec Expo** pour Thomas, développeur frontend React/TypeScript, sur un Pixel 11 Pro (D-022 ; le handoff parle encore d'un Pixel 9 Pro). Il lira ton code.
 
+**Cooked est l'interface d'un agent IA (D-062).** Toute donnée est structurée, Convex en fait foi, l'agent peut la lire et la modifier, un cache la garde lisible hors ligne : pas de liste figée dans l'APK, pas de texte libre là où une structure sert. Les règles fixes (classement des plats, matcher, validation) sont le filet hors ligne, les outils et les garde-fous de l'agent ; les minuteurs restent déterministes. Le handoff, qui pensait une app « viable sans IA », a tort sur ce point.
+
 Avant d'écrire la moindre ligne, lis dans `handoff/` :
 1. `handoff/README.md` ;
 2. puis `handoff/docs/01` à `09`.
