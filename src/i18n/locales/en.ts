@@ -127,7 +127,7 @@ export const en: Record<MessageKey, string> = {
   "hint.fridge": "swipe ←: the store · swipe ↓: back to the dish",
   "hint.store": "touch: in the cart · to the breath: bought · throw: removed",
   "hint.trouble": "touch the screen to pick up again",
-  "hint.dish": "hold the dish: a variant · push it aside: the next one",
+  "hint.dish": "hold: a variant · push aside: the next one",
 
   "a11y.bubble.have": "{label}, in the fridge, {status}, {aisle}.",
   "a11y.bubble.reserve": "{label}, in reserve, {percent}% left, {aisle}.",

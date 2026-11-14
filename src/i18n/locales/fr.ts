@@ -127,7 +127,7 @@ export const fr = {
   "hint.store":
     "touche : dans le panier · vers le souffle : acheté · jette : retiré",
   "hint.trouble": "touche l’écran pour reprendre",
-  "hint.dish": "maintiens le plat : une variante · pousse-le : le suivant",
+  "hint.dish": "maintiens : une variante · pousse : le suivant",
 
   "a11y.bubble.have": "{label}, au frigo, {status}, {aisle}.",
   "a11y.bubble.reserve":
