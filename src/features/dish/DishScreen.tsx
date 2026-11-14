@@ -36,6 +36,7 @@ import {
   dropTap,
 } from "./dishMessages";
 import { dishScene } from "./dishScene";
+import { HourScrubZone } from "./HourScrubZone";
 import {
   arrangeDeck,
   dealDeck,
@@ -50,13 +51,14 @@ import {
   withCore,
   withPushed,
 } from "./logic/deck";
+import { clockText } from "./logic/hourScrub";
 import { useDemoRecipes } from "./useDemoRecipes";
+import { useHourScrub } from "./useHourScrub";
 
 const HINT_FROM_BOTTOM = 40;
 /** La consigne reste dans l'ovale du souffle. */
 const HINT_SIDE = 48;
 const WEEKDAY_LETTERS = 3;
-const PAD = 2;
 
 /**
  * Le plat du moment (Phase 2, sans IA) : le deck calculé sur le vrai frigo (D-048 à D-051), en goo continu
@@ -68,7 +70,9 @@ export function DishScreen({ hour }: { hour?: number }) {
   const { locale, t } = useLocale();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const daylight = useDaylight(hour);
+  // L'heure qu'on fait glisser (D-058) passe avant le paramètre de mesure `hour`.
+  const scrub = useHourScrub();
+  const daylight = useDaylight(scrub.hour ?? hour);
   const { calm, screenReader } = useAccessibilityPreferences();
   const serverStuck = useServerTrouble();
   const recipes = useRecipes();
@@ -282,12 +286,15 @@ export function DishScreen({ hour }: { hour?: number }) {
   shiverRef.current = controller.shiver;
 
   // De retour sur le plat : le portail se referme, les gestes reprennent.
+  // En quittant le plat, l'heure revient tout de suite à maintenant (D-058).
   const { unlock } = controller;
+  const { reset: resetHour } = scrub;
   useFocusEffect(
     useCallback(() => {
       setPortal(null);
       unlock();
-    }, [unlock]),
+      return () => resetHour();
+    }, [unlock, resetHour]),
   );
 
   const reason = core ? dishReason(locale, core, now, today, catalog) : "";
@@ -296,22 +303,20 @@ export function DishScreen({ hour }: { hour?: number }) {
     dishWhisper(locale, daylight.moment, recipes?.length ? deck.length : 0),
     serverStuck,
   );
-  const clockDate = new Date(today);
-  clockDate.setHours(
-    Math.floor(daylight.hour),
-    Math.round((daylight.hour % 1) * 60),
-  );
-  const weekday = t(`when.weekday.${clockDate.getDay()}` as MessageKey)
+  const weekday = t(`when.weekday.${today.getDay()}` as MessageKey)
     .slice(0, WEEKDAY_LETTERS)
     .toUpperCase();
-  const time = `${String(clockDate.getHours()).padStart(PAD, "0")}:${String(clockDate.getMinutes()).padStart(PAD, "0")}`;
+  const time = `${clockText(daylight.hour)} ⇆`;
   const fridge = DESTINATIONS.fridge[daylight.theme];
   const aura: readonly [string, string] = core
     ? [core.recipe.colors.aura, core.recipe.colors.aura2]
     : [th.aura, th.aura];
 
   return (
-    <View style={[styles.root, { backgroundColor: th.band }]}>
+    <View
+      style={[styles.root, { backgroundColor: th.band }]}
+      onTouchStart={scrub.touch}
+    >
       <GestureDetector gesture={controller.gesture}>
         <View style={StyleSheet.absoluteFill}>
           <DishCanvas
@@ -349,6 +354,14 @@ export function DishScreen({ hour }: { hour?: number }) {
         eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
         message={notice?.text ?? whisper}
         emphasis={notice !== null}
+      />
+
+      <HourScrubZone
+        scrub={scrub}
+        hour={daylight.hour}
+        locale={locale}
+        scale={scale}
+        originY={originY}
       />
 
       {core ? (

@@ -552,6 +552,18 @@ export const DISH = {
     growPer: 45,
     labelFade: 40,
   },
+  /**
+   * Scrub de l'heure (D-058) : glisser l'heure en haut à gauche, 26 px du cadre par heure, au pas de 5 min ; retour
+   * seul à l'heure réelle après 30 s sans toucher l'écran, en 1,1 s ; ± 30 min pour TalkBack. Zone du geste.
+   */
+  scrub: {
+    pxPerHour: 26,
+    stepMinutes: 5,
+    returnMs: 30000,
+    glideMs: 1100,
+    a11yStepHours: 0.5,
+    hit: { x: 10, y: 0, width: 150, height: 52 },
+  },
   /** Portail : un disque de la couleur du frigo, de ×0,3 à ×46 d'un disque de 20 px de rayon. */
   portal: { r: 20, from: 0.3, to: 46, fade: 0.62 },
   /** Halo de couleur derrière une goutte, en rayons, et son opacité au centre. */

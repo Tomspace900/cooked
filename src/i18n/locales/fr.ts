@@ -169,6 +169,12 @@ export const fr = {
   "a11y.back": "Revenir au plat",
   "a11y.trouble.resume": "Reprendre",
   "a11y.dish.breath": "Parler au copilote, bientôt",
+  "a11y.dish.hour": "Heure du plat : {time}. Glisse pour voir un autre moment.",
+  "a11y.dish.hourSimulated":
+    "Heure simulée : {time}. Elle revient seule à maintenant.",
+  "a11y.action.later": "plus tard",
+  "a11y.action.earlier": "plus tôt",
+  "a11y.action.now": "revenir à maintenant",
   "a11y.dish.core": "{title}. {hook} {reason}",
   "a11y.dish.satellite": "Autre idée : {title}.",
   "a11y.dish.mood": "Humeur {mood} : {title}.",

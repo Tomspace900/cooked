@@ -5,6 +5,7 @@ import {
   coreA11y,
   DISH_GESTURES,
   dropA11y,
+  hourA11y,
   moodA11y,
   satelliteA11y,
   seedA11y,
@@ -29,6 +30,7 @@ function elements(
     core: [coreA11y(locale, fit, "Tu as tout.")],
     breath: [breathA11y(locale)],
     seed: [seedA11y(locale)],
+    hour: [hourA11y(locale, "19:45", false), hourA11y(locale, "12:30", true)],
     satellite: [satelliteA11y(locale, fit)],
     mood: [moodA11y(locale, "lazy", fit)],
     drop: [

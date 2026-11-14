@@ -168,6 +168,12 @@ export const en: Record<MessageKey, string> = {
   "a11y.back": "Back to the dish",
   "a11y.trouble.resume": "Pick up again",
   "a11y.dish.breath": "Talk to the copilot, coming soon",
+  "a11y.dish.hour": "Dish time: {time}. Slide to see another moment.",
+  "a11y.dish.hourSimulated":
+    "Simulated time: {time}. It goes back to now by itself.",
+  "a11y.action.later": "later",
+  "a11y.action.earlier": "earlier",
+  "a11y.action.now": "back to now",
   "a11y.dish.core": "{title}. {hook} {reason}",
   "a11y.dish.satellite": "Another idea: {title}.",
   "a11y.dish.mood": "{mood} mood: {title}.",
