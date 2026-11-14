@@ -9,6 +9,7 @@ import {
   storeWhisper,
   whenLabel,
 } from "../fieldMessages";
+import { CATALOG } from "./catalogFixture";
 
 // Mercredi 4 novembre 2026.
 const WEDNESDAY = new Date(2026, 10, 4);
@@ -27,7 +28,7 @@ function demo(locale: Locale) {
   );
   return {
     items: [...byKey.values()],
-    names: itemNames((key) => byKey.get(key), locale),
+    names: itemNames((key) => byKey.get(key), locale, CATALOG),
   };
 }
 

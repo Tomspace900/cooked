@@ -1,4 +1,4 @@
-import { item, NOW, recipe } from "../../__tests__/fixtures";
+import { item, NOW, recipe, STAPLES } from "../../__tests__/fixtures";
 import {
   arrangeDeck,
   dealDeck,
@@ -29,7 +29,7 @@ describe("rankDishes", () => {
       item("chicken", 1),
       item("rice", 300, { isReserve: true }),
     ];
-    expect(keys(rankDishes(recipes, items, NOW, "evening"))).toEqual([
+    expect(keys(rankDishes(recipes, items, NOW, "evening", STAPLES))).toEqual([
       "chicken",
       "cream",
       "calm",
@@ -43,8 +43,19 @@ describe("rankDishes", () => {
       recipe("oneMissingNow", ["mushrooms", "eggs"], { moments: ["evening"] }),
     ];
     expect(
-      keys(rankDishes(recipes, [item("eggs", 10)], NOW, "evening")),
+      keys(rankDishes(recipes, [item("eggs", 10)], NOW, "evening", STAPLES)),
     ).toEqual(["oneMissingNow", "oneMissing", "twoMissing"]);
+  });
+
+  it("never counts a staple as missing (oil, salt, spices, D-064)", () => {
+    const [fit] = rankDishes(
+      [recipe("a", ["eggs", "oil", "salt"])],
+      [item("eggs", 10)],
+      NOW,
+      "evening",
+      STAPLES,
+    );
+    expect(fit!.missing).toEqual([]);
   });
 
   it("ignores items that are not in the fridge or were removed", () => {
@@ -53,6 +64,7 @@ describe("rankDishes", () => {
       [item("eggs", 1, { state: "buy" }), item("leeks", 1, { removedAt: NOW })],
       NOW,
       "evening",
+      STAPLES,
     );
     expect(fit!.missing).toEqual(["eggs", "leeks"]);
     expect(fit!.saves).toBeNull();
@@ -72,6 +84,7 @@ describe("dealDeck", () => {
     items,
     NOW,
     "evening",
+    STAPLES,
   );
 
   it("serves up to three dishes missing at most two ingredients", () => {
@@ -92,6 +105,7 @@ describe("dealDeck", () => {
       [],
       NOW,
       "evening",
+      STAPLES,
     );
     expect(keys(dealDeck(far, []).deck)).toEqual(["x"]);
   });
@@ -148,6 +162,7 @@ describe("moodChoices", () => {
     [item("eggs", 10)],
     NOW,
     "evening",
+    STAPLES,
   );
 
   it("brings the best ranked dish of each mood, and hides a mood without a recipe", () => {
@@ -173,6 +188,7 @@ describe("variants", () => {
     [item("eggs", 10)],
     NOW,
     "evening",
+    STAPLES,
   );
   const deck = dealDeck(ranked, []).deck;
 
@@ -205,6 +221,7 @@ describe("hangingDrops", () => {
       items,
       NOW,
       "evening",
+      STAPLES,
     );
     const drops = hangingDrops(fit!, items, NOW);
     expect(
@@ -228,6 +245,7 @@ describe("arrangeDeck", () => {
     [item("eggs", 10)],
     NOW,
     "evening",
+    STAPLES,
   );
   const dealt = dealDeck(ranked, []).deck;
 

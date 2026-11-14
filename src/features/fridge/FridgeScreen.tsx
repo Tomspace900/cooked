@@ -19,6 +19,7 @@ import {
   useItems,
   useItemWriter,
 } from "@/data/items";
+import { useProducts } from "@/data/products";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
   AISLES,
@@ -40,7 +41,6 @@ import {
   type IdleMode,
   useField,
 } from "@/engine/useField";
-import { CATALOG } from "@/features/fridge/data/catalog";
 import {
   type BreathEntry,
   breathDrops,
@@ -176,6 +176,7 @@ function FieldScreen({
 }) {
   const router = useRouter();
   const { locale, t } = useLocale();
+  const catalog = useProducts();
   const serverStuck = useServerTrouble();
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
@@ -212,7 +213,10 @@ function FieldScreen({
     (key: string) => known.current.get(aliases.current.get(key) ?? key),
     [],
   );
-  const names = useMemo(() => itemNames(find, locale), [find, locale]);
+  const names = useMemo(
+    () => itemNames(find, locale, catalog),
+    [find, locale, catalog],
+  );
   const writer = useItemWriter();
   const fieldItems = useMemo(() => {
     const now = Date.now();
@@ -335,7 +339,7 @@ function FieldScreen({
       const label = (key: string) => names.short(key);
       if (entry.kind === "duplicate") {
         haptic("stop");
-        const product = CATALOG.find((p) => p.key === entry.typed.catalogKey);
+        const product = catalog.find((p) => p.key === entry.typed.catalogKey);
         const short = product
           ? (product.short?.[locale] ?? product.name[locale])
           : (entry.typed.text ?? "");
@@ -370,29 +374,31 @@ function FieldScreen({
             }),
       );
     },
-    [names, locale, t, say, writer, controller, page],
+    [names, locale, t, say, writer, controller, page, catalog],
   );
 
   const drops = useMemo(
     () =>
       composing
-        ? breathDrops(query, listed).map(({ product, listed: onList }) => {
-            const label = product.short?.[locale] ?? product.name[locale];
-            return {
-              key: product.key,
-              label,
-              color: product.color,
-              listed: onList,
-              accessibilityLabel: t(
-                onList ? "a11y.drop.listed" : "a11y.drop.add",
-                {
-                  label,
-                },
-              ),
-            };
-          })
+        ? breathDrops(query, listed, catalog).map(
+            ({ product, listed: onList }) => {
+              const label = product.short?.[locale] ?? product.name[locale];
+              return {
+                key: product.key,
+                label,
+                color: product.color,
+                listed: onList,
+                accessibilityLabel: t(
+                  onList ? "a11y.drop.listed" : "a11y.drop.add",
+                  {
+                    label,
+                  },
+                ),
+              };
+            },
+          )
         : [],
-    [composing, query, listed, locale, t],
+    [composing, query, listed, catalog, locale, t],
   );
 
   const leave = useCallback(() => {
@@ -571,14 +577,14 @@ function FieldScreen({
           placeholder={t("compose.placeholder")}
           accessibilityLabel={t("a11y.compose.input")}
           onChangeText={setQuery}
-          onSubmit={(text) => addEntry(breathEntry(text, listed))}
+          onSubmit={(text) => addEntry(breathEntry(text, listed, catalog))}
           above={
             <BreathDrops
               theme={daylight.theme}
               scale={scale}
               drops={drops}
               onPick={(key) => {
-                const product = CATALOG.find((p) => p.key === key);
+                const product = catalog.find((p) => p.key === key);
                 if (product) addEntry(productEntry(product, listed));
               }}
             />

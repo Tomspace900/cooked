@@ -40,14 +40,26 @@ export function isOrange(item: Item, now: number): boolean {
 
 const isLive = (item: Item) => item.removedAt === undefined;
 
-/** Ce que le plat utilise et ce qui lui manque : un ingrédient est là s'il y a un item `have` de même clé (D-032). */
+/** Les ingrédients principaux d'une recette (D-048) : ceux marqués `main` dans sa liste (D-064). */
+export function usesOf(recipe: Pick<Recipe, "ingredients">): string[] {
+  return recipe.ingredients
+    .filter((ingredient) => ingredient.main)
+    .map((ingredient) => ingredient.catalogKey);
+}
+
+/**
+ * Ce que le plat utilise et ce qui lui manque : un ingrédient est là s'il y a un item `have` du même produit
+ * (D-063). Un produit toujours au placard (huile, sel, D-064) ne manque jamais.
+ */
 export function fitDish(
   recipe: Recipe,
   items: readonly Item[],
   now: number,
+  staples: ReadonlySet<string>,
 ): DishFit {
   const have = items.filter((item) => item.state === "have" && isLive(item));
-  const found = recipe.uses.map((key) =>
+  const uses = usesOf(recipe);
+  const found = uses.map((key) =>
     have
       .filter((item) => item.catalogKey === key)
       .sort((a, b) => daysLeftOf(a, now) - daysLeftOf(b, now))
@@ -60,7 +72,7 @@ export function fitDish(
   return {
     recipe,
     present,
-    missing: recipe.uses.filter((_, i) => !found[i]),
+    missing: uses.filter((key, i) => !found[i] && !staples.has(key)),
     saves: orange.length ? Math.min(...orange) : null,
   };
 }
@@ -74,11 +86,12 @@ export function rankDishes(
   items: readonly Item[],
   now: number,
   moment: Moment,
+  staples: ReadonlySet<string>,
 ): DishFit[] {
   const forMoment = (fit: DishFit) =>
     fit.recipe.moments.includes(moment) ? 0 : 1;
   return recipes
-    .map((recipe) => fitDish(recipe, items, now))
+    .map((recipe) => fitDish(recipe, items, now, staples))
     .sort(
       (a, b) =>
         (a.saves ?? Number.POSITIVE_INFINITY) -
@@ -248,4 +261,11 @@ export function hangingDrops(
       ) ?? null,
   }));
   return [...orange, ...missing, ...calm].slice(0, MAX_DROPS);
+}
+
+/** Les produits toujours au placard (D-064), qui ne manquent jamais. */
+export function staplesOf(
+  catalog: readonly { key: string; staple?: boolean }[],
+): ReadonlySet<string> {
+  return new Set(catalog.filter((p) => p.staple).map((p) => p.key));
 }

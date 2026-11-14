@@ -36,3 +36,5 @@ fi
 echo "Convex : déploiement de prod ($APP_DEPLOYMENT) avant la compilation."
 # Sans CONVEX_DEPLOYMENT : c'est la clé, et elle seule, qui choisit le déploiement.
 env -u CONVEX_DEPLOYMENT pnpm exec convex deploy --typecheck enable
+# Le catalogue de départ (D-063) : n'ajoute que les produits absents, n'écrase jamais ce que l'agent a complété.
+env -u CONVEX_DEPLOYMENT pnpm exec convex run products:seed

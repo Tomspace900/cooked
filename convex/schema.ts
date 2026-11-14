@@ -1,6 +1,6 @@
 import { authTables } from "@convex-dev/auth/server";
 import { defineSchema, defineTable } from "convex/server";
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 
 /** Rayons, dans l'ordre fixe du magasin (D-030). Mêmes clés que `AISLES` dans src/design/tokens.ts. */
 export const aisle = v.union(
@@ -26,6 +26,48 @@ export const source = v.union(
   v.literal("estimated"),
   v.literal("recipe"),
   v.literal("habit"),
+);
+
+const bilingual = v.object({ fr: v.string(), en: v.string() });
+
+/**
+ * Un produit (D-063) : ce que le souffle reconnaît, ce qu'une recette utilise, ce qu'une bulle montre. Convex fait
+ * foi ; l'agent complète et corrige ; le téléphone en garde une copie pour reconnaître hors ligne.
+ */
+export const productFields = {
+  /** Identifiant stable, en anglais (camelCase) : la `catalogKey` des items et des recettes. */
+  key: v.string(),
+  aisle,
+  /** Couleur physique du produit (une bulle, une goutte). */
+  color: v.string(),
+  name: bilingual,
+  /** Le nom sur une bulle quand le nom complet est long. */
+  short: v.optional(bilingual),
+  /** Mots-clés du souffle, cherchés dans les deux langues. */
+  keywords: v.object({ fr: v.array(v.string()), en: v.array(v.string()) }),
+  /** Réserve (placard, lait) : la bulle montre un niveau, pas une urgence. */
+  isReserve: v.optional(v.boolean()),
+  /** Toujours au placard (huile, sel, épices, D-064) : jamais compté comme manquant. */
+  staple: v.optional(v.boolean()),
+  /** Conservation en jours, si elle diffère de celle du rayon. */
+  shelfLifeDays: v.optional(v.number()),
+};
+const productObject = v.object(productFields);
+export type SeedProduct = Infer<typeof productObject>;
+
+/** Unités d'un ingrédient (D-064) : `unit` = à la pièce (2 blancs, 1 boule). */
+export const unit = v.union(
+  v.literal("g"),
+  v.literal("kg"),
+  v.literal("ml"),
+  v.literal("cl"),
+  v.literal("l"),
+  v.literal("unit"),
+  v.literal("tbsp"),
+  v.literal("tsp"),
+  v.literal("clove"),
+  v.literal("slice"),
+  v.literal("pinch"),
 );
 
 /** Moments de la journée (src/design/light.ts) : ceux où une recette est servie en priorité (D-048). */
@@ -71,7 +113,20 @@ export const recipeFields = {
   hook: v.string(),
   moments: v.array(moment),
   moods: v.array(mood),
-  uses: v.array(v.string()),
+  /** Le nombre de repas pour lequel la recette est écrite (D-064) : une quiche, c'est 2 ou 3 repas. */
+  meals: v.number(),
+  /**
+   * Les ingrédients, chacun un produit, avec sa quantité pour `meals` repas (sans quantité : « un peu », le sel).
+   * `main` : un ingrédient principal ; ce qui manque au frigo se calcule à partir d'eux (D-048).
+   */
+  ingredients: v.array(
+    v.object({
+      catalogKey: v.string(),
+      quantity: v.optional(v.number()),
+      unit: v.optional(unit),
+      main: v.boolean(),
+    }),
+  ),
   /** La variante obtenue en maintenant le plat ; dans le même fichier d'import. */
   variantKey: v.optional(v.string()),
   colors: v.object({
@@ -105,6 +160,7 @@ export const recipeFields = {
       visual,
       /** Le feu (« feu vif », « 190 °C »), vide si rien ne chauffe. */
       heat: v.string(),
+      /** Les produits de la recette que cette étape utilise : elle y renvoie au lieu de recopier les quantités. */
       ingredients: v.array(v.string()),
     }),
   ),
@@ -143,6 +199,12 @@ export default defineSchema({
   })
     .index("by_userId", ["userId"])
     .index("by_userId_and_clientId", ["userId", "clientId"]),
+
+  /** Les produits (D-063), communs à l'app : le seul compte (D-035) et l'agent les partagent. */
+  products: defineTable({
+    ...productFields,
+    updatedAt: v.number(),
+  }).index("by_key", ["key"]),
 
   /** Les recettes du compte (D-052) : Convex fait foi, le téléphone en garde une copie pour le hors ligne. */
   recipes: defineTable({

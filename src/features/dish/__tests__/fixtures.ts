@@ -1,8 +1,12 @@
 import type { Item } from "@/data/items";
 import type { Recipe } from "@/data/recipes";
-import { CATALOG } from "@/features/fridge/data/catalog";
+import { CATALOG } from "@/features/fridge/__tests__/catalogFixture";
 import { DAY_MS } from "@/features/fridge/logic/fieldItems";
 import { demoRecipes } from "../data/demoRecipes";
+import { staplesOf } from "../logic/deck";
+
+export { CATALOG };
+export const STAPLES = staplesOf(CATALOG);
 
 /** Un vendredi soir, 19h45 (heure locale). */
 export const NOW = new Date(2026, 10, 13, 19, 45).getTime();
@@ -10,7 +14,7 @@ export const TODAY = new Date(NOW);
 
 const base = demoRecipes("fr")[0]!;
 
-/** Une recette de test : seules ses clés, ses ingrédients et ses étiquettes comptent pour le deck. */
+/** Une recette de test : seules ses clés, ses ingrédients principaux et ses étiquettes comptent pour le deck. */
 export function recipe(
   key: string,
   uses: string[],
@@ -21,7 +25,8 @@ export function recipe(
     key,
     title: `Plat ${key}`,
     short: `Plat ${key}`,
-    uses,
+    meals: 1,
+    ingredients: uses.map((catalogKey) => ({ catalogKey, main: true })),
     moments: [],
     moods: [],
     variantKey: undefined,

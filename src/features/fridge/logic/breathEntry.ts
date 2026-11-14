@@ -1,4 +1,4 @@
-import { CATALOG, type CatalogProduct } from "../data/catalog";
+import type { Product } from "@/data/products";
 import {
   isAlreadyListed,
   type ListedItem,
@@ -12,7 +12,7 @@ const QUICK_KEYS = ["toiletPaper", "eggs", "milk", "dishSoap", "butter"];
 const MAX_DROPS = 3;
 
 /** Une goutte de suggestion au-dessus du souffle ; `listed` : déjà sur la liste (« ✓ »). */
-export type BreathDrop = { product: CatalogProduct; listed: boolean };
+export type BreathDrop = { product: Product; listed: boolean };
 
 /**
  * Les gouttes du souffle (handoff/docs/04) : ce qui correspond à la saisie, ou quelques courants s'il n'y a rien
@@ -21,11 +21,12 @@ export type BreathDrop = { product: CatalogProduct; listed: boolean };
 export function breathDrops(
   query: string,
   items: readonly ListedItem[],
+  catalog: readonly Product[],
 ): BreathDrop[] {
   const typed = query.trim().length > 0;
   const products = typed
-    ? matchProducts(query)
-    : QUICK_KEYS.map((key) => CATALOG.find((p) => p.key === key)!).filter(
+    ? matchProducts(query, catalog)
+    : QUICK_KEYS.flatMap((key) => catalog.filter((p) => p.key === key)).filter(
         (p) => !isAlreadyListed(items, { catalogKey: p.key }),
       );
   return products.slice(0, MAX_DROPS).map((product) => ({
@@ -42,8 +43,9 @@ export type BreathEntry =
 export function breathEntry(
   query: string,
   items: readonly ListedItem[],
+  catalog: readonly Product[],
 ): BreathEntry | null {
-  const typed = resolveTyped(query);
+  const typed = resolveTyped(query, catalog);
   if (!typed) return null;
   if (isAlreadyListed(items, typed)) return { kind: "duplicate", typed };
   return { kind: typed.catalogKey ? "added" : "unknown", typed };
@@ -51,7 +53,7 @@ export function breathEntry(
 
 /** Une goutte touchée : le produit du catalogue, tel quel. */
 export function productEntry(
-  product: CatalogProduct,
+  product: Product,
   items: readonly ListedItem[],
 ): BreathEntry {
   const typed: TypedProduct = {

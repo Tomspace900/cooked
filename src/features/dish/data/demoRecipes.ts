@@ -13,21 +13,21 @@ type DemoRecipe = Omit<
   hook: Both<string>;
   steps: (Omit<
     RecipeInput["steps"][number],
-    "text" | "lane" | "heat" | "timerTag" | "ingredients"
+    "text" | "lane" | "heat" | "timerTag"
   > & {
     text: Both<string>;
     lane: Both<string>;
     heat: Both<string>;
     timerTag: Both<string>;
-    ingredients: Both<string[]>;
   })[];
 };
 
 /**
  * Les 14 recettes du seed (handoff/data/seed.json), données de test de la démo du `dev` (D-054) : clés anglaises,
  * accroches toujours vraies (D-055), dégradés du noyau en arrêts, `moments` tirés de `deckByMoment`, humeurs
- * choisies par l'agent (D-051), ingrédients principaux nommés par leur clé du catalogue (D-048). Le français vient
- * du seed ; l'anglais est une traduction de l'agent.
+ * choisies par l'agent (D-051), ingrédients structurés (D-064) : produit, quantité pour `meals` repas, principal
+ * ou non (D-048) ; les étapes renvoient aux produits. Le français vient du seed ; l'anglais est une traduction de
+ * l'agent. Eau, outils et préparations intermédiaires ne sont pas des produits : ils restent dans le texte.
  */
 const DEMO_RECIPES: readonly DemoRecipe[] = [
   {
@@ -44,7 +44,17 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: ["morning", "dusk", "evening"],
     moods: ["indulgent"],
-    uses: ["chicken", "rice"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "rice", quantity: 150, unit: "g", main: true },
+      { catalogKey: "salt", main: false },
+      { catalogKey: "chicken", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "cornstarch", quantity: 1, unit: "tbsp", main: false },
+      { catalogKey: "honey", quantity: 2, unit: "tbsp", main: false },
+      { catalogKey: "soy", quantity: 3, unit: "tbsp", main: false },
+      { catalogKey: "garlic", quantity: 1, unit: "clove", main: false },
+      { catalogKey: "oil", main: false },
+    ],
     colors: {
       aura: "#FF8A1F",
       aura2: "#C2410C",
@@ -75,10 +85,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "rice cooker", en: "rice cooker" },
         heat: { fr: "cuisson auto", en: "auto cook" },
         timerTag: { fr: "riz", en: "rice" },
-        ingredients: {
-          fr: ["riz · 150 g", "eau · 180 ml", "sel"],
-          en: ["rice · 150 g", "water · 180 ml", "salt"],
-        },
+        ingredients: ["rice", "salt"],
       },
       {
         timerSec: 0,
@@ -92,22 +99,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: [
-            "poulet · 2 blancs",
-            "fécule · 1 c.",
-            "miel · 2 c.",
-            "soja · 3 c.",
-            "ail · 1 gousse",
-          ],
-          en: [
-            "chicken · 2 breasts",
-            "cornstarch · 1 tbsp",
-            "honey · 2 tbsp",
-            "soy · 3 tbsp",
-            "garlic · 1 clove",
-          ],
-        },
+        ingredients: ["chicken", "cornstarch", "honey", "soy", "garlic"],
       },
       {
         timerSec: 480,
@@ -121,10 +113,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "poulet", en: "chicken" },
-        ingredients: {
-          fr: ["poulet enrobé", "huile"],
-          en: ["coated chicken", "oil"],
-        },
+        ingredients: ["chicken", "oil"],
       },
       {
         timerSec: 180,
@@ -138,7 +127,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu moyen", en: "medium heat" },
         timerTag: { fr: "laque", en: "glaze" },
-        ingredients: { fr: ["sauce miel-soja"], en: ["honey-soy sauce"] },
+        ingredients: [],
       },
       {
         timerSec: 0,
@@ -152,7 +141,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "rice cooker", en: "rice cooker" },
         heat: { fr: "maintien au chaud", en: "keep warm" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
       {
         timerSec: 0,
@@ -166,10 +155,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: ["riz", "poulet laqué"],
-          en: ["rice", "glazed chicken"],
-        },
+        ingredients: ["rice", "chicken"],
       },
     ],
   },
@@ -187,7 +173,14 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: [],
     moods: ["lazy"],
-    uses: ["chicken", "rice", "coconutMilk"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "rice", quantity: 150, unit: "g", main: true },
+      { catalogKey: "chicken", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "oil", main: false },
+      { catalogKey: "curry", quantity: 1, unit: "tbsp", main: false },
+      { catalogKey: "coconutMilk", quantity: 20, unit: "cl", main: true },
+    ],
     colors: {
       aura: "#F2B629",
       aura2: "#C2700C",
@@ -218,10 +211,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "rice cooker", en: "rice cooker" },
         heat: { fr: "cuisson auto", en: "auto cook" },
         timerTag: { fr: "riz", en: "rice" },
-        ingredients: {
-          fr: ["riz · 150 g", "eau · 180 ml"],
-          en: ["rice · 150 g", "water · 180 ml"],
-        },
+        ingredients: ["rice"],
       },
       {
         timerSec: 360,
@@ -235,10 +225,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "poulet", en: "chicken" },
-        ingredients: {
-          fr: ["poulet · 2 blancs", "huile"],
-          en: ["chicken · 2 breasts", "oil"],
-        },
+        ingredients: ["chicken", "oil"],
       },
       {
         timerSec: 480,
@@ -252,10 +239,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu doux", en: "low heat" },
         timerTag: { fr: "curry", en: "curry" },
-        ingredients: {
-          fr: ["curry doux · 1 c.", "lait de coco · 20 cl"],
-          en: ["mild curry · 1 tbsp", "coconut milk · 200 ml"],
-        },
+        ingredients: ["curry", "coconutMilk"],
       },
       {
         timerSec: 0,
@@ -269,7 +253,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -287,7 +271,14 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: [],
     moods: ["indulgent"],
-    uses: ["tomatoes", "mozzarella"],
+    meals: 1,
+    ingredients: [
+      { catalogKey: "tomatoes", quantity: 250, unit: "g", main: true },
+      { catalogKey: "oil", main: false },
+      { catalogKey: "salt", main: false },
+      { catalogKey: "penne", quantity: 120, unit: "g", main: false },
+      { catalogKey: "mozzarella", quantity: 1, unit: "unit", main: true },
+    ],
     colors: {
       aura: "#E5354A",
       aura2: "#FFD9C4",
@@ -335,10 +326,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "four", en: "oven" },
         heat: { fr: "220 °C", en: "220 °C" },
         timerTag: { fr: "tomates", en: "tomatoes" },
-        ingredients: {
-          fr: ["tomates cerises · 250 g", "huile d’olive", "sel"],
-          en: ["cherry tomatoes · 250 g", "olive oil", "salt"],
-        },
+        ingredients: ["tomatoes", "oil", "salt"],
       },
       {
         timerSec: 0,
@@ -352,10 +340,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: ["eau · 2 l", "gros sel"],
-          en: ["water · 2 l", "coarse salt"],
-        },
+        ingredients: ["salt"],
       },
       {
         timerSec: 600,
@@ -369,7 +354,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "gros bouillons", en: "rolling boil" },
         timerTag: { fr: "pâtes", en: "pasta" },
-        ingredients: { fr: ["rigatoni · 120 g"], en: ["rigatoni · 120 g"] },
+        ingredients: ["penne"],
       },
       {
         timerSec: 0,
@@ -383,10 +368,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: ["tomates rôties", "pâtes égouttées"],
-          en: ["roasted tomatoes", "drained pasta"],
-        },
+        ingredients: ["tomatoes", "penne"],
       },
       {
         timerSec: 60,
@@ -400,7 +382,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "hors du feu", en: "off the heat" },
         timerTag: { fr: "mozza", en: "mozza" },
-        ingredients: { fr: ["mozza · 1 boule"], en: ["mozza · 1 ball"] },
+        ingredients: ["mozzarella"],
       },
     ],
   },
@@ -415,7 +397,13 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: ["night", "midday"],
     moods: ["lazy", "indulgent"],
-    uses: ["mozzarella", "thickCream"],
+    meals: 1,
+    ingredients: [
+      { catalogKey: "penne", quantity: 120, unit: "g", main: false },
+      { catalogKey: "salt", main: false },
+      { catalogKey: "mozzarella", quantity: 0.5, unit: "unit", main: true },
+      { catalogKey: "thickCream", quantity: 3, unit: "tbsp", main: true },
+    ],
     colors: {
       aura: "#F1D9A8",
       aura2: "#E8A36A",
@@ -446,10 +434,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "gros bouillons", en: "rolling boil" },
         timerTag: { fr: "pâtes", en: "pasta" },
-        ingredients: {
-          fr: ["penne · 120 g", "eau · 2 l", "gros sel"],
-          en: ["penne · 120 g", "water · 2 l", "coarse salt"],
-        },
+        ingredients: ["penne", "salt"],
       },
       {
         timerSec: 0,
@@ -463,7 +448,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["mozza · ½ boule"], en: ["mozza · ½ ball"] },
+        ingredients: ["mozzarella"],
       },
       {
         timerSec: 60,
@@ -477,10 +462,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "hors du feu", en: "off the heat" },
         timerTag: { fr: "mozza", en: "mozza" },
-        ingredients: {
-          fr: ["fond de crème", "mozza en dés"],
-          en: ["a splash of cream", "diced mozza"],
-        },
+        ingredients: ["thickCream", "mozzarella"],
       },
     ],
   },
@@ -495,7 +477,13 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: ["morning"],
     moods: ["indulgent"],
-    uses: ["lentils", "sausages"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "lentils", quantity: 200, unit: "g", main: true },
+      { catalogKey: "onions", quantity: 1, unit: "unit", main: false },
+      { catalogKey: "sausages", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "smokedPaprika", quantity: 1, unit: "tsp", main: false },
+    ],
     colors: {
       aura: "#9C9A3F",
       aura2: "#7A4A22",
@@ -526,10 +514,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "frémissement", en: "simmer" },
         timerTag: { fr: "lentilles", en: "lentils" },
-        ingredients: {
-          fr: ["lentilles vertes · 200 g", "eau froide · 3 fois leur volume"],
-          en: ["green lentils · 200 g", "cold water · 3 times their volume"],
-        },
+        ingredients: ["lentils"],
       },
       {
         timerSec: 600,
@@ -543,7 +528,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu doux", en: "low heat" },
         timerTag: { fr: "oignon", en: "onion" },
-        ingredients: { fr: ["oignon · 1, mixé"], en: ["onion · 1, blended"] },
+        ingredients: ["onions"],
       },
       {
         timerSec: 360,
@@ -557,7 +542,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu moyen", en: "medium heat" },
         timerTag: { fr: "saucisses", en: "sausages" },
-        ingredients: { fr: ["saucisses · 2"], en: ["sausages · 2"] },
+        ingredients: ["sausages"],
       },
       {
         timerSec: 300,
@@ -571,10 +556,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "feu coupé", en: "heat off" },
         timerTag: { fr: "repos", en: "rest" },
-        ingredients: {
-          fr: ["paprika fumé · 1 c."],
-          en: ["smoked paprika · 1 tsp"],
-        },
+        ingredients: ["smokedPaprika"],
       },
     ],
   },
@@ -592,7 +574,14 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: [],
     moods: ["light"],
-    uses: ["sausages", "coconutMilk"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "onions", quantity: 1, unit: "unit", main: false },
+      { catalogKey: "sausages", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "redLentils", quantity: 200, unit: "g", main: false },
+      { catalogKey: "coconutMilk", quantity: 40, unit: "cl", main: true },
+      { catalogKey: "curry", main: false },
+    ],
     colors: {
       aura: "#E07B4F",
       aura2: "#9C4A22",
@@ -623,7 +612,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "cocotte", en: "Dutch oven" },
         heat: { fr: "feu doux", en: "low heat" },
         timerTag: { fr: "oignon", en: "onion" },
-        ingredients: { fr: ["oignon · 1, mixé"], en: ["onion · 1, blended"] },
+        ingredients: ["onions"],
       },
       {
         timerSec: 300,
@@ -637,7 +626,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu moyen", en: "medium heat" },
         timerTag: { fr: "saucisses", en: "sausages" },
-        ingredients: { fr: ["saucisses · 2"], en: ["sausages · 2"] },
+        ingredients: ["sausages"],
       },
       {
         timerSec: 900,
@@ -651,14 +640,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "cocotte", en: "Dutch oven" },
         heat: { fr: "frémissement", en: "simmer" },
         timerTag: { fr: "corail", en: "red lentils" },
-        ingredients: {
-          fr: [
-            "lentilles corail · 200 g",
-            "lait de coco · 40 cl",
-            "curry doux",
-          ],
-          en: ["red lentils · 200 g", "coconut milk · 400 ml", "mild curry"],
-        },
+        ingredients: ["redLentils", "coconutMilk", "curry"],
       },
       {
         timerSec: 0,
@@ -669,7 +651,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -683,7 +665,14 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     hook: { fr: "Une seule assiette à laver.", en: "Just one plate to wash." },
     moments: ["night"],
     moods: ["lazy", "indulgent"],
-    uses: ["mozzarella", "thickCream", "parmesan"],
+    meals: 1,
+    ingredients: [
+      { catalogKey: "sandwichBread", quantity: 2, unit: "slice", main: false },
+      { catalogKey: "thickCream", quantity: 3, unit: "tbsp", main: true },
+      { catalogKey: "mozzarella", quantity: 0.5, unit: "unit", main: true },
+      { catalogKey: "parmesan", quantity: 20, unit: "g", main: true },
+      { catalogKey: "butter", quantity: 10, unit: "g", main: false },
+    ],
     colors: {
       aura: "#FFD23F",
       aura2: "#FF9F1C",
@@ -714,20 +703,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: [
-            "pain de mie · 2 tranches",
-            "fond de crème",
-            "mozza",
-            "parmesan",
-          ],
-          en: [
-            "sandwich bread · 2 slices",
-            "a splash of cream",
-            "mozza",
-            "parmesan",
-          ],
-        },
+        ingredients: ["sandwichBread", "thickCream", "mozzarella", "parmesan"],
       },
       {
         timerSec: 360,
@@ -741,10 +717,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu moyen", en: "medium heat" },
         timerTag: { fr: "croque", en: "toastie" },
-        ingredients: {
-          fr: ["le croque", "noisette de beurre"],
-          en: ["the toastie", "a knob of butter"],
-        },
+        ingredients: ["butter"],
       },
       {
         timerSec: 0,
@@ -758,7 +731,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -775,7 +748,13 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: ["midday"],
     moods: ["light"],
-    uses: ["chicken", "rice", "leeks"],
+    meals: 1,
+    ingredients: [
+      { catalogKey: "rice", quantity: 150, unit: "g", main: true },
+      { catalogKey: "leeks", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "butter", quantity: 15, unit: "g", main: false },
+      { catalogKey: "chicken", quantity: 1, unit: "unit", main: true },
+    ],
     colors: {
       aura: "#8FE06A",
       aura2: "#2FA58A",
@@ -806,10 +785,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "rice cooker", en: "rice cooker" },
         heat: { fr: "cuisson auto", en: "auto cook" },
         timerTag: { fr: "riz", en: "rice" },
-        ingredients: {
-          fr: ["riz · 150 g", "eau · 180 ml"],
-          en: ["rice · 150 g", "water · 180 ml"],
-        },
+        ingredients: ["rice"],
       },
       {
         timerSec: 900,
@@ -823,10 +799,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu doux", en: "low heat" },
         timerTag: { fr: "poireaux", en: "leeks" },
-        ingredients: {
-          fr: ["poireaux · 2", "beurre"],
-          en: ["leeks · 2", "butter"],
-        },
+        ingredients: ["leeks", "butter"],
       },
       {
         timerSec: 360,
@@ -840,7 +813,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu moyen", en: "medium heat" },
         timerTag: { fr: "poulet", en: "chicken" },
-        ingredients: { fr: ["poulet · 1 blanc"], en: ["chicken · 1 breast"] },
+        ingredients: ["chicken"],
       },
       {
         timerSec: 0,
@@ -854,7 +827,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -872,7 +845,15 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: [],
     moods: ["indulgent"],
-    uses: ["sweetPotato", "chicken"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "sweetPotato", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "oil", main: false },
+      { catalogKey: "salt", main: false },
+      { catalogKey: "chicken", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "honey", quantity: 2, unit: "tbsp", main: false },
+      { catalogKey: "soy", quantity: 3, unit: "tbsp", main: false },
+    ],
     colors: {
       aura: "#FF7A2E",
       aura2: "#D9467A",
@@ -903,10 +884,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "four", en: "oven" },
         heat: { fr: "210 °C", en: "210 °C" },
         timerTag: { fr: "patate", en: "sweet potato" },
-        ingredients: {
-          fr: ["patate douce · 2", "huile", "sel"],
-          en: ["sweet potatoes · 2", "oil", "salt"],
-        },
+        ingredients: ["sweetPotato", "oil", "salt"],
       },
       {
         timerSec: 0,
@@ -920,10 +898,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: ["poulet · 2 blancs", "miel · 2 c.", "soja · 3 c."],
-          en: ["chicken · 2 breasts", "honey · 2 tbsp", "soy · 3 tbsp"],
-        },
+        ingredients: ["chicken", "honey", "soy"],
       },
       {
         timerSec: 480,
@@ -937,10 +912,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "poulet", en: "chicken" },
-        ingredients: {
-          fr: ["poulet", "sauce miel-soja"],
-          en: ["chicken", "honey-soy sauce"],
-        },
+        ingredients: ["chicken"],
       },
       {
         timerSec: 0,
@@ -951,7 +923,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -969,7 +941,14 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: [],
     moods: ["indulgent"],
-    uses: ["sweetPotato", "mozzarella", "thickCream"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "sweetPotato", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "thickCream", quantity: 3, unit: "tbsp", main: true },
+      { catalogKey: "nutmeg", main: false },
+      { catalogKey: "salt", main: false },
+      { catalogKey: "mozzarella", quantity: 1, unit: "unit", main: true },
+    ],
     colors: {
       aura: "#F28C38",
       aura2: "#C2502A",
@@ -1000,7 +979,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "190 °C", en: "190 °C" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["patate douce · 2"], en: ["sweet potatoes · 2"] },
+        ingredients: ["sweetPotato"],
       },
       {
         timerSec: 0,
@@ -1014,10 +993,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: ["fond de crème", "muscade", "sel"],
-          en: ["a splash of cream", "nutmeg", "salt"],
-        },
+        ingredients: ["thickCream", "nutmeg", "salt"],
       },
       {
         timerSec: 2100,
@@ -1031,7 +1007,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "four", en: "oven" },
         heat: { fr: "190 °C", en: "190 °C" },
         timerTag: { fr: "gratin", en: "gratin" },
-        ingredients: { fr: ["mozza · 1 boule"], en: ["mozza · 1 ball"] },
+        ingredients: ["mozzarella"],
       },
     ],
   },
@@ -1045,7 +1021,13 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: [],
     moods: ["lazy"],
-    uses: ["chicken", "rice", "eggs"],
+    meals: 1,
+    ingredients: [
+      { catalogKey: "chicken", quantity: 1, unit: "unit", main: true },
+      { catalogKey: "eggs", quantity: 1, unit: "unit", main: true },
+      { catalogKey: "rice", quantity: 150, unit: "g", main: true },
+      { catalogKey: "soy", quantity: 2, unit: "tbsp", main: false },
+    ],
     colors: {
       aura: "#D99A4E",
       aura2: "#8E5A1F",
@@ -1076,7 +1058,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "poulet", en: "chicken" },
-        ingredients: { fr: ["poulet · 1 blanc"], en: ["chicken · 1 breast"] },
+        ingredients: ["chicken"],
       },
       {
         timerSec: 0,
@@ -1090,7 +1072,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["œuf · 1"], en: ["egg · 1"] },
+        ingredients: ["eggs"],
       },
       {
         timerSec: 240,
@@ -1101,10 +1083,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "riz", en: "rice" },
-        ingredients: {
-          fr: ["riz d’hier", "soja · 2 c."],
-          en: ["yesterday’s rice", "soy · 2 tbsp"],
-        },
+        ingredients: ["rice", "soy"],
       },
       {
         timerSec: 120,
@@ -1115,7 +1094,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "final", en: "finish" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -1132,7 +1111,12 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     },
     moments: ["night"],
     moods: ["light", "lazy"],
-    uses: ["sweetPotato", "mozzarella"],
+    meals: 2,
+    ingredients: [
+      { catalogKey: "sweetPotato", quantity: 2, unit: "unit", main: true },
+      { catalogKey: "stock", quantity: 75, unit: "cl", main: false },
+      { catalogKey: "mozzarella", quantity: 0.5, unit: "unit", main: true },
+    ],
     colors: {
       aura: "#F0A35E",
       aura2: "#B9567D",
@@ -1163,10 +1147,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "frémissement", en: "simmer" },
         timerTag: { fr: "velouté", en: "soup" },
-        ingredients: {
-          fr: ["patate douce · 2", "bouillon · 75 cl"],
-          en: ["sweet potatoes · 2", "stock · 750 ml"],
-        },
+        ingredients: ["sweetPotato", "stock"],
       },
       {
         timerSec: 0,
@@ -1177,7 +1158,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["mixeur plongeant"], en: ["stick blender"] },
+        ingredients: [],
       },
       {
         timerSec: 0,
@@ -1191,7 +1172,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["mozza · ½ boule"], en: ["mozza · ½ ball"] },
+        ingredients: ["mozzarella"],
       },
     ],
   },
@@ -1205,7 +1186,16 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     hook: { fr: "Ta préférée.", en: "Your favorite." },
     moments: ["morning", "dusk", "evening"],
     moods: ["indulgent"],
-    uses: ["thickCream", "zucchini", "mushrooms"],
+    meals: 3,
+    ingredients: [
+      { catalogKey: "pastry", quantity: 1, unit: "unit", main: false },
+      { catalogKey: "zucchini", quantity: 1, unit: "unit", main: true },
+      { catalogKey: "mushrooms", quantity: 250, unit: "g", main: true },
+      { catalogKey: "oil", main: false },
+      { catalogKey: "eggs", quantity: 3, unit: "unit", main: false },
+      { catalogKey: "thickCream", quantity: 3, unit: "tbsp", main: true },
+      { catalogKey: "parmesan", quantity: 40, unit: "g", main: false },
+    ],
     colors: {
       aura: "#D9C25E",
       aura2: "#7FA046",
@@ -1236,7 +1226,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "190 °C", en: "190 °C" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["pâte brisée · 1"], en: ["shortcrust pastry · 1"] },
+        ingredients: ["pastry"],
       },
       {
         timerSec: 480,
@@ -1250,10 +1240,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "légumes", en: "veggies" },
-        ingredients: {
-          fr: ["courgette · 1", "champignons · 250 g", "huile"],
-          en: ["zucchini · 1", "mushrooms · 250 g", "oil"],
-        },
+        ingredients: ["zucchini", "mushrooms", "oil"],
       },
       {
         timerSec: 0,
@@ -1267,10 +1254,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: ["œufs · 3", "fond de crème", "parmesan · 40 g"],
-          en: ["eggs · 3", "a splash of cream", "parmesan · 40 g"],
-        },
+        ingredients: ["eggs", "thickCream", "parmesan"],
       },
       {
         timerSec: 1800,
@@ -1284,10 +1268,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "four", en: "oven" },
         heat: { fr: "190 °C", en: "190 °C" },
         timerTag: { fr: "quiche", en: "quiche" },
-        ingredients: {
-          fr: ["appareil", "légumes poêlés"],
-          en: ["egg mix", "pan-fried veggies"],
-        },
+        ingredients: [],
       },
       {
         timerSec: 300,
@@ -1301,7 +1282,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "repos", en: "rest" },
-        ingredients: { fr: [], en: [] },
+        ingredients: [],
       },
     ],
   },
@@ -1315,7 +1296,17 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     hook: { fr: "Sautées en 12 minutes.", en: "Stir-fried in 12 minutes." },
     moments: ["midday", "dusk", "evening"],
     moods: ["lazy"],
-    uses: ["chicken", "noodles", "zucchini"],
+    meals: 1,
+    ingredients: [
+      { catalogKey: "chicken", quantity: 1, unit: "unit", main: true },
+      { catalogKey: "zucchini", quantity: 1, unit: "unit", main: true },
+      { catalogKey: "soy", quantity: 3, unit: "tbsp", main: false },
+      { catalogKey: "honey", quantity: 1, unit: "tbsp", main: false },
+      { catalogKey: "garlic", quantity: 1, unit: "clove", main: false },
+      { catalogKey: "noodles", quantity: 125, unit: "g", main: true },
+      { catalogKey: "oil", main: false },
+      { catalogKey: "eggs", quantity: 1, unit: "unit", main: false },
+    ],
     colors: {
       aura: "#E8A048",
       aura2: "#8E4A18",
@@ -1346,7 +1337,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["eau · 1,5 l"], en: ["water · 1.5 l"] },
+        ingredients: [],
       },
       {
         timerSec: 0,
@@ -1360,22 +1351,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: {
-          fr: [
-            "poulet · 1 blanc",
-            "courgette · 1",
-            "soja · 3 c.",
-            "miel · 1 c.",
-            "ail · 1 gousse",
-          ],
-          en: [
-            "chicken · 1 breast",
-            "zucchini · 1",
-            "soy · 3 tbsp",
-            "honey · 1 tbsp",
-            "garlic · 1 clove",
-          ],
-        },
+        ingredients: ["chicken", "zucchini", "soy", "honey", "garlic"],
       },
       {
         timerSec: 240,
@@ -1389,7 +1365,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "gros bouillons", en: "rolling boil" },
         timerTag: { fr: "nouilles", en: "noodles" },
-        ingredients: { fr: ["nouilles · 125 g"], en: ["noodles · 125 g"] },
+        ingredients: ["noodles"],
       },
       {
         timerSec: 240,
@@ -1403,7 +1379,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "poulet", en: "chicken" },
-        ingredients: { fr: ["huile", "poulet"], en: ["oil", "chicken"] },
+        ingredients: ["oil", "chicken"],
       },
       {
         timerSec: 120,
@@ -1417,10 +1393,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "poêle", en: "pan" },
         heat: { fr: "feu vif", en: "high heat" },
         timerTag: { fr: "sauté", en: "stir-fry" },
-        ingredients: {
-          fr: ["nouilles", "courgette", "sauce"],
-          en: ["noodles", "zucchini", "sauce"],
-        },
+        ingredients: ["noodles", "zucchini"],
       },
       {
         timerSec: 0,
@@ -1434,7 +1407,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: { fr: ["œuf · 1"], en: ["egg · 1"] },
+        ingredients: ["eggs"],
       },
     ],
   },
@@ -1454,7 +1427,6 @@ export function demoRecipes(locale: Locale): RecipeInput[] {
       lane: step.lane[locale],
       heat: step.heat[locale],
       timerTag: step.timerTag[locale],
-      ingredients: step.ingredients[locale],
     })),
   }));
 }

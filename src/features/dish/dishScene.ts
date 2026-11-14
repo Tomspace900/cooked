@@ -1,3 +1,4 @@
+import type { Product } from "@/data/products";
 import type { Recipe } from "@/data/recipes";
 import {
   DISH,
@@ -106,8 +107,19 @@ export function dishScene(input: {
   today: Date;
   /** Hauteur visible, en px du cadre. */
   frameHeight: number;
+  catalog: readonly Product[];
 }): DishScene {
-  const { locale, theme, deck, drops, moods, now, today, frameHeight } = input;
+  const {
+    locale,
+    theme,
+    deck,
+    drops,
+    moods,
+    now,
+    today,
+    frameHeight,
+    catalog,
+  } = input;
   const th = THEMES[theme];
   const blobs: SceneBlob[] = [];
   const labels: DishLabel[] = [];
@@ -145,7 +157,12 @@ export function dishScene(input: {
     labels.push({
       key,
       role: "drop",
-      text: ingredientName(locale, drop.catalogKey, true).toLowerCase(),
+      text: ingredientName(
+        locale,
+        catalog,
+        drop.catalogKey,
+        true,
+      ).toLowerCase(),
       note: dropNote(locale, drop, now, today),
       ink: th.ink,
       noteInk: orange

@@ -1,24 +1,11 @@
-import type { AisleId } from "@/design/tokens";
-import type { Locale } from "@/i18n/translate";
-
 /**
- * Un produit du catalogue du souffle (D-032) : livré dans l'app pour marcher hors ligne, nommé dans les deux
- * langues. `short` est le texte de la bulle quand le nom est long. Les mots-clés des deux langues sont cherchés
- * quelle que soit la langue du téléphone.
+ * Le catalogue de départ de la table `products` (D-063) : le catalogue du souffle livré en Phase 1 (D-032,
+ * handoff/data/seed.json), plus les placards toujours là (D-064). `products:seed` n'ajoute que les clés absentes :
+ * ce que l'agent a complété ou corrigé n'est jamais écrasé.
  */
-export type CatalogProduct = {
-  key: string;
-  aisle: AisleId;
-  color: string;
-  name: Record<Locale, string>;
-  short?: Record<Locale, string>;
-  keywords: Record<Locale, readonly string[]>;
-  /** Réserve (placard, lait) : la bulle montre un niveau, pas une urgence. */
-  isReserve?: boolean;
-};
+import type { SeedProduct } from "../schema";
 
-/** Catalogue du seed (handoff/data/seed.json › catalog, 57 produits), clés en anglais (D-010). */
-export const CATALOG: readonly CatalogProduct[] = [
+export const SEED_PRODUCTS: readonly SeedProduct[] = [
   // Maison & hygiène
   {
     key: "laundry",
@@ -462,5 +449,90 @@ export const CATALOG: readonly CatalogProduct[] = [
     name: { fr: "Cacao amer", en: "Cocoa powder" },
     short: { fr: "Cacao", en: "Cocoa" },
     keywords: { fr: ["cacao"], en: ["cocoa"] },
+  },
+
+  // Toujours au placard (D-064) : jamais comptés comme manquants.
+  {
+    key: "oil",
+    aisle: "grocery",
+    color: "#D9C25E",
+    name: { fr: "Huile", en: "Oil" },
+    keywords: { fr: ["huile d'olive", "huile d’olive"], en: ["olive oil"] },
+    isReserve: true,
+    staple: true,
+  },
+  {
+    key: "salt",
+    aisle: "grocery",
+    color: "#F4F4F2",
+    name: { fr: "Sel", en: "Salt" },
+    keywords: { fr: ["gros sel"], en: [] },
+    isReserve: true,
+    staple: true,
+  },
+  {
+    key: "pepper",
+    aisle: "grocery",
+    color: "#5A4A3E",
+    name: { fr: "Poivre", en: "Pepper" },
+    keywords: { fr: [], en: [] },
+    isReserve: true,
+    staple: true,
+  },
+  {
+    key: "curry",
+    aisle: "grocery",
+    color: "#E0A632",
+    name: { fr: "Curry", en: "Curry powder" },
+    short: { fr: "Curry", en: "Curry" },
+    keywords: { fr: [], en: ["curry"] },
+    isReserve: true,
+    staple: true,
+  },
+  {
+    key: "smokedPaprika",
+    aisle: "grocery",
+    color: "#C2412A",
+    name: { fr: "Paprika fumé", en: "Smoked paprika" },
+    short: { fr: "Paprika", en: "Paprika" },
+    keywords: { fr: ["paprika"], en: ["paprika"] },
+    isReserve: true,
+    staple: true,
+  },
+  {
+    key: "nutmeg",
+    aisle: "grocery",
+    color: "#9A6B45",
+    name: { fr: "Muscade", en: "Nutmeg" },
+    keywords: { fr: ["noix de muscade"], en: [] },
+    isReserve: true,
+    staple: true,
+  },
+  // Utiles aux recettes de démo.
+  {
+    key: "cornstarch",
+    aisle: "grocery",
+    color: "#F6F3EC",
+    name: { fr: "Fécule de maïs", en: "Cornstarch" },
+    short: { fr: "Fécule", en: "Cornstarch" },
+    keywords: { fr: ["maizena", "fecule"], en: ["corn starch"] },
+    isReserve: true,
+  },
+  {
+    key: "stock",
+    aisle: "grocery",
+    color: "#D8B46A",
+    name: { fr: "Bouillon", en: "Stock" },
+    keywords: { fr: ["cube de bouillon"], en: ["stock cube", "broth"] },
+    isReserve: true,
+  },
+  {
+    key: "redLentils",
+    aisle: "grocery",
+    color: "#E8875A",
+    name: { fr: "Lentilles corail", en: "Red lentils" },
+    short: { fr: "Corail", en: "Red lentils" },
+    keywords: { fr: ["lentilles corail"], en: ["red lentil"] },
+    isReserve: true,
   },
 ];

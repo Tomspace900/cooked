@@ -10,7 +10,7 @@ import {
   seedA11y,
 } from "../dishA11y";
 import { rankDishes } from "../logic/deck";
-import { item, NOW, recipe } from "./fixtures";
+import { CATALOG, item, NOW, recipe, STAPLES } from "./fixtures";
 
 const LOCALES: Locale[] = ["fr", "en"];
 const fit = rankDishes(
@@ -18,6 +18,7 @@ const fit = rankDishes(
   [item("eggs", 10)],
   NOW,
   "evening",
+  STAPLES,
 )[0]!;
 
 /** Un exemple de chaque élément de matière du plat, dans une langue. */
@@ -31,29 +32,49 @@ function elements(
     satellite: [satelliteA11y(locale, fit)],
     mood: [moodA11y(locale, "lazy", fit)],
     drop: [
-      dropA11y(locale, {
-        kind: "present",
-        catalogKey: "eggs",
-        item: item("eggs", 10),
-        orange: false,
-      }),
-      dropA11y(locale, {
-        kind: "present",
-        catalogKey: "eggs",
-        item: item("eggs", 1),
-        orange: true,
-      }),
-      dropA11y(locale, { kind: "missing", catalogKey: "leeks", listed: null }),
-      dropA11y(locale, {
-        kind: "missing",
-        catalogKey: "leeks",
-        listed: item("leeks", 0, { state: "buy", source: "recipe" }),
-      }),
-      dropA11y(locale, {
-        kind: "missing",
-        catalogKey: "leeks",
-        listed: item("leeks", 0, { state: "buy", source: "told" }),
-      }),
+      dropA11y(
+        locale,
+        {
+          kind: "present",
+          catalogKey: "eggs",
+          item: item("eggs", 10),
+          orange: false,
+        },
+        CATALOG,
+      ),
+      dropA11y(
+        locale,
+        {
+          kind: "present",
+          catalogKey: "eggs",
+          item: item("eggs", 1),
+          orange: true,
+        },
+        CATALOG,
+      ),
+      dropA11y(
+        locale,
+        { kind: "missing", catalogKey: "leeks", listed: null },
+        CATALOG,
+      ),
+      dropA11y(
+        locale,
+        {
+          kind: "missing",
+          catalogKey: "leeks",
+          listed: item("leeks", 0, { state: "buy", source: "recipe" }),
+        },
+        CATALOG,
+      ),
+      dropA11y(
+        locale,
+        {
+          kind: "missing",
+          catalogKey: "leeks",
+          listed: item("leeks", 0, { state: "buy", source: "told" }),
+        },
+        CATALOG,
+      ),
     ],
   };
 }

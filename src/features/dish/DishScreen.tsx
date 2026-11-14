@@ -4,6 +4,7 @@ import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newClientId, useItems, useItemWriter } from "@/data/items";
+import { useProducts } from "@/data/products";
 import { usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
@@ -43,6 +44,7 @@ import {
   moodChoices,
   pushedNow,
   rankDishes,
+  staplesOf,
   swapToVariant,
   variantOf,
   withCore,
@@ -71,6 +73,8 @@ export function DishScreen({ hour }: { hour?: number }) {
   const serverStuck = useServerTrouble();
   const recipes = useRecipes();
   const items = useItems();
+  const catalog = useProducts();
+  const staples = useMemo(() => staplesOf(catalog), [catalog]);
   const writer = useItemWriter();
   const [stored, savePushed] = usePushedDishes();
   const [chosen, setChosen] = useState<string[] | null>(null);
@@ -93,8 +97,8 @@ export function DishScreen({ hour }: { hour?: number }) {
   const pushed = useMemo(() => pushedNow(stored, stamp), [stored, stamp]);
 
   const ranked = useMemo(
-    () => rankDishes(recipes ?? [], items ?? [], now, daylight.moment),
-    [recipes, items, now, daylight.moment],
+    () => rankDishes(recipes ?? [], items ?? [], now, daylight.moment, staples),
+    [recipes, items, now, daylight.moment, staples],
   );
   const dealt = useMemo(() => dealDeck(ranked, pushed), [ranked, pushed]);
   const deck = useMemo(
@@ -118,8 +122,19 @@ export function DishScreen({ hour }: { hour?: number }) {
         now,
         today,
         frameHeight,
+        catalog,
       }),
-    [locale, daylight.theme, deck, drops, moods, now, today, frameHeight],
+    [
+      locale,
+      daylight.theme,
+      deck,
+      drops,
+      moods,
+      now,
+      today,
+      frameHeight,
+      catalog,
+    ],
   );
 
   // Un nouveau moment : les choix faits à la main ne valent plus.
@@ -152,8 +167,26 @@ export function DishScreen({ hour }: { hour?: number }) {
   }, [dealt.renewed, savePushed, stamp, locale, say]);
 
   // Les gestes lisent l'état courant sans recréer la matière.
-  const state = useRef({ deck, ranked, drops, moods, stored, stamp, chosen });
-  state.current = { deck, ranked, drops, moods, stored, stamp, chosen };
+  const state = useRef({
+    deck,
+    ranked,
+    drops,
+    moods,
+    stored,
+    stamp,
+    chosen,
+    catalog,
+  });
+  state.current = {
+    deck,
+    ranked,
+    drops,
+    moods,
+    stored,
+    stamp,
+    chosen,
+    catalog,
+  };
   const shiverRef = useRef<() => void>(() => undefined);
 
   const onEvents = useCallback(
@@ -213,6 +246,7 @@ export function DishScreen({ hour }: { hour?: number }) {
               today: new Date(),
               recipe,
               newId: newClientId,
+              catalog: s.catalog,
             });
             haptic(write?.kind === "create" ? "confirm" : "tap");
             say(message);
@@ -256,7 +290,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     }, [unlock]),
   );
 
-  const reason = core ? dishReason(locale, core, now, today) : "";
+  const reason = core ? dishReason(locale, core, now, today, catalog) : "";
   const whisper = ambientVoice(
     locale,
     dishWhisper(locale, daylight.moment, recipes?.length ? deck.length : 0),
@@ -343,6 +377,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           drops={drops}
           moods={moods}
           reason={reason}
+          catalog={catalog}
           frameHeight={frameHeight}
           scale={scale}
           originY={originY}

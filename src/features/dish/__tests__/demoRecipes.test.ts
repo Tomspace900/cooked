@@ -1,3 +1,4 @@
+import { CATALOG } from "@/features/fridge/__tests__/catalogFixture";
 import seed from "../../../../handoff/data/seed.json";
 import { demoRecipes } from "../data/demoRecipes";
 import { validateRecipes } from "../logic/validateRecipe";
@@ -5,8 +6,12 @@ import { validateRecipes } from "../logic/validateRecipe";
 describe("demoRecipes", () => {
   it("adapts the 14 seed recipes, valid in both languages", () => {
     expect(demoRecipes("fr")).toHaveLength(seed.recipes.length);
-    expect(validateRecipes(demoRecipes("fr"))).toEqual([]);
-    expect(validateRecipes(demoRecipes("en"))).toEqual([]);
+    expect(
+      validateRecipes(demoRecipes("fr"), new Set(CATALOG.map((p) => p.key))),
+    ).toEqual([]);
+    expect(
+      validateRecipes(demoRecipes("en"), new Set(CATALOG.map((p) => p.key))),
+    ).toEqual([]);
   });
 
   it("writes each recipe in the phone's language, with the same keys and timings", () => {

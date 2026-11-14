@@ -1,7 +1,7 @@
 import type { Item, NewItem } from "@/data/items";
+import type { Product } from "@/data/products";
 import type { Recipe } from "@/data/recipes";
 import type { Moment } from "@/design/light";
-import { CATALOG } from "@/features/fridge/data/catalog";
 import {
   aisleName,
   infoText,
@@ -30,13 +30,14 @@ import {
 
 /** Logique pure des textes du plat : raison, chuchotement du moment, réponses aux gestes (D-055, D-056). */
 
-/** Nom d'un ingrédient du catalogue, dans la langue du téléphone (D-053) ; le court pour les gouttes. */
+/** Nom d'un produit, dans la langue du téléphone (D-053) ; le court pour les gouttes. */
 export function ingredientName(
   locale: Locale,
+  catalog: readonly Product[],
   catalogKey: string,
   short = false,
 ): string {
-  const product = CATALOG.find((p) => p.key === catalogKey);
+  const product = catalog.find((p) => p.key === catalogKey);
   return product ? productName(product, locale, short) : catalogKey;
 }
 
@@ -51,15 +52,18 @@ export function dishReason(
   fit: DishFit,
   now: number,
   today: Date,
+  catalog: readonly Product[],
 ): string {
   const orange = fit.present
     .filter((item) => isOrange(item, now))
     .sort((a, b) => daysLeftOf(a, now) - daysLeftOf(b, now))
     .map(
       (item) =>
-        `${lower(ingredientName(locale, item.catalogKey!))} ${whenLabel(locale, daysLeftOf(item, now), today)}`,
+        `${lower(ingredientName(locale, catalog, item.catalogKey!))} ${whenLabel(locale, daysLeftOf(item, now), today)}`,
     );
-  const missing = fit.missing.map((key) => lower(ingredientName(locale, key)));
+  const missing = fit.missing.map((key) =>
+    lower(ingredientName(locale, catalog, key)),
+  );
   const parts = [
     ...(orange.length
       ? [
@@ -136,6 +140,7 @@ export type DropContext = {
   /** Le plat au centre : un ingrédient ajouté aux courses dit pour quoi (D-033). */
   recipe: Recipe;
   newId: () => string;
+  catalog: readonly Product[];
 };
 
 /**
@@ -153,13 +158,14 @@ export function dropTap(
     const names = itemNames(
       (key) => (key === item.clientId ? item : undefined),
       locale,
+      ctx.catalog,
     );
     return {
       message: infoText(locale, toFieldItem(item, ctx.now), ctx.today, names),
       write: null,
     };
   }
-  const label = ingredientName(locale, drop.catalogKey);
+  const label = ingredientName(locale, ctx.catalog, drop.catalogKey);
   if (drop.listed) {
     if (drop.listed.source !== "recipe")
       return {
@@ -175,7 +181,7 @@ export function dropTap(
       },
     };
   }
-  const product = CATALOG.find((p) => p.key === drop.catalogKey);
+  const product = ctx.catalog.find((p) => p.key === drop.catalogKey);
   if (!product) return { message: label, write: null };
   const item: NewItem = {
     clientId: ctx.newId(),

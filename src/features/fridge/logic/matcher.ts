@@ -1,6 +1,6 @@
+import type { Product } from "@/data/products";
 import { AISLES, type AisleId } from "@/design/tokens";
 import type { Locale } from "@/i18n/translate";
-import { CATALOG, type CatalogProduct } from "../data/catalog";
 
 /** Sans casse ni accents, œ → oe, espaces de bord retirés (handoff/maquettes/CopiloteFrigo, `norm`). */
 export function normalize(text: string): string {
@@ -38,7 +38,7 @@ function scoreIn(
 const LOCALES: Locale[] = ["fr", "en"];
 
 /** Meilleur score du produit dans les deux langues, quelle que soit celle du téléphone (D-032). */
-function scoreOf(query: string, product: CatalogProduct): number {
+function scoreOf(query: string, product: Product): number {
   return Math.max(
     ...LOCALES.map((locale) =>
       scoreIn(query, product.name[locale], product.keywords[locale]),
@@ -49,8 +49,8 @@ function scoreOf(query: string, product: CatalogProduct): number {
 /** Les produits qui correspondent à la saisie, le meilleur d'abord (ordre du catalogue à égalité). */
 export function matchProducts(
   query: string,
-  catalog: readonly CatalogProduct[] = CATALOG,
-): CatalogProduct[] {
+  catalog: readonly Product[],
+): Product[] {
   const q = normalize(query);
   if (!q) return [];
   return catalog
@@ -62,14 +62,14 @@ export function matchProducts(
 
 /** Nom d'un produit dans la langue du téléphone ; `short` pour le texte de la bulle. */
 export function productName(
-  product: CatalogProduct,
+  product: Pick<Product, "name" | "short">,
   locale: Locale,
   short = false,
 ): string {
   return (short ? product.short?.[locale] : undefined) ?? product.name[locale];
 }
 
-/** Ce que le souffle ajoute : un produit du catalogue, ou le mot tapé, rangé en épicerie (D-032). */
+/** Ce que le souffle ajoute : un produit connu, ou le mot tapé, rangé en épicerie ; Convex en fera un produit (D-063). */
 export type TypedProduct = {
   catalogKey?: string;
   text?: string;
@@ -81,10 +81,13 @@ export type TypedProduct = {
 const UNKNOWN_AISLE: AisleId = "grocery";
 
 /** Entrée au souffle : la meilleure suggestion, sinon le texte tapé (première lettre en capitale) en épicerie. */
-export function resolveTyped(query: string): TypedProduct | null {
+export function resolveTyped(
+  query: string,
+  catalog: readonly Product[],
+): TypedProduct | null {
   const text = query.trim();
   if (!text) return null;
-  const best = matchProducts(text)[0];
+  const best = matchProducts(text, catalog)[0];
   if (best)
     return {
       catalogKey: best.key,

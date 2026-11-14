@@ -12,6 +12,7 @@
     "convex:dev": "convex dev",
     "demo:reset": "convex run demo:reset",
     "recipes:import": "tsx scripts/recipes/import.ts",
+    "products:seed": "convex run products:seed",
     "android": "expo run:android",
     "typecheck": "pnpm typecheck:app && pnpm typecheck:convex",
     "typecheck:app": "tsc --noEmit -p tsconfig.json",

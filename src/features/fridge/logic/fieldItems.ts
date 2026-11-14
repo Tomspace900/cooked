@@ -1,9 +1,9 @@
 import type { Item, ItemPatch, NewItem } from "@/data/items";
+import type { Product } from "@/data/products";
 import { type AisleId, SHELF_LIFE_DAYS } from "@/design/tokens";
 import type { FieldItem } from "@/engine/physics/field";
 import type { FieldNotice } from "@/engine/useField";
 import { type Locale, translate } from "@/i18n/translate";
-import { CATALOG } from "../data/catalog";
 import { productName } from "./matcher";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
@@ -55,23 +55,25 @@ function nameOf(
   item: Item | undefined,
   locale: Locale,
   short: boolean,
+  catalog: readonly Product[],
 ): string {
   if (!item) return "";
   const product = item.catalogKey
-    ? CATALOG.find((p) => p.key === item.catalogKey)
+    ? catalog.find((p) => p.key === item.catalogKey)
     : undefined;
   return product ? productName(product, locale, short) : (item.text ?? "");
 }
 
-/** Noms dans la langue du téléphone : le catalogue pour un produit connu, sinon le texte tapé (D-032). */
+/** Noms dans la langue du téléphone : le produit connu, sinon le texte tapé (D-063). */
 export function itemNames(
   find: (key: string) => Item | undefined,
   locale: Locale,
+  catalog: readonly Product[],
 ): ItemNames {
   const itemOf = (key: string) => find(key) ?? find(baseKey(key));
   return {
-    short: (key) => nameOf(itemOf(key), locale, true),
-    full: (key) => nameOf(itemOf(key), locale, false),
+    short: (key) => nameOf(itemOf(key), locale, true, catalog),
+    full: (key) => nameOf(itemOf(key), locale, false, catalog),
     why: (key) => itemOf(key)?.why ?? "",
   };
 }

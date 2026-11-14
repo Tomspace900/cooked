@@ -1,4 +1,4 @@
-import { CATALOG } from "../../data/catalog";
+import { CATALOG } from "../../__tests__/catalogFixture";
 import {
   isAlreadyListed,
   matchProducts,
@@ -6,8 +6,9 @@ import {
   productName,
   resolveTyped,
 } from "../matcher";
+import { validateProduct } from "../validateProduct";
 
-const first = (query: string) => matchProducts(query)[0];
+const first = (query: string) => matchProducts(query, CATALOG)[0];
 
 describe("matchProducts", () => {
   it("offers Tissues for « kle », named Mouchoirs in French and Tissues in English (D-032)", () => {
@@ -34,7 +35,7 @@ describe("matchProducts", () => {
 
   it("ranks the exact name first, then names that start with what was typed", () => {
     expect(
-      matchProducts("lait")
+      matchProducts("lait", CATALOG)
         .map((p) => p.key)
         .slice(0, 2),
     ).toEqual(["milk", "coconutMilk"]);
@@ -45,13 +46,16 @@ describe("matchProducts", () => {
   });
 
   it("finds nothing for an empty query or an unknown word", () => {
-    expect([matchProducts("  "), matchProducts("zorglub")]).toEqual([[], []]);
+    expect([
+      matchProducts("  ", CATALOG),
+      matchProducts("zorglub", CATALOG),
+    ]).toEqual([[], []]);
   });
 });
 
 describe("resolveTyped", () => {
   it("adds the best suggestion, with its aisle and colour", () => {
-    expect(resolveTyped("kle")).toEqual({
+    expect(resolveTyped("kle", CATALOG)).toEqual({
       catalogKey: "tissues",
       aisle: "household",
       color: "#C9DBF5",
@@ -60,7 +64,7 @@ describe("resolveTyped", () => {
   });
 
   it("keeps an unknown word as typed and puts it in the grocery aisle", () => {
-    expect(resolveTyped(" zorglub ")).toMatchObject({
+    expect(resolveTyped(" zorglub ", CATALOG)).toMatchObject({
       text: "Zorglub",
       aisle: "grocery",
     });
@@ -90,20 +94,20 @@ describe("isAlreadyListed", () => {
   });
 });
 
-describe("CATALOG", () => {
+describe("seed catalog (convex/seed/catalog.ts)", () => {
   it("names every product in both languages, with unique keys", () => {
     const keys = new Set(CATALOG.map((p) => p.key));
     const missing = CATALOG.filter(
       (p) =>
         !p.name.fr || !p.name.en || (p.short && (!p.short.fr || !p.short.en)),
     );
-    expect([keys.size, CATALOG.length, missing]).toEqual([57, 57, []]);
+    expect([keys.size, CATALOG.length, missing]).toEqual([66, 66, []]);
   });
 
   it("matches every product by its own name in both languages", () => {
     const lost = CATALOG.flatMap((p) =>
       (["fr", "en"] as const)
-        .filter((locale) => !matchProducts(p.name[locale]).includes(p))
+        .filter((locale) => !matchProducts(p.name[locale], CATALOG).includes(p))
         .map((locale) => `${p.key}:${locale}`),
     );
     expect(lost).toEqual([]);
@@ -113,7 +117,7 @@ describe("CATALOG", () => {
     expect(
       CATALOG.filter(
         (p) =>
-          !/^[a-z][a-zA-Z]*$/.test(p.key) ||
+          validateProduct(p).length > 0 ||
           [p.name.fr, p.name.en].some((n) => n.includes("—")),
       ).map((p) => p.key),
     ).toEqual([]);

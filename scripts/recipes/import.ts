@@ -1,7 +1,9 @@
 /// <reference types="node" />
 /**
- * Importe un fichier de recettes dans Convex (D-052, D-054) : un tableau JSON au format de `recipeFields`
- * (convex/schema.ts, détaillé dans docs/recettes.md), validé par `validateRecipes` avant tout envoi.
+ * Importe des produits et des recettes dans Convex (D-052, D-054, D-063, D-064). Le fichier est un tableau JSON
+ * de recettes, ou un objet `{ "products": [...], "recipes": [...] }` (format dans docs/recettes.md). Tout est
+ * validé avant le moindre envoi : `validateProduct`, puis `validateRecipes` sur les produits de Convex et du
+ * fichier.
  *
  *   pnpm recipes:import recettes.json --check     # valide seulement, n'envoie rien
  *   pnpm recipes:import recettes.json             # dev : ajoute ou remplace par clé
@@ -14,6 +16,10 @@ import { readFileSync } from "node:fs";
 import type { RecipeInput } from "@/data/recipes";
 import { demoRecipes } from "@/features/dish/data/demoRecipes";
 import { validateRecipes } from "@/features/dish/logic/validateRecipe";
+import {
+  type ProductInput,
+  validateProduct,
+} from "@/features/fridge/logic/validateProduct";
 
 const args = process.argv.slice(2);
 const flag = (name: string) => args.includes(name);
@@ -22,10 +28,23 @@ const demoLocale = demoIndex >= 0 ? args[demoIndex + 1] : undefined;
 const file = args.find(
   (arg, i) => !arg.startsWith("--") && (demoIndex < 0 || i !== demoIndex + 1),
 );
+const target = flag("--prod") ? ["--prod"] : [];
 
 function fail(message: string): never {
   console.error(message);
   process.exit(1);
+}
+
+/** `convex run` sur le déploiement visé ; la sortie JSON est rendue, l'échec arrête tout. */
+function convexRun(fn: string, input: unknown, quiet = false): string {
+  const run = spawnSync(
+    "pnpm",
+    ["exec", "convex", "run", fn, JSON.stringify(input), ...target],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] },
+  );
+  if (run.status !== 0) fail(`convex run ${fn} failed.`);
+  if (!quiet) process.stdout.write(run.stdout);
+  return run.stdout;
 }
 
 if (flag("--prod") && flag("--replace"))
@@ -35,18 +54,29 @@ if (demoLocale !== undefined && demoLocale !== "fr" && demoLocale !== "en")
 if (!file && !demoLocale)
   fail("Usage: pnpm recipes:import <file.json> [--check] [--prod] [--replace]");
 
-const recipes: RecipeInput[] = demoLocale
+const content: unknown = demoLocale
   ? demoRecipes(demoLocale)
   : JSON.parse(readFileSync(file!, "utf8"));
-if (!Array.isArray(recipes))
-  fail("The file must hold a JSON array of recipes.");
+const { products, recipes } = Array.isArray(content)
+  ? { products: [] as ProductInput[], recipes: content as RecipeInput[] }
+  : (content as { products?: ProductInput[]; recipes?: RecipeInput[] });
+const fileProducts = products ?? [];
+const fileRecipes = recipes ?? [];
 
-// Une recette à qui il manque un champ fait échouer la validation elle-même : Convex dira lequel.
+const known: string[] = JSON.parse(convexRun("products:keys", {}, true));
+const knownKeys = new Set([...known, ...fileProducts.map((p) => p.key)]);
+
+// Une donnée à qui il manque un champ fait échouer la validation elle-même : Convex dira lequel.
 const problems = (() => {
   try {
-    return validateRecipes(recipes);
+    return [
+      ...fileProducts.flatMap((p) =>
+        validateProduct(p).map((problem) => `product ${p.key}: ${problem}`),
+      ),
+      ...validateRecipes(fileRecipes, knownKeys),
+    ];
   } catch (error) {
-    return [`a recipe is missing fields (${String(error)})`];
+    return [`something is missing fields (${String(error)})`];
   }
 })();
 if (problems.length) {
@@ -55,19 +85,15 @@ if (problems.length) {
   });
   fail(`${problems.length} problem(s), nothing imported.`);
 }
-console.log(`${recipes.length} recipe(s) valid.`);
+console.log(
+  `${fileProducts.length} product(s) and ${fileRecipes.length} recipe(s) valid.`,
+);
 if (flag("--check")) process.exit(0);
 
-const run = spawnSync(
-  "pnpm",
-  [
-    "exec",
-    "convex",
-    "run",
-    "recipes:importRecipes",
-    JSON.stringify({ recipes, replace: flag("--replace") }),
-    ...(flag("--prod") ? ["--prod"] : []),
-  ],
-  { stdio: "inherit" },
-);
-process.exit(run.status ?? 1);
+if (fileProducts.length)
+  convexRun("products:importProducts", { products: fileProducts });
+if (fileRecipes.length)
+  convexRun("recipes:importRecipes", {
+    recipes: fileRecipes,
+    replace: flag("--replace"),
+  });

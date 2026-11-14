@@ -1,3 +1,4 @@
+import type { Product } from "@/data/products";
 import { type Locale, translate } from "@/i18n/translate";
 import { ingredientName, moodLabel } from "./dishMessages";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
@@ -95,8 +96,12 @@ export function moodA11y(
   };
 }
 
-export function dropA11y(locale: Locale, drop: HangingDrop): A11yElement {
-  const label = ingredientName(locale, drop.catalogKey);
+export function dropA11y(
+  locale: Locale,
+  drop: HangingDrop,
+  catalog: readonly Product[],
+): A11yElement {
+  const label = ingredientName(locale, catalog, drop.catalogKey);
   if (drop.kind === "present")
     return {
       label: translate(

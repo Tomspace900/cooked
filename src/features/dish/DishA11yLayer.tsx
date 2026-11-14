@@ -4,6 +4,7 @@ import {
   StyleSheet,
   View,
 } from "react-native";
+import type { Product } from "@/data/products";
 import { DISH, GESTURES } from "@/design/tokens";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import type { Locale } from "@/i18n/translate";
@@ -25,6 +26,7 @@ type Props = {
   drops: readonly HangingDrop[];
   moods: readonly { mood: Mood; fit: DishFit }[];
   reason: string;
+  catalog: readonly Product[];
   frameHeight: number;
   scale: number;
   originY: number;
@@ -80,7 +82,7 @@ export function DishA11yLayer(props: Props) {
       key: `drop:${drop.catalogKey}`,
       ...DISH.drops[slots[i]!]!,
       r: DISH.dropR,
-      element: dropA11y(locale, drop),
+      element: dropA11y(locale, drop, props.catalog),
       run: () =>
         props.onEvent({ kind: "drop", key: `drop:${drop.catalogKey}` }),
     })),

@@ -7,12 +7,12 @@ import {
   dropTap,
 } from "../dishMessages";
 import { type HangingDrop, rankDishes } from "../logic/deck";
-import { item, NOW, recipe, TODAY } from "./fixtures";
+import { CATALOG, item, NOW, recipe, STAPLES, TODAY } from "./fixtures";
 
 const LOCALES: Locale[] = ["fr", "en"];
 
 function fitOf(uses: string[], items = [item("eggs", 10)]) {
-  return rankDishes([recipe("a", uses)], items, NOW, "evening")[0]!;
+  return rankDishes([recipe("a", uses)], items, NOW, "evening", STAPLES)[0]!;
 }
 
 describe("dishReason", () => {
@@ -21,29 +21,37 @@ describe("dishReason", () => {
       ["chicken", "eggs"],
       [item("chicken", 1), item("eggs", 10)],
     );
-    expect(LOCALES.map((l) => dishReason(l, fit, NOW, TODAY))).toEqual([
-      "À finir vite : blancs de poulet demain.",
-      "Finish soon: chicken breasts tomorrow.",
-    ]);
+    expect(LOCALES.map((l) => dishReason(l, fit, NOW, TODAY, CATALOG))).toEqual(
+      [
+        "À finir vite : blancs de poulet demain.",
+        "Finish soon: chicken breasts tomorrow.",
+      ],
+    );
   });
 
   it("says what is missing, or that everything is there", () => {
     expect(
       LOCALES.map((l) =>
-        dishReason(l, fitOf(["eggs", "leeks", "mushrooms"]), NOW, TODAY),
+        dishReason(
+          l,
+          fitOf(["eggs", "leeks", "mushrooms"]),
+          NOW,
+          TODAY,
+          CATALOG,
+        ),
       ),
     ).toEqual([
       "Il te manque : poireaux et champignons.",
       "You’re missing: leeks and mushrooms.",
     ]);
-    expect(dishReason("fr", fitOf(["eggs"]), NOW, TODAY)).toBe(
+    expect(dishReason("fr", fitOf(["eggs"]), NOW, TODAY, CATALOG)).toBe(
       "Tu as tout ce qu’il faut.",
     );
   });
 
   it("says both when the dish saves a product and misses another", () => {
     const fit = fitOf(["chicken", "leeks"], [item("chicken", 0)]);
-    expect(dishReason("fr", fit, NOW, TODAY)).toBe(
+    expect(dishReason("fr", fit, NOW, TODAY, CATALOG)).toBe(
       "À finir vite : blancs de poulet aujourd’hui. Il te manque : poireaux.",
     );
   });
@@ -99,6 +107,7 @@ describe("dropTap", () => {
     today: TODAY,
     recipe: recipe("a", ["leeks"], { short: "Riz-poireaux" }),
     newId: () => "new",
+    catalog: CATALOG,
   };
 
   it("says where the copilot knows a present product from", () => {

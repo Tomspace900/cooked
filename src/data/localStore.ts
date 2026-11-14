@@ -2,6 +2,7 @@ import { createMMKV } from "react-native-mmkv";
 import { deploymentUrl } from "./client";
 import type { Item } from "./items";
 import type { PendingWrite } from "./outbox";
+import type { Product } from "./products";
 import type { Recipe } from "./recipes";
 
 /**
@@ -21,6 +22,7 @@ const KEYS = {
   session: `${scope}.session.open`,
   recipes: `${scope}.recipes.known`,
   pushed: `${scope}.dish.pushed`,
+  products: `${scope}.products.known`,
 } as const;
 
 function read<T>(key: string): T | null {
@@ -45,6 +47,10 @@ export const localStore = {
   readRecipes: (): Recipe[] | null => read<Recipe[]>(KEYS.recipes),
   saveRecipes: (recipes: readonly Recipe[]) =>
     storage.set(KEYS.recipes, JSON.stringify(recipes)),
+  /** `null` : aucun catalogue reçu sur ce téléphone. */
+  readProducts: (): Product[] | null => read<Product[]>(KEYS.products),
+  saveProducts: (products: readonly Product[]) =>
+    storage.set(KEYS.products, JSON.stringify(products)),
   readPushed: (): PushedDishes | null => read<PushedDishes>(KEYS.pushed),
   savePushed: (pushed: PushedDishes) =>
     storage.set(KEYS.pushed, JSON.stringify(pushed)),

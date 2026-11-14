@@ -2,6 +2,7 @@ import type { Item } from "@/data/items";
 import { SHELF_LIFE_DAYS } from "@/design/tokens";
 import type { FieldNotice } from "@/engine/useField";
 import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
+import { CATALOG } from "../../__tests__/catalogFixture";
 import { buildDemoItems } from "../demoSeed";
 import {
   DAY_MS,
@@ -191,7 +192,7 @@ describe("items in the field", () => {
       text: "Zorglub",
     };
     const all = new Map([onions, typed].map((i) => [i.clientId, i]));
-    const en = itemNames((key) => all.get(key), "en");
+    const en = itemNames((key) => all.get(key), "en", CATALOG);
     expect([
       en.short("c-onions"),
       en.full("c-typed"),

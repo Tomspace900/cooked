@@ -1,10 +1,9 @@
 import type { RecipeInput } from "@/data/recipes";
-import { CATALOG } from "@/features/fridge/data/catalog";
 
 /**
- * Validation d'une recette avant import (D-052, D-054), au-delà des types que Convex vérifie déjà : ce que
- * l'app suppose pour la dessiner et la cuisiner. Rend la liste des problèmes, en anglais pour le script
- * d'import ; une liste vide veut dire « valide ».
+ * Validation d'une recette avant import (D-052, D-054, D-064), au-delà des types que Convex vérifie déjà : ce
+ * que l'app suppose pour la dessiner et la cuisiner. C'est aussi le garde-fou de ce que l'agent écrira (D-062).
+ * Rend la liste des problèmes, en anglais pour le script d'import ; une liste vide veut dire « valide ».
  */
 
 const KEY = /^[a-z][a-zA-Z0-9]*$/;
@@ -22,7 +21,7 @@ const VISUALS = [
   "bowl",
   "plate",
 ];
-const CATALOG_KEYS = new Set(CATALOG.map((product) => product.key));
+const MAX_MEALS = 12;
 const EM_DASH = "—";
 
 const isUnit = (n: number) => n >= 0 && n <= 1;
@@ -41,10 +40,6 @@ function textProblems(recipe: RecipeInput): string[] {
       [`steps[${i}].lane`, step.lane],
       [`steps[${i}].heat`, step.heat],
       [`steps[${i}].timerTag`, step.timerTag],
-      ...step.ingredients.map((text, j): [string, string] => [
-        `steps[${i}].ingredients[${j}]`,
-        text,
-      ]),
     ]),
   ];
   const required = new Set(["title", "short", "hook"]);
@@ -84,6 +79,43 @@ function colorProblems(colors: RecipeInput["colors"]): string[] {
   ];
 }
 
+/** Les ingrédients (D-064) : des produits connus, une fois chacun, des quantités positives, au moins un principal. */
+function ingredientProblems(
+  recipe: RecipeInput,
+  knownKeys: ReadonlySet<string>,
+): string[] {
+  const keys = recipe.ingredients.map((ingredient) => ingredient.catalogKey);
+  return [
+    ...(Number.isInteger(recipe.meals) &&
+    recipe.meals >= 1 &&
+    recipe.meals <= MAX_MEALS
+      ? []
+      : [`meals must be a whole number from 1 to ${MAX_MEALS}`]),
+    ...(recipe.ingredients.some((ingredient) => ingredient.main)
+      ? []
+      : ["no main ingredient"]),
+    ...keys
+      .filter((key) => !knownKeys.has(key))
+      .map((key) => `ingredient ${key} is not a known product`),
+    ...duplicates(keys).map((key) => `ingredient ${key} twice`),
+    ...recipe.ingredients.flatMap((ingredient) => [
+      ...(ingredient.quantity === undefined || ingredient.quantity > 0
+        ? []
+        : [
+            `ingredient ${ingredient.catalogKey} has a quantity of zero or less`,
+          ]),
+      ...(ingredient.unit !== undefined && ingredient.quantity === undefined
+        ? [`ingredient ${ingredient.catalogKey} has a unit but no quantity`]
+        : []),
+    ]),
+    ...recipe.steps.flatMap((step, i) =>
+      step.ingredients
+        .filter((key) => !keys.includes(key))
+        .map((key) => `steps[${i}] uses ${key}, which is not in ingredients`),
+    ),
+  ];
+}
+
 function stepProblems(steps: RecipeInput["steps"]): string[] {
   if (!steps.length) return ["steps is empty"];
   return [
@@ -105,7 +137,11 @@ function stepProblems(steps: RecipeInput["steps"]): string[] {
   ];
 }
 
-export function validateRecipe(recipe: RecipeInput): string[] {
+/** `knownKeys` : les produits connus (Convex, ou ceux du même fichier d'import). */
+export function validateRecipe(
+  recipe: RecipeInput,
+  knownKeys: ReadonlySet<string>,
+): string[] {
   return [
     ...(KEY.test(recipe.key) ? [] : ["key must be camelCase ASCII"]),
     ...(recipe.locale === "fr" || recipe.locale === "en"
@@ -120,11 +156,7 @@ export function validateRecipe(recipe: RecipeInput): string[] {
       .filter((mood) => !MOODS.includes(mood))
       .map((mood) => `unknown mood ${mood}`),
     ...duplicates(recipe.moods).map((mood) => `mood ${mood} twice`),
-    ...(recipe.uses.length ? [] : ["uses is empty"]),
-    ...recipe.uses
-      .filter((key) => !CATALOG_KEYS.has(key))
-      .map((key) => `uses ${key}, which is not in the catalog`),
-    ...duplicates(recipe.uses).map((key) => `uses ${key} twice`),
+    ...ingredientProblems(recipe, knownKeys),
     ...(recipe.variantKey === recipe.key ? ["variantKey is its own key"] : []),
     ...colorProblems(recipe.colors),
     ...stepProblems(recipe.steps),
@@ -135,12 +167,17 @@ export function validateRecipe(recipe: RecipeInput): string[] {
  * Un fichier d'import entier : chaque recette, plus des clés uniques et des variantes présentes dans le même
  * fichier. Rend les problèmes préfixés par la clé de la recette.
  */
-export function validateRecipes(recipes: readonly RecipeInput[]): string[] {
+export function validateRecipes(
+  recipes: readonly RecipeInput[],
+  knownKeys: ReadonlySet<string>,
+): string[] {
   const keys = recipes.map((recipe) => recipe.key);
   return [
     ...duplicates(keys).map((key) => `${key}: key used twice`),
     ...recipes.flatMap((recipe) => [
-      ...validateRecipe(recipe).map((problem) => `${recipe.key}: ${problem}`),
+      ...validateRecipe(recipe, knownKeys).map(
+        (problem) => `${recipe.key}: ${problem}`,
+      ),
       ...(recipe.variantKey && !keys.includes(recipe.variantKey)
         ? [`${recipe.key}: variant ${recipe.variantKey} is not in the file`]
         : []),

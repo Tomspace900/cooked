@@ -7,6 +7,7 @@ import {
   query,
 } from "./_generated/server";
 import { demoAllowed, MAX_ROWS } from "./demo";
+import { productForText } from "./products";
 import { aisle, itemState, source } from "./schema";
 
 const newItem = v.object({
@@ -69,7 +70,11 @@ export const create = mutation({
       )
       .unique();
     if (existing) return null;
-    await ctx.db.insert("items", { ...item, userId, updatedAt });
+    // Un mot inconnu du téléphone devient un produit, que l'agent complétera (D-063).
+    const catalogKey =
+      item.catalogKey ??
+      (item.text ? await productForText(ctx, item.text) : undefined);
+    await ctx.db.insert("items", { ...item, catalogKey, userId, updatedAt });
     return null;
   },
 });

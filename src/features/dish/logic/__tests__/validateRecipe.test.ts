@@ -1,12 +1,15 @@
 import type { RecipeInput } from "@/data/recipes";
+import { CATALOG } from "@/features/fridge/__tests__/catalogFixture";
 import { demoRecipes } from "../../data/demoRecipes";
 import { validateRecipe, validateRecipes } from "../validateRecipe";
+
+const KEYS = new Set(CATALOG.map((p) => p.key));
 
 /** Une recette valide à abîmer, champ par champ. */
 const quiche = demoRecipes("fr").find((r) => r.key === "zucchiniQuiche")!;
 
 function broken(patch: Partial<RecipeInput>): string[] {
-  return validateRecipe({ ...quiche, ...patch });
+  return validateRecipe({ ...quiche, ...patch }, KEYS);
 }
 
 function withStep(
@@ -22,12 +25,42 @@ function withStep(
 
 describe("validateRecipe", () => {
   it("accepts a well-formed recipe", () => {
-    expect(validateRecipe(quiche)).toEqual([]);
+    expect(validateRecipe(quiche, KEYS)).toEqual([]);
   });
 
-  it("refuses an ingredient that the catalog does not know", () => {
-    expect(broken({ uses: ["zucchini", "truffle"] })).toEqual([
-      "uses truffle, which is not in the catalog",
+  it("refuses an unknown product, a product twice, a bad quantity and no main ingredient", () => {
+    expect(
+      broken({
+        ingredients: [
+          { catalogKey: "zucchini", quantity: 0, unit: "unit", main: false },
+          { catalogKey: "truffle", main: false },
+          { catalogKey: "eggs", unit: "unit", main: false },
+          { catalogKey: "eggs", main: false },
+        ],
+      }),
+    ).toEqual([
+      "no main ingredient",
+      "ingredient truffle is not a known product",
+      "ingredient eggs twice",
+      "ingredient zucchini has a quantity of zero or less",
+      "ingredient eggs has a unit but no quantity",
+      "steps[0] uses pastry, which is not in ingredients",
+      "steps[1] uses mushrooms, which is not in ingredients",
+      "steps[1] uses oil, which is not in ingredients",
+      "steps[2] uses thickCream, which is not in ingredients",
+      "steps[2] uses parmesan, which is not in ingredients",
+    ]);
+  });
+
+  it("refuses a number of meals that is not a whole number from 1 to 12", () => {
+    expect([
+      broken({ meals: 0 }),
+      broken({ meals: 2.5 }),
+      broken({ meals: 3 }),
+    ]).toEqual([
+      ["meals must be a whole number from 1 to 12"],
+      ["meals must be a whole number from 1 to 12"],
+      [],
     ]);
   });
 
@@ -115,7 +148,7 @@ describe("validateRecipes", () => {
     const pasta = demoRecipes("en").find(
       (r) => r.key === "stretchyMozzaPasta",
     )!;
-    expect(validateRecipes([quiche, quiche, pasta])).toEqual([
+    expect(validateRecipes([quiche, quiche, pasta], KEYS)).toEqual([
       "zucchiniQuiche: key used twice",
       "stretchyMozzaPasta: variant roastTomatoPasta is not in the file",
     ]);
