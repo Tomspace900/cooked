@@ -9,10 +9,6 @@ export const en: Record<MessageKey, string> = {
   "destination.memory": "memory",
   "destination.goTo": "Go to the {place}",
 
-  "dish.placeholderWhisper":
-    "The dish is coming soon. Touch the fridge light to try the matter.",
-  "dish.placeholderTitle": "Crispy honey-soy-garlic chicken",
-
   "trouble.server":
     "Something got stuck on my end. I’m keeping what I know, nothing is lost.",
   "trouble.screen": "Oops, something got stuck. Nothing is lost.",
@@ -42,6 +38,11 @@ export const en: Record<MessageKey, string> = {
   "dish.say.newBatch": "A fresh batch.",
   "dish.say.added": "{label}: added to your list, {aisle} aisle.",
   "dish.say.removed": "{label}: off your list.",
+  "dish.say.breath":
+    "Soon you’ll be able to talk to me here. For now, write in the fridge.",
+  "dish.drop.orange": "finish {when}",
+  "dish.drop.missing": "missing · touch",
+  "dish.drop.listed": "on your list",
 
   "compose.ask":
     "Type, press Enter, and it lands in the right pile. Keep going.",
@@ -126,6 +127,7 @@ export const en: Record<MessageKey, string> = {
   "hint.fridge": "swipe ←: the store · swipe ↓: back to the dish",
   "hint.store": "touch: in the cart · to the breath: bought · throw: removed",
   "hint.trouble": "touch the screen to pick up again",
+  "hint.dish": "hold the dish: a variant · push it aside: the next one",
 
   "a11y.bubble.have": "{label}, in the fridge, {status}, {aisle}.",
   "a11y.bubble.reserve": "{label}, in reserve, {percent}% left, {aisle}.",
@@ -151,6 +153,7 @@ export const en: Record<MessageKey, string> = {
   "a11y.toFridge": "Go to the fridge",
   "a11y.back": "Back to the dish",
   "a11y.trouble.resume": "Pick up again",
+  "a11y.dish.breath": "Talk to the copilot, coming soon",
   "a11y.dish.core": "{title}. {hook} {reason}",
   "a11y.dish.satellite": "Another idea: {title}.",
   "a11y.dish.mood": "{mood} mood: {title}.",

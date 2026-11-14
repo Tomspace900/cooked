@@ -1,4 +1,5 @@
 import type { Item } from "@/data/items";
+import type { PushedDishes } from "@/data/localStore";
 import type { Recipe } from "@/data/recipes";
 import { decimalHour, type Moment, momentAt } from "@/design/light";
 import { FRESHNESS, MOMENT_BOUNDS } from "@/design/tokens";
@@ -116,6 +117,27 @@ export function withCore(deck: readonly DishFit[], core: DishFit): DishFit[] {
   ].slice(0, DECK_SIZE);
 }
 
+/**
+ * Le deck montré : les plats choisis par un geste (satellite au centre, humeur, variante) d'abord, puis la donne
+ * du classement, sans les plats poussés, trois au plus. Sans choix, la donne seule.
+ */
+export function arrangeDeck(
+  ranked: readonly DishFit[],
+  dealt: readonly DishFit[],
+  chosen: readonly string[] | null,
+  pushed: readonly string[],
+): DishFit[] {
+  if (!chosen) return [...dealt];
+  const picked = chosen.flatMap((key) => {
+    const fit = ranked.find((f) => f.recipe.key === key);
+    return fit && !pushed.includes(key) ? [fit] : [];
+  });
+  return [
+    ...picked,
+    ...dealt.filter((fit) => !chosen.includes(fit.recipe.key)),
+  ].slice(0, DECK_SIZE);
+}
+
 /** La variante du plat (maintenir le noyau), ou `null` : le plat frémit et le bandeau le dit. */
 export function variantOf(
   ranked: readonly DishFit[],
@@ -149,9 +171,6 @@ export function moodChoices(
     return fit ? [{ mood, fit }] : [];
   });
 }
-
-/** Les plats poussés du moment, gardés sur le téléphone (D-050). */
-export type PushedDishes = { stamp: string; keys: string[] };
 
 const PAD = 2;
 

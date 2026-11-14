@@ -229,6 +229,12 @@ export const TYPE = {
   bubbleLabel: [11, 10.5, 9.5, 9] as const,
   bubbleWhen: 10,
   seedLabel: 10.5,
+  dishTitle: 26,
+  dishPitch: 17,
+  satelliteLabel: 12.5,
+  moodLabel: 13,
+  dropName: 12,
+  dropNote: 11,
 } as const;
 
 /** Courbes (points de contrôle de Bézier) et durées (ms). */
@@ -481,6 +487,81 @@ export const FIELD_GOO = {
   falloff: { positions: [0, 0.5, 0.65, 1], weights: [1, 0.5, 0.12, 0] },
   /** Teinte des ponts d'une bulle pleine : un peu assombrie, comme le bord de son liquide. */
   shade: 0.15,
+} as const;
+
+/**
+ * Écran du plat (handoff/maquettes/CopiloteSoir, capture 01), en px du cadre 390 : le noyau, deux satellites,
+ * jusqu'à trois gouttes du frigo accrochées, trois humeurs. Ressort et durées des gestes du plat.
+ */
+export const DISH = {
+  core: { x: 195, y: 330, r: 120 },
+  satellites: [
+    { x: 62, y: 182, r: 36 },
+    { x: 328, y: 172, r: 31 },
+  ],
+  drops: [
+    { x: 113, y: 428 },
+    { x: 195, y: 458 },
+    { x: 277, y: 428 },
+  ],
+  dropR: 22,
+  /** Une goutte qui n'est pas orange est un peu plus petite. */
+  dropCalm: 0.8,
+  /** Les humeurs se posent au-dessus du souffle : distance au bas de l'écran (maquette de 844 de haut). */
+  moods: [
+    { x: 78, fromBottom: 154 },
+    { x: 195, fromBottom: 180 },
+    { x: 312, fromBottom: 152 },
+  ],
+  moodR: 42,
+  /** Accroche et raison, sous les gouttes. */
+  pitchTop: 522,
+  pitchSide: 34,
+  /** Titre dans le noyau, nom sous un satellite, libellé d'une humeur, nom sous une goutte. */
+  titleWidth: 172,
+  satelliteLabelWidth: 130,
+  moodLabelWidth: 78,
+  dropLabelWidth: 100,
+  /** Le noyau tiré suit le doigt, moins vite vers le bas. */
+  coreDragY: 0.55,
+  /** Plat poussé : il part sur le côté, rétréci, et s'efface. */
+  pushX: 250,
+  pushY: 290,
+  pushScale: 0.3,
+  /** Une variante naît petite au centre ; une humeur rétrécit en entrant dans le noyau. */
+  bornScale: 0.55,
+  absorbScale: 0.2,
+  absorbMs: 430,
+  /** Le noyau frémit : coup donné au rayon (px par image à 60 Hz). */
+  shiverKick: 9,
+  /** Ressort des gouttes (par image à 60 Hz) : un peu de dépassement, comme la courbe `elastic`. */
+  spring: { stiffness: 0.07, damping: 0.78 },
+  /** Halo de couleur derrière une goutte, en rayons, et son opacité au centre. */
+  glow: 1.5,
+  glowAlpha: 0.5,
+  /** Flottement vertical (px du cadre) et respiration (variation d'échelle) de chaque rôle. */
+  bob: { core: 3, satellite: 5, mood: 6, drop: 4 },
+  morph: 0.04,
+  /** Anneau du maintien : écart au bord du noyau et épaisseur (px du cadre). */
+  ring: { gap: 9, width: 3 },
+  /** Aura du plat sur le fond (handoff/docs/03) : deux grandes taches aux couleurs `aura` et `aura2`. */
+  aura: [
+    { x: 200, y: 320, r: 260 },
+    { x: 400, y: 660, r: 260 },
+  ],
+  auraAlpha: { night: 0.75, milk: 0.55 },
+  /** Gouttes du frigo : orange (à finir vite), pâle (manque), ajoutée aux courses. */
+  dropColors: {
+    orange: ["#FFE2C8", "#FF7A2E", "#D9480F"],
+    orangePositions: [0, 0.58, 1],
+    presentPositions: [0, 0.72],
+    missing: {
+      night: ["rgba(255,255,255,0.42)", "rgba(255,255,255,0.16)"],
+      milk: ["rgba(255,255,255,0.95)", "rgba(255,255,255,0.55)"],
+    },
+    listed: ["#E6FFF8", "#5FCFB8"],
+    pairPositions: [0, 1],
+  },
 } as const;
 
 /** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */

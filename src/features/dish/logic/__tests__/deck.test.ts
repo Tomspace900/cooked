@@ -1,5 +1,6 @@
 import { item, NOW, recipe } from "../../__tests__/fixtures";
 import {
+  arrangeDeck,
   dealDeck,
   hangingDrops,
   momentStamp,
@@ -213,5 +214,37 @@ describe("hangingDrops", () => {
           : `${d.catalogKey}:${d.listed ? "listed" : "missing"}`,
       ),
     ).toEqual(["chicken:orange", "thickCream:orange", "leeks:listed"]);
+  });
+});
+
+describe("arrangeDeck", () => {
+  const ranked = rankDishes(
+    [
+      recipe("a", ["eggs"]),
+      recipe("b", ["eggs"]),
+      recipe("c", ["eggs"]),
+      recipe("d", ["eggs"]),
+    ],
+    [item("eggs", 10)],
+    NOW,
+    "evening",
+  );
+  const dealt = dealDeck(ranked, []).deck;
+
+  it("serves the dealt deck without a choice", () => {
+    expect(keys(arrangeDeck(ranked, dealt, null, []))).toEqual(["a", "b", "c"]);
+  });
+
+  it("puts the chosen dishes first, then fills from the deal, without pushed dishes", () => {
+    expect(keys(arrangeDeck(ranked, dealt, ["d", "a"], []))).toEqual([
+      "d",
+      "a",
+      "b",
+    ]);
+    expect(
+      keys(
+        arrangeDeck(ranked, dealDeck(ranked, ["d"]).deck, ["d", "a"], ["d"]),
+      ),
+    ).toEqual(["a", "b", "c"]);
   });
 });

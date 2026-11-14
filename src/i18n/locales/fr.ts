@@ -7,10 +7,6 @@ export const fr = {
   "destination.memory": "mémoire",
   "destination.goTo": "Aller au {place}",
 
-  "dish.placeholderWhisper":
-    "Le plat arrive bientôt. Touche le point du frigo pour essayer la matière.",
-  "dish.placeholderTitle": "Poulet croustillant miel-soja-ail",
-
   "trouble.server":
     "Quelque chose a coincé de mon côté. Je garde ce que je sais, rien n’est perdu.",
   "trouble.screen": "Oups, quelque chose a coincé. Rien n’est perdu.",
@@ -39,6 +35,11 @@ export const fr = {
   "dish.say.newBatch": "Nouvelle fournée.",
   "dish.say.added": "{label} : ajouté aux courses, rayon {aisle}.",
   "dish.say.removed": "{label} : retiré des courses.",
+  "dish.say.breath":
+    "Bientôt, tu pourras me parler ici. Pour l’instant, écris au frigo.",
+  "dish.drop.orange": "à finir {when}",
+  "dish.drop.missing": "manque · touche",
+  "dish.drop.listed": "sur ta liste",
 
   "compose.ask": "Tape, Entrée, et ça file dans le bon tas. Tu peux enchaîner.",
   "compose.placeholder": "lessive, œufs, kleenex…",
@@ -126,6 +127,7 @@ export const fr = {
   "hint.store":
     "touche : dans le panier · vers le souffle : acheté · jette : retiré",
   "hint.trouble": "touche l’écran pour reprendre",
+  "hint.dish": "maintiens le plat : une variante · pousse-le : le suivant",
 
   "a11y.bubble.have": "{label}, au frigo, {status}, {aisle}.",
   "a11y.bubble.reserve":
@@ -152,6 +154,7 @@ export const fr = {
   "a11y.toFridge": "Aller au frigo",
   "a11y.back": "Revenir au plat",
   "a11y.trouble.resume": "Reprendre",
+  "a11y.dish.breath": "Parler au copilote, bientôt",
   "a11y.dish.core": "{title}. {hook} {reason}",
   "a11y.dish.satellite": "Autre idée : {title}.",
   "a11y.dish.mood": "Humeur {mood} : {title}.",

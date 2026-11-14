@@ -20,7 +20,18 @@ export const DISH_GESTURES = {
   satellite: { touch: "activate", pullToCore: "activate" },
   mood: { touch: "activate", dragIntoCore: "activate" },
   drop: { touch: "activate" },
+  breath: { touch: "activate" },
 } as const;
+
+/** Le souffle : parler au copilote arrive avec l'IA (Phase 4 et 5). */
+export function breathA11y(locale: Locale): A11yElement {
+  return {
+    label: translate(locale, "a11y.dish.breath"),
+    actions: [
+      { name: "activate", label: translate(locale, "a11y.dish.breath") },
+    ],
+  };
+}
 
 /** Le noyau : son titre, son accroche et sa raison ; toucher = la cuisine arrive bientôt (D-056). */
 export function coreA11y(

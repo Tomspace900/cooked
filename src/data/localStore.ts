@@ -10,12 +10,17 @@ import type { Recipe } from "./recipes";
  * `dev` ne se montrent jamais dans une build `prod`.
  */
 const storage = createMMKV({ id: "cooked" });
+
+/** Les plats poussés du moment (D-050) : écartés jusqu'au moment suivant, même si l'app est relancée. */
+export type PushedDishes = { stamp: string; keys: string[] };
+
 const scope = deploymentUrl.replace(/[^a-zA-Z0-9]/g, "");
 const KEYS = {
   known: `${scope}.items.known`,
   pending: `${scope}.items.pending`,
   session: `${scope}.session.open`,
   recipes: `${scope}.recipes.known`,
+  pushed: `${scope}.dish.pushed`,
 } as const;
 
 function read<T>(key: string): T | null {
@@ -40,6 +45,9 @@ export const localStore = {
   readRecipes: (): Recipe[] | null => read<Recipe[]>(KEYS.recipes),
   saveRecipes: (recipes: readonly Recipe[]) =>
     storage.set(KEYS.recipes, JSON.stringify(recipes)),
+  readPushed: (): PushedDishes | null => read<PushedDishes>(KEYS.pushed),
+  savePushed: (pushed: PushedDishes) =>
+    storage.set(KEYS.pushed, JSON.stringify(pushed)),
   hasSession: (): boolean => storage.getBoolean(KEYS.session) ?? false,
   setSession: (open: boolean) => storage.set(KEYS.session, open),
 };

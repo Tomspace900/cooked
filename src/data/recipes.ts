@@ -1,9 +1,9 @@
 import { useConvexAuth, useMutation } from "convex/react";
 import { getFunctionName } from "convex/server";
-import { useCallback, useEffect, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
-import { localStore } from "./localStore";
+import { localStore, type PushedDishes } from "./localStore";
 import { serverTrouble, useServerQuery } from "./serverTrouble";
 
 /** Une recette telle que l'app la lit (sans les champs internes de Convex). */
@@ -79,4 +79,17 @@ export function useRecipesDemo(): {
     [playDemo],
   );
   return { available, play };
+}
+
+/** Les plats poussés, gardés sur le téléphone (D-050). */
+export function usePushedDishes(): [
+  PushedDishes | null,
+  (pushed: PushedDishes) => void,
+] {
+  const [pushed, setPushed] = useState(() => localStore.readPushed());
+  const save = useCallback((next: PushedDishes) => {
+    localStore.savePushed(next);
+    setPushed(next);
+  }, []);
+  return [pushed, save];
 }

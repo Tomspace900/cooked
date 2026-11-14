@@ -1,0 +1,206 @@
+import { useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useRef } from "react";
+import { AppState } from "react-native";
+import { usePanGesture } from "react-native-gesture-handler";
+import {
+  type SharedValue,
+  useFrameCallback,
+  useSharedValue,
+} from "react-native-reanimated";
+import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
+import { GESTURES, PHYSICS } from "@/design/tokens";
+import { useDeviceMotion } from "./motion/MotionProvider";
+import {
+  absorbMood,
+  beginTouch,
+  createStage,
+  type DishEvent,
+  type DishStage,
+  endTouch,
+  isStageSettled,
+  moveTouch,
+  pushCore,
+  type SceneBlob,
+  setScene,
+  shiverCore,
+  stepStage,
+} from "./physics/dishStage";
+
+export type DishStageOptions = {
+  /** Mouvement réduit : rien ne respire, les ressorts arrivent sans osciller. */
+  calm: boolean;
+  /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */
+  scale: number;
+  originY: number;
+  /** Hauteur visible, en px du cadre. */
+  height: number;
+  onEvents: (events: DishEvent[]) => void;
+};
+
+export type DishStageController = {
+  stage: SharedValue<DishStage>;
+  /** Incrémenté à chaque image : c'est lui qui déclenche le redessin Skia. */
+  frame: SharedValue<number>;
+  clock: SharedValue<number>;
+  gesture: ReturnType<typeof usePanGesture>;
+  shiver: () => void;
+  /** Équivalents TalkBack : pousser le noyau, faire entrer une humeur. */
+  push: (key: string) => void;
+  absorb: (key: string) => void;
+};
+
+const SETTLE_GRACE_MS = 1000;
+
+/**
+ * Fait vivre la matière du plat sur le thread UI.
+ *
+ * Exception d'architecture : comme `useField`, la scène vit dans un SharedValue muté en place par des worklets ;
+ * React ne pose qu'une nouvelle scène quand le deck change et ne reçoit que des événements discrets.
+ */
+export function useDishStage(
+  scene: readonly SceneBlob[],
+  options: DishStageOptions,
+): DishStageController {
+  const stage = useSharedValue<DishStage>(createStage(options.height));
+  const frame = useSharedValue(0);
+  const clock = useSharedValue(0);
+  const settledFor = useSharedValue(0);
+  const calm = useSharedValue(options.calm);
+  const { jolt } = useDeviceMotion();
+
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const emit = useCallback(
+    (events: DishEvent[]) => optionsRef.current.onEvents(events),
+    [],
+  );
+  const pauseRef = useRef<() => void>(() => undefined);
+  const pause = useCallback(() => pauseRef.current(), []);
+
+  const loop = useFrameCallback((info) => {
+    "worklet";
+    const dt = info.timeSincePreviousFrame ?? PHYSICS.frameMs;
+    const s = stage.value;
+    s.calm = calm.value;
+    const energy = stepStage(s, dt, Date.now(), jolt.value);
+    if (s.events.length) {
+      const events = s.events.slice();
+      s.events.length = 0;
+      scheduleOnRN(emit, events);
+    }
+    // La matière vit en continu (D-040) ; en mouvement réduit, elle s'arrête une fois posée.
+    const settled = isStageSettled(s, energy);
+    settledFor.value = settled ? settledFor.value + dt : 0;
+    if (calm.value && settledFor.value > SETTLE_GRACE_MS) {
+      scheduleOnRN(pause);
+      return;
+    }
+    clock.value += calm.value ? 0 : dt;
+    frame.value += 1;
+  }, true);
+
+  const focused = useRef(true);
+  const setActive = useCallback(
+    (active: boolean) => {
+      if (active) settledFor.value = 0;
+      loop.setActive(active);
+    },
+    [loop, settledFor],
+  );
+  pauseRef.current = () => loop.setActive(false);
+  const wake = useCallback(() => {
+    if (focused.current && AppState.currentState === "active") setActive(true);
+  }, [setActive]);
+
+  useEffect(() => {
+    calm.value = options.calm;
+    wake();
+  }, [options.calm, calm, wake]);
+
+  useEffect(() => {
+    stage.value.height = options.height;
+  }, [options.height, stage]);
+
+  useEffect(() => {
+    wake();
+    scheduleOnUI(() => {
+      "worklet";
+      setScene(stage.value, scene);
+    });
+  }, [scene, stage, wake]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) =>
+      setActive(state === "active" && focused.current),
+    );
+    return () => sub.remove();
+  }, [setActive]);
+
+  useFocusEffect(
+    useCallback(() => {
+      focused.current = true;
+      setActive(true);
+      return () => {
+        focused.current = false;
+        setActive(false);
+      };
+    }, [setActive]),
+  );
+
+  const scale = options.scale;
+  const originY = options.originY;
+  const gesture = usePanGesture({
+    minDistance: 0,
+    onBegin: (e) => {
+      "worklet";
+      scheduleOnRN(wake);
+      beginTouch(
+        stage.value,
+        e.x / scale,
+        (e.y - originY) / scale,
+        Date.now(),
+        GESTURES.minTouchDp / 2 / scale,
+      );
+    },
+    onUpdate: (e) => {
+      "worklet";
+      moveTouch(stage.value, e.x / scale, (e.y - originY) / scale);
+    },
+    onFinalize: (e) => {
+      "worklet";
+      endTouch(stage.value, e.x / scale, (e.y - originY) / scale, Date.now());
+    },
+  });
+
+  const shiver = useCallback(() => {
+    wake();
+    scheduleOnUI(() => {
+      "worklet";
+      shiverCore(stage.value);
+    });
+  }, [stage, wake]);
+
+  const push = useCallback(
+    (key: string) => {
+      wake();
+      scheduleOnUI(() => {
+        "worklet";
+        pushCore(stage.value, key, 1);
+      });
+    },
+    [stage, wake],
+  );
+
+  const absorb = useCallback(
+    (key: string) => {
+      wake();
+      scheduleOnUI(() => {
+        "worklet";
+        absorbMood(stage.value, key);
+      });
+    },
+    [stage, wake],
+  );
+
+  return { stage, frame, clock, gesture, shiver, push, absorb };
+}

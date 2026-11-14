@@ -80,6 +80,7 @@ describe("dishNoticeText", () => {
       { kind: "variant", recipe: recipe("b", ["eggs"]) },
       { kind: "mood", mood: "indulgent" },
       { kind: "newBatch" },
+      { kind: "breath" },
     ];
     const texts = LOCALES.flatMap((l) =>
       notices.map((n) => dishNoticeText(l, n)),

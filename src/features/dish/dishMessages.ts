@@ -104,7 +104,8 @@ export type DishNotice =
   | { kind: "noVariant" }
   | { kind: "variant"; recipe: Recipe }
   | { kind: "mood"; mood: Mood }
-  | { kind: "newBatch" };
+  | { kind: "newBatch" }
+  | { kind: "breath" };
 
 export function dishNoticeText(locale: Locale, notice: DishNotice): string {
   switch (notice.kind) {
@@ -122,6 +123,8 @@ export function dishNoticeText(locale: Locale, notice: DishNotice): string {
       });
     case "newBatch":
       return translate(locale, "dish.say.newBatch");
+    case "breath":
+      return translate(locale, "dish.say.breath");
   }
 }
 
