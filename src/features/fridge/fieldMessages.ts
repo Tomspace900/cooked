@@ -45,7 +45,7 @@ export function aisleName(
 }
 
 /** Ce que le copilote dit d'un produit au frigo quand on le touche. */
-function infoText(
+export function infoText(
   locale: Locale,
   b: FieldItem,
   today: Date,

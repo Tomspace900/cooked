@@ -30,7 +30,7 @@ const TITLE = { x: 195, y: 300, width: 200, size: 24 } as const;
 const MOODS = [
   { key: "mood.lazy", x: 80, y: 700 },
   { key: "mood.light", x: 195, y: 680 },
-  { key: "mood.sweetPotato", x: 310, y: 705 },
+  { key: "mood.indulgent", x: 310, y: 705 },
 ] as const;
 const MOOD_WIDTH = 76;
 const MOOD_SIZE = 11.5;
