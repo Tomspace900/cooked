@@ -499,3 +499,29 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : en testant ses recettes sur Cooked dev, Thomas ne voit pas l'intérêt de l'accroche (`hook`) affichée sous le plat. Ses mots : « seuls les ingrédients manquants ou la justification par rapport au frigo devraient être affichés dessous, vire-moi la notion d'accroche ».
 - Décision (Thomas) : **la notion d'accroche disparaît.** Sous le plat, seulement la raison calculée du frigo (`dishReason`, D-055) et les ingrédients manquants.
 - Conséquences : `hook` sort de `recipeFields`, de `validateRecipe`, des recettes de démo, de l'import, de l'écran du plat, de `docs/recettes.md` et du glossaire ; la session recettes réimporte les 7 recettes de Thomas sans accroche une fois le format changé.
+
+## D-068 — Phase 2 close, et choix techniques de sa réalisation (2026-11-15)
+
+- Contexte : 9 étapes livrées, plus l'étape 5b (D-066) et D-067 (`docs/bilans/phase-2-realisation.md`) ; 165 tests Jest ; checklist manuelle cochée sur le Pixel, sauf la non-régression de chauffe du frigo ; chauffe du plat +3,2 °C en 10 min, 120 Hz sans image perdue (sous la référence D-040).
+- Décision : Phase 2 close par la session de réalisation, Thomas ayant testé ses recettes sur Cooked dev pendant la phase ; à corriger par Thomas s'il ne la considère pas validée.
+- Choix techniques de la réalisation, retenus :
+  - la table `products` n'a pas de `userId` (un seul compte, D-035) ; `products:seed` n'ajoute que les clés absentes et tourne au build `preview` après le déploiement de `prod` ;
+  - un mot inconnu devient un produit côté Convex : `items:create` cherche un produit par nom ou mot-clé normalisé, sinon le crée en épicerie, y compris pour une écriture rejouée hors ligne ;
+  - un fichier d'import contient `{ products, recipes }`, validé contre les produits de Convex et du fichier ; une variante est dans le même fichier ;
+  - les listes `items`, `recipes` et `products` rendent `null` tant que la session n'est pas confirmée ;
+  - les plats poussés sont gardés par moment daté (`2026-11-14:evening`), la nuit après minuit garde la date de la veille.
+- Écarts acceptés : le souffle du plat est vivant mais renvoie à l'agent (Phase 3), la saisie reste au frigo ; chuchotements par moment toujours vrais au lieu de ceux de la maquette ; « Pour {plat} » comme pourquoi d'un ingrédient ajouté depuis le plat ; le point du frigo vit dans la matière du plat ; humeur qui amène le plat déjà au centre : le bandeau le dit ; `meals` des recettes de démo choisi par l'agent. Dette reprise dans `docs/roadmap.md`.
+
+## D-069 — « Chez toi » : le souffle ajoute là où tu es, la maison rangée par endroit (2026-11-15)
+
+- Contexte : en entrant son stock au souffle sur Cooked dev (session recettes), Thomas constate que taper un produit sur la page du frigo l'ajoute à la liste du magasin, et que les bulles y sont rangées par rayon du magasin.
+- Décision (Thomas) :
+  - **le souffle ajoute là où tu es** : sur la page de la maison, taper un produit le crée chez toi (`state: "have"`, `source: "told"`, « tu me l'as dit le 15/11 », date de conservation comme au rangement, D-031) ; au magasin, rien ne change ; racheter depuis la maison passe par les gestes existants (D-028) ou, en Phase 3, par l'agent (« il faut racheter des lentilles ») ;
+  - la page « Ton frigo » devient **« Chez toi » / « At home »**, en paire avec « Au magasin » ;
+  - ses bulles se regroupent **par endroit de la maison** : Frigo, Placard, Épices & sauces, Corbeille, Ménage & salle de bain ; le magasin garde ses rayons (D-030) ;
+  - les placards (`staple`) restent tous visibles, en **petites bulles serrées** avec leur niveau, comme une étagère ; les bulles fraîches restent grosses ; aucun nouveau geste ;
+  - toucher une goutte du souffle vide le champ de saisie.
+- Conséquences :
+  - l'endroit est une donnée du produit, distincte du rayon : champ `place` (`fridge`, `cupboard`, `spices`, `basket`, `household`), rempli par l'import et complété par l'agent (D-062, D-063) ; la session recettes classe les produits de `dev` une fois le schéma prêt ;
+  - D-034 (fausses courses pour remplir son frigo) n'a plus lieu d'être ;
+  - deux points restent à trancher par Thomas : un produit tapé chez toi alors qu'il est déjà sur la liste (il passe chez toi, ou le bandeau dit « déjà sur ta liste ») ; un item peut-il changer d'endroit, ou un seul endroit par produit que l'agent corrige.

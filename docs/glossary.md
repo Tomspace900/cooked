@@ -41,6 +41,8 @@ Le code est entièrement en anglais, valeurs d'énumérations comprises. Ce tabl
 | pourquoi (« coché au magasin le 31/10 »)                                             | `why`                                                                                   |
 | gluant entre les bulles                                                              | `goo` (`drawGoo`, `FIELD_GOO`)                                                          |
 | recette                                                                              | `recipe` (table Convex `recipes`)                                                       |
+| endroit de la maison (Frigo, Placard, Épices & sauces, Corbeille, Ménage)            | `place` (`fridge`, `cupboard`, `spices`, `basket`, `household`)                         |
+| placard (produit toujours là)                                                        | `staple`                                                                                |
 | ingrédient structuré d'une recette (D-064)                                           | `ingredient` (`catalogKey`, `quantity`, `unit`)                                         |
 | repas ; nombre de repas d'une recette                                                | `meal` ; `meals`                                                                        |
 | deck des plats d'un moment                                                           | `deck` (`rankDeck`)                                                                     |
