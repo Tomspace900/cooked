@@ -524,4 +524,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Conséquences :
   - l'endroit est une donnée du produit, distincte du rayon : champ `place` (`fridge`, `cupboard`, `spices`, `basket`, `household`), rempli par l'import et complété par l'agent (D-062, D-063) ; la session recettes classe les produits de `dev` une fois le schéma prêt ;
   - D-034 (fausses courses pour remplir son frigo) n'a plus lieu d'être ;
-  - deux points restent à trancher par Thomas : un produit tapé chez toi alors qu'il est déjà sur la liste (il passe chez toi, ou le bandeau dit « déjà sur ta liste ») ; un item peut-il changer d'endroit, ou un seul endroit par produit que l'agent corrige.
+  - un produit tapé chez toi alors qu'il est déjà sur la liste **passe chez toi et quitte la liste**, comme acheté (Thomas, 2026-11-15) ;
+  - **un seul endroit par produit**, que l'agent corrige ; un item ne change pas d'endroit, pas de nouveau geste (Thomas, 2026-11-15) ;
+  - réalisé dans une petite session avant la Phase 3 (Thomas, 2026-11-15).
+
+## D-070 — Clé `pasta` au lieu de `penne` (2026-11-15)
+
+- Contexte : le produit `penne` s'affiche « Pâtes » / « Pasta » sur `dev` depuis la session recettes (données seulement) ; le catalogue de départ (`convex/seed/catalog.ts`) dit encore « Penne ».
+- Décision (Thomas) : **la clé devient `pasta`**, avec les noms « Pâtes » / « Pasta » et les mots-clés penne, spaghetti, etc.
+- Conséquences : catalogue de départ, recettes de démo et tests passent à `pasta` ; les items, recettes et produits existants de `dev` et de `prod` qui portent `penne` sont migrés, sans perte ; fait dans la session « Chez toi » (D-069).
