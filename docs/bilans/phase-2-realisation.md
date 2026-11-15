@@ -19,6 +19,11 @@ Ce bilan ne modifie ni `docs/decisions.md` ni `docs/roadmap.md` : l'orchestrateu
 | —   | Plus d'accroche (D-067)                                 | `56c6eb0`            | Jest ; `dev` migré (recettes sauvegardées dans les notes, schéma poussé, démo réimportée).                                                                                                                     |
 | 9   | Chauffe, livraison, fin de phase                        | `8c3c914`, ce bilan  | Voir les mesures et la checklist ci-dessous.                                                                                                                                                                   |
 
+### Sur le Pixel 11 Pro, en fin de phase
+
+- **Cooked** (`fr.thomasgendron.cooked`, `prod`) : build EAS `preview` d1733517 (commit `8c3c914`), mis à jour sur place ; `prod` déployé par le build, 66 produits amorcés, aucune recette (la session recettes importe après accord de Thomas).
+- **Cooked dev** (`fr.thomasgendron.cooked.dev`, `dev`) : build EAS `development` 700f0491 (client de développement, s'ouvre avec Metro, `pnpm start`), installé le 2026-11-15 à la place de la release locale de travail ; Thomas doit s'y reconnecter.
+
 ## Mesures de chauffe
 
 Pixel 11 Pro, release locale de Cooked dev, débranché, posé, 10 min de gestes continus (`pnpm bench:heat`, `docs/bench/`).
