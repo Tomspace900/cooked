@@ -49,7 +49,6 @@ Le code est entièrement en anglais, valeurs d'énumérations comprises. Ce tabl
 | goutte accrochée (ingrédient)                                                        | `ingredientDrop`                                                                        |
 | pousser un plat                                                                      | `push` (plats poussés `pushed`)                                                         |
 | variante                                                                             | `variant` (`variantKey`)                                                                |
-| accroche                                                                             | `hook`                                                                                  |
 | raison du plat                                                                       | `reason` (`dishReason`)                                                                 |
 | humeurs : Flemme, Léger, Gourmand                                                    | `lazy`, `light`, `indulgent` (`moods`)                                                  |
 | moments d'une recette                                                                | `moments`                                                                               |

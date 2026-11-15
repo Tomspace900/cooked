@@ -493,3 +493,9 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : l'étape 5 (logique du plat, `b7e447f`) était déjà poussée quand D-062 a été prise ; l'étape 6 (écran du plat) a commencé.
 - Décision (Thomas) : une étape **5b** s'ajoute à la réalisation de la Phase 2 : table `products` et son cache (D-063), ingrédients structurés (D-064), adaptation de `rankDeck` et des gouttes accrochées, démo et import au nouveau format. Elle passe avant la fin de l'étape 6, dans l'ordre que la session de réalisation juge le plus simple vu son travail en cours.
 - Conséquences : la session recettes réécrit ensuite les 7 recettes au nouveau format et les importe sur `dev`, puis sur `prod` avec l'accord de Thomas, après le build `preview` qui crée la table `products`.
+
+## D-067 — Plus d'accroche sur les recettes (remplace en partie D-055) (2026-11-15)
+
+- Contexte : en testant ses recettes sur Cooked dev, Thomas ne voit pas l'intérêt de l'accroche (`hook`) affichée sous le plat. Ses mots : « seuls les ingrédients manquants ou la justification par rapport au frigo devraient être affichés dessous, vire-moi la notion d'accroche ».
+- Décision (Thomas) : **la notion d'accroche disparaît.** Sous le plat, seulement la raison calculée du frigo (`dishReason`, D-055) et les ingrédients manquants.
+- Conséquences : `hook` sort de `recipeFields`, de `validateRecipe`, des recettes de démo, de l'import, de l'écran du plat, de `docs/recettes.md` et du glossaire ; la session recettes réimporte les 7 recettes de Thomas sans accroche une fois le format changé.
