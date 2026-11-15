@@ -10,6 +10,7 @@ import {
   itemNames,
   shortDate,
   toFieldItem,
+  toldAtHome,
   type WriteContext,
   writesFor,
 } from "../fieldItems";
@@ -63,7 +64,7 @@ function notice(
   item: Item,
   after: Partial<Item> = {},
 ): FieldNotice {
-  return { kind, bubble: toFieldItem({ ...item, ...after }, NOW) };
+  return { kind, bubble: toFieldItem({ ...item, ...after }, NOW, CATALOG) };
 }
 
 describe("writesFor", () => {
@@ -100,9 +101,21 @@ describe("writesFor", () => {
     });
   });
 
-  it("removes a household item once bought", () => {
-    expect(writesFor(notice("bought", laundry), ctx, null).writes).toEqual([
-      { kind: "update", clientId: "c-laundry", patch: { removedAt: NOW } },
+  it("puts a bought household item away at home, without a date (D-069)", () => {
+    expect(
+      writesFor(notice("bought", laundry, { state: "have" }), ctx, null).writes,
+    ).toEqual([
+      {
+        kind: "update",
+        clientId: "c-laundry",
+        patch: {
+          state: "have",
+          quantity: 1,
+          expiresAt: null,
+          why: "Coché au magasin le 04/11",
+          source: "shopping",
+        },
+      },
     ]);
   });
 
@@ -235,5 +248,76 @@ describe("buildDemoItems (D-034)", () => {
       demo.filter((i) => i.state !== "have" && i.expiresAt !== undefined)
         .length,
     ]).toEqual([undefined, "Huile d’olive", 0]);
+  });
+});
+
+describe("toldAtHome (D-069)", () => {
+  const typed = {
+    catalogKey: "onions",
+    aisle: "produce" as const,
+    color: "#E9C27A",
+    isReserve: false,
+  };
+
+  it("creates the item at home, told today, dated like a stowed purchase", () => {
+    expect(toldAtHome(typed, undefined, ctx)).toEqual({
+      kind: "create",
+      item: {
+        clientId: "c-new",
+        catalogKey: "onions",
+        text: undefined,
+        aisle: "produce",
+        state: "have",
+        color: "#E9C27A",
+        quantity: 1,
+        isReserve: false,
+        expiresAt: NOW + SHELF_LIFE_DAYS.produce * DAY_MS,
+        why: "Tu me l’as dit le 04/11",
+        source: "told",
+      },
+    });
+  });
+
+  it("moves a product already on the list home, as if bought", () => {
+    expect(toldAtHome(typed, onions, { ...ctx, locale: "en" })).toEqual({
+      kind: "update",
+      clientId: "c-onions",
+      patch: {
+        state: "have",
+        quantity: 1,
+        expiresAt: NOW + SHELF_LIFE_DAYS.produce * DAY_MS,
+        why: "You told me on 04/11",
+        source: "told",
+      },
+    });
+  });
+
+  it("gives a household item no date", () => {
+    const write = toldAtHome(
+      { ...typed, catalogKey: "laundry", aisle: "household" },
+      undefined,
+      ctx,
+    );
+    expect(write.kind === "create" && write.item.expiresAt).toBeUndefined();
+  });
+});
+
+describe("toFieldItem at home (D-069)", () => {
+  it("takes the place and the staple size from the product, or the aisle's default place", () => {
+    const pick = (item: Item) => {
+      const b = toFieldItem(item, NOW, CATALOG);
+      return [b.place, b.staple];
+    };
+    expect([
+      pick(onions),
+      pick({ ...rice, catalogKey: "salt" }),
+      pick({ ...rice, catalogKey: undefined, text: "Kombucha" }),
+      pick({ ...rice, catalogKey: "notInCatalog" }),
+    ]).toEqual([
+      ["basket", false],
+      ["spices", true],
+      ["cupboard", false],
+      ["cupboard", false],
+    ]);
   });
 });

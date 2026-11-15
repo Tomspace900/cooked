@@ -4,8 +4,25 @@
     {
       "name": "maquettes",
       "runtimeExecutable": "python3",
-      "runtimeArgs": ["-m", "http.server", "4173", "--directory", "handoff/maquettes"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "4173",
+        "--directory",
+        "handoff/maquettes"
+      ],
       "port": 4173
+    },
+    {
+      "name": "metro",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "start"
+      ],
+      "env": {
+        "APP_VARIANT": "development"
+      },
+      "port": 8081
     }
   ]
 }

@@ -6,6 +6,8 @@ import {
   GESTURES,
   MOTION,
   PHYSICS,
+  PLACES,
+  type PlaceId,
   POOL_LAYOUT,
   SHELF_LIFE_DAYS,
 } from "@/design/tokens";
@@ -20,7 +22,7 @@ import {
  */
 
 export type BubbleState = "have" | "buy" | "taken";
-/** 0 = frigo, 1 = magasin. */
+/** 0 = chez toi (D-069), 1 = magasin. */
 export type Page = 0 | 1;
 
 /** Ce que les données disent d'un produit (sans dynamique). */
@@ -32,6 +34,10 @@ export type FieldItem = {
    */
   catalogKey?: string;
   aisle: AisleId;
+  /** L'endroit de son produit chez toi (D-069) : son tas sur la page 0. Il ne change pas avec les gestes. */
+  place: PlaceId;
+  /** Un placard toujours là (huile, sel, épices ; D-064) : petite bulle serrée chez toi (D-069). */
+  staple: boolean;
   state: BubbleState;
   color: string;
   quantity: number;
@@ -69,12 +75,17 @@ export type BubbleMemory = Pick<
   "state" | "aisle" | "quantity" | "daysLeft"
 >;
 
+/** Ce qui regroupe un tas : un endroit chez toi (page 0), un rayon au magasin (page 1). */
+export type PoolGroup = PlaceId | AisleId;
+
 export type Pool = {
   page: Page;
-  aisle: AisleId;
+  group: PoolGroup;
   x: number;
   y: number;
   radius: number;
+  /** Rayon maximal : `PHYSICS.pool.max`, sauf réglage du tas (le frigo, chez toi, est plus grand). */
+  max: number;
   labelX: number;
   labelY: number;
   count: number;
@@ -179,6 +190,7 @@ export function levelOf(b: FieldItem): number {
 
 export function radiusOf(b: FieldItem): number {
   "worklet";
+  if (b.state === "have" && b.staple) return PHYSICS.bubble.staple;
   return b.state === "have" && !b.isReserve
     ? PHYSICS.bubble.freshMin + PHYSICS.bubble.freshPerQty * b.quantity
     : PHYSICS.bubble.glass;
@@ -197,20 +209,25 @@ function rank(b: FieldItem): number {
   return b.state === "taken" ? 900 : 0;
 }
 
-export function findPool(field: Field, page: Page, aisle: AisleId): number {
+export function findPool(field: Field, page: Page, group: PoolGroup): number {
   "worklet";
   for (let i = 0; i < field.pools.length; i++) {
     const p = field.pools[i]!;
-    if (p.page === page && p.aisle === aisle) return i;
+    if (p.page === page && p.group === group) return i;
   }
   return -1;
 }
 
-/** Le tas d'une bulle ; un produit non alimentaire « que j'ai » reste au magasin (pas de tas au frigo). */
+/** Le groupe d'une bulle sur sa page : son endroit chez toi, son rayon au magasin. */
+export function groupOf(b: FieldItem): PoolGroup {
+  "worklet";
+  return b.state === "have" ? b.place : b.aisle;
+}
+
+/** Le tas d'une bulle : chaque endroit et chaque rayon a le sien. */
 export function homePoolOf(field: Field, b: FieldItem): number {
   "worklet";
-  const own = findPool(field, pageOf(b.state), b.aisle);
-  return own >= 0 ? own : findPool(field, 1, b.aisle);
+  return Math.max(0, findPool(field, pageOf(b.state), groupOf(b)));
 }
 
 /** Bruit pseudo-aléatoire déterministe (même formule que les maquettes). */
@@ -224,14 +241,14 @@ function createPools(): Pool[] {
   const pools: Pool[] = [];
   const add = (
     page: Page,
-    aisle: AisleId,
-    at: readonly [number, number] | undefined,
+    group: PoolGroup,
+    at: readonly [number, number, number?],
   ) => {
-    if (!at) return;
     const x = at[0] + page * FRAME.width;
     pools.push({
       page,
-      aisle,
+      group,
+      max: at[2] ?? PHYSICS.pool.max,
       x,
       y: at[1],
       radius: PHYSICS.pool.min,
@@ -241,8 +258,8 @@ function createPools(): Pool[] {
       left: 0,
     });
   };
-  AISLES.forEach((a) => {
-    add(0, a.id, POOL_LAYOUT.fridge[a.id]);
+  PLACES.forEach((p) => {
+    add(0, p.id, POOL_LAYOUT.home[p.id]);
   });
   AISLES.forEach((a) => {
     add(1, a.id, POOL_LAYOUT.store[a.id]);
@@ -421,20 +438,19 @@ export function removeBubble(
   push(field, { kind: "removed", index });
 }
 
-/**
- * Une course achetée se range : au frigo avec la durée de son rayon (estimée, D-031) ; le non-alimentaire disparaît.
- * Renvoie vrai si elle est au frigo.
- */
-function stowBubble(field: Field, b: Bubble, fade: boolean): boolean {
+/** Jours avant l'échéance d'une course rangée : la durée de son rayon (D-031) ; sans date pour le non-alimentaire. */
+export function stowDays(aisle: AisleId): number {
   "worklet";
-  if (findPool(field, 0, b.aisle) < 0) {
-    vanish(b, fade);
-    return false;
-  }
+  const days = SHELF_LIFE_DAYS[aisle];
+  return days > 0 ? days : FRESHNESS.noDateDays;
+}
+
+/** Une course achetée se range chez toi, à l'endroit de son produit (D-069), avec la durée de son rayon. */
+function stowBubble(b: Bubble): void {
+  "worklet";
   b.state = "have";
   b.quantity = FULL;
-  b.daysLeft = SHELF_LIFE_DAYS[b.aisle];
-  return true;
+  b.daysLeft = stowDays(b.aisle);
 }
 
 /** Le souffle reçoit une bulle : il rebondit, et son onde bouscule les bulles proches. */
@@ -477,7 +493,8 @@ function arriveToYou(field: Field, index: number): void {
     spawned: [],
     prev,
   };
-  if (stowBubble(field, b, false)) placeAtHome(field, b);
+  stowBubble(b);
+  placeAtHome(field, b);
   push(field, { kind: "bought", index });
 }
 
@@ -553,7 +570,7 @@ export function stepField(field: Field, dtMs: number): number {
     });
     const radiusTarget = count
       ? Math.min(
-          PHYSICS.pool.max,
+          pool.max,
           Math.max(
             PHYSICS.pool.min,
             Math.sqrt(area) * PHYSICS.pool.gain + PHYSICS.pool.pad,
@@ -675,7 +692,7 @@ export function stepField(field: Field, dtMs: number): number {
     for (let j = i + 1; j < n; j++) {
       const c = B[j]!;
       if (!isAlive(c) || pageOf(c.state) !== pageOf(a.state)) continue;
-      const same = c.aisle === a.aisle;
+      const same = groupOf(c) === groupOf(a);
       const dx = c.x - a.x;
       const dy = c.y - a.y;
       const d = Math.hypot(dx, dy) || 0.01;
@@ -814,7 +831,32 @@ export function breatheOut(field: Field, item: FieldItem): number {
   return index;
 }
 
-/** Toucher : au frigo, dire d'où il le sait ; au magasin, mettre dans le panier ou l'en ressortir. */
+/**
+ * Le souffle, chez toi, nomme un produit déjà sur la liste (D-069) : sa bulle quitte le magasin et naît du souffle
+ * pour se ranger chez toi, comme achetée. `item` : la bulle rangée (sans bulle de cette clé, elle naît telle quelle).
+ * Renvoie son index.
+ */
+export function bringHome(field: Field, key: string, item: FieldItem): number {
+  "worklet";
+  for (let i = 0; i < field.bubbles.length; i++) {
+    const b = field.bubbles[i]!;
+    if (b.key !== key || !isAlive(b) || b.state === "have") continue;
+    b.state = "have";
+    b.quantity = item.quantity;
+    b.daysLeft = item.daysLeft;
+    b.x = FRAME.width / 2 + field.page * FRAME.width;
+    b.y = field.height - PHYSICS.breath.fromBottom;
+    b.vx = 0;
+    b.vy = 0;
+    b.scale = 0.3;
+    b.jiggle = 1;
+    if (!field.calm) field.breath.velocity += PHYSICS.breath.kick;
+    return i;
+  }
+  return breatheOut(field, item);
+}
+
+/** Toucher : chez toi, dire d'où il le sait ; au magasin, mettre dans le panier ou l'en ressortir. */
 export function tapBubble(field: Field, index: number): void {
   "worklet";
   const b = field.bubbles[index];
@@ -851,6 +893,8 @@ export function rebuyBubble(field: Field, index: number): number {
       key: `${b.key}-re${field.bubbles.length}`,
       catalogKey: b.catalogKey,
       aisle: b.aisle,
+      place: b.place,
+      staple: b.staple,
       state: "buy",
       color: b.color,
       quantity: 0,
@@ -986,20 +1030,23 @@ export function reviveGhost(field: Field): void {
   push(field, { kind: "revived", index: g.index });
 }
 
-/** La bulle change de rayon (même page) ; renvoie faux si ce rayon n'a pas de tas sur sa page. */
+/**
+ * La bulle change de rayon, au magasin seulement : chez toi, l'endroit est celui du produit, que l'agent corrige
+ * (D-069). Renvoie faux sinon.
+ */
 export function recatTo(field: Field, index: number, aisle: AisleId): boolean {
   "worklet";
   const b = field.bubbles[index];
-  if (!b || !isAlive(b) || b.aisle === aisle) return false;
-  const page = pageOf(b.state);
-  if (findPool(field, page, aisle) < 0) return false;
+  if (!b || !isAlive(b) || b.aisle === aisle || b.state === "have")
+    return false;
+  if (findPool(field, 1, aisle) < 0) return false;
   b.aisle = aisle;
   b.jiggle = 1;
-  push(field, { kind: "recat", index, aisle, page });
+  push(field, { kind: "recat", index, aisle, page: 1 });
   return true;
 }
 
-/** Déposer sur un autre tas de la même page : la bulle change de rayon. */
+/** Déposer sur un autre tas du magasin : la bulle change de rayon. Chez toi, elle rentre dans son tas. */
 export function recatBubble(
   field: Field,
   index: number,
@@ -1008,15 +1055,15 @@ export function recatBubble(
 ): boolean {
   "worklet";
   const b = field.bubbles[index]!;
-  const page = pageOf(b.state);
+  if (b.state === "have") return false;
   for (let i = 0; i < field.pools.length; i++) {
     const p = field.pools[i]!;
-    if (p.page !== page || p.aisle === b.aisle) continue;
+    if (p.page !== 1 || p.group === b.aisle) continue;
     if (
       Math.hypot(x - p.x, y - p.y) <
       Math.max(GESTURES.recatRadiusMin, p.radius + GESTURES.recatRadiusPad)
     )
-      return recatTo(field, index, p.aisle);
+      return recatTo(field, index, p.group as AisleId);
   }
   return false;
 }
@@ -1064,7 +1111,7 @@ export function stowTaken(field: Field): number {
   field.bubbles.forEach((b) => {
     if (!isAlive(b) || b.state !== "taken") return;
     count++;
-    stowBubble(field, b, true);
+    stowBubble(b);
   });
   if (count) push(field, { kind: "stowed", count });
   return count;

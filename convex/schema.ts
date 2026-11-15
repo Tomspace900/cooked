@@ -11,6 +11,18 @@ export const aisle = v.union(
   v.literal("household"),
 );
 
+/**
+ * Endroits de la maison (D-069) : où vit un produit chez toi, distinct de son rayon au magasin. Mêmes clés que
+ * `PLACES` dans src/design/tokens.ts.
+ */
+export const place = v.union(
+  v.literal("fridge"),
+  v.literal("cupboard"),
+  v.literal("spices"),
+  v.literal("basket"),
+  v.literal("household"),
+);
+
 /** have = je l'ai · buy = à prendre · taken = dans le panier. */
 export const itemState = v.union(
   v.literal("have"),
@@ -38,6 +50,11 @@ export const productFields = {
   /** Identifiant stable, en anglais (camelCase) : la `catalogKey` des items et des recettes. */
   key: v.string(),
   aisle,
+  /**
+   * Où il vit chez toi (D-069) : un seul endroit par produit, que l'agent corrige. Facultatif pour les produits
+   * d'avant D-069 : l'app retombe sur l'endroit par défaut de son rayon, et `products:seed` le complète.
+   */
+  place: v.optional(place),
   /** Couleur physique du produit (une bulle, une goutte). */
   color: v.string(),
   name: bilingual,

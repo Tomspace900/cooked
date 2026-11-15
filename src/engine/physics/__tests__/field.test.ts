@@ -1,14 +1,23 @@
-import { FRAME, MOTION, PHYSICS, SHELF_LIFE_DAYS } from "@/design/tokens";
+import {
+  FRAME,
+  FRESHNESS,
+  MOTION,
+  PHYSICS,
+  SHELF_LIFE_DAYS,
+} from "@/design/tokens";
 import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import {
+  bringHome,
   createField,
   type Field,
   type FieldItem,
   goToPage,
+  groupOf,
   hitBubble,
   holdBubble,
   isSettled,
   pageOf,
+  radiusOf,
   recatBubble,
   releaseBubble,
   reviveGhost,
@@ -32,6 +41,8 @@ function snapshot(field: Field): number[] {
 
 const chicken: FieldItem = {
   key: "chicken",
+  place: "fridge",
+  staple: false,
   aisle: "meat",
   state: "have",
   color: "#F2B8A0",
@@ -41,6 +52,8 @@ const chicken: FieldItem = {
 };
 const onions: FieldItem = {
   key: "onions",
+  place: "basket",
+  staple: false,
   aisle: "produce",
   state: "buy",
   color: "#E9C27A",
@@ -50,6 +63,8 @@ const onions: FieldItem = {
 };
 const laundry: FieldItem = {
   key: "laundry",
+  place: "household",
+  staple: false,
   aisle: "household",
   state: "buy",
   color: "#8EC1F2",
@@ -60,6 +75,8 @@ const laundry: FieldItem = {
 
 const rice: FieldItem = {
   key: "rice",
+  place: "cupboard",
+  staple: false,
   aisle: "grocery",
   state: "have",
   color: "#EFE6D2",
@@ -114,7 +131,7 @@ describe("stepField", () => {
     expect(isSettled(field, energy)).toBe(true);
   });
 
-  it("keeps 22 px between heaps of different aisles once settled", () => {
+  it("keeps 22 px between heaps of different places or aisles once settled", () => {
     const field = createField(DEMO_ITEMS);
     field.calm = true;
     run(field, 60 * 20);
@@ -123,7 +140,8 @@ describe("stepField", () => {
       live
         .slice(i + 1)
         .filter(
-          (c) => pageOf(c.state) === pageOf(a.state) && c.aisle !== a.aisle,
+          (c) =>
+            pageOf(c.state) === pageOf(a.state) && groupOf(c) !== groupOf(a),
         )
         .filter(
           (c) =>
@@ -185,11 +203,16 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
     ]);
   });
 
-  it("lets a household item vanish once bought", () => {
+  it("puts a bought household item away at home, without a date (D-069)", () => {
     const field = createField([laundry], 1);
     run(field, 120);
     dropOnBreath(field, 0);
-    expect(field.bubbles[0]!.dead).toBe(true);
+    const b = field.bubbles[0]!;
+    expect([b.dead, b.state, b.daysLeft]).toEqual([
+      false,
+      "have",
+      FRESHNESS.noDateDays,
+    ]);
   });
 
   it("finishes a fresh fridge bubble, dropped or thrown towards the breath", () => {
@@ -255,7 +278,7 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
       1,
     );
     run(field, 120);
-    const dairy = field.pools.find((p) => p.page === 1 && p.aisle === "dairy")!;
+    const dairy = field.pools.find((p) => p.page === 1 && p.group === "dairy")!;
     const b = field.bubbles[0]!;
     const origin = { x: b.x, y: b.y };
     b.x = dairy.x;
@@ -386,17 +409,90 @@ describe("fridge gestures", () => {
     ]);
   });
 
-  it("moves a bubble to another aisle when dropped on its heap", () => {
+  it("keeps a bubble in its place at home when dropped on another heap (D-069)", () => {
+    const field = createField([chicken, rice]);
+    run(field, 120);
+    const cupboard = field.pools.find(
+      (p) => p.page === 0 && p.group === "cupboard",
+    )!;
+    expect([
+      recatBubble(field, 0, cupboard.x, cupboard.y),
+      field.bubbles[0]!.aisle,
+      field.bubbles[0]!.place,
+    ]).toEqual([false, "meat", "fridge"]);
+  });
+
+  it("moves a store bubble to another aisle when dropped on its heap", () => {
+    const field = createField(
+      [onions, { ...onions, key: "milk", aisle: "dairy" }],
+      1,
+    );
+    run(field, 120);
+    const dairy = field.pools.find((p) => p.page === 1 && p.group === "dairy")!;
+    recatBubble(field, 0, dairy.x, dairy.y);
+    expect(field.bubbles[0]!.aisle).toBe("dairy");
+  });
+});
+
+describe("at home, by place (D-069)", () => {
+  it("gathers bubbles by place at home and by aisle at the store", () => {
     const field = createField([
       chicken,
-      { ...chicken, key: "zucchini", aisle: "produce" },
+      { ...rice, key: "pasta", aisle: "grocery", place: "cupboard" },
+      { ...rice, key: "soy", place: "spices" },
+      { ...onions, state: "have", quantity: 1, daysLeft: 6 },
+      onions,
     ]);
-    run(field, 120);
-    const produce = field.pools.find(
-      (p) => p.page === 0 && p.aisle === "produce",
-    )!;
-    recatBubble(field, 0, produce.x, produce.y);
-    expect(field.bubbles[0]!.aisle).toBe("produce");
+    run(field, 60);
+    expect(
+      field.bubbles.map((b) => {
+        const pool = field.pools.find(
+          (p) => p.page === pageOf(b.state) && p.group === groupOf(b),
+        )!;
+        return [pool.page, pool.group];
+      }),
+    ).toEqual([
+      [0, "fridge"],
+      [0, "cupboard"],
+      [0, "spices"],
+      [0, "basket"],
+      [1, "produce"],
+    ]);
+  });
+
+  it("draws a staple as a small bubble at home, a full-size glass at the store", () => {
+    const salt: FieldItem = { ...rice, key: "salt", staple: true };
+    expect([
+      radiusOf(salt),
+      radiusOf({ ...salt, state: "buy" }),
+      radiusOf(rice),
+    ]).toEqual([
+      PHYSICS.bubble.staple,
+      PHYSICS.bubble.glass,
+      PHYSICS.bubble.glass,
+    ]);
+  });
+
+  it("brings a listed bubble home from the breath, or breathes a new one out", () => {
+    const field = createField([onions, chicken]);
+    run(field, 60);
+    const home = {
+      ...onions,
+      state: "have" as const,
+      quantity: 1,
+      daysLeft: 6,
+    };
+    const moved = bringHome(field, "onions", home);
+    const born = bringHome(field, "lemons", { ...home, key: "lemons" });
+    run(field, 60 * 5);
+    expect([
+      moved,
+      field.bubbles[0]!.state,
+      field.bubbles[0]!.x < FRAME.width,
+      born,
+      field.bubbles[2]!.key,
+      field.bubbles[2]!.state,
+    ]).toEqual([0, "have", true, 2, "lemons", "have"]);
   });
 });
 

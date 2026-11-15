@@ -117,16 +117,24 @@ function identityOf(item: { catalogKey?: string; text?: string }): string {
   return item.catalogKey ?? `text:${normalize(item.text ?? "")}`;
 }
 
-/** Le même produit est déjà à prendre ou dans le panier : on ne l'ajoute pas deux fois (handoff/docs/06). */
-export function isAlreadyListed(
-  items: readonly ListedItem[],
+/** L'item du même produit déjà à prendre ou dans le panier, s'il y en a un. */
+export function listedItemOf<T extends ListedItem>(
+  items: readonly T[],
   candidate: { catalogKey?: string; text?: string },
-): boolean {
+): T | undefined {
   const id = identityOf(candidate);
-  return items.some(
+  return items.find(
     (item) =>
       item.state !== "have" &&
       item.removedAt === undefined &&
       identityOf(item) === id,
   );
+}
+
+/** Le même produit est déjà à prendre ou dans le panier : on ne l'ajoute pas deux fois (handoff/docs/06). */
+export function isAlreadyListed(
+  items: readonly ListedItem[],
+  candidate: { catalogKey?: string; text?: string },
+): boolean {
+  return listedItemOf(items, candidate) !== undefined;
 }

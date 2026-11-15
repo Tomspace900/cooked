@@ -8,8 +8,9 @@ import {
   type ThemeName,
 } from "@/design/tokens";
 import type { BlobGradient, SceneBlob } from "@/engine/physics/dishStage";
-import { aisleName, whenLabel } from "@/features/fridge/fieldMessages";
+import { placeName, whenLabel } from "@/features/fridge/fieldMessages";
 import { daysLeftOf } from "@/features/fridge/logic/fieldItems";
+import { homeTraits } from "@/features/fridge/logic/places";
 import { type Locale, translate } from "@/i18n/translate";
 import type { DishLabel } from "@/ui/DishLabels";
 import { ingredientName, moodLabel } from "./dishMessages";
@@ -75,6 +76,7 @@ function dropNote(
   drop: HangingDrop,
   now: number,
   today: Date,
+  catalog: readonly Product[],
 ): string {
   if (drop.kind === "missing")
     return translate(
@@ -83,7 +85,10 @@ function dropNote(
     );
   const days = daysLeftOf(drop.item, now);
   if (drop.item.isReserve || days >= FRESHNESS.stockDays)
-    return aisleName(locale, drop.item.aisle, 0).toLowerCase();
+    return placeName(
+      locale,
+      homeTraits(drop.item, catalog).place,
+    ).toLowerCase();
   const when = whenLabel(locale, days, today);
   return drop.orange ? translate(locale, "dish.drop.orange", { when }) : when;
 }
@@ -163,7 +168,7 @@ export function dishScene(input: {
         drop.catalogKey,
         true,
       ).toLowerCase(),
-      note: dropNote(locale, drop, now, today),
+      note: dropNote(locale, drop, now, today, catalog),
       ink: th.ink,
       noteInk: orange
         ? th.urgent

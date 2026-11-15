@@ -1,20 +1,37 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { v } from "convex/values";
+import { type Infer, v } from "convex/values";
 import {
   internalMutation,
   internalQuery,
   type MutationCtx,
   query,
 } from "./_generated/server";
+import type { aisle, place } from "./schema";
 import { productFields } from "./schema";
 import { SEED_PRODUCTS } from "./seed/catalog";
 
 /** Assez pour un catalogue qui grandit avec l'agent ; à paginer s'il dépasse un jour. */
 const MAX_PRODUCTS = 2000;
-/** Un mot inconnu devient un produit d'épicerie, comme en Phase 1 (D-063). */
+/** Un mot inconnu devient un produit d'épicerie, comme en Phase 1 (D-063), rangé au placard (D-069). */
+const UNKNOWN_AISLE = "grocery";
 const UNKNOWN_COLOR = "#E3C07A";
 
 const productInput = v.object(productFields);
+
+type Aisle = Infer<typeof aisle>;
+type Place = Infer<typeof place>;
+
+/**
+ * L'endroit par défaut d'un produit selon son rayon (D-069), quand rien ne le dit : un mot inconnu (épicerie) va
+ * au placard. Même table que `DEFAULT_PLACE` dans src/features/fridge/logic/places.ts (l'app ne lit pas Convex).
+ */
+export const DEFAULT_PLACE: Record<Aisle, Place> = {
+  produce: "fridge",
+  dairy: "fridge",
+  meat: "fridge",
+  grocery: "cupboard",
+  household: "household",
+};
 
 /** Les produits. `null` tant que la session n'est pas confirmée : la copie du téléphone reste intacte. */
 export const list = query({
@@ -34,7 +51,8 @@ export const keys = internalQuery({
 
 /**
  * Amorce le catalogue (`pnpm products:seed`, et le build `preview` après le déploiement de `prod`) : n'ajoute que
- * les clés absentes ; un produit complété par l'agent n'est jamais écrasé.
+ * les clés absentes ; un produit complété par l'agent n'est jamais écrasé. Complète aussi l'endroit (D-069) des
+ * produits qui n'en ont pas : celui du catalogue de départ, sinon celui de leur rayon.
  */
 export const seed = internalMutation({
   args: {},
@@ -51,7 +69,91 @@ export const seed = internalMutation({
         return 1;
       }),
     );
-    return { added: added.reduce((a: number, b: number) => a + b, 0) };
+    const unplaced = (await ctx.db.query("products").take(MAX_PRODUCTS)).filter(
+      (p) => p.place === undefined,
+    );
+    await Promise.all(
+      unplaced.map((p) =>
+        ctx.db.patch("products", p._id, {
+          place:
+            SEED_PRODUCTS.find((s) => s.key === p.key)?.place ??
+            DEFAULT_PLACE[p.aisle],
+          updatedAt: now,
+        }),
+      ),
+    );
+    return {
+      added: added.reduce((a: number, b: number) => a + b, 0),
+      placed: unplaced.length,
+    };
+  },
+});
+
+/**
+ * Renomme la clé d'un produit (D-070 : `penne` → `pasta`), sans perte : le produit, les items et les recettes de
+ * tous les comptes (ingrédients et renvois des étapes). Si la nouvelle clé existe déjà (amorcée avant la migration),
+ * elle est gardée, reçoit les mots-clés de l'ancienne, et l'ancien produit est retiré. Rejouable : sans l'ancienne
+ * clé nulle part, rien ne change. Lit les tables entières (`collect`) : une migration ponctuelle ne doit rien oublier.
+ */
+export const renameKey = internalMutation({
+  args: { from: v.string(), to: v.string() },
+  handler: async (ctx, { from, to }) => {
+    const now = Date.now();
+    const byKey = (key: string) =>
+      ctx.db
+        .query("products")
+        .withIndex("by_key", (q) => q.eq("key", key))
+        .unique();
+    const source = await byKey(from);
+    const target = await byKey(to);
+    if (source && target) {
+      const merge = (a: string[], b: string[]) => [...new Set([...a, ...b])];
+      await ctx.db.patch("products", target._id, {
+        keywords: {
+          fr: merge(target.keywords.fr, source.keywords.fr),
+          en: merge(target.keywords.en, source.keywords.en),
+        },
+        updatedAt: now,
+      });
+      await ctx.db.delete("products", source._id);
+    } else if (source)
+      await ctx.db.patch("products", source._id, { key: to, updatedAt: now });
+
+    const items = (await ctx.db.query("items").collect()).filter(
+      (item) => item.catalogKey === from,
+    );
+    await Promise.all(
+      items.map((item) =>
+        ctx.db.patch("items", item._id, { catalogKey: to, updatedAt: now }),
+      ),
+    );
+
+    const swap = (key: string) => (key === from ? to : key);
+    const recipes = (await ctx.db.query("recipes").collect()).filter(
+      (recipe) =>
+        recipe.ingredients.some((i) => i.catalogKey === from) ||
+        recipe.steps.some((step) => step.ingredients.includes(from)),
+    );
+    await Promise.all(
+      recipes.map((recipe) =>
+        ctx.db.patch("recipes", recipe._id, {
+          ingredients: recipe.ingredients.map((i) => ({
+            ...i,
+            catalogKey: swap(i.catalogKey),
+          })),
+          steps: recipe.steps.map((step) => ({
+            ...step,
+            ingredients: step.ingredients.map(swap),
+          })),
+          updatedAt: now,
+        }),
+      ),
+    );
+    return {
+      product: source ? (target ? "merged" : "renamed") : "absent",
+      items: items.length,
+      recipes: recipes.map((r) => r.key),
+    };
   },
 });
 
@@ -131,7 +233,8 @@ export async function productForText(
   const name = text.trim();
   await ctx.db.insert("products", {
     key,
-    aisle: "grocery",
+    aisle: UNKNOWN_AISLE,
+    place: DEFAULT_PLACE[UNKNOWN_AISLE],
     color: UNKNOWN_COLOR,
     name: { fr: name, en: name },
     keywords: { fr: [], en: [] },

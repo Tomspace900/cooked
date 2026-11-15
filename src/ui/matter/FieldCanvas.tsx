@@ -60,6 +60,7 @@ export function FieldCanvas({
     if (!semiBold || !bold || !medium) return null;
     return {
       labels: TYPE.bubbleLabel.map((size) => Skia.Font(semiBold, size)),
+      staple: Skia.Font(semiBold, TYPE.stapleLabel),
       when: Skia.Font(bold, TYPE.bubbleWhen),
       poolName: Skia.Font(bold, TYPE.poolName),
       poolCount: Skia.Font(medium, TYPE.poolCount),
@@ -82,6 +83,7 @@ export function FieldCanvas({
             palette,
             fonts,
             labels: texts.labels,
+            stapleLabels: texts.stapleLabels,
             pools: texts.pools,
             when: texts.when,
             seeds,

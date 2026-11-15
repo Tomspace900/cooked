@@ -18,6 +18,7 @@ import type { Light } from "@/design/light";
 import {
   FIELD_GOO,
   MATTER,
+  PHYSICS,
   type Rgb,
   THEMES,
   type ThemeName,
@@ -113,6 +114,8 @@ export type MatterKit = {
   orbBlur: SkMaskFilter;
   bandBlur: SkImageFilter;
   labels: Record<string, LabelLayout>;
+  /** Nom d'une petite bulle de placard chez toi (D-069) : une ou deux lignes. */
+  stapleLabels: Record<string, LabelLayout[]>;
   when: LabelLayout[];
   titles: Record<string, TrackedTitle>;
 };
@@ -122,6 +125,8 @@ const BAND_FADE = 0.76;
 const BAND_BLUR = 22;
 const ORB_BLUR = 2;
 const UNDER_DARKEN = 0.35;
+/** Marge (px du cadre) entre le nom d'une petite bulle de placard et son bord. */
+const STAPLE_LABEL_PAD = 6;
 const BLACK: Rgb = [0, 0, 0];
 
 function transparent(rgbaString: string): string {
@@ -182,6 +187,22 @@ function layout(text: string, font: SkFont): LabelLayout {
   return { text, font, width: font.getTextWidth(text) };
 }
 
+/**
+ * Le nom d'une petite bulle de placard : une ligne s'il tient dans la bulle, sinon deux, coupées à l'espace le plus
+ * proche du milieu (« Paprika / fumé »). Un seul mot trop long déborde un peu.
+ */
+function stapleLines(text: string, font: SkFont): LabelLayout[] {
+  const fits = 2 * PHYSICS.bubble.staple - STAPLE_LABEL_PAD;
+  const spaces = [...text].flatMap((c, i) => (c === " " ? [i] : []));
+  if (font.getTextWidth(text) <= fits || !spaces.length)
+    return [layout(text, font)];
+  const middle = text.length / 2;
+  const cut = spaces.reduce((best, i) =>
+    Math.abs(i - middle) < Math.abs(best - middle) ? i : best,
+  );
+  return [layout(text.slice(0, cut), font), layout(text.slice(cut + 1), font)];
+}
+
 /** Taille de police d'une étiquette de bulle selon sa longueur (handoff/docs/03 §2). */
 function labelFont(fonts: SkFont[], text: string): SkFont {
   if (text.length > 10) return fonts[3]!;
@@ -208,8 +229,9 @@ export type KitInput = {
   theme: ThemeName;
   light: Light;
   palette: readonly string[];
-  fonts: { labels: SkFont[]; when: SkFont; poolName: SkFont };
+  fonts: { labels: SkFont[]; staple: SkFont; when: SkFont; poolName: SkFont };
   labels: Record<string, string>;
+  stapleLabels: Record<string, string>;
   pools: Record<string, string>;
   when: string[];
   seeds: { color: string; glow: string }[];
@@ -238,6 +260,10 @@ export function createMatterKit(input: KitInput): MatterKit {
   const labels: Record<string, LabelLayout> = {};
   Object.entries(input.labels).forEach(([key, text]) => {
     labels[key] = layout(text, labelFont(fonts.labels, text));
+  });
+  const stapleLabels: Record<string, LabelLayout[]> = {};
+  Object.entries(input.stapleLabels).forEach(([key, text]) => {
+    stapleLabels[key] = stapleLines(text, fonts.staple);
   });
   const titles: Record<string, TrackedTitle> = {};
   Object.entries(input.pools).forEach(([key, text]) => {
@@ -397,6 +423,7 @@ export function createMatterKit(input: KitInput): MatterKit {
       null,
     ),
     labels,
+    stapleLabels,
     when: input.when.map((text) => layout(text, fonts.when)),
     titles,
   };

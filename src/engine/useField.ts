@@ -13,6 +13,7 @@ import { type AisleId, FRAME, GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
   breatheOut,
+  bringHome,
   createField,
   type Field,
   type FieldEvent,
@@ -63,7 +64,7 @@ export type BubbleSnapshot = FieldItem & {
 
 /**
  * Équivalents TalkBack des gestes : toucher, maintenir, enlever (lancer de côté), amener vers toi (vers le souffle)
- * et déposer sur le tas d'un autre rayon.
+ * et, au magasin, déposer sur le tas d'un autre rayon.
  */
 export type A11yAction =
   | "tap"
@@ -121,6 +122,8 @@ export type FieldController = {
   setPage: (page: Page) => void;
   /** Une bulle naît du souffle (ajout au clavier). */
   breatheOut: (item: FieldItem) => void;
+  /** Le souffle chez toi nomme un produit de la liste : sa bulle (`key`) se range chez toi (D-069). */
+  bringHome: (key: string, item: FieldItem) => void;
   /** Le souffle écoute : il reste gonflé tant que la saisie est ouverte. */
   setBreathOpen: (open: boolean) => void;
   leave: () => void;
@@ -224,6 +227,8 @@ export function useField(
               key: b.key,
               catalogKey: b.catalogKey,
               aisle: b.aisle,
+              place: b.place,
+              staple: b.staple,
               state: b.state,
               color: b.color,
               quantity: b.quantity,
@@ -531,6 +536,17 @@ export function useField(
     [field, setActive],
   );
 
+  const bringHomeItem = useCallback(
+    (key: string, item: FieldItem) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        bringHome(field.value, key, item);
+      });
+    },
+    [field, setActive],
+  );
+
   const setBreathOpen = useCallback(
     (open: boolean) => {
       setActive(true);
@@ -553,6 +569,7 @@ export function useField(
     setPage,
     leave,
     breatheOut: breatheOutItem,
+    bringHome: bringHomeItem,
     setBreathOpen,
   };
 }

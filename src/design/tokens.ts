@@ -202,6 +202,16 @@ export const AISLES = [
 ] as const;
 export type AisleId = (typeof AISLES)[number]["id"];
 
+/** Endroits de la maison (D-069) : les tas de la page « Chez toi », dans cet ordre. Mêmes clés que `place` (Convex). */
+export const PLACES = [
+  { id: "fridge" },
+  { id: "cupboard" },
+  { id: "spices" },
+  { id: "basket" },
+  { id: "household" },
+] as const;
+export type PlaceId = (typeof PLACES)[number]["id"];
+
 /**
  * Familles de polices statiques (D-019). Sous Android, le nom de famille est le nom du fichier
  * embarqué par le plugin expo-font.
@@ -227,6 +237,8 @@ export const TYPE = {
   poolTracking: 0.14,
   poolCount: 12,
   bubbleLabel: [11, 10.5, 9.5, 9] as const,
+  /** Nom sur une petite bulle de placard (D-069), sur une ou deux lignes. */
+  stapleLabel: 8,
   bubbleWhen: 10,
   seedLabel: 10.5,
   dishTitle: 26,
@@ -329,7 +341,14 @@ export const PHYSICS = {
   },
   takenScale: 0.86,
   pool: { min: 48, max: 92, empty: 34, gain: 1.15, pad: 18, bubblePad: 4 },
-  bubble: { freshMin: 24, freshPerQty: 6, glass: 28, defaultQty: 0.5 },
+  /** `staple` : petite bulle serrée d'un placard chez toi (huile, sel, épices ; D-069). */
+  bubble: {
+    freshMin: 24,
+    freshPerQty: 6,
+    glass: 28,
+    staple: 19,
+    defaultQty: 0.5,
+  },
   reserveMinLevel: 0.06,
   labelOffset: 40,
   /** Énergie cinétique (px²/image) sous laquelle le champ est considéré immobile. */
@@ -357,18 +376,21 @@ export const PHYSICS = {
 export const FRAME = { width: 390, height: 844 } as const;
 
 /**
- * Centres des tas (px dans le cadre 390) : page 0 = frigo, page 1 = magasin (décalée d'une largeur de cadre).
- * Positions reprises de handoff/maquettes/CopiloteFrigo.dc.html.
+ * Centres des tas (px dans le cadre 390), et rayon maximal s'il diffère de `PHYSICS.pool.max` : page 0 = chez toi,
+ * un tas par endroit (D-069) ; page 1 = magasin, un tas par rayon (décalée d'une largeur de cadre). Le magasin
+ * reprend handoff/maquettes/CopiloteFrigo.dc.html. Chez toi, le frigo a le grand tas (le frais y est gros et
+ * nombreux), la corbeille et le ménage de petits ; les placards serrés tiennent dans un tas normal.
  */
-export const POOL_LAYOUT: Record<
-  "fridge" | "store",
-  Partial<Record<AisleId, readonly [number, number]>>
-> = {
-  fridge: {
-    produce: [100, 566],
-    dairy: [100, 296],
-    meat: [292, 290],
-    grocery: [292, 560],
+export const POOL_LAYOUT: {
+  home: Record<PlaceId, readonly [number, number, number?]>;
+  store: Record<AisleId, readonly [number, number, number?]>;
+} = {
+  home: {
+    fridge: [140, 272, 120],
+    basket: [322, 236, 58],
+    cupboard: [100, 500],
+    spices: [290, 482],
+    household: [196, 660, 60],
   },
   store: {
     produce: [104, 236],
@@ -379,7 +401,10 @@ export const POOL_LAYOUT: Record<
   },
 };
 
-/** Durées de conservation par défaut au rangement, en jours (handoff/docs/06, règles métier). */
+/**
+ * Durées de conservation par défaut au rangement, en jours (handoff/docs/06, règles métier). 0 : pas de date (le
+ * non-alimentaire, rangé chez toi depuis D-069).
+ */
 export const SHELF_LIFE_DAYS: Record<AisleId, number> = {
   meat: 3,
   dairy: 7,
@@ -391,6 +416,8 @@ export const SHELF_LIFE_DAYS: Record<AisleId, number> = {
 /** Seuils métier de la matière. */
 export const FRESHNESS = {
   urgentDays: 2,
+  /** Jours restants d'un produit sans date (réserve, non-alimentaire) : loin de toute urgence. */
+  noDateDays: 999,
   lowReserve: 0.25,
   stockDays: 30,
   weekdayMaxDays: 6,

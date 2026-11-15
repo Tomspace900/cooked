@@ -34,7 +34,7 @@ function demo(locale: Locale) {
 
 const snapshot = (): BubbleSnapshot[] =>
   demo("fr").items.map((item, index) => ({
-    ...toFieldItem(item, WEDNESDAY.getTime()),
+    ...toFieldItem(item, WEDNESDAY.getTime(), CATALOG),
     index,
     x: 0,
     y: 0,
@@ -56,7 +56,7 @@ describe("whenLabel", () => {
 
 describe("fridgeWhisper", () => {
   it("names what to finish soon, the most urgent first, then the almost empty reserves not already on the list", () => {
-    // Les penne sont presque vides, mais déjà à prendre au magasin : le bandeau n'en parle pas (handoff/docs/06).
+    // Les pâtes sont presque vides, mais déjà à prendre au magasin : le bandeau n'en parle pas (handoff/docs/06).
     expect(fridgeWhisper("fr", snapshot(), WEDNESDAY, fr)).toBe(
       "À finir vite : poulet demain, crème vendredi et steak vendredi. Presque plus de soja.",
     );
@@ -68,7 +68,7 @@ describe("fridgeWhisper", () => {
   it("stays calm when nothing presses", () => {
     const calm = snapshot().filter((b) => b.state !== "have");
     expect(fridgeWhisper("fr", calm, WEDNESDAY, fr)).toBe(
-      "Rien ne presse dans ton frigo.",
+      "Rien ne presse chez toi.",
     );
   });
 });
@@ -119,18 +119,18 @@ describe("noticeText", () => {
       ),
     ).toBe("Blancs de poulet · à finir demain. Coché au magasin le 31/10.");
   });
-  it("says where a bought item went, with an estimated date (D-027, D-031)", () => {
+  it("says where at home a bought item went, with an estimated date (D-027, D-031, D-069)", () => {
     const bought = [
       { ...bubble("onions"), state: "have" as const, daysLeft: 6 },
       { ...bubble("rice"), state: "have" as const, daysLeft: 300 },
-      bubble("laundry"),
+      { ...bubble("laundry"), state: "have" as const, daysLeft: 999 },
     ].map((b) =>
       noticeText("fr", { kind: "bought", bubble: b }, WEDNESDAY, fr),
     );
     expect(bought).toEqual([
-      "Oignons : au frigo. À finir mardi.",
-      "Riz : rangé au placard.",
-      "Lessive : acheté.",
+      "Oignons → corbeille. À finir mardi.",
+      "Riz → placard.",
+      "Lessive → ménage & salle de bain.",
     ]);
   });
 

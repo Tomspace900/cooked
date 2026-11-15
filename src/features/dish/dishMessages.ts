@@ -166,7 +166,12 @@ export function dropTap(
       ctx.catalog,
     );
     return {
-      message: infoText(locale, toFieldItem(item, ctx.now), ctx.today, names),
+      message: infoText(
+        locale,
+        toFieldItem(item, ctx.now, ctx.catalog),
+        ctx.today,
+        names,
+      ),
       write: null,
     };
   }
@@ -202,7 +207,7 @@ export function dropTap(
   return {
     message: translate(locale, "dish.say.added", {
       label,
-      aisle: lower(aisleName(locale, product.aisle, 1)),
+      aisle: lower(aisleName(locale, product.aisle)),
     }),
     write: { kind: "create", item },
   };

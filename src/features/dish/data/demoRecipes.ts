@@ -260,7 +260,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       { catalogKey: "tomatoes", quantity: 250, unit: "g", main: true },
       { catalogKey: "oil", main: false },
       { catalogKey: "salt", main: false },
-      { catalogKey: "penne", quantity: 120, unit: "g", main: false },
+      { catalogKey: "pasta", quantity: 120, unit: "g", main: false },
       { catalogKey: "mozzarella", quantity: 1, unit: "unit", main: true },
     ],
     colors: {
@@ -338,7 +338,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "gros bouillons", en: "rolling boil" },
         timerTag: { fr: "pâtes", en: "pasta" },
-        ingredients: ["penne"],
+        ingredients: ["pasta"],
       },
       {
         timerSec: 0,
@@ -352,7 +352,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "toi", en: "you" },
         heat: { fr: "", en: "" },
         timerTag: { fr: "", en: "" },
-        ingredients: ["tomatoes", "penne"],
+        ingredients: ["tomatoes", "pasta"],
       },
       {
         timerSec: 60,
@@ -379,7 +379,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     moods: ["lazy", "indulgent"],
     meals: 1,
     ingredients: [
-      { catalogKey: "penne", quantity: 120, unit: "g", main: false },
+      { catalogKey: "pasta", quantity: 120, unit: "g", main: false },
       { catalogKey: "salt", main: false },
       { catalogKey: "mozzarella", quantity: 0.5, unit: "unit", main: true },
       { catalogKey: "thickCream", quantity: 3, unit: "tbsp", main: true },
@@ -414,7 +414,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
         lane: { fr: "casserole", en: "pot" },
         heat: { fr: "gros bouillons", en: "rolling boil" },
         timerTag: { fr: "pâtes", en: "pasta" },
-        ingredients: ["penne", "salt"],
+        ingredients: ["pasta", "salt"],
       },
       {
         timerSec: 0,

@@ -17,6 +17,8 @@ type Props = {
   centered?: boolean;
   /** Ce qui flotte juste au-dessus du champ : les gouttes de suggestion. */
   above?: ReactNode;
+  /** Saisie contrôlée par l'écran (vider le champ quand une goutte est touchée) ; sinon le champ la garde. */
+  value?: string;
   onChangeText?: (text: string) => void;
   /** Entrée : le texte est rendu, le champ reste ouvert et se vide (handoff/docs/04). */
   onSubmit: (text: string) => void;
@@ -41,12 +43,14 @@ export function BreathInput({
   secure = false,
   centered = false,
   above,
+  value,
   onChangeText,
   onSubmit,
 }: Props) {
   const th = THEMES[theme];
   const k = scale;
-  const [text, setText] = useState("");
+  const [own, setOwn] = useState("");
+  const text = value ?? own;
   const keyboard = useAnimatedKeyboard();
   const lift = useAnimatedStyle(() => ({
     bottom:
@@ -68,7 +72,7 @@ export function BreathInput({
         autoFocus
         value={text}
         onChangeText={(next) => {
-          setText(next);
+          setOwn(next);
           onChangeText?.(next);
         }}
         secureTextEntry={secure}
@@ -80,7 +84,7 @@ export function BreathInput({
         onSubmitEditing={() => {
           if (!text) return;
           onSubmit(text);
-          setText("");
+          setOwn("");
           onChangeText?.("");
         }}
         placeholder={placeholder}

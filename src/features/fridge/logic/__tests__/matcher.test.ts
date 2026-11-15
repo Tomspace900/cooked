@@ -1,6 +1,7 @@
 import { CATALOG } from "../../__tests__/catalogFixture";
 import {
   isAlreadyListed,
+  listedItemOf,
   matchProducts,
   normalize,
   productName,
@@ -86,6 +87,13 @@ describe("isAlreadyListed", () => {
     ]).toEqual([true, true]);
   });
 
+  it("finds the listed item itself, to move it home (D-069)", () => {
+    expect([
+      listedItemOf(listed, { text: "ZORGLUB" }),
+      listedItemOf(listed, { catalogKey: "milk" }),
+    ]).toEqual([listed[1], undefined]);
+  });
+
   it("lets a product in the fridge, or one just removed, go on the list", () => {
     expect([
       isAlreadyListed(listed, { catalogKey: "milk" }),
@@ -95,6 +103,15 @@ describe("isAlreadyListed", () => {
 });
 
 describe("seed catalog (convex/seed/catalog.ts)", () => {
+  it("puts every product in one place at home (D-069), and names pasta « pasta » (D-070)", () => {
+    expect(CATALOG.filter((p) => !p.place).map((p) => p.key)).toEqual([]);
+    expect([
+      CATALOG.some((p) => p.key === "penne"),
+      first("penne")?.key,
+      first("spaghetti")?.key,
+    ]).toEqual([false, "pasta", "pasta"]);
+  });
+
   it("names every product in both languages, with unique keys", () => {
     const keys = new Set(CATALOG.map((p) => p.key));
     const missing = CATALOG.filter(

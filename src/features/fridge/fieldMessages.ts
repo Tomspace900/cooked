@@ -1,4 +1,4 @@
-import { FRESHNESS } from "@/design/tokens";
+import { type AisleId, FRESHNESS, type PlaceId } from "@/design/tokens";
 import { type FieldItem, isUrgent } from "@/engine/physics/field";
 import type { BubbleSnapshot, FieldNotice } from "@/engine/useField";
 import type { ItemNames } from "@/features/fridge/logic/fieldItems";
@@ -34,14 +34,21 @@ export function whenLabels(locale: Locale, today: Date): string[] {
   );
 }
 
-export function aisleName(
-  locale: Locale,
-  aisle: FieldItem["aisle"],
-  page: number,
-): string {
-  if (page === 0 && aisle === "grocery")
-    return translate(locale, "aisle.grocery.fridge");
+/** Le nom d'un rayon du magasin (D-030). */
+export function aisleName(locale: Locale, aisle: AisleId): string {
   return translate(locale, `aisle.${aisle}` as MessageKey);
+}
+
+/** Le nom d'un endroit de la maison (D-069). */
+export function placeName(locale: Locale, place: PlaceId): string {
+  return translate(locale, `place.${place}` as MessageKey);
+}
+
+/** Le tas d'une bulle, nommé : son endroit chez toi, son rayon au magasin. */
+export function groupName(locale: Locale, b: FieldItem): string {
+  return b.state === "have"
+    ? placeName(locale, b.place)
+    : aisleName(locale, b.aisle);
 }
 
 /** Ce que le copilote dit d'un produit au frigo quand on le touche. */
@@ -107,15 +114,18 @@ export function noticeText(
       return translate(locale, "say.finished", { short });
     case "emptied":
       return translate(locale, "say.emptied", { short });
-    case "bought":
+    case "bought": {
       if (b.state !== "have")
         return translate(locale, "say.bought.gone", { short });
+      const place = placeName(locale, b.place).toLowerCase();
       if (b.daysLeft >= FRESHNESS.stockDays)
-        return translate(locale, "say.bought.cupboard", { short });
+        return translate(locale, "say.bought.cupboard", { short, place });
       return translate(locale, "say.bought.fridge", {
         short,
+        place,
         when: whenLabel(locale, b.daysLeft, today),
       });
+    }
     case "removed":
       return translate(locale, "say.removed", { short });
     case "revived":
@@ -123,11 +133,7 @@ export function noticeText(
     case "recat":
       return translate(locale, "say.recat", {
         short,
-        aisle: aisleName(
-          locale,
-          notice.aisle ?? b.aisle,
-          notice.page ?? 0,
-        ).toLowerCase(),
+        aisle: aisleName(locale, notice.aisle ?? b.aisle).toLowerCase(),
       });
   }
   return null;
@@ -206,20 +212,20 @@ export function a11yLabel(
   names: ItemNames,
 ): string {
   const label = names.full(b.key);
-  const aisle = aisleName(locale, b.aisle, b.state === "have" ? 0 : 1);
+  const where = groupName(locale, b);
   if (b.state === "buy")
-    return translate(locale, "a11y.bubble.buy", { label, aisle });
+    return translate(locale, "a11y.bubble.buy", { label, where });
   if (b.state === "taken")
-    return translate(locale, "a11y.bubble.taken", { label, aisle });
+    return translate(locale, "a11y.bubble.taken", { label, where });
   if (b.isReserve)
     return translate(locale, "a11y.bubble.reserve", {
       label,
-      aisle,
+      where,
       percent: Math.round(b.quantity * PERCENT),
     });
   return translate(locale, "a11y.bubble.have", {
     label,
-    aisle,
+    where,
     status: whenLabel(locale, b.daysLeft, today),
   });
 }

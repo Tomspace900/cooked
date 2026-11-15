@@ -18,6 +18,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "cream",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 2,
     quantity: 0.35,
@@ -28,6 +30,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "mozzarella",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 3,
     quantity: 0.55,
@@ -39,6 +43,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "parmesan",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 40,
     quantity: 0.6,
@@ -49,6 +55,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "eggs",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 9,
     quantity: 0.7,
@@ -59,6 +67,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "butter",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 12,
     quantity: 0.4,
@@ -70,6 +80,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "yogurt",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 6,
     quantity: 0.5,
@@ -81,6 +93,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "milk",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 5,
     quantity: 0.35,
@@ -91,6 +105,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "chicken",
     aisle: "meat",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 1,
     quantity: 1,
@@ -102,6 +118,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "ham",
     aisle: "meat",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 4,
     quantity: 0.5,
@@ -113,6 +131,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "steak",
     aisle: "meat",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 2,
     quantity: 0.8,
@@ -124,6 +144,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "zucchini",
     aisle: "produce",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 4,
     quantity: 0.7,
@@ -135,6 +157,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "tomatoes",
     aisle: "produce",
+    place: "basket",
+    staple: false,
     state: "have",
     daysLeft: 5,
     quantity: 0.6,
@@ -146,6 +170,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "sweetPotato",
     aisle: "produce",
+    place: "basket",
+    staple: false,
     state: "have",
     daysLeft: 10,
     quantity: 0.9,
@@ -156,6 +182,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "apples",
     aisle: "produce",
+    place: "basket",
+    staple: false,
     state: "have",
     daysLeft: 8,
     quantity: 0.6,
@@ -166,6 +194,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "lemons",
     aisle: "produce",
+    place: "fridge",
+    staple: false,
     state: "have",
     daysLeft: 14,
     quantity: 0.3,
@@ -176,6 +206,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "rice",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "have",
     daysLeft: 120,
     quantity: 0.8,
@@ -186,6 +218,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "noodles",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "have",
     daysLeft: 200,
     quantity: 0.6,
@@ -196,6 +230,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "soy",
     aisle: "grocery",
+    place: "spices",
+    staple: false,
     state: "have",
     daysLeft: 300,
     quantity: 0.15,
@@ -204,8 +240,10 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     why: "why.estimated",
   },
   {
-    key: "penne",
+    key: "pasta",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "have",
     daysLeft: 300,
     quantity: 0.12,
@@ -216,6 +254,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "oil",
     aisle: "grocery",
+    place: "spices",
+    staple: false,
     state: "have",
     daysLeft: 300,
     quantity: 0.55,
@@ -226,6 +266,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "mushrooms",
     aisle: "produce",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -237,6 +279,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "leeks",
     aisle: "produce",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -247,6 +291,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "onions",
     aisle: "produce",
+    place: "basket",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -257,6 +303,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "bananas",
     aisle: "produce",
+    place: "basket",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -267,6 +315,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "garlic",
     aisle: "produce",
+    place: "basket",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -277,6 +327,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "pastry",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -288,6 +340,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "mozzarella2",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -298,6 +352,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "thickCream",
     aisle: "dairy",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -308,6 +364,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "sausages",
     aisle: "meat",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -319,6 +377,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "bacon",
     aisle: "meat",
+    place: "fridge",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -329,6 +389,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "lentils",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -339,6 +401,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "coconutMilk",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -348,9 +412,11 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     whyParams: { recipe: "curry" },
   },
   {
-    key: "pennePack",
-    catalogKey: "penne",
+    key: "pastaPack",
+    catalogKey: "pasta",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -361,6 +427,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "flour",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -371,6 +439,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "laundry",
     aisle: "household",
+    place: "household",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -381,6 +451,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "tissues",
     aisle: "household",
+    place: "household",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -391,6 +463,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "paperTowels",
     aisle: "household",
+    place: "household",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -401,6 +475,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "toiletPaper",
     aisle: "household",
+    place: "household",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -411,6 +487,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "dishSoap",
     aisle: "household",
+    place: "household",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,
@@ -421,6 +499,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
   {
     key: "tiramisuCocoa",
     aisle: "grocery",
+    place: "cupboard",
+    staple: false,
     state: "buy",
     daysLeft: 0,
     quantity: 0,

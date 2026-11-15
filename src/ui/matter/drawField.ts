@@ -28,7 +28,9 @@ import { type BubbleStyle, bubbleStyle, type MatterKit } from "./matterKit";
 export type FieldTexts = {
   /** Étiquette courte par clé de produit (« Poulet »). */
   labels: Record<string, string>;
-  /** Nom de tas : `fridge.<aisle>` et `store.<aisle>`. */
+  /** Les mêmes, pour les placards (D-069) : dessinés en petit sur leur petite bulle chez toi. */
+  stapleLabels: Record<string, string>;
+  /** Nom de tas : `home.<place>` (D-069) et `store.<aisle>`. */
   pools: Record<string, string>;
   /** « {count} à prendre » et « tout est pris ». */
   toTake: string;
@@ -40,6 +42,7 @@ export type FieldTexts = {
 
 export type FieldFonts = {
   labels: SkFont[];
+  staple: SkFont;
   when: SkFont;
   poolName: SkFont;
   poolCount: SkFont;
@@ -477,12 +480,31 @@ function drawGlassBubble(
 function drawBubbleLabel(canvas: SkCanvas, b: Bubble, scene: FieldScene) {
   "worklet";
   const { kit, texts, fonts, theme } = scene;
-  // Clé directe d'abord : seules les bulles rachetées (« -re12 ») passent par l'expression régulière.
-  const layout = kit.labels[b.key] ?? kit.labels[baseKey(b.key)];
-  if (!layout) return;
   const dark = b.fill > MATTER.darkInkFill || theme === "milk";
   const ink = kit.paints.text;
   ink.setColor(dark ? kit.colors.darkInk : kit.colors.ink);
+  // Petite bulle de placard chez toi (D-069) : son nom en petit, sur une ou deux lignes.
+  const lines =
+    b.staple && b.state === "have"
+      ? (kit.stapleLabels[b.key] ?? kit.stapleLabels[baseKey(b.key)])
+      : undefined;
+  if (lines) {
+    const size = lines[0]!.font.getSize();
+    const firstY = b.y + size * 0.35 - ((lines.length - 1) * size) / 2;
+    lines.forEach((line, i) => {
+      canvas.drawText(
+        line.text,
+        b.x - line.width / 2,
+        firstY + i * size,
+        ink,
+        line.font,
+      );
+    });
+    return;
+  }
+  // Clé directe d'abord : seules les bulles rachetées (« -re12 ») passent par l'expression régulière.
+  const layout = kit.labels[b.key] ?? kit.labels[baseKey(b.key)];
+  if (!layout) return;
   const urgent = isUrgent(b);
   const lineY = urgent ? b.y - 1 : b.y + layout.font.getSize() * 0.35;
   canvas.drawText(layout.text, b.x - layout.width / 2, lineY, ink, layout.font);
@@ -519,7 +541,7 @@ function drawPoolLabels(canvas: SkCanvas, scene: FieldScene) {
   field.pools.forEach((pool) => {
     if (!pool.count) return;
     const title =
-      kit.titles[`${pool.page === 0 ? "fridge" : "store"}.${pool.aisle}`];
+      kit.titles[`${pool.page === 0 ? "home" : "store"}.${pool.group}`];
     const top = pool.labelY - LABEL_BOX_TOP;
     if (title) {
       paint.setColor(kit.colors.ink);

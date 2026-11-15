@@ -1,14 +1,13 @@
 import type { Item, ItemPatch, NewItem } from "@/data/items";
 import type { Product } from "@/data/products";
-import { type AisleId, SHELF_LIFE_DAYS } from "@/design/tokens";
+import { type AisleId, FRESHNESS, SHELF_LIFE_DAYS } from "@/design/tokens";
 import type { FieldItem } from "@/engine/physics/field";
 import type { FieldNotice } from "@/engine/useField";
 import { type Locale, translate } from "@/i18n/translate";
-import { productName } from "./matcher";
+import { productName, type TypedProduct } from "./matcher";
+import { homeTraits } from "./places";
 
 export const DAY_MS = 24 * 60 * 60 * 1000;
-/** Une réserve ou un produit sans date : loin de toute urgence. */
-const NO_DATE_DAYS = 999;
 const PAD = 2;
 
 /** Date courte des phrases « coché au magasin le 31/10 » : jour/mois, dans les deux langues (comme la démo). */
@@ -21,16 +20,21 @@ export function shortDate(at: number): string {
 
 /** Jours restants avant l'échéance estimée (D-031), arrondis au jour entamé. */
 export function daysLeftOf(item: Pick<Item, "expiresAt">, now: number): number {
-  if (item.expiresAt === undefined) return NO_DATE_DAYS;
+  if (item.expiresAt === undefined) return FRESHNESS.noDateDays;
   return Math.max(0, Math.ceil((item.expiresAt - now) / DAY_MS));
 }
 
-/** Une bulle du champ pour un item : sa clé est le `clientId`. */
-export function toFieldItem(item: Item, now: number): FieldItem {
+/** Une bulle du champ pour un item : sa clé est le `clientId` ; son endroit chez toi vient du produit (D-069). */
+export function toFieldItem(
+  item: Item,
+  now: number,
+  catalog: readonly Product[],
+): FieldItem {
   return {
     key: item.clientId,
     catalogKey: item.catalogKey,
     aisle: item.aisle,
+    ...homeTraits(item, catalog),
     state: item.state,
     color: item.color,
     quantity: item.quantity,
@@ -118,9 +122,55 @@ function restoreOf(item: Item): Restore {
   };
 }
 
-/** Durée de conservation par défaut d'un rayon, estimée (D-031). */
-export function expiresAfterStow(aisle: AisleId, now: number): number {
-  return now + SHELF_LIFE_DAYS[aisle] * DAY_MS;
+/** Échéance par défaut d'un rayon (D-031) ; aucune pour le non-alimentaire (durée 0). */
+export function expiresAfterStow(
+  aisle: AisleId,
+  now: number,
+): number | undefined {
+  const days = SHELF_LIFE_DAYS[aisle];
+  return days > 0 ? now + days * DAY_MS : undefined;
+}
+
+/**
+ * Le souffle, chez toi (D-069) : « je l'ai ». Un produit déjà sur la liste (`listed`) passe chez toi et quitte la
+ * liste, comme acheté ; sinon un item naît chez toi. Tu me l'as dit le JJ/MM, échéance comme au rangement (D-031).
+ */
+export function toldAtHome(
+  typed: TypedProduct,
+  listed: Item | undefined,
+  ctx: Pick<WriteContext, "locale" | "now" | "newId">,
+): Write {
+  const why = translate(ctx.locale, "why.toldOn", {
+    date: shortDate(ctx.now),
+  });
+  if (listed)
+    return {
+      kind: "update",
+      clientId: listed.clientId,
+      patch: {
+        state: "have",
+        quantity: 1,
+        expiresAt: expiresAfterStow(listed.aisle, ctx.now) ?? null,
+        why,
+        source: "told",
+      },
+    };
+  return {
+    kind: "create",
+    item: {
+      clientId: ctx.newId(),
+      catalogKey: typed.catalogKey,
+      text: typed.text,
+      aisle: typed.aisle,
+      state: "have",
+      color: typed.color,
+      quantity: 1,
+      isReserve: typed.isReserve,
+      expiresAt: expiresAfterStow(typed.aisle, ctx.now),
+      why,
+      source: "told",
+    },
+  };
 }
 
 /**
@@ -207,7 +257,7 @@ export function writesFor(
             ? update({
                 state: "have",
                 quantity: 1,
-                expiresAt: expiresAfterStow(item.aisle, ctx.now),
+                expiresAt: expiresAfterStow(item.aisle, ctx.now) ?? null,
                 why: translate(ctx.locale, "why.shopping", { date }),
                 source: "shopping",
               })

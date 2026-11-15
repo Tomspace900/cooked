@@ -1,7 +1,7 @@
 /**
  * Le catalogue de départ de la table `products` (D-063) : le catalogue du souffle livré en Phase 1 (D-032,
- * handoff/data/seed.json), plus les placards toujours là (D-064). `products:seed` n'ajoute que les clés absentes :
- * ce que l'agent a complété ou corrigé n'est jamais écrasé.
+ * handoff/data/seed.json), plus les placards toujours là (D-064), chacun avec son endroit chez toi (D-069).
+ * `products:seed` n'ajoute que les clés absentes : ce que l'agent a complété ou corrigé n'est jamais écrasé.
  */
 import type { SeedProduct } from "../schema";
 
@@ -10,6 +10,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "laundry",
     aisle: "household",
+    place: "household",
     color: "#8EC1F2",
     name: { fr: "Lessive", en: "Laundry soap" },
     short: { fr: "Lessive", en: "Laundry" },
@@ -18,6 +19,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "tissues",
     aisle: "household",
+    place: "household",
     color: "#C9DBF5",
     name: { fr: "Mouchoirs", en: "Tissues" },
     keywords: { fr: ["kleenex", "mouchoir"], en: ["kleenex", "tissue"] },
@@ -25,6 +27,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "paperTowels",
     aisle: "household",
+    place: "household",
     color: "#DCE8F6",
     name: { fr: "Sopalin", en: "Paper towels" },
     keywords: {
@@ -35,6 +38,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "toiletPaper",
     aisle: "household",
+    place: "household",
     color: "#E6EEF8",
     name: { fr: "Papier toilette", en: "Toilet paper" },
     short: { fr: "Papier WC", en: "Loo roll" },
@@ -43,6 +47,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "dishSoap",
     aisle: "household",
+    place: "household",
     color: "#9FE0B0",
     name: { fr: "Liquide vaisselle", en: "Dish soap" },
     short: { fr: "Vaisselle", en: "Dish soap" },
@@ -51,6 +56,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "sponges",
     aisle: "household",
+    place: "household",
     color: "#F5D76E",
     name: { fr: "Éponges", en: "Sponges" },
     keywords: { fr: ["eponge"], en: ["sponge"] },
@@ -58,6 +64,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "binBags",
     aisle: "household",
+    place: "household",
     color: "#8A93A6",
     name: { fr: "Sacs poubelle", en: "Bin bags" },
     keywords: { fr: ["poubelle"], en: ["trash bags", "garbage bags", "bin"] },
@@ -65,6 +72,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "toothpaste",
     aisle: "household",
+    place: "household",
     color: "#A8E2EE",
     name: { fr: "Dentifrice", en: "Toothpaste" },
     keywords: { fr: ["dents"], en: ["teeth"] },
@@ -72,6 +80,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "showerGel",
     aisle: "household",
+    place: "household",
     color: "#B8C8F4",
     name: { fr: "Gel douche", en: "Shower gel" },
     keywords: { fr: ["douche", "savon"], en: ["shower", "soap", "body wash"] },
@@ -79,6 +88,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "shampoo",
     aisle: "household",
+    place: "household",
     color: "#D2B8F0",
     name: { fr: "Shampoing", en: "Shampoo" },
     keywords: { fr: ["shampooing"], en: [] },
@@ -86,6 +96,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "deodorant",
     aisle: "household",
+    place: "household",
     color: "#B0D4E8",
     name: { fr: "Déodorant", en: "Deodorant" },
     keywords: { fr: ["deo"], en: ["deo"] },
@@ -93,6 +104,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "cottonBuds",
     aisle: "household",
+    place: "household",
     color: "#F2F2F2",
     name: { fr: "Coton-tiges", en: "Cotton buds" },
     keywords: { fr: ["coton"], en: ["q-tips", "cotton"] },
@@ -100,6 +112,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "batteries",
     aisle: "household",
+    place: "household",
     color: "#9AA3B5",
     name: { fr: "Piles", en: "Batteries" },
     keywords: { fr: [], en: ["battery"] },
@@ -107,6 +120,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "lightBulb",
     aisle: "household",
+    place: "household",
     color: "#F7E8A0",
     name: { fr: "Ampoule", en: "Light bulb" },
     keywords: { fr: [], en: ["bulb"] },
@@ -115,6 +129,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "milk",
     aisle: "dairy",
+    place: "fridge",
     color: "#F4F4EE",
     name: { fr: "Lait", en: "Milk" },
     keywords: { fr: [], en: [] },
@@ -123,6 +138,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "butter",
     aisle: "dairy",
+    place: "fridge",
     color: "#F6E08A",
     name: { fr: "Beurre", en: "Butter" },
     keywords: { fr: [], en: [] },
@@ -130,6 +146,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "yogurt",
     aisle: "dairy",
+    place: "fridge",
     color: "#F2F0EA",
     name: { fr: "Yaourts", en: "Yogurts" },
     keywords: { fr: ["yaourt", "yogourt"], en: ["yogurt", "yoghurt"] },
@@ -137,6 +154,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "eggs",
     aisle: "dairy",
+    place: "fridge",
     color: "#F4C95D",
     name: { fr: "Œufs", en: "Eggs" },
     keywords: { fr: ["oeuf", "oeufs"], en: ["egg"] },
@@ -144,6 +162,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "parmesan",
     aisle: "dairy",
+    place: "fridge",
     color: "#EAD7A0",
     name: { fr: "Parmesan", en: "Parmesan" },
     keywords: { fr: ["parmigiano"], en: ["parmigiano"] },
@@ -151,6 +170,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "mozzarella",
     aisle: "dairy",
+    place: "fridge",
     color: "#F7F3EA",
     name: { fr: "Mozzarella", en: "Mozzarella" },
     short: { fr: "Mozza", en: "Mozza" },
@@ -159,6 +179,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "thickCream",
     aisle: "dairy",
+    place: "fridge",
     color: "#F1E6D2",
     name: { fr: "Crème épaisse", en: "Thick cream" },
     short: { fr: "Crème", en: "Cream" },
@@ -167,6 +188,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "gratedCheese",
     aisle: "dairy",
+    place: "fridge",
     color: "#F0D78A",
     name: { fr: "Emmental râpé", en: "Grated cheese" },
     short: { fr: "Emmental", en: "Cheese" },
@@ -178,6 +200,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "pastry",
     aisle: "dairy",
+    place: "fridge",
     color: "#EBCB8B",
     name: { fr: "Pâte brisée", en: "Shortcrust pastry" },
     short: { fr: "Pâte brisée", en: "Pastry" },
@@ -186,6 +209,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "mascarpone",
     aisle: "dairy",
+    place: "fridge",
     color: "#F6F0E2",
     name: { fr: "Mascarpone", en: "Mascarpone" },
     keywords: { fr: [], en: [] },
@@ -194,6 +218,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "chicken",
     aisle: "meat",
+    place: "fridge",
     color: "#F2B8A0",
     name: { fr: "Blancs de poulet", en: "Chicken breasts" },
     short: { fr: "Poulet", en: "Chicken" },
@@ -202,6 +227,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "ham",
     aisle: "meat",
+    place: "fridge",
     color: "#F4B9B9",
     name: { fr: "Jambon", en: "Ham" },
     keywords: { fr: [], en: [] },
@@ -209,6 +235,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "bacon",
     aisle: "meat",
+    place: "fridge",
     color: "#EFA3A0",
     name: { fr: "Lardons", en: "Bacon bits" },
     short: { fr: "Lardons", en: "Bacon" },
@@ -217,6 +244,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "sausages",
     aisle: "meat",
+    place: "fridge",
     color: "#E58C6A",
     name: { fr: "Saucisses", en: "Sausages" },
     keywords: { fr: ["saucisse"], en: ["sausage"] },
@@ -224,6 +252,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "steak",
     aisle: "meat",
+    place: "fridge",
     color: "#C8574A",
     name: { fr: "Steak haché", en: "Ground beef" },
     short: { fr: "Steak", en: "Beef" },
@@ -235,6 +264,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "salmon",
     aisle: "meat",
+    place: "fridge",
     color: "#F59C7C",
     name: { fr: "Saumon", en: "Salmon" },
     keywords: { fr: ["poisson"], en: ["fish"] },
@@ -243,6 +273,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "zucchini",
     aisle: "produce",
+    place: "fridge",
     color: "#9FCB72",
     name: { fr: "Courgettes", en: "Zucchini" },
     keywords: { fr: ["courgette"], en: ["courgette"] },
@@ -250,6 +281,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "mushrooms",
     aisle: "produce",
+    place: "fridge",
     color: "#C9A98A",
     name: { fr: "Champignons", en: "Mushrooms" },
     keywords: { fr: ["champi", "champis"], en: ["mushroom"] },
@@ -257,6 +289,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "tomatoes",
     aisle: "produce",
+    place: "basket",
     color: "#F06A4E",
     name: { fr: "Tomates cerises", en: "Cherry tomatoes" },
     short: { fr: "Tomates", en: "Tomatoes" },
@@ -265,6 +298,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "onions",
     aisle: "produce",
+    place: "basket",
     color: "#E9C27A",
     name: { fr: "Oignons", en: "Onions" },
     keywords: { fr: ["oignon"], en: ["onion"] },
@@ -272,6 +306,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "garlic",
     aisle: "produce",
+    place: "basket",
     color: "#F2EBDD",
     name: { fr: "Ail", en: "Garlic" },
     keywords: { fr: [], en: [] },
@@ -279,6 +314,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "leeks",
     aisle: "produce",
+    place: "fridge",
     color: "#9ED07A",
     name: { fr: "Poireaux", en: "Leeks" },
     keywords: { fr: ["poireau"], en: ["leek"] },
@@ -286,6 +322,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "sweetPotato",
     aisle: "produce",
+    place: "basket",
     color: "#FF9A4D",
     name: { fr: "Patate douce", en: "Sweet potato" },
     keywords: { fr: ["patate"], en: ["yam"] },
@@ -293,6 +330,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "bananas",
     aisle: "produce",
+    place: "basket",
     color: "#F6D04D",
     name: { fr: "Bananes", en: "Bananas" },
     keywords: { fr: ["banane"], en: ["banana"] },
@@ -300,6 +338,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "apples",
     aisle: "produce",
+    place: "basket",
     color: "#E8584A",
     name: { fr: "Pommes", en: "Apples" },
     keywords: { fr: ["pomme"], en: ["apple"] },
@@ -307,6 +346,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "lemons",
     aisle: "produce",
+    place: "fridge",
     color: "#F5E356",
     name: { fr: "Citrons", en: "Lemons" },
     keywords: { fr: ["citron"], en: ["lemon"] },
@@ -314,6 +354,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "potatoes",
     aisle: "produce",
+    place: "basket",
     color: "#D9B57A",
     name: { fr: "Pommes de terre", en: "Potatoes" },
     short: { fr: "Pdt", en: "Potatoes" },
@@ -321,16 +362,28 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   },
   // Épicerie & boissons
   {
-    key: "penne",
+    key: "pasta",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F1CF7A",
-    name: { fr: "Penne", en: "Penne" },
-    keywords: { fr: ["pates"], en: ["pasta"] },
+    name: { fr: "Pâtes", en: "Pasta" },
+    keywords: {
+      fr: [
+        "pates",
+        "penne",
+        "spaghetti",
+        "coquillettes",
+        "fusilli",
+        "tagliatelles",
+      ],
+      en: ["penne", "spaghetti", "fusilli", "macaroni"],
+    },
     isReserve: true,
   },
   {
     key: "rice",
     aisle: "grocery",
+    place: "cupboard",
     color: "#EFE6CF",
     name: { fr: "Riz basmati", en: "Basmati rice" },
     short: { fr: "Riz", en: "Rice" },
@@ -340,6 +393,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "noodles",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F1D9A0",
     name: { fr: "Nouilles chinoises", en: "Egg noodles" },
     short: { fr: "Nouilles", en: "Noodles" },
@@ -349,6 +403,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "soy",
     aisle: "grocery",
+    place: "spices",
     color: "#B98A62",
     name: { fr: "Sauce soja", en: "Soy sauce" },
     short: { fr: "Soja", en: "Soy" },
@@ -358,6 +413,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "coconutMilk",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F2EEE6",
     name: { fr: "Lait de coco", en: "Coconut milk" },
     short: { fr: "Lait coco", en: "Coconut" },
@@ -366,6 +422,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "lentils",
     aisle: "grocery",
+    place: "cupboard",
     color: "#A39C55",
     name: { fr: "Lentilles vertes", en: "Green lentils" },
     short: { fr: "Lentilles", en: "Lentils" },
@@ -375,6 +432,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "flour",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F5F0E6",
     name: { fr: "Farine", en: "Flour" },
     keywords: { fr: [], en: [] },
@@ -383,6 +441,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "sugar",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F7F4EE",
     name: { fr: "Sucre", en: "Sugar" },
     keywords: { fr: [], en: [] },
@@ -391,6 +450,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "coffee",
     aisle: "grocery",
+    place: "cupboard",
     color: "#8A5A3A",
     name: { fr: "Café", en: "Coffee" },
     keywords: { fr: [], en: [] },
@@ -399,6 +459,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "chocolate",
     aisle: "grocery",
+    place: "cupboard",
     color: "#7A4A2E",
     name: { fr: "Chocolat", en: "Chocolate" },
     keywords: { fr: [], en: [] },
@@ -406,6 +467,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "honey",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F2B53A",
     name: { fr: "Miel", en: "Honey" },
     keywords: { fr: [], en: [] },
@@ -414,6 +476,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "sparklingWater",
     aisle: "grocery",
+    place: "cupboard",
     color: "#BFE6F5",
     name: { fr: "Eau pétillante", en: "Sparkling water" },
     short: { fr: "Eau", en: "Water" },
@@ -422,6 +485,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "orangeJuice",
     aisle: "grocery",
+    place: "cupboard",
     color: "#FFB13D",
     name: { fr: "Jus d’orange", en: "Orange juice" },
     short: { fr: "Jus", en: "Juice" },
@@ -430,6 +494,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "sandwichBread",
     aisle: "grocery",
+    place: "cupboard",
     color: "#EFD3A0",
     name: { fr: "Pain de mie", en: "Sandwich bread" },
     short: { fr: "Pain de mie", en: "Bread" },
@@ -438,6 +503,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "ladyfingers",
     aisle: "grocery",
+    place: "cupboard",
     color: "#EFCF9A",
     name: { fr: "Boudoirs", en: "Ladyfingers" },
     keywords: { fr: [], en: ["savoiardi"] },
@@ -445,6 +511,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "cocoa",
     aisle: "grocery",
+    place: "cupboard",
     color: "#6E4027",
     name: { fr: "Cacao amer", en: "Cocoa powder" },
     short: { fr: "Cacao", en: "Cocoa" },
@@ -455,6 +522,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "oil",
     aisle: "grocery",
+    place: "spices",
     color: "#D9C25E",
     name: { fr: "Huile", en: "Oil" },
     keywords: { fr: ["huile d'olive", "huile d’olive"], en: ["olive oil"] },
@@ -464,6 +532,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "salt",
     aisle: "grocery",
+    place: "spices",
     color: "#F4F4F2",
     name: { fr: "Sel", en: "Salt" },
     keywords: { fr: ["gros sel"], en: [] },
@@ -473,6 +542,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "pepper",
     aisle: "grocery",
+    place: "spices",
     color: "#5A4A3E",
     name: { fr: "Poivre", en: "Pepper" },
     keywords: { fr: [], en: [] },
@@ -482,6 +552,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "curry",
     aisle: "grocery",
+    place: "spices",
     color: "#E0A632",
     name: { fr: "Curry", en: "Curry powder" },
     short: { fr: "Curry", en: "Curry" },
@@ -492,6 +563,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "smokedPaprika",
     aisle: "grocery",
+    place: "spices",
     color: "#C2412A",
     name: { fr: "Paprika fumé", en: "Smoked paprika" },
     short: { fr: "Paprika", en: "Paprika" },
@@ -502,6 +574,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "nutmeg",
     aisle: "grocery",
+    place: "spices",
     color: "#9A6B45",
     name: { fr: "Muscade", en: "Nutmeg" },
     keywords: { fr: ["noix de muscade"], en: [] },
@@ -512,6 +585,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "cornstarch",
     aisle: "grocery",
+    place: "cupboard",
     color: "#F6F3EC",
     name: { fr: "Fécule de maïs", en: "Cornstarch" },
     short: { fr: "Fécule", en: "Cornstarch" },
@@ -521,6 +595,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "stock",
     aisle: "grocery",
+    place: "spices",
     color: "#D8B46A",
     name: { fr: "Bouillon", en: "Stock" },
     keywords: { fr: ["cube de bouillon"], en: ["stock cube", "broth"] },
@@ -529,6 +604,7 @@ export const SEED_PRODUCTS: readonly SeedProduct[] = [
   {
     key: "redLentils",
     aisle: "grocery",
+    place: "cupboard",
     color: "#E8875A",
     name: { fr: "Lentilles corail", en: "Red lentils" },
     short: { fr: "Corail", en: "Red lentils" },
