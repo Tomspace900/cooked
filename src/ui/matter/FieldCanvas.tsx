@@ -58,12 +58,22 @@ export function FieldCanvas({
 
   const fonts = useMemo<FieldFonts | null>(() => {
     if (!semiBold || !bold || !medium) return null;
+    /**
+     * Les noms des bulles et les comptes des tas, petits et agrandis par l'échelle de l'écran : sans placement au sous-pixel, les chasses
+     * arrondies au pixel ouvrent des trous entre les lettres (« Pas ta »).
+     */
+    const label = (size: number, typeface = semiBold) => {
+      const font = Skia.Font(typeface, size);
+      font.setSubpixel(true);
+      font.setLinearMetrics(true);
+      return font;
+    };
     return {
-      labels: TYPE.bubbleLabel.map((size) => Skia.Font(semiBold, size)),
-      staple: Skia.Font(semiBold, TYPE.stapleLabel),
-      when: Skia.Font(bold, TYPE.bubbleWhen),
+      labels: TYPE.bubbleLabel.map((size) => label(size)),
+      staple: label(TYPE.stapleLabel),
+      when: label(TYPE.bubbleWhen, bold),
       poolName: Skia.Font(bold, TYPE.poolName),
-      poolCount: Skia.Font(medium, TYPE.poolCount),
+      poolCount: label(TYPE.poolCount, medium),
       seed: Skia.Font(medium, TYPE.seedLabel),
     };
   }, [semiBold, bold, medium]);
