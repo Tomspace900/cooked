@@ -3,7 +3,7 @@
 #
 #   scripts/bench/measure-heat.sh [minutes] [paramètres du frigo]
 #   scripts/bench/measure-heat.sh 10 "loops=on&blur=0"
-#   scripts/bench/measure-heat.sh 10 "scene=dish"          # goo du plat en continu (écran d'accueil), sans geste
+#   scripts/bench/measure-heat.sh 10 "scene=dish&hour=19.75"   # écran du plat (Phase 2), gestes du plat
 #
 # Le script lit la température batterie et l'état thermique, remet à zéro les compteurs d'images, ouvre
 # le frigo, joue des gestes réalistes (pages, toucher, jeter, tirer) pendant N minutes, puis relit tout.
@@ -30,11 +30,19 @@ DENSITY=$(adb shell wm density | awk -F': ' '/Physical density/ {print $2}' | tr
 SCALE=$(echo "$WIDTH / 390" | bc -l)
 TOP=$(echo "$DENSITY / 160 * 48" | bc -l)
 
-# Cadre 390 → pixels de l'écran.
+# Cadre 390 → pixels de l'écran. Le frigo garde l'estimation de la Phase 1 (48 dp), pour des mesures comparables ;
+# le plat se place sous la vraie barre d'état, comme l'app (`insets.top`).
 px() { printf "%.0f" "$(echo "$1 * $SCALE" | bc -l)"; }
 py() { printf "%.0f" "$(echo "$TOP + $1 * $SCALE" | bc -l)"; }
 swipe() { adb shell input swipe "$(px "$1")" "$(py "$2")" "$(px "$3")" "$(py "$4")" "$5"; }
 tap() { adb shell input tap "$(px "$1")" "$(py "$2")"; }
+STATUS=$(adb shell dumpsys window | grep -m1 -oE "statusBars frame=\[0,0\]\[[0-9]+,[0-9]+\]" | grep -oE "[0-9]+\]$" | tr -d ']')
+FRAME_H=$(echo "(${SIZE#*x} - ${STATUS:-0}) / $SCALE" | bc -l)
+dy() { printf "%.0f" "$(echo "${STATUS:-0} + $1 * $SCALE" | bc -l)"; }
+dswipe() { adb shell input swipe "$(px "$1")" "$(dy "$2")" "$(px "$3")" "$(dy "$4")" "$5"; }
+dtap() { adb shell input tap "$(px "$1")" "$(dy "$2")"; }
+# Une humeur se pose au-dessus du souffle : sa hauteur dépend de l'écran (DISH.moods dans src/design/tokens.ts).
+MOOD_Y=$(printf "%.0f" "$(echo "$FRAME_H - 180" | bc -l)")
 
 if [ "$(powered)" = "oui" ] && [ "${ALLOW_POWERED:-0}" != "1" ]; then
   echo "Le téléphone est branché : la charge fausse la température. Débranche-le et relance." >&2
@@ -44,9 +52,11 @@ fi
 T0=$(battery_temp)
 S0=$(thermal_status)
 adb shell am force-stop "$PKG"
-adb shell svc power stayon true
+# L'écran reste allumé par une activité régulière (touche Maj, sans effet dans l'app), pas par un réglage système.
+awake() { adb shell input keyevent 59; }
+awake
 URL="$SCHEME://fridge?$PARAMS"
-if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="$SCHEME://"; fi
+if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="$SCHEME://?$PARAMS"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "'$URL'" "$PKG" > /dev/null  # guillemets internes : le shell distant couperait l'URL au &
 sleep 3
 adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
@@ -66,9 +76,18 @@ while [ "$(date +%s)" -lt "$END" ]; do
     swipe 292 560 360 380 90; sleep 2     # jeter une bulle du placard
     swipe 100 566 120 600 900; sleep 1.5  # glisser lentement (déposer)
   else
-    sleep 7
-    tap 20 520                       # toucher le vide : garde l'écran allumé sans rien déclencher
+    # Gestes du plat, sans écriture vers Convex (pas de goutte touchée) ni départ vers le frigo.
+    dtap 195 330; sleep 1.2                       # toucher le noyau : il frémit
+    dswipe 195 330 196 331 700; sleep 1.2         # maintenir : la variante
+    dswipe 195 330 40 340 200; sleep 1.5          # pousser : le plat suivant
+    dtap 62 182; sleep 1.5                        # toucher un satellite : au centre
+    dswipe 195 "$MOOD_Y" 195 360 500; sleep 1.5   # amener une humeur dans le noyau
+    awake
+    dswipe 347 26 320 60 400; sleep 1.2           # tirer un peu le point du frigo : il revient
+    dswipe 80 26 200 26 600; sleep 1              # glisser l'heure
+    dtap 80 26; sleep 1.5                         # toucher l'heure : retour à maintenant
   fi
+  awake
   sleep 3                            # repos : rien ne bouge
   CYCLES=$((CYCLES + 1))
 done
@@ -89,7 +108,6 @@ adb shell dumpsys SurfaceFlinger --timestats -disable > /dev/null
 GFX=$(adb shell dumpsys gfxinfo "$PKG" | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile|Number Missed Vsync|Number Slow UI thread|Number Frame deadline missed" | sed 's/^ *//')
 T1=$(battery_temp)
 S1=$(thermal_status)
-adb shell svc power stayon false
 
 {
   echo "# Mesure de chauffe : $STAMP"
