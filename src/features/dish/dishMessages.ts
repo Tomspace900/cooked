@@ -45,7 +45,7 @@ const lower = (text: string) => text.toLowerCase();
 
 /**
  * Pourquoi ce plat, calculé depuis le vrai frigo (D-055) : les produits orange qu'il sauve, puis ce qui manque ;
- * sinon, tout est là. La recette, elle, ne garde qu'une accroche toujours vraie.
+ * sinon, tout est là. Plus d’accroche écrite dans la recette (D-067) : seule cette raison est dite sous le plat.
  */
 export function dishReason(
   locale: Locale,

@@ -175,7 +175,7 @@ export const fr = {
   "a11y.action.later": "plus tard",
   "a11y.action.earlier": "plus tôt",
   "a11y.action.now": "revenir à maintenant",
-  "a11y.dish.core": "{title}. {hook} {reason}",
+  "a11y.dish.core": "{title}. {reason}",
   "a11y.dish.satellite": "Autre idée : {title}.",
   "a11y.dish.mood": "Humeur {mood} : {title}.",
   "a11y.dish.drop.present": "{label}, au frigo.",

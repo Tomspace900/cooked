@@ -334,11 +334,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             controller={controller}
             labels={scene.labels}
             seedLabel={t("destination.fridge")}
-            pitch={
-              core
-                ? { key: core.recipe.key, hook: core.recipe.hook, reason }
-                : null
-            }
+            pitch={core ? { key: core.recipe.key, reason } : null}
             theme={daylight.theme}
             calm={calm}
             scale={scale}

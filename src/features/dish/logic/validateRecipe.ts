@@ -34,7 +34,6 @@ function textProblems(recipe: RecipeInput): string[] {
   const texts: [string, string][] = [
     ["title", recipe.title],
     ["short", recipe.short],
-    ["hook", recipe.hook],
     ...recipe.steps.flatMap((step, i): [string, string][] => [
       [`steps[${i}].text`, step.text],
       [`steps[${i}].lane`, step.lane],
@@ -42,7 +41,7 @@ function textProblems(recipe: RecipeInput): string[] {
       [`steps[${i}].timerTag`, step.timerTag],
     ]),
   ];
-  const required = new Set(["title", "short", "hook"]);
+  const required = new Set(["title", "short"]);
   return texts.flatMap(([field, text]) => [
     ...(text.includes(EM_DASH) ? [`${field} contains an em dash`] : []),
     ...((required.has(field) || /\.(text|lane)$/.test(field)) && !text.trim()

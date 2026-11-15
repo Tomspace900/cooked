@@ -4,13 +4,9 @@ import type { Locale } from "@/i18n/translate";
 /** Un texte de recette de démo, écrit dans les deux langues : la démo se joue dans celle du téléphone (D-053). */
 type Both<T> = Record<Locale, T>;
 
-type DemoRecipe = Omit<
-  RecipeInput,
-  "locale" | "title" | "short" | "hook" | "steps"
-> & {
+type DemoRecipe = Omit<RecipeInput, "locale" | "title" | "short" | "steps"> & {
   title: Both<string>;
   short: Both<string>;
-  hook: Both<string>;
   steps: (Omit<
     RecipeInput["steps"][number],
     "text" | "lane" | "heat" | "timerTag"
@@ -24,7 +20,7 @@ type DemoRecipe = Omit<
 
 /**
  * Les 14 recettes du seed (handoff/data/seed.json), données de test de la démo du `dev` (D-054) : clés anglaises,
- * accroches toujours vraies (D-055), dégradés du noyau en arrêts, `moments` tirés de `deckByMoment`, humeurs
+ * sans accroche (D-067), dégradés du noyau en arrêts, `moments` tirés de `deckByMoment`, humeurs
  * choisies par l'agent (D-051), ingrédients structurés (D-064) : produit, quantité pour `meals` repas, principal
  * ou non (D-048) ; les étapes renvoient aux produits. Le français vient du seed ; l'anglais est une traduction de
  * l'agent. Eau, outils et préparations intermédiaires ne sont pas des produits : ils restent dans le texte.
@@ -38,10 +34,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Crispy honey-soy-garlic chicken",
     },
     short: { fr: "Poulet miel-soja", en: "Honey-soy chicken" },
-    hook: {
-      fr: "Riz au rice cooker, une seule poêle.",
-      en: "Rice in the rice cooker, just one pan.",
-    },
     moments: ["morning", "dusk", "evening"],
     moods: ["indulgent"],
     meals: 2,
@@ -167,10 +159,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Quick coconut curry chicken",
     },
     short: { fr: "Poulet curry-coco", en: "Coconut curry chicken" },
-    hook: {
-      fr: "Une seule poêle, version douce.",
-      en: "Just one pan, the mellow version.",
-    },
     moments: [],
     moods: ["lazy"],
     meals: 2,
@@ -265,10 +253,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Pasta, roasted tomatoes & melted mozza",
     },
     short: { fr: "Pâtes tomates-mozza", en: "Tomato-mozza pasta" },
-    hook: {
-      fr: "Zéro découpe, sauce chaude 100 % fondante.",
-      en: "No chopping, a hot sauce that melts all the way.",
-    },
     moments: [],
     moods: ["indulgent"],
     meals: 1,
@@ -391,10 +375,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     variantKey: "roastTomatoPasta",
     title: { fr: "Pâtes à la mozza qui file", en: "Pasta with stretchy mozza" },
     short: { fr: "Pâtes mozza", en: "Mozza pasta" },
-    hook: {
-      fr: "Rien d’autre. Douze minutes.",
-      en: "Nothing else. Twelve minutes.",
-    },
     moments: ["night", "midday"],
     moods: ["lazy", "indulgent"],
     meals: 1,
@@ -471,10 +451,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     variantKey: "redLentilCoconut",
     title: { fr: "Lentilles-saucisses", en: "Lentils & sausages" },
     short: { fr: "Lentilles-saucisses", en: "Lentils & sausages" },
-    hook: {
-      fr: "Ça mijote tout seul, une seule poêle à surveiller.",
-      en: "It simmers on its own, just one pan to watch.",
-    },
     moments: ["morning"],
     moods: ["indulgent"],
     meals: 2,
@@ -568,10 +544,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Red lentils, coconut & sausage",
     },
     short: { fr: "Lentilles corail", en: "Red lentils" },
-    hook: {
-      fr: "Plus rapide : les corail fondent en 15 min.",
-      en: "Quicker: red lentils melt in 15 minutes.",
-    },
     moments: [],
     moods: ["light"],
     meals: 2,
@@ -662,7 +634,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Pan-fried mozza-parmesan toastie",
     },
     short: { fr: "Croque mozza", en: "Mozza toastie" },
-    hook: { fr: "Une seule assiette à laver.", en: "Just one plate to wash." },
     moments: ["night"],
     moods: ["lazy", "indulgent"],
     meals: 1,
@@ -742,10 +713,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Rice, chicken & melted leeks",
     },
     short: { fr: "Riz-poireaux", en: "Rice & leeks" },
-    hook: {
-      fr: "Les poireaux fondus passent tout seuls, rien de cru.",
-      en: "Melted leeks go down easy, nothing raw.",
-    },
     moments: ["midday"],
     moods: ["light"],
     meals: 1,
@@ -839,10 +806,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Roast sweet potato & honey-soy chicken",
     },
     short: { fr: "Patate douce", en: "Sweet potato" },
-    hook: {
-      fr: "Rôtie, elle prend le sucré-salé que tu aimes.",
-      en: "Roasted, it takes on the sweet and salty you love.",
-    },
     moments: [],
     moods: ["indulgent"],
     meals: 2,
@@ -935,10 +898,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Sweet potato & mozza gratin",
     },
     short: { fr: "Gratin patate douce", en: "Sweet potato gratin" },
-    hook: {
-      fr: "Fondant, gratiné, rien de cru.",
-      en: "Melting, golden on top, nothing raw.",
-    },
     moments: [],
     moods: ["indulgent"],
     meals: 2,
@@ -1015,10 +974,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
     key: "chickenFriedRice",
     title: { fr: "Riz sauté poulet-soja", en: "Chicken-soy fried rice" },
     short: { fr: "Riz sauté", en: "Fried rice" },
-    hook: {
-      fr: "Dix minutes à la poêle, parfait pour midi.",
-      en: "Ten minutes in the pan, perfect for lunch.",
-    },
     moments: [],
     moods: ["lazy"],
     meals: 1,
@@ -1105,10 +1060,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Sweet potato soup with melted mozza",
     },
     short: { fr: "Velouté patate douce", en: "Sweet potato soup" },
-    hook: {
-      fr: "Un bol doux, la mozza file au fond.",
-      en: "A soft bowl, with mozza melting at the bottom.",
-    },
     moments: ["night"],
     moods: ["light", "lazy"],
     meals: 2,
@@ -1183,7 +1134,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Zucchini-mushroom quiche",
     },
     short: { fr: "Quiche courgettes", en: "Zucchini quiche" },
-    hook: { fr: "Ta préférée.", en: "Your favorite." },
     moments: ["morning", "dusk", "evening"],
     moods: ["indulgent"],
     meals: 3,
@@ -1293,7 +1243,6 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
       en: "Chicken-zucchini stir-fried noodles",
     },
     short: { fr: "Nouilles sautées", en: "Stir-fried noodles" },
-    hook: { fr: "Sautées en 12 minutes.", en: "Stir-fried in 12 minutes." },
     moments: ["midday", "dusk", "evening"],
     moods: ["lazy"],
     meals: 1,
@@ -1420,7 +1369,6 @@ export function demoRecipes(locale: Locale): RecipeInput[] {
     locale,
     title: recipe.title[locale],
     short: recipe.short[locale],
-    hook: recipe.hook[locale],
     steps: recipe.steps.map((step) => ({
       ...step,
       text: step.text[locale],

@@ -174,7 +174,7 @@ export const en: Record<MessageKey, string> = {
   "a11y.action.later": "later",
   "a11y.action.earlier": "earlier",
   "a11y.action.now": "back to now",
-  "a11y.dish.core": "{title}. {hook} {reason}",
+  "a11y.dish.core": "{title}. {reason}",
   "a11y.dish.satellite": "Another idea: {title}.",
   "a11y.dish.mood": "{mood} mood: {title}.",
   "a11y.dish.drop.present": "{label}, in the fridge.",

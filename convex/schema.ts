@@ -109,8 +109,6 @@ export const recipeFields = {
   locale: v.union(v.literal("fr"), v.literal("en")),
   title: v.string(),
   short: v.string(),
-  /** Accroche toujours vraie (D-055) : la raison du plat, elle, se calcule depuis le frigo. */
-  hook: v.string(),
   moments: v.array(moment),
   moods: v.array(mood),
   /** Le nombre de repas pour lequel la recette est écrite (D-064) : une quiche, c'est 2 ou 3 repas. */

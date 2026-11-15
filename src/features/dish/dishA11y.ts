@@ -70,7 +70,7 @@ export function breathA11y(locale: Locale): A11yElement {
   };
 }
 
-/** Le noyau : son titre, son accroche et sa raison ; toucher = la cuisine arrive bientôt (D-056). */
+/** Le noyau : son titre et sa raison tirée du frigo (D-067) ; toucher = la cuisine arrive bientôt (D-056). */
 export function coreA11y(
   locale: Locale,
   fit: DishFit,
@@ -79,7 +79,6 @@ export function coreA11y(
   return {
     label: translate(locale, "a11y.dish.core", {
       title: fit.recipe.title,
-      hook: fit.recipe.hook,
       reason,
     }),
     actions: [

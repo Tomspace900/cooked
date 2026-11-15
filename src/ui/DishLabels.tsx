@@ -32,8 +32,8 @@ type Props = {
   labels: readonly DishLabel[];
   /** Légende du point du frigo : elle s'efface quand on le tire. */
   seedLabel: string;
-  /** Accroche et raison du plat au centre, sous les gouttes. */
-  pitch: { key: string; hook: string; reason: string } | null;
+  /** La raison du plat au centre, tirée du frigo (D-067), sous les gouttes. */
+  pitch: { key: string; reason: string } | null;
   theme: ThemeName;
   calm: boolean;
   scale: number;
@@ -243,6 +243,7 @@ export function DishLabels(props: Props) {
             style={[
               styles.text,
               {
+                fontFamily: FONTS.voiceItalic,
                 fontSize: TYPE.dishPitch * scale,
                 lineHeight: TYPE.dishPitch * 1.42 * scale,
                 color: th.ink,
@@ -251,10 +252,7 @@ export function DishLabels(props: Props) {
               },
             ]}
           >
-            <Text style={{ fontFamily: FONTS.voiceMedium }}>{pitch.hook} </Text>
-            <Text style={{ fontFamily: FONTS.voiceItalic }}>
-              {pitch.reason}
-            </Text>
+            {pitch.reason}
           </Text>
         </Animated.View>
       ) : null}
