@@ -46,6 +46,7 @@ export const fr = {
     "Pas d’autre version pour celle-ci. Pousse-la si elle ne te dit rien.",
   "dish.say.variant": "Variante : {title}.",
   "dish.say.mood": "{mood} : je change le plat.",
+  "dish.say.moodSame": "{mood} : c’est déjà celui-là.",
   "dish.say.newBatch": "Nouvelle fournée.",
   "dish.say.added": "{label} : ajouté aux courses, rayon {aisle}.",
   "dish.say.removed": "{label} : retiré des courses.",

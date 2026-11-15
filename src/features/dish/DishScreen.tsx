@@ -236,6 +236,11 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "mood": {
             const choice = s.moods.find((m) => `mood:${m.mood}` === e.key);
             if (!choice) return;
+            // L'humeur amène le plat déjà au centre : le bandeau ne promet pas un changement qui n'a pas lieu.
+            if (choice.fit.recipe.key === s.deck[0]?.recipe.key) {
+              tell({ kind: "moodSame", mood: choice.mood }, "absorb");
+              return;
+            }
             setChosen(keysOf(withCore(s.deck, choice.fit)));
             tell({ kind: "mood", mood: choice.mood }, "absorb");
             return;

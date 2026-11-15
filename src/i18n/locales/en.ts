@@ -49,6 +49,7 @@ export const en: Record<MessageKey, string> = {
     "No other version of this one. Push it aside if it doesn’t appeal.",
   "dish.say.variant": "Variant: {title}.",
   "dish.say.mood": "{mood}: I’m changing the dish.",
+  "dish.say.moodSame": "{mood}: this one already fits.",
   "dish.say.newBatch": "A fresh batch.",
   "dish.say.added": "{label}: added to your list, {aisle} aisle.",
   "dish.say.removed": "{label}: off your list.",

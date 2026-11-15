@@ -87,6 +87,7 @@ describe("dishNoticeText", () => {
       { kind: "noVariant" },
       { kind: "variant", recipe: recipe("b", ["eggs"]) },
       { kind: "mood", mood: "indulgent" },
+      { kind: "moodSame", mood: "lazy" },
       { kind: "newBatch" },
       { kind: "breath" },
     ];
