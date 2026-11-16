@@ -72,9 +72,9 @@ Une première mesure a tourné téléphone verrouillé, écran éteint (0 image 
 2. **Table de l'endroit par défaut en double** : `DEFAULT_PLACE` dans `convex/products.ts` et `src/features/fridge/logic/places.ts` (l'app ne lit pas Convex hors de `src/data`), comme les rayons.
 3. **`shelfLifeDays` du produit** n'est toujours pas utilisé au rangement ni au souffle : l'échéance vient du rayon (D-031).
 4. **Produit « kiwi » de test** sur `dev`.
-   5. **Chauffe avec beaucoup de bulles** : non mesurée sur le téléphone (13 items sur `dev`) ; à refaire quand le stock de Thomas sera entré, ou sur un compte de démo.
-5. **Un nom long déborde de sa bulle** (« Sweet potato ») : inchangé depuis la Phase 1.
-6. Reprises de la Phase 2 : portail du frigo vers le plat, consignes de gestes apprises, scrub et date, haptique atténuée.
+5. **Chauffe avec beaucoup de bulles** : non mesurée sur le téléphone (13 items sur `dev`) ; à refaire quand le stock de Thomas sera entré, ou sur un compte de démo.
+6. **Un nom long déborde de sa bulle** (« Sweet potato ») : inchangé depuis la Phase 1.
+7. Reprises de la Phase 2 : portail du frigo vers le plat, consignes de gestes apprises, scrub et date, haptique atténuée.
 
 ## Décisions techniques à consigner
 
