@@ -548,3 +548,14 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - `products:renameKey` : migration générique et rejouable d'une clé de produit (produit, items et recettes, ingrédients et renvois des étapes) ;
   - `toldAtHome` (fonction pure) : un produit listé tapé chez toi met à jour son item au lieu d'en créer un ;
   - les actions TalkBack des bulles sont produites par `fieldA11y.ts` et testées en Jest (solde la dette d'accessibilité du champ de la Phase 2).
+
+## D-072 — Première base de recettes (session recettes, D-054) (2026-11-16)
+
+- Contexte : session recettes du 14 au 16 novembre (`docs/bilans/recettes.md`) ; ses questions de fond sont devenues D-062 à D-067, D-069 et D-070.
+- Décisions (Thomas) :
+  - **langue** : les recettes de Thomas sont écrites en français (`locale: "fr"`), affichées en français même sur le Pixel en anglais (D-053) ;
+  - **première base** : 7 plats qu'il cuisine vraiment les soirs sans énergie (pâtes chorizo-crème et crème-fromages, quiche lorraine pour 3 repas, lentilles-saucisses, poulet curry-coco, poulet miel-soja, steak et haricots verts) ; les autres s'ajouteront quand il y pensera ;
+  - **pas de sauvegarde** du fichier d'import : Convex fait foi (les sauvegardes ponctuelles des migrations sont dans les notes partagées des sessions) ;
+  - **les placards de Thomas** : 25 produits qu'il a « tout le temps » sont des placards (`staple`), jamais comptés comme manquants, y compris les féculents (pâtes, riz, lentilles) et le lait ; contrepartie acceptée : un placard vide ne se voit pas dans les recettes ;
+  - des produits génériques sont précisés : `curry` → « Curry madras », `oil` → « Huile d'olive », `soy` → « Sauce soja salée » à côté de `sweetSoy`.
+- Conséquences : `dev` et `prod` ont les mêmes 84 produits, chacun avec son endroit, et les 7 recettes (importées sur `prod` par Thomas le 2026-11-16, les permissions de la session ayant refusé la commande) ; le stock du moment de Thomas n'est que sur `dev`, il le saisira dans Cooked ; reste à vérifier le deck sur le téléphone.
