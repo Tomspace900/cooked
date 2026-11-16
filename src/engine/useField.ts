@@ -34,9 +34,23 @@ import {
   tapBubble,
   voidDrag,
 } from "./physics/field";
+import {
+  closeNavPortal,
+  dragNavSeed,
+  hitNavSeed,
+  openNavPortal,
+  releaseNavSeed,
+} from "./physics/navSeed";
 
 type Sample = { x: number; y: number; t: number };
-type PointerMode = "none" | "bubble" | "ghost" | "field" | "pager" | "pull";
+type PointerMode =
+  | "none"
+  | "bubble"
+  | "ghost"
+  | "field"
+  | "pager"
+  | "pull"
+  | "seed";
 type Pointer = {
   mode: PointerMode;
   index: number;
@@ -115,6 +129,8 @@ export type FieldController = {
   frame: SharedValue<number>;
   clock: SharedValue<number>;
   hold: SharedValue<{ index: number; progress: number }>;
+  /** Ouverture du portail vers le plat (0..1), pour effacer le bandeau (`PortalFade`). */
+  portal: SharedValue<number>;
   gesture: ReturnType<typeof usePanGesture>;
   /** Équivalents TalkBack des gestes. */
   act: (index: number, action: A11yAction) => void;
@@ -127,6 +143,10 @@ export type FieldController = {
   /** Le souffle écoute : il reste gonflé tant que la saisie est ouverte. */
   setBreathOpen: (open: boolean) => void;
   leave: () => void;
+  /** Toucher le point du plat (TalkBack) : le portail s'ouvre. */
+  openSeed: () => void;
+  /** De retour sur l'écran : le portail se referme, les gestes reprennent. */
+  unlock: () => void;
 };
 
 const SETTLE_GRACE_MS = 1000;
@@ -152,6 +172,7 @@ export function useField(
   const clock = useSharedValue(0);
   const settledFor = useSharedValue(0);
   const hold = useSharedValue(NO_HOLD);
+  const portal = useSharedValue(0);
   const calm = useSharedValue(options.calm);
   const idle = useSharedValue<IdleMode>(options.idle);
   const motion = useDeviceMotion();
@@ -199,6 +220,8 @@ export function useField(
     f.calm = calm.value;
     f.jolt = idle.value === "never" ? NO_JOLT : motion.jolt.value;
     const energy = stepField(f, dt);
+    const opening = f.seed.open ? f.seed.portal : 0;
+    if (portal.value !== opening) portal.value = opening;
 
     if (p.mode === "bubble" && !p.moved && !p.held) {
       const elapsed = Date.now() - p.downAt;
@@ -221,6 +244,8 @@ export function useField(
           return { kind: e.kind, bubble: null, page: e.page };
         if (e.kind === "stowed")
           return { kind: e.kind, bubble: null, count: e.count };
+        if (e.kind === "seedLift" || e.kind === "portal")
+          return { kind: e.kind, bubble: null };
         const b = f.bubbles[e.index];
         const bubble: FieldItem | null = b
           ? {
@@ -355,6 +380,15 @@ export function useField(
       p.downAt = Date.now();
       p.samples = [{ x, y, t: p.downAt }];
       p.baseOffset = f.offset;
+      if (f.seed.open) {
+        p.mode = "none";
+        return;
+      }
+      // Le point est fixe à l'écran, au-dessus des deux pages.
+      if (hitNavSeed(x, y, minRadius)) {
+        p.mode = "seed";
+        return;
+      }
       if (hitGhost(f, fx, y, minRadius)) {
         p.mode = "ghost";
         return;
@@ -403,6 +437,12 @@ export function useField(
         if (Math.hypot(dx, dy) > GESTURES.tapMaxMove) p.moved = true;
         return;
       }
+      if (p.mode === "seed") {
+        if (!p.moved && Math.hypot(dx, dy) <= GESTURES.dragStart) return;
+        p.moved = true;
+        if (dragNavSeed(f.seed, dx, dy)) f.events.push({ kind: "seedLift" });
+        return;
+      }
       if (p.mode === "field") {
         const drag = voidDrag(dx, dy);
         if (drag === "pager") f.pagerDragging = true;
@@ -435,6 +475,11 @@ export function useField(
 
       if (mode === "ghost") {
         if (!p.moved) reviveGhost(f);
+        return;
+      }
+      if (mode === "seed") {
+        const tap = !p.moved && Date.now() - p.downAt < GESTURES.tapMaxMs;
+        if (releaseNavSeed(f.seed, tap)) f.events.push({ kind: "portal" });
         return;
       }
       if (mode === "bubble") {
@@ -525,6 +570,22 @@ export function useField(
     });
   }, [field, setActive]);
 
+  const openSeed = useCallback(() => {
+    setActive(true);
+    scheduleOnUI(() => {
+      "worklet";
+      const f = field.value;
+      if (openNavPortal(f.seed)) f.events.push({ kind: "portal" });
+    });
+  }, [field, setActive]);
+
+  const unlock = useCallback(() => {
+    scheduleOnUI(() => {
+      "worklet";
+      closeNavPortal(field.value.seed);
+    });
+  }, [field]);
+
   const breatheOutItem = useCallback(
     (item: FieldItem) => {
       setActive(true);
@@ -563,6 +624,7 @@ export function useField(
     frame,
     clock,
     hold,
+    portal,
     gesture,
     act,
     revive,
@@ -571,5 +633,7 @@ export function useField(
     breatheOut: breatheOutItem,
     bringHome: bringHomeItem,
     setBreathOpen,
+    openSeed,
+    unlock,
   };
 }

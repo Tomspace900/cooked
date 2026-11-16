@@ -7,7 +7,6 @@ export const en: Record<MessageKey, string> = {
   "destination.dish": "dish",
   "destination.fridge": "home",
   "destination.memory": "memory",
-  "destination.goTo": "Go {place}",
 
   "trouble.server":
     "Something got stuck on my end. I’m keeping what I know, nothing is lost.",

@@ -6,7 +6,9 @@ import {
   type SkCanvas,
   Skia,
   TileMode,
+  useTypeface,
 } from "@shopify/react-native-skia";
+import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { useDerivedValue } from "react-native-reanimated";
 import type { Light } from "@/design/light";
@@ -17,12 +19,16 @@ import {
   MOTION,
   THEMES,
   type ThemeName,
+  TYPE,
 } from "@/design/tokens";
 import type { StageBlob } from "@/engine/physics/dishStage";
 import type { DishStageController } from "@/engine/useDishStage";
 import { hexAlpha, rgba } from "./color";
 import { blobPose } from "./dishPose";
 import { BREATH } from "./drawField";
+import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
+
+const outfitMedium = require("../../../assets/fonts/Outfit-Medium.ttf");
 
 /** Filtre goo des maquettes (CopiloteSoir) : flou puis seuil alpha `22, -10`. */
 const GOO_BLUR = 8;
@@ -33,8 +39,8 @@ const TAU = Math.PI * 2;
 
 type Props = {
   controller: DishStageController;
-  /** Couleur du point du frigo et de son halo (la destination, D-057). */
-  seed: { color: string; glow: string };
+  /** Le point de chez toi : couleur, halo et nom de la destination (D-057). */
+  seed: { color: string; glow: string; label: string };
   theme: ThemeName;
   light: Light;
   /** Les deux couleurs d'aura du plat au centre, ou la lumière de l'heure sans plat. */
@@ -128,6 +134,18 @@ export function DishCanvas({
   const top = originY / scale;
   const frameHeight = height / scale;
   const auraAlpha = DISH.auraAlpha[theme];
+  const medium = useTypeface(outfitMedium);
+  const seedLook = useMemo<NavSeedLook | null>(
+    () =>
+      medium
+        ? {
+            ...seed,
+            font: Skia.Font(medium, TYPE.seedLabel),
+            ink: th.sub,
+          }
+        : null,
+    [medium, seed, th.sub],
+  );
 
   const picture = useDerivedValue(() => {
     frame.value;
@@ -250,31 +268,11 @@ export function DishCanvas({
         .build();
       canvas.drawPath(path, stroke);
     }
-    // Le point du frigo : il respire, puis suit le doigt et grossit (capture 09).
-    const sd = s.seed;
-    const dist = Math.hypot(sd.dx, sd.dy);
-    const grow = 1 + Math.min(DISH.seed.growMax, dist / DISH.seed.growPer);
-    const breathe = calm ? 0 : DISH.seed.pulse * loop(t, MOTION.loops.seed);
-    const sx = DISH.seed.x + sd.dx;
-    const sy = DISH.seed.y + sd.dy;
-    const sr = DISH.seed.r * grow * (1 + breathe);
-    const halo = sr + DISH.seed.glow;
-    paint.setAlphaf(1);
-    paint.setShader(
-      Skia.Shader.MakeRadialGradient(
-        { x: sx, y: sy },
-        halo,
-        [Skia.Color(seed.glow), Skia.Color(hexAlpha(seed.color, 0))],
-        null,
-        TileMode.Clamp,
-      ),
-    );
-    canvas.drawCircle(sx, sy, halo, paint);
-    paint.setShader(null);
-    paint.setColor(Skia.Color(seed.color));
-    canvas.drawCircle(sx, sy, sr, paint);
+    // Le point de chez toi, puis le portail par-dessus tout (D-057, le même que chez toi vers le plat).
+    if (seedLook) drawNavSeed(canvas, s.seed, seedLook, t, calm);
+    drawNavPortal(canvas, s.seed, seed.color, light.bottom);
     return recorder.finishRecordingAsPicture();
-  }, [seed, theme, light, aura, calm, width, height, originY]);
+  }, [seed, seedLook, theme, light, aura, calm, width, height, originY]);
 
   return (
     <Canvas opaque style={StyleSheet.absoluteFill}>

@@ -7,7 +7,9 @@ import {
 import type { Product } from "@/data/products";
 import { DISH, GESTURES } from "@/design/tokens";
 import type { DishEvent } from "@/engine/physics/dishStage";
+import { navSeedA11y } from "@/features/nav/navSeedA11y";
 import type { Locale } from "@/i18n/translate";
+import { NavSeedTarget } from "@/ui/NavSeedTarget";
 import {
   type A11yElement,
   breathA11y,
@@ -15,7 +17,6 @@ import {
   dropA11y,
   moodA11y,
   satelliteA11y,
-  seedA11y,
 } from "./dishA11y";
 import { DROP_SLOTS, moodPlace } from "./dishScene";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
@@ -86,14 +87,6 @@ export function DishA11yLayer(props: Props) {
       run: () =>
         props.onEvent({ kind: "drop", key: `drop:${drop.catalogKey}` }),
     })),
-    {
-      key: "seed:fridge",
-      x: DISH.seed.x,
-      y: DISH.seed.y,
-      r: DISH.seed.hit,
-      element: seedA11y(locale),
-      run: () => props.onSeed(),
-    },
     ...moods.map(({ mood, fit }) => ({
       key: `mood:${mood}`,
       ...moodPlace(mood, props.frameHeight),
@@ -128,6 +121,12 @@ export function DishA11yLayer(props: Props) {
           />
         );
       })}
+      <NavSeedTarget
+        element={navSeedA11y(locale, "home")}
+        scale={scale}
+        originY={originY}
+        onOpen={props.onSeed}
+      />
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={breathA11y(locale).label}

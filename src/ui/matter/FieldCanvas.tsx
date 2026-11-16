@@ -3,14 +3,10 @@ import { useMemo } from "react";
 import { StyleSheet } from "react-native";
 import { useDerivedValue } from "react-native-reanimated";
 import type { Light } from "@/design/light";
-import { FRAME, type ThemeName, TYPE } from "@/design/tokens";
+import { FRAME, THEMES, type ThemeName, TYPE } from "@/design/tokens";
 import type { FieldController } from "@/engine/useField";
-import {
-  drawField,
-  type FieldFonts,
-  type FieldTexts,
-  type Seed,
-} from "./drawField";
+import { drawField, type FieldFonts, type FieldTexts } from "./drawField";
+import type { NavSeedLook } from "./drawNavSeed";
 import { createMatterKit } from "./matterKit";
 
 const outfitSemiBold = require("../../../assets/fonts/Outfit-SemiBold.ttf");
@@ -29,7 +25,8 @@ type Props = {
   originY: number;
   bandHeight: number;
   bandBlur: boolean;
-  seeds: Seed[];
+  /** Le point du plat : couleur, halo et nom de la destination. */
+  seed: { color: string; glow: string; label: string };
   /** Couleurs des produits du champ : leurs dégradés sont préparés une fois. */
   palette: readonly string[];
   /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
@@ -48,7 +45,7 @@ export function FieldCanvas({
   originY,
   bandHeight,
   bandBlur,
-  seeds,
+  seed,
   palette,
   goo,
 }: Props) {
@@ -73,7 +70,6 @@ export function FieldCanvas({
       staple: label(TYPE.stapleLabel),
       when: label(TYPE.bubbleWhen, bold),
       poolName: Skia.Font(bold, TYPE.poolName),
-      seed: Skia.Font(medium, TYPE.seedLabel),
     };
   }, [semiBold, bold, medium]);
 
@@ -81,6 +77,17 @@ export function FieldCanvas({
   const top = originY / scale;
   const frameHeight = height / scale - top;
   const { field, frame, clock, hold } = controller;
+  const seedLook = useMemo<NavSeedLook | null>(
+    () =>
+      medium
+        ? {
+            ...seed,
+            font: Skia.Font(medium, TYPE.seedLabel),
+            ink: THEMES[theme].sub,
+          }
+        : null,
+    [medium, seed, theme],
+  );
 
   // Préparé une fois par thème, lumière, langue ou taille : rien de tout ça ne se recrée à chaque image.
   const kit = useMemo(
@@ -95,13 +102,12 @@ export function FieldCanvas({
             stapleLabels: texts.stapleLabels,
             pools: texts.pools,
             when: texts.when,
-            seeds,
             top,
             height: frameHeight,
             bandHeight,
           })
         : null,
-    [fonts, theme, light, palette, texts, seeds, top, frameHeight, bandHeight],
+    [fonts, theme, light, palette, texts, top, frameHeight, bandHeight],
   );
 
   const picture = useDerivedValue(() => {
@@ -126,7 +132,7 @@ export function FieldCanvas({
         top,
         bandHeight,
         bandBlur,
-        seeds,
+        seed: seedLook,
         goo,
       });
     }
@@ -143,7 +149,7 @@ export function FieldCanvas({
     originY,
     bandHeight,
     bandBlur,
-    seeds,
+    seedLook,
     goo,
   ]);
 

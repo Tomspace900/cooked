@@ -11,6 +11,12 @@ import {
   POOL_LAYOUT,
   SHELF_LIFE_DAYS,
 } from "@/design/tokens";
+import {
+  createNavSeed,
+  isNavSeedAtRest,
+  type NavSeed,
+  stepNavSeed,
+} from "./navSeed";
 
 /**
  * Champ de bulles du frigo et du magasin : intégrateur d'Euler semi-implicite, déterministe.
@@ -126,7 +132,10 @@ export type FieldEvent =
   /** Un verre vide est parti vers le magasin : `spawned` est la bulle créée. */
   | { kind: "rebuy"; index: number; spawned: number }
   | { kind: "stowed"; count: number }
-  | { kind: "page"; page: Page };
+  | { kind: "page"; page: Page }
+  /** Le point du plat soulevé, puis le portail qui s'ouvre (D-057, le même que sur le plat : `navSeed`). */
+  | { kind: "seedLift" }
+  | { kind: "portal" };
 
 /** Ce que devient une bulle lâchée après un glissé (D-026 à D-029). */
 export type Release = "toYou" | "recat" | "thrown" | "none";
@@ -151,6 +160,8 @@ export type Field = {
    */
   breath: { swell: number; velocity: number; hover: boolean; open: boolean };
   leaving: boolean;
+  /** Le point du plat en haut à droite ; portail ouvert = plus aucun geste jusqu'au départ de l'écran. */
+  seed: NavSeed;
   ghost: Ghost | null;
   /** Mouvement réduit : coupe le flottement décoratif. */
   calm: boolean;
@@ -314,6 +325,7 @@ export function createField(
     height,
     breath: { swell: 0, velocity: 0, hover: false, open: false },
     leaving: false,
+    seed: createNavSeed(),
     ghost: null,
     calm: false,
     jolt: { x: 0, y: 0 },
@@ -527,6 +539,7 @@ export function stepField(field: Field, dtMs: number): number {
 
   if (field.ghost && field.time - field.ghost.at > MOTION.dur.ghost)
     field.ghost = null;
+  stepNavSeed(field.seed, dtMs, field.calm);
 
   // Souffle : ressort amorti vers son gonflement cible (une bulle le survole ou s'en approche).
   let approaching = field.breath.hover || field.breath.open;
@@ -745,6 +758,7 @@ export function isSettled(field: Field, energy: number): boolean {
   if (energy > PHYSICS.restEnergy) return false;
   if (field.ghost || field.leaving || field.pagerDragging || field.pullDragging)
     return false;
+  if (!isNavSeedAtRest(field.seed)) return false;
   if (
     field.breath.hover ||
     Math.abs(

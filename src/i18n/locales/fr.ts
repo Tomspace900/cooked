@@ -5,7 +5,6 @@ export const fr = {
   "destination.dish": "plat",
   "destination.fridge": "chez toi",
   "destination.memory": "mémoire",
-  "destination.goTo": "Aller {place}",
 
   "trouble.server":
     "Quelque chose a coincé de mon côté. Je garde ce que je sais, rien n’est perdu.",

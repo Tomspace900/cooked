@@ -1,4 +1,14 @@
 import { DISH, GESTURES, GOO_SPRING, PHYSICS } from "@/design/tokens";
+import {
+  closeNavPortal,
+  createNavSeed,
+  dragNavSeed,
+  hitNavSeed,
+  type NavSeed,
+  openNavPortal,
+  releaseNavSeed,
+  stepNavSeed,
+} from "./navSeed";
 
 /**
  * Matière du plat : le noyau, ses satellites, les gouttes du frigo et les humeurs. Chaque goutte est tenue à sa
@@ -51,15 +61,6 @@ export type StageBlob = SceneBlob & {
 
 type PointerMode = "none" | "blob" | "seed" | "breath" | "void";
 
-/** Le point du frigo : son écart à sa place, tiré par le doigt, et le ressort qui le ramène. */
-export type DishSeed = {
-  dx: number;
-  dy: number;
-  vx: number;
-  vy: number;
-  dragged: boolean;
-};
-
 export type DishPointer = {
   mode: PointerMode;
   key: string;
@@ -83,8 +84,8 @@ export type DishEvent =
   | { kind: "drop"; key: string }
   | { kind: "breath" }
   | { kind: "seedLift" }
-  /** Toucher le point, ou le tirer au-delà de 90 px : le portail s'ouvre là où il est (D-057). */
-  | { kind: "portal"; x: number; y: number };
+  /** Toucher le point, ou le tirer au-delà de 90 px : le portail s'ouvre là où il est (D-057, `navSeed`). */
+  | { kind: "portal" };
 
 export type DishStage = {
   blobs: StageBlob[];
@@ -92,9 +93,8 @@ export type DishStage = {
   /** Anneau du maintien sur le noyau (0..1), 0 sans maintien. */
   hold: number;
   events: DishEvent[];
-  seed: DishSeed;
-  /** Le portail est ouvert : plus aucun geste jusqu'au retour sur le plat. */
-  locked: boolean;
+  /** Le point de chez toi ; portail ouvert = plus aucun geste jusqu'au retour sur le plat. */
+  seed: NavSeed;
   /** Hauteur visible, en px du cadre (le souffle est en bas). */
   height: number;
   /** Mouvement réduit : les ressorts arrivent sans osciller. */
@@ -121,8 +121,7 @@ export function createStage(height: number): DishStage {
     },
     hold: 0,
     events: [],
-    seed: { dx: 0, dy: 0, vx: 0, vy: 0, dragged: false },
-    locked: false,
+    seed: createNavSeed(),
     height,
     calm: false,
   };
@@ -245,12 +244,7 @@ export function stepStage(
       (Math.abs(blob.cx - blob.x) > SETTLED_GAP ? 1 : 0) +
       (Math.abs(blob.cr - blob.r) > SETTLED_GAP ? 1 : 0);
   });
-  const seed = stage.seed;
-  if (!seed.dragged) {
-    [seed.dx, seed.vx] = springAxis(seed.dx, seed.vx, 0, s, stage.calm);
-    [seed.dy, seed.vy] = springAxis(seed.dy, seed.vy, 0, s, stage.calm);
-    energy += Math.abs(seed.vx) + Math.abs(seed.vy);
-  }
+  energy += stepNavSeed(stage.seed, dtMs, stage.calm);
 
   const gone = (b: StageBlob) =>
     b.leaving && (b.alpha <= 0 || b.cr < GONE_RADIUS);
@@ -322,12 +316,11 @@ export function beginTouch(
   p.moved = false;
   p.held = false;
   p.key = "";
-  if (stage.locked) {
+  if (stage.seed.open) {
     p.mode = "none";
     return;
   }
-  const seed = DISH.seed;
-  if (Math.hypot(x - seed.x, y - seed.y) <= Math.max(seed.hit, minRadius)) {
+  if (hitNavSeed(x, y, minRadius)) {
     p.mode = "seed";
     return;
   }
@@ -353,12 +346,8 @@ export function moveTouch(stage: DishStage, x: number, y: number): void {
       stage.events.push({ kind: "lift", key: p.key });
   }
   if (p.mode === "seed" && p.moved) {
-    if (!stage.seed.dragged) stage.events.push({ kind: "seedLift" });
-    stage.seed.dragged = true;
-    stage.seed.dx = dx;
-    stage.seed.dy = dy;
-    stage.seed.vx = 0;
-    stage.seed.vy = 0;
+    if (dragNavSeed(stage.seed, dx, dy))
+      stage.events.push({ kind: "seedLift" });
     return;
   }
   if (p.mode !== "blob" || !p.moved || p.held) return;
@@ -404,23 +393,16 @@ export function absorbMood(stage: DishStage, key: string): void {
   blob.absorbing = DISH.absorbMs;
 }
 
-/** Ouvre le portail vers le frigo là où est le point ; les gestes se taisent jusqu'au retour (`unlock`). */
-export function openPortal(stage: DishStage, x: number, y: number): void {
+/** Ouvre le portail vers chez toi là où est le point ; les gestes se taisent jusqu'au retour (`unlock`). */
+export function openPortal(stage: DishStage): void {
   "worklet";
-  if (stage.locked) return;
-  stage.locked = true;
-  stage.events.push({ kind: "portal", x, y });
+  if (openNavPortal(stage.seed)) stage.events.push({ kind: "portal" });
 }
 
 /** De retour sur le plat : le point est à sa place, les gestes reprennent. */
 export function unlockStage(stage: DishStage): void {
   "worklet";
-  stage.locked = false;
-  stage.seed.dx = 0;
-  stage.seed.dy = 0;
-  stage.seed.vx = 0;
-  stage.seed.vy = 0;
-  stage.seed.dragged = false;
+  closeNavPortal(stage.seed);
 }
 
 export function endTouch(
@@ -438,14 +420,7 @@ export function endTouch(
   const dy = y - p.startY;
   const tap = !p.moved && now - p.downAt < GESTURES.tapMaxMs;
   if (mode === "seed") {
-    stage.seed.dragged = false;
-    if (tap || Math.hypot(dx, dy) > GESTURES.navSeedOpen) {
-      openPortal(
-        stage,
-        DISH.seed.x + stage.seed.dx,
-        DISH.seed.y + stage.seed.dy,
-      );
-    }
+    if (releaseNavSeed(stage.seed, tap)) stage.events.push({ kind: "portal" });
     return;
   }
   if (mode === "breath") {

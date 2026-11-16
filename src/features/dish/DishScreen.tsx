@@ -17,7 +17,7 @@ import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
 import { DishLabels } from "@/ui/DishLabels";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
-import { PortalCanvas } from "@/ui/matter/PortalCanvas";
+import { PortalFade } from "@/ui/PortalFade";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DishA11yLayer } from "./DishA11yLayer";
@@ -75,7 +75,6 @@ export function DishScreen({ hour }: { hour?: number }) {
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(
     null,
   );
-  const [portal, setPortal] = useState<{ x: number; y: number } | null>(null);
   useDemoRecipes(locale);
 
   const th = THEMES[daylight.theme];
@@ -262,7 +261,6 @@ export function DishScreen({ hour }: { hour?: number }) {
             return;
           case "portal":
             haptic("confirm");
-            setPortal({ x: e.x, y: e.y });
             setTimeout(() => router.push("/fridge"), MOTION.dur.navigateAfter);
             return;
         }
@@ -286,7 +284,6 @@ export function DishScreen({ hour }: { hour?: number }) {
   const { reset: resetHour } = scrub;
   useFocusEffect(
     useCallback(() => {
-      setPortal(null);
       unlock();
       return () => resetHour();
     }, [unlock, resetHour]),
@@ -302,7 +299,13 @@ export function DishScreen({ hour }: { hour?: number }) {
     .slice(0, WEEKDAY_LETTERS)
     .toUpperCase();
   const time = clockText(daylight.hour);
-  const fridge = DESTINATIONS.fridge[daylight.theme];
+  const home = useMemo(
+    () => ({
+      ...DESTINATIONS.fridge[daylight.theme],
+      label: t("destination.fridge"),
+    }),
+    [daylight.theme, t],
+  );
   const aura: readonly [string, string] = core
     ? [core.recipe.colors.aura, core.recipe.colors.aura2]
     : [th.aura, th.aura];
@@ -316,7 +319,7 @@ export function DishScreen({ hour }: { hour?: number }) {
         <View style={StyleSheet.absoluteFill}>
           <DishCanvas
             controller={controller}
-            seed={fridge}
+            seed={home}
             theme={daylight.theme}
             light={daylight.light}
             aura={aura}
@@ -325,27 +328,30 @@ export function DishScreen({ hour }: { hour?: number }) {
             height={height}
             originY={originY}
           />
-          <DishLabels
-            controller={controller}
-            labels={scene.labels}
-            seedLabel={t("destination.fridge")}
-            pitch={core ? { key: core.recipe.key, reason } : null}
-            theme={daylight.theme}
-            calm={calm}
-            scale={scale}
-            originY={originY}
-          />
+          <PortalFade portal={controller.portal}>
+            <DishLabels
+              controller={controller}
+              labels={scene.labels}
+              pitch={core ? { key: core.recipe.key, reason } : null}
+              theme={daylight.theme}
+              calm={calm}
+              scale={scale}
+              originY={originY}
+            />
+          </PortalFade>
         </View>
       </GestureDetector>
 
-      <Band
-        theme={daylight.theme}
-        scale={scale}
-        top={originY}
-        eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
-        message={notice?.text ?? whisper}
-        emphasis={notice !== null}
-      />
+      <PortalFade portal={controller.portal}>
+        <Band
+          theme={daylight.theme}
+          scale={scale}
+          top={originY}
+          eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
+          message={notice?.text ?? whisper}
+          emphasis={notice !== null}
+        />
+      </PortalFade>
 
       <HourScrubZone
         scrub={scrub}
@@ -370,19 +376,6 @@ export function DishScreen({ hour }: { hour?: number }) {
           onPush={controller.push}
           onAbsorb={controller.absorb}
           onSeed={controller.openSeed}
-        />
-      ) : null}
-
-      {portal ? (
-        <PortalCanvas
-          x={portal.x}
-          y={portal.y}
-          color={fridge.color}
-          below={daylight.light.bottom}
-          width={width}
-          height={height}
-          originY={originY}
-          calm={calm}
         />
       ) : null}
     </View>

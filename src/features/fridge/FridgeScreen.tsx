@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   BackHandler,
   Keyboard,
-  Pressable,
   StyleSheet,
   useWindowDimensions,
   View,
@@ -52,6 +51,7 @@ import {
 } from "@/features/fridge/logic/fieldItems";
 import { listedItemOf } from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
+import { navSeedA11y } from "@/features/nav/navSeedA11y";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
 import { Band } from "@/ui/Band";
@@ -63,6 +63,8 @@ import {
   BubbleA11yLayer,
 } from "@/ui/BubbleA11yLayer";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
+import { NavSeedTarget } from "@/ui/NavSeedTarget";
+import { PortalFade } from "@/ui/PortalFade";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { Veil } from "@/ui/Veil";
@@ -89,8 +91,6 @@ export type FridgeOptions = {
 };
 
 const BAND_HEIGHT = 114;
-const DISH_SEED = { x: 292, y: 26 } as const;
-const SEED_HIT = 56;
 /** Événements qui laissent une ombre à toucher pour annuler (5 s). */
 const LEAVES_GHOST: FieldNotice["kind"][] = [
   "finished",
@@ -254,6 +254,16 @@ function FieldScreen({
           haptic("tap");
           return;
         }
+        // Le point du plat : les mêmes retours que celui de chez toi sur le plat (D-057).
+        if (notice.kind === "seedLift") {
+          haptic("lift");
+          return;
+        }
+        if (notice.kind === "portal") {
+          haptic("confirm");
+          goBack();
+          return;
+        }
         if (!(absorbed && LEAVES_GHOST.includes(notice.kind)))
           haptic(HAPTIC_OF[notice.kind] ?? "tap");
         if (LEAVES_GHOST.includes(notice.kind) && notice.bubble) {
@@ -284,7 +294,7 @@ function FieldScreen({
         if (text) say(text);
       });
     },
-    [locale, today, say, find, names, writer],
+    [locale, today, say, find, names, writer, goBack],
   );
 
   const controller = useField(fieldItems, {
@@ -472,16 +482,18 @@ function FieldScreen({
     goBack();
   }, [controller, goBack]);
 
-  // Le retour système Android fait la même chose que glisser vers le bas.
+  // Le retour système Android fait la même chose que glisser vers le bas. De retour ici, le portail est refermé.
+  const { unlock } = controller;
   useFocusEffect(
     useCallback(() => {
       leaving.current = false;
+      unlock();
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         leave();
         return true;
       });
       return () => sub.remove();
-    }, [leave]),
+    }, [leave, unlock]),
   );
 
   const switchPage = useCallback(
@@ -517,16 +529,8 @@ function FieldScreen({
     };
   }, [locale, t, today, items, added, names, catalog]);
 
-  const seeds = useMemo(
-    () => [
-      {
-        x: DISH_SEED.x,
-        y: DISH_SEED.y,
-        color: DESTINATIONS.dish.color,
-        glow: DESTINATIONS.dish.glow,
-        label: t("destination.dish"),
-      },
-    ],
+  const seed = useMemo(
+    () => ({ ...DESTINATIONS.dish, label: t("destination.dish") }),
     [t],
   );
 
@@ -596,7 +600,7 @@ function FieldScreen({
             bandHeight={BAND_HEIGHT}
             bandBlur={options.bandBlur}
             goo={options.goo}
-            seeds={seeds}
+            seed={seed}
             palette={palette}
           />
         </View>
@@ -606,18 +610,20 @@ function FieldScreen({
         <Veil theme={daylight.theme} onPress={closeComposer} />
       ) : null}
 
-      <Band
-        theme={daylight.theme}
-        scale={scale}
-        top={originY}
-        eyebrow={{
-          text: t(page === 0 ? "fridge.eyebrow" : "store.eyebrow"),
-          page,
-          pages: 2,
-        }}
-        message={toast ?? (composing ? null : whisper)}
-        emphasis={toast !== null}
-      />
+      <PortalFade portal={controller.portal}>
+        <Band
+          theme={daylight.theme}
+          scale={scale}
+          top={originY}
+          eyebrow={{
+            text: t(page === 0 ? "fridge.eyebrow" : "store.eyebrow"),
+            page,
+            pages: 2,
+          }}
+          message={toast ?? (composing ? null : whisper)}
+          emphasis={toast !== null}
+        />
+      </PortalFade>
 
       {composing ? (
         <BreathInput
@@ -646,19 +652,14 @@ function FieldScreen({
         />
       ) : null}
 
-      {/* Un vrai appui (pas onTouchEnd) : le double toucher de TalkBack l'active aussi. */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t("a11y.back")}
-        onPress={leave}
-        style={{
-          position: "absolute",
-          left: (DISH_SEED.x - SEED_HIT / 2) * scale,
-          top: originY + (DISH_SEED.y - SEED_HIT / 2) * scale,
-          width: SEED_HIT * scale,
-          height: SEED_HIT * scale,
-        }}
-      />
+      {screenReader ? (
+        <NavSeedTarget
+          element={navSeedA11y(locale, "dish")}
+          scale={scale}
+          originY={originY}
+          onOpen={controller.openSeed}
+        />
+      ) : null}
 
       {screenReader && snapshot ? (
         <BubbleA11yLayer

@@ -1,4 +1,4 @@
-import { DISH, GESTURES } from "@/design/tokens";
+import { DISH, GESTURES, NAV_SEED } from "@/design/tokens";
 import {
   beginTouch,
   createStage,
@@ -110,11 +110,14 @@ describe("dish stage", () => {
 
   it("opens the portal when the fridge dot is touched, then ignores touches until unlocked", () => {
     const stage = settled();
-    tap(stage, DISH.seed.x, DISH.seed.y);
+    tap(stage, NAV_SEED.x, NAV_SEED.y);
     tap(stage, DISH.core.x, DISH.core.y);
-    expect(stage.events).toEqual([
-      { kind: "portal", x: DISH.seed.x, y: DISH.seed.y },
-    ]);
+    expect(stage.events).toEqual([{ kind: "portal" }]);
+    expect(stage.seed).toMatchObject({
+      open: true,
+      portalX: NAV_SEED.x,
+      portalY: NAV_SEED.y,
+    });
     unlockStage(stage);
     tap(stage, DISH.core.x, DISH.core.y);
     expect(stage.events.at(-1)?.kind).toBe("coreTap");
@@ -122,7 +125,7 @@ describe("dish stage", () => {
 
   it("opens the portal when the dot is pulled beyond 90 px, otherwise springs it back", () => {
     const stage = settled();
-    const { x, y } = DISH.seed;
+    const { x, y } = NAV_SEED;
     beginTouch(stage, x, y, 0, 24);
     moveTouch(stage, x - 60, y + 40);
     endTouch(stage, x - 60, y + 40, 300);
@@ -132,10 +135,9 @@ describe("dish stage", () => {
     beginTouch(stage, x, y, 3000, 24);
     moveTouch(stage, x - 90, y + 60);
     endTouch(stage, x - 90, y + 60, 3300);
-    expect(stage.events.at(-1)).toEqual({
-      kind: "portal",
-      x: x - 90,
-      y: y + 60,
-    });
+    expect(stage.events.at(-1)).toEqual({ kind: "portal" });
+    expect(stage.seed).toMatchObject({ portalX: x - 90, portalY: y + 60 });
+    run(stage, 1000);
+    expect(stage.seed.portal).toBe(1);
   });
 });

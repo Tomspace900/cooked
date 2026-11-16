@@ -519,6 +519,30 @@ export const FIELD_GOO = {
  * Écran du plat (handoff/maquettes/CopiloteSoir, capture 01), en px du cadre 390 : le noyau, deux satellites,
  * jusqu'à trois gouttes du frigo accrochées, trois humeurs. Ressort et durées des gestes du plat.
  */
+/**
+ * Le point de navigation en haut à droite (D-057), le même sur le plat et chez toi : il respire, suit le doigt et
+ * grossit jusqu'à ×3,4 (capture 09), sa légende s'efface ; au-delà de `GESTURES.navSeedOpen`, ou touché, il ouvre
+ * le portail. Le portail : un disque de la couleur de la destination, de ×0,3 à ×46 d'un disque de 20 px de rayon,
+ * qui se fond dans la lumière du bas de l'écran.
+ */
+export const NAV_SEED = {
+  x: 347,
+  y: 26,
+  r: 6.5,
+  hit: 28,
+  glow: 16,
+  labelGap: 16,
+  pulse: 0.22,
+  growMax: 2.4,
+  growPer: 45,
+  labelFade: 40,
+  /** Ressort du retour à sa place (par image à 60 Hz), comme les gouttes du plat. */
+  spring: { stiffness: 0.07, damping: 0.78 },
+  portal: { r: 20, from: 0.3, to: 46, fade: 0.62 },
+  /** Les textes au-dessus de la toile s'effacent pendant ce début de l'ouverture du portail. */
+  textFade: 0.4,
+} as const;
+
 export const DISH = {
   core: { x: 195, y: 330, r: 120 },
   satellites: [
@@ -563,22 +587,6 @@ export const DISH = {
   /** Ressort des gouttes (par image à 60 Hz) : un peu de dépassement, comme la courbe `elastic`. */
   spring: { stiffness: 0.07, damping: 0.78 },
   /**
-   * Le point du frigo (D-057), en haut à droite : il suit le doigt et grossit jusqu'à ×3,4 (capture 09), sa légende
-   * s'efface ; au-delà de `GESTURES.navSeedOpen`, ou touché, il ouvre le portail.
-   */
-  seed: {
-    x: 347,
-    y: 26,
-    r: 6.5,
-    hit: 28,
-    glow: 16,
-    labelGap: 16,
-    pulse: 0.22,
-    growMax: 2.4,
-    growPer: 45,
-    labelFade: 40,
-  },
-  /**
    * Scrub de l'heure (D-058) : glisser l'heure en haut à gauche, 26 px du cadre par heure, au pas de 5 min ; retour
    * seul à l'heure réelle après 30 s sans toucher l'écran, en 1,1 s ; ± 30 min pour TalkBack. Zone du geste.
    */
@@ -590,8 +598,6 @@ export const DISH = {
     a11yStepHours: 0.5,
     hit: { x: 10, y: 0, width: 150, height: 52 },
   },
-  /** Portail : un disque de la couleur du frigo, de ×0,3 à ×46 d'un disque de 20 px de rayon. */
-  portal: { r: 20, from: 0.3, to: 46, fade: 0.62 },
   /** Halo de couleur derrière une goutte, en rayons, et son opacité au centre. */
   glow: 1.5,
   glowAlpha: 0.5,

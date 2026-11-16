@@ -22,6 +22,7 @@ import {
   isUrgent,
   takenScale,
 } from "@/engine/physics/field";
+import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 import { type BubbleStyle, bubbleStyle, type MatterKit } from "./matterKit";
 
 /** Textes déjà traduits, lus par le worklet de dessin (ceux qui varient d'une image à l'autre). */
@@ -42,16 +43,6 @@ export type FieldFonts = {
   staple: SkFont;
   when: SkFont;
   poolName: SkFont;
-  seed: SkFont;
-};
-
-/** Point de lumière en haut à droite : une destination (handoff/docs/03 §6). */
-export type Seed = {
-  x: number;
-  y: number;
-  color: string;
-  glow: string;
-  label: string;
 };
 
 export type FieldScene = {
@@ -75,7 +66,8 @@ export type FieldScene = {
   /** Hauteur du bandeau voilé (px du cadre) et flou d'arrière-plan activé ou non (à mesurer en Phase 0). */
   bandHeight: number;
   bandBlur: boolean;
-  seeds: Seed[];
+  /** Le point du plat en haut à droite (D-057), le même que celui de chez toi sur le plat. */
+  seed: NavSeedLook | null;
   /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
   goo: boolean;
 };
@@ -130,7 +122,6 @@ const HIGHLIGHT = {
 } as const;
 /** Ligne de base du nom d'un tas au-dessus de ses bulles : là où finissait le compte, retiré (une app pratique). */
 const POOL_NAME_ABOVE = 12;
-const SEED = { radius: 6.5, glow: 16, labelGap: 16, swell: 0.22 } as const;
 
 function loop(clock: number, period: number, phase: number): number {
   "worklet";
@@ -679,39 +670,6 @@ function drawBand(canvas: SkCanvas, scene: FieldScene) {
   canvas.restore();
 }
 
-function drawSeeds(canvas: SkCanvas, scene: FieldScene) {
-  "worklet";
-  const { kit } = scene;
-  scene.seeds.forEach((seed, i) => {
-    const swell = scene.calm
-      ? 0
-      : (loop(scene.clock, MOTION.loops.seed, i * 1.3) + 1) / 2;
-    const glow = kit.shaders.seedGlows[i];
-    const reach = SEED.radius + SEED.glow;
-    if (glow) unitDisc(canvas, kit, glow, seed.x, seed.y, reach, reach, 1);
-    const dot = kit.paints.fill;
-    const color = kit.colors.seeds[i];
-    if (color) dot.setColor(color);
-    dot.setAlphaf(0.8 + 0.2 * swell);
-    canvas.drawCircle(
-      seed.x,
-      seed.y,
-      SEED.radius * (1 + SEED.swell * swell),
-      dot,
-    );
-    const text = kit.paints.text;
-    text.setColor(kit.colors.sub);
-    drawCentered(
-      canvas,
-      seed.label,
-      seed.x,
-      seed.y + SEED.labelGap + TYPE.seedLabel * 0.7,
-      scene.fonts.seed,
-      text,
-    );
-  });
-}
-
 /** Dessine tout le champ (fond, matière, étiquettes, souffle) dans un canvas déjà mis à l'échelle du cadre 390. */
 export function drawField(canvas: SkCanvas, scene: FieldScene) {
   "worklet";
@@ -792,7 +750,8 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
   canvas.restore();
 
   drawBand(canvas, scene);
-  drawSeeds(canvas, scene);
+  if (scene.seed)
+    drawNavSeed(canvas, field.seed, scene.seed, scene.clock, scene.calm);
   drawBreath(canvas, scene);
   if (lifted.length) {
     canvas.save();
@@ -805,4 +764,7 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
     canvas.restore();
   }
   canvas.restore();
+  // Le portail vers le plat, par-dessus tout (le même que du plat vers chez toi).
+  if (scene.seed)
+    drawNavPortal(canvas, field.seed, scene.seed.color, scene.light.bottom);
 }

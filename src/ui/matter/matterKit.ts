@@ -75,7 +75,6 @@ export type MatterKit = {
     urgentOnFull: SkColor;
     holdInk: SkColor;
     under: SkColor;
-    seeds: SkColor[];
   };
   styles: Record<string, BubbleStyle>;
   /** Le thème, pour construire un style manquant (produit inconnu, chemin lent). */
@@ -90,7 +89,6 @@ export type MatterKit = {
     ember: SkShader;
     highlight: SkShader;
     orb: SkShader;
-    seedGlows: SkShader[];
   };
   /**
    * Gluant entre les bulles, voir `drawGoo` :
@@ -234,7 +232,6 @@ export type KitInput = {
   stapleLabels: Record<string, string>;
   pools: Record<string, string>;
   when: string[];
-  seeds: { color: string; glow: string }[];
   /** Hauteurs en px du cadre : au-dessus de l'origine, en dessous, et bandeau. */
   top: number;
   height: number;
@@ -344,7 +341,6 @@ export function createMatterKit(input: KitInput): MatterKit {
       urgentOnFull: Skia.Color(MATTER.urgentOnFull),
       holdInk: Skia.Color(th.holdInk),
       under: Skia.Color(rgba(mixRgb(light.top, BLACK, UNDER_DARKEN), 1)),
-      seeds: input.seeds.map((s) => Skia.Color(s.color)),
     },
     styles,
     theme,
@@ -398,9 +394,6 @@ export function createMatterKit(input: KitInput): MatterKit {
         MATTER.dishOrb.colors.map((c) => Skia.Color(c)),
         [...MATTER.dishOrb.positions],
         TileMode.Clamp,
-      ),
-      seedGlows: input.seeds.map((s) =>
-        unitRadial([s.glow, transparent(s.glow)], null),
       ),
     },
     goo: {

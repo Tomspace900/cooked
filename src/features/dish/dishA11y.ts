@@ -22,7 +22,6 @@ export const DISH_GESTURES = {
   mood: { touch: "activate", dragIntoCore: "activate" },
   drop: { touch: "activate" },
   breath: { touch: "activate" },
-  seed: { touch: "activate", pullToCenter: "activate" },
   hour: { dragRight: "increment", dragLeft: "decrement", touch: "now" },
 } as const;
 
@@ -42,20 +41,6 @@ export function hourA11y(
       { name: "increment", label: translate(locale, "a11y.action.later") },
       { name: "decrement", label: translate(locale, "a11y.action.earlier") },
       { name: "now", label: translate(locale, "a11y.action.now") },
-    ],
-  };
-}
-
-/** Le point du frigo (D-057) : toucher ou tirer ouvre le portail. */
-export function seedA11y(locale: Locale): A11yElement {
-  const place = translate(locale, "destination.fridge");
-  return {
-    label: translate(locale, "destination.goTo", { place }),
-    actions: [
-      {
-        name: "activate",
-        label: translate(locale, "destination.goTo", { place }),
-      },
     ],
   };
 }

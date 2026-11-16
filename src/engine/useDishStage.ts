@@ -8,7 +8,7 @@ import {
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { DISH, GESTURES, PHYSICS } from "@/design/tokens";
+import { GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
   absorbMood,
@@ -44,12 +44,14 @@ export type DishStageController = {
   /** Incrémenté à chaque image : c'est lui qui déclenche le redessin Skia. */
   frame: SharedValue<number>;
   clock: SharedValue<number>;
+  /** Ouverture du portail (0..1), pour effacer les textes posés sur la toile (`PortalFade`). */
+  portal: SharedValue<number>;
   gesture: ReturnType<typeof usePanGesture>;
   shiver: () => void;
   /** Équivalents TalkBack : pousser le noyau, faire entrer une humeur. */
   push: (key: string) => void;
   absorb: (key: string) => void;
-  /** Toucher le point du frigo (TalkBack) : le portail s'ouvre. */
+  /** Toucher le point de chez toi (TalkBack) : le portail s'ouvre. */
   openSeed: () => void;
   /** De retour sur le plat : les gestes reprennent. */
   unlock: () => void;
@@ -70,6 +72,7 @@ export function useDishStage(
   const stage = useSharedValue<DishStage>(createStage(options.height));
   const frame = useSharedValue(0);
   const clock = useSharedValue(0);
+  const portal = useSharedValue(0);
   const settledFor = useSharedValue(0);
   const calm = useSharedValue(options.calm);
   const { jolt } = useDeviceMotion();
@@ -89,6 +92,8 @@ export function useDishStage(
     const s = stage.value;
     s.calm = calm.value;
     const energy = stepStage(s, dt, Date.now(), jolt.value);
+    const opening = s.seed.open ? s.seed.portal : 0;
+    if (portal.value !== opening) portal.value = opening;
     if (s.events.length) {
       const events = s.events.slice();
       s.events.length = 0;
@@ -212,7 +217,7 @@ export function useDishStage(
     wake();
     scheduleOnUI(() => {
       "worklet";
-      openPortal(stage.value, DISH.seed.x, DISH.seed.y);
+      openPortal(stage.value);
     });
   }, [stage, wake]);
 
@@ -228,6 +233,7 @@ export function useDishStage(
     stage,
     frame,
     clock,
+    portal,
     gesture,
     shiver,
     push,
