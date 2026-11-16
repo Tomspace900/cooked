@@ -533,3 +533,18 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : le produit `penne` s'affiche « Pâtes » / « Pasta » sur `dev` depuis la session recettes (données seulement) ; le catalogue de départ (`convex/seed/catalog.ts`) dit encore « Penne ».
 - Décision (Thomas) : **la clé devient `pasta`**, avec les noms « Pâtes » / « Pasta » et les mots-clés penne, spaghetti, etc.
 - Conséquences : catalogue de départ, recettes de démo et tests passent à `pasta` ; les items, recettes et produits existants de `dev` et de `prod` qui portent `penne` sont migrés, sans perte ; fait dans la session « Chez toi » (D-069).
+
+## D-071 — « Chez toi » livré : écarts confirmés et choix techniques (2026-11-16)
+
+- Contexte : D-069 et D-070 réalisés (`docs/bilans/chez-toi-realisation.md`, commits `68d1306` à `da66d69`), validés par Thomas ; 178 tests Jest ; chauffe sur « Chez toi » +3,6 °C en 10 min, 125 img/s sans image perdue, sous la référence D-040 (mesurée sur les 13 items de Thomas sur `dev`, pas sur la démo de 40 bulles) ; builds `preview` et `development` installés.
+- Écarts confirmés par Thomas :
+  - chez toi, une bulle déposée sur un autre tas rentre dans le sien (un endroit par produit) ; au magasin, ce geste change toujours le rayon ; l'action TalkBack « ranger en… » n'existe plus chez toi ;
+  - **le non-alimentaire acheté se range chez toi**, dans Ménage & salle de bain, sans date, au lieu de disparaître (modifie D-027) ;
+  - retaper chez toi un produit déjà chez toi crée une deuxième bulle (un deuxième paquet) ; à revoir avec l'agent si ça gêne ;
+  - le bandeau d'un achat dit l'endroit (« Oignons → corbeille. À finir mardi. »).
+- Choix techniques retenus :
+  - `place` est facultatif dans le schéma, complété par `products:seed` (endroit du catalogue de départ, sinon d'après le rayon : frais → frigo, épicerie → placard, non-alimentaire → ménage) ; un mot inconnu va au placard ;
+  - chez toi, un tas par endroit ; au magasin, un tas par rayon ; tailles des tas dans `POOL_LAYOUT.home` ;
+  - `products:renameKey` : migration générique et rejouable d'une clé de produit (produit, items et recettes, ingrédients et renvois des étapes) ;
+  - `toldAtHome` (fonction pure) : un produit listé tapé chez toi met à jour son item au lieu d'en créer un ;
+  - les actions TalkBack des bulles sont produites par `fieldA11y.ts` et testées en Jest (solde la dette d'accessibilité du champ de la Phase 2).
