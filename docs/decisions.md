@@ -580,3 +580,14 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : du plat, tirer le point « chez toi » au milieu de l'écran ouvre un portail (D-057) ; de chez toi, le point du plat n'était qu'un dessin avec un toucher qui faisait descendre la feuille. Thomas : « ça devrait être même composant etc tout pareil ».
 - Décision (Thomas) : **même point, même portail** du plat vers chez toi et de chez toi ou du magasin vers le plat : même place, geste, physique, seuils, dessin, haptique et action TalkBack ; toucher le point chez toi ouvre aussi le portail.
 - Conséquences : `navSeed` (moteur) et `drawNavSeed` (dessin dans la toile de chaque écran, plus de seconde toile), jeton `NAV_SEED` ; le glisser vers le bas depuis le vide et le retour Android reviennent toujours au plat (D-026). La dette « portail du frigo vers le plat » est soldée.
+
+## D-076 — Cadrage de la Phase 3, l'agent IA (2026-11-16)
+
+- Contexte : questions de l'orchestrateur avant la session de décision de la Phase 3 (D-065).
+- Décisions (Thomas) :
+  - **périmètre d'abord** : l'agent comprend ce qu'on lui écrit (« j'ai fini la crème », « il faut racheter des lentilles », « j'ai acheté du jambon »), complète un produit inconnu (rayon, endroit, couleur, conservation) et écrit ou corrige une recette ; « c'est le cœur ». Proposer les plats selon les goûts et retenir les goûts viennent plus tard ;
+  - **modèle** : une **session d'évaluation** de la rapidité et des coûts compare Claude Haiku 5.5, Claude Sonnet 5.5, Gemini 3.8 Flash et Gemini 4 Hydrogen ; Thomas penche pour Haiku ou Hydrogen, il choisit sur les chiffres ;
+  - **autonomie** : comme les agents actuels, ce dont il est sûr, il le fait tout de suite ; pour les gros changements, il demande confirmation ;
+  - **échanges** : une instruction bien comprise s'exécute, avec une réponse, et l'échange s'arrête ; si l'agent n'a pas compris, a besoin d'une précision ou a une question, il peut enchaîner et demander ; la forme (sans boîte de chat, D-073) est à trancher dans la session de décision ;
+  - **la voix vient en Phase 3** (maintenir l'agent pour parler), pour pouvoir tester l'agent ; elle quitte la Phase 5, qui garde la photo de ticket ;
+  - **budget** : 10 € par mois maintenu (D-008), à revoir selon les modèles retenus.
