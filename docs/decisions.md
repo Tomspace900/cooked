@@ -559,3 +559,24 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **les placards de Thomas** : 25 produits qu'il a « tout le temps » sont des placards (`staple`), jamais comptés comme manquants, y compris les féculents (pâtes, riz, lentilles) et le lait ; contrepartie acceptée : un placard vide ne se voit pas dans les recettes ;
   - des produits génériques sont précisés : `curry` → « Curry madras », `oil` → « Huile d'olive », `soy` → « Sauce soja salée » à côté de `sweetSoy`.
 - Conséquences : `dev` et `prod` ont les mêmes 84 produits, chacun avec son endroit, et les 7 recettes (importées sur `prod` par Thomas le 2026-11-16, les permissions de la session ayant refusé la commande) ; le stock du moment de Thomas n'est que sur `dev`, il le saisira dans Cooked ; reste à vérifier le deck sur le téléphone.
+
+## D-073 — Plus de texte de remplissage, plus de consignes de gestes (2026-11-16)
+
+- Contexte : après quelques jours d'usage, Thomas : « C'est une app pratique, pas esthétique » ; « 3 à prendre, dans l'ordre des rayons » « n'apporte STRICTEMENT rien » ; les consignes au-dessus de l'agent sont « un peu longues ou pas assez discrètes » (`docs/bilans/correctifs-realisation.md`).
+- Décision (Thomas) :
+  - **un texte qui n'apporte pas d'information ne s'affiche pas** : plus de compte sous les tas, plus de « x à prendre » ni « tout est pris », plus de voix des moments sur le plat, plus de phrase d'aide à la saisie ; le bandeau se tait quand il n'a rien à dire ; les réponses aux gestes se raccourcissent (« Crème : fini. ») ;
+  - restent : le pourquoi des bulles, les échéances, les réponses aux gestes, la connexion et les erreurs ; le compte des tas reste pour TalkBack ;
+  - **plus aucune consigne de gestes** sur le plat, chez toi et au magasin ; un **tuto interactif à l'accueil** viendra bien plus tard ; il remplace les consignes apprises après trois usages.
+- Conséquences : `fridgeWhisper` et `dishWhisper` peuvent ne rien dire, `storeWhisper` n'existe plus ; tout nouveau texte doit porter une information.
+
+## D-074 — « Le souffle » s'appelle « l'agent » (2026-11-16)
+
+- Contexte : Thomas ne voyait pas le rapport avec un souffle, « c'est juste une grosse bulle d'interaction » ; « techniquement c'est ici qu'on interagira avec lui ».
+- Décision (Thomas) : la bulle du bas s'appelle **l'agent** (code `agent` : `AgentInput`, `AgentCanvas`, `fromAgent`…) ; la grammaire est inchangée (toucher = écrire, maintenir = parler, elle reçoit les bulles ; déposer vers elle = vers toi, D-026).
+- Conséquences : les décisions et bilans passés gardent « souffle » ; `breathe` reste le verbe de la respiration de la matière ; le glossaire distingue la bulle (`agent` côté interface) de l'agent IA (Phase 3, côté Convex).
+
+## D-075 — Un seul point de navigation et un seul portail, dans les deux sens (2026-11-16)
+
+- Contexte : du plat, tirer le point « chez toi » au milieu de l'écran ouvre un portail (D-057) ; de chez toi, le point du plat n'était qu'un dessin avec un toucher qui faisait descendre la feuille. Thomas : « ça devrait être même composant etc tout pareil ».
+- Décision (Thomas) : **même point, même portail** du plat vers chez toi et de chez toi ou du magasin vers le plat : même place, geste, physique, seuils, dessin, haptique et action TalkBack ; toucher le point chez toi ouvre aussi le portail.
+- Conséquences : `navSeed` (moteur) et `drawNavSeed` (dessin dans la toile de chaque écran, plus de seconde toile), jeton `NAV_SEED` ; le glisser vers le bas depuis le vide et le retour Android reviennent toujours au plat (D-026). La dette « portail du frigo vers le plat » est soldée.
