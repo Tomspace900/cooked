@@ -12,19 +12,19 @@ import { useSession } from "@/data/session";
 import { FONTS, FRAME, GESTURES, THEMES, TYPE } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
 import { useLocale } from "@/i18n/useLocale";
+import { AgentInput } from "@/ui/AgentInput";
 import { Band } from "@/ui/Band";
-import { BreathInput } from "@/ui/BreathInput";
-import { BreathCanvas } from "@/ui/matter/BreathCanvas";
+import { AgentCanvas } from "@/ui/matter/AgentCanvas";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { type SignInPhase, sessionMessage } from "./sessionMessage";
 
-/** Zone du souffle à toucher pour écrire : bas de l'écran, centrée (px du cadre 390). */
-const BREATH_TOUCH = { width: 300, height: 110 } as const;
+/** Zone de l'agent à toucher pour écrire : bas de l'écran, centrée (px du cadre 390). */
+const AGENT_TOUCH = { width: 300, height: 110 } as const;
 const HINT_FROM_BOTTOM = 128;
 
 /**
- * Connexion au souffle (D-035) : le bandeau demande le mot de passe, toucher le souffle ouvre une saisie
+ * Connexion à l'agent (D-035) : le bandeau demande le mot de passe, toucher l'agent ouvre une saisie
  * masquée sans bordure, Entrée vérifie. Pas de bouton, pas de champ bordé.
  */
 export function SignInScreen() {
@@ -40,7 +40,7 @@ export function SignInScreen() {
   const [open, setOpen] = useState(false);
   const [phase, setPhase] = useState<SignInPhase>("ask");
 
-  const openBreath = useCallback(() => {
+  const openAgent = useCallback(() => {
     haptic("tap");
     setOpen(true);
   }, []);
@@ -66,7 +66,7 @@ export function SignInScreen() {
 
   return (
     <View style={styles.root}>
-      <BreathCanvas
+      <AgentCanvas
         theme={daylight.theme}
         light={daylight.light}
         width={width}
@@ -74,7 +74,7 @@ export function SignInScreen() {
         open={open}
         calm={calm}
       />
-      {/* Toucher dans le vide referme le souffle (handoff/docs/04). */}
+      {/* Toucher dans le vide referme l'agent (handoff/docs/04). */}
       <Pressable
         style={StyleSheet.absoluteFill}
         onPress={close}
@@ -88,7 +88,7 @@ export function SignInScreen() {
         emphasis={phase !== "ask"}
       />
       {open ? (
-        <BreathInput
+        <AgentInput
           theme={daylight.theme}
           scale={k}
           secure
@@ -114,14 +114,14 @@ export function SignInScreen() {
           </Text>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={t("a11y.session.breath")}
-            onPress={openBreath}
+            accessibilityLabel={t("a11y.session.agent")}
+            onPress={openAgent}
             style={{
               position: "absolute",
               bottom: 0,
-              left: ((FRAME.width - BREATH_TOUCH.width) / 2) * k,
-              width: BREATH_TOUCH.width * k,
-              height: Math.max(GESTURES.minTouchDp, BREATH_TOUCH.height * k),
+              left: ((FRAME.width - AGENT_TOUCH.width) / 2) * k,
+              width: AGENT_TOUCH.width * k,
+              height: Math.max(GESTURES.minTouchDp, AGENT_TOUCH.height * k),
             }}
           />
         </>

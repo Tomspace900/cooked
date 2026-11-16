@@ -98,8 +98,8 @@ const AURA = {
   driftScale: 0.12,
 } as const;
 const AMBIENT = { x: 285, belowBottom: 166, rx: 330, ry: 230 } as const;
-/** Géométrie du souffle (px du cadre 390), partagée avec `BreathCanvas`. */
-export const BREATH = {
+/** Géométrie de l'agent (px du cadre 390), partagée avec `AgentCanvas`. */
+export const AGENT = {
   x: 195,
   belowBottom: 61,
   rx: 220,
@@ -108,7 +108,7 @@ export const BREATH = {
   reach: 1.25,
   swellX: 0.06,
   swellY: 0.12,
-  /** Réaction à une bulle (gonflement du champ, D-026) : le souffle s'élargit un peu et monte beaucoup. */
+  /** Réaction à une bulle (gonflement du champ, D-026) : l'agent s'élargit un peu et monte beaucoup. */
   reactX: 0.12,
   reactY: 0.4,
 } as const;
@@ -588,29 +588,29 @@ function drawHoldRing(canvas: SkCanvas, scene: FieldScene) {
   canvas.drawPath(path, paint);
 }
 
-function drawBreath(canvas: SkCanvas, scene: FieldScene) {
+function drawAgent(canvas: SkCanvas, scene: FieldScene) {
   "worklet";
   const swell = scene.calm
     ? 0
     : (loop(scene.clock, MOTION.loops.breathe, 0) + 1) / 2;
-  const react = scene.field.breath.swell;
-  const rx = BREATH.rx * (1 + BREATH.swellX * swell + BREATH.reactX * react);
-  const ry = BREATH.ry * (1 + BREATH.swellY * swell + BREATH.reactY * react);
-  const by = scene.height + BREATH.belowBottom;
-  const focusY = by - ry + ry * 2 * BREATH.focusY;
-  // L'ovale du souffle, découpé dans le dégradé centré sur son foyer (en haut de l'ovale).
+  const react = scene.field.agent.swell;
+  const rx = AGENT.rx * (1 + AGENT.swellX * swell + AGENT.reactX * react);
+  const ry = AGENT.ry * (1 + AGENT.swellY * swell + AGENT.reactY * react);
+  const by = scene.height + AGENT.belowBottom;
+  const focusY = by - ry + ry * 2 * AGENT.focusY;
+  // L'ovale de l'agent, découpé dans le dégradé centré sur son foyer (en haut de l'ovale).
   canvas.save();
   canvas.clipRRect(
-    Skia.RRectXY(Skia.XYWHRect(BREATH.x - rx, by - ry, rx * 2, ry * 2), rx, ry),
+    Skia.RRectXY(Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2), rx, ry),
     ClipOp.Intersect,
     true,
   );
-  const reach = rx * BREATH.reach;
+  const reach = rx * AGENT.reach;
   unitDisc(
     canvas,
     scene.kit,
-    scene.kit.shaders.breath,
-    BREATH.x,
+    scene.kit.shaders.agent,
+    AGENT.x,
     focusY,
     reach,
     reach * (ry / rx),
@@ -670,7 +670,7 @@ function drawBand(canvas: SkCanvas, scene: FieldScene) {
   canvas.restore();
 }
 
-/** Dessine tout le champ (fond, matière, étiquettes, souffle) dans un canvas déjà mis à l'échelle du cadre 390. */
+/** Dessine tout le champ (fond, matière, étiquettes, agent) dans un canvas déjà mis à l'échelle du cadre 390. */
 export function drawField(canvas: SkCanvas, scene: FieldScene) {
   "worklet";
   const { field, kit } = scene;
@@ -712,7 +712,7 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
     const b = field.bubbles[i]!;
     if (isUrgent(b) && b.pop === 0) drawEmber(canvas, b, radiusOf(b), scene);
   });
-  // La bulle tenue et celle que le souffle aspire passent au-dessus du souffle : dessinées à la fin.
+  // La bulle tenue et celle que l'agent aspire passent au-dessus de l'agent : dessinées à la fin.
   const lifted = visible.filter((i) => {
     const b = field.bubbles[i]!;
     return b.dragged || b.toYou;
@@ -752,7 +752,7 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
   drawBand(canvas, scene);
   if (scene.seed)
     drawNavSeed(canvas, field.seed, scene.seed, scene.clock, scene.calm);
-  drawBreath(canvas, scene);
+  drawAgent(canvas, scene);
   if (lifted.length) {
     canvas.save();
     canvas.translate(field.offset, 0);

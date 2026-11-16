@@ -132,7 +132,7 @@ export function expiresAfterStow(
 }
 
 /**
- * Le souffle, chez toi (D-069) : « je l'ai ». Un produit déjà sur la liste (`listed`) passe chez toi et quitte la
+ * L'agent, chez toi (D-069) : « je l'ai ». Un produit déjà sur la liste (`listed`) passe chez toi et quitte la
  * liste, comme acheté ; sinon un item naît chez toi. Tu me l'as dit le JJ/MM, échéance comme au rangement (D-031).
  */
 export function toldAtHome(

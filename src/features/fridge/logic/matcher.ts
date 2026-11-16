@@ -69,7 +69,7 @@ export function productName(
   return (short ? product.short?.[locale] : undefined) ?? product.name[locale];
 }
 
-/** Ce que le souffle ajoute : un produit connu, ou le mot tapé, rangé en épicerie ; Convex en fera un produit (D-063). */
+/** Ce que l'agent ajoute : un produit connu, ou le mot tapé, rangé en épicerie ; Convex en fera un produit (D-063). */
 export type TypedProduct = {
   catalogKey?: string;
   text?: string;
@@ -80,7 +80,7 @@ export type TypedProduct = {
 
 const UNKNOWN_AISLE: AisleId = "grocery";
 
-/** Entrée au souffle : la meilleure suggestion, sinon le texte tapé (première lettre en capitale) en épicerie. */
+/** Entrée à l'agent : la meilleure suggestion, sinon le texte tapé (première lettre en capitale) en épicerie. */
 export function resolveTyped(
   query: string,
   catalog: readonly Product[],

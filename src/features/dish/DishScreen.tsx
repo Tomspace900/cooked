@@ -253,8 +253,8 @@ export function DishScreen({ hour }: { hour?: number }) {
               writer.update(write.clientId, write.patch);
             return;
           }
-          case "breath":
-            tell({ kind: "breath" }, "tap");
+          case "agent":
+            tell({ kind: "agent" }, "tap");
             return;
           case "seedLift":
             haptic("lift");

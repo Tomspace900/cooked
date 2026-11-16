@@ -41,7 +41,7 @@ FRAME_H=$(echo "(${SIZE#*x} - ${STATUS:-0}) / $SCALE" | bc -l)
 dy() { printf "%.0f" "$(echo "${STATUS:-0} + $1 * $SCALE" | bc -l)"; }
 dswipe() { adb shell input swipe "$(px "$1")" "$(dy "$2")" "$(px "$3")" "$(dy "$4")" "$5"; }
 dtap() { adb shell input tap "$(px "$1")" "$(dy "$2")"; }
-# Une humeur se pose au-dessus du souffle : sa hauteur dépend de l'écran (DISH.moods dans src/design/tokens.ts).
+# Une humeur se pose au-dessus de l'agent : sa hauteur dépend de l'écran (DISH.moods dans src/design/tokens.ts).
 MOOD_Y=$(printf "%.0f" "$(echo "$FRAME_H - 180" | bc -l)")
 
 if [ "$(powered)" = "oui" ] && [ "${ALLOW_POWERED:-0}" != "1" ]; then

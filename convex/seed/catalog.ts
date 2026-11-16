@@ -1,5 +1,5 @@
 /**
- * Le catalogue de départ de la table `products` (D-063) : le catalogue du souffle livré en Phase 1 (D-032,
+ * Le catalogue de départ de la table `products` (D-063) : le catalogue de l'agent livré en Phase 1 (D-032,
  * handoff/data/seed.json), plus les placards toujours là (D-064), chacun avec son endroit chez toi (D-069).
  * `products:seed` n'ajoute que les clés absentes : ce que l'agent a complété ou corrigé n'est jamais écrasé.
  */

@@ -12,7 +12,7 @@ import type { Locale } from "@/i18n/translate";
 import { NavSeedTarget } from "@/ui/NavSeedTarget";
 import {
   type A11yElement,
-  breathA11y,
+  agentA11y,
   coreA11y,
   dropA11y,
   moodA11y,
@@ -46,8 +46,8 @@ type Target = {
   run: (action: string) => void;
 };
 
-/** Le souffle, pour TalkBack : en bas, au centre. */
-const BREATH_TARGET = { x: DISH.core.x, below: 50, r: 40 } as const;
+/** L'agent, pour TalkBack : en bas, au centre. */
+const AGENT_TARGET = { x: DISH.core.x, below: 50, r: 40 } as const;
 
 /**
  * Couche TalkBack du plat (D-059), seulement quand le lecteur d'écran est actif : une zone par élément de matière,
@@ -129,14 +129,14 @@ export function DishA11yLayer(props: Props) {
       />
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={breathA11y(locale).label}
-        onPress={() => props.onEvent({ kind: "breath" })}
+        accessibilityLabel={agentA11y(locale).label}
+        onPress={() => props.onEvent({ kind: "agent" })}
         style={{
           position: "absolute",
-          left: (BREATH_TARGET.x - BREATH_TARGET.r) * scale,
-          bottom: (BREATH_TARGET.below - BREATH_TARGET.r) * scale,
-          width: BREATH_TARGET.r * 2 * scale,
-          height: BREATH_TARGET.r * 2 * scale,
+          left: (AGENT_TARGET.x - AGENT_TARGET.r) * scale,
+          bottom: (AGENT_TARGET.below - AGENT_TARGET.r) * scale,
+          width: AGENT_TARGET.r * 2 * scale,
+          height: AGENT_TARGET.r * 2 * scale,
         }}
       />
     </View>

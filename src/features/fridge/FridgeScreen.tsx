@@ -36,11 +36,11 @@ import {
   useField,
 } from "@/engine/useField";
 import {
-  type BreathEntry,
-  breathDrops,
-  breathEntry,
+  type AgentEntry,
+  agentDrops,
+  agentEntry,
   productEntry,
-} from "@/features/fridge/logic/breathEntry";
+} from "@/features/fridge/logic/agentEntry";
 import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
 import {
   itemNames,
@@ -54,9 +54,9 @@ import { homeTraits } from "@/features/fridge/logic/places";
 import { navSeedA11y } from "@/features/nav/navSeedA11y";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
+import { AgentDrops } from "@/ui/AgentDrops";
+import { AgentInput } from "@/ui/AgentInput";
 import { Band } from "@/ui/Band";
-import { BreathDrops } from "@/ui/BreathDrops";
-import { BreathInput } from "@/ui/BreathInput";
 import {
   type A11yBubble,
   type A11yGroup,
@@ -100,7 +100,7 @@ const LEAVES_GHOST: FieldNotice["kind"][] = [
 ];
 
 /**
- * Une vibration par événement du champ (Thomas les veut généreuses). Le souffle qui reçoit une bulle (`absorbed`)
+ * Une vibration par événement du champ (Thomas les veut généreuses). L'agent qui reçoit une bulle (`absorbed`)
  * vibre pour toute l'action : « fini » et « acheté » qui suivent dans la même image n'en ajoutent pas.
  */
 const HAPTIC_OF: Partial<Record<FieldNotice["kind"], HapticName>> = {
@@ -203,7 +203,7 @@ function FieldScreen({
   /** Bulles de rachat créées par le champ → l'item créé pour elles. */
   const aliases = useRef(new Map<string, string>());
   const ghostRestore = useRef<Restore | null>(null);
-  /** Saisie au souffle ouverte, ce qui est tapé, et les items ajoutés depuis l'ouverture de l'écran. */
+  /** Saisie à l'agent ouverte, ce qui est tapé, et les items ajoutés depuis l'ouverture de l'écran. */
   const [composing, setComposing] = useState(false);
   const [query, setQuery] = useState("");
   const [added, setAdded] = useState<Item[]>([]);
@@ -307,7 +307,7 @@ function FieldScreen({
     onEvents,
     onHoldStart: () => haptic("tick"),
     // Appelées plus tard, après le rendu : les fonctions ci-dessous sont alors définies.
-    onBreathTap: () => openComposer(),
+    onAgentTap: () => openComposer(),
     onVoidTap: () => closeComposer(),
     onLeave: goBack,
     onSnapshot: setSnapshot,
@@ -318,7 +318,7 @@ function FieldScreen({
     haptic("tap");
     setToast(null);
     setComposing(true);
-    controller.setBreathOpen(true);
+    controller.setAgentOpen(true);
   }, [composing, controller]);
 
   const closeComposer = useCallback(() => {
@@ -326,10 +326,10 @@ function FieldScreen({
     Keyboard.dismiss();
     setComposing(false);
     setQuery("");
-    controller.setBreathOpen(false);
+    controller.setAgentOpen(false);
   }, [composing, controller]);
 
-  // Clavier rangé (retour Android, geste) : le souffle se referme aussi.
+  // Clavier rangé (retour Android, geste) : l'agent se referme aussi.
   useEffect(() => {
     const sub = Keyboard.addListener("keyboardDidHide", closeComposer);
     return () => sub.remove();
@@ -350,9 +350,9 @@ function FieldScreen({
     return key;
   }, []);
 
-  /** Chez toi, le souffle dit « je l'ai » (D-069) : l'item naît chez toi, ou quitte la liste pour chez toi. */
+  /** Chez toi, l'agent dit « je l'ai » (D-069) : l'item naît chez toi, ou quitte la liste pour chez toi. */
   const addAtHome = useCallback(
-    (entry: BreathEntry) => {
+    (entry: AgentEntry) => {
       const now = Date.now();
       const onList = listedItemOf(listed, entry.typed);
       const write = toldAtHome(entry.typed, onList, {
@@ -392,7 +392,7 @@ function FieldScreen({
       known.current.set(stored.clientId, stored);
       writer.create(write.item);
       setAdded((prev) => [...prev, stored]);
-      controller.breatheOut(toFieldItem(stored, now, catalog));
+      controller.fromAgent(toFieldItem(stored, now, catalog));
       say(
         entry.kind === "unknown"
           ? t("say.addedUnknownHome", { text: stored.text ?? "", place })
@@ -402,9 +402,9 @@ function FieldScreen({
     [listed, locale, catalog, writer, controller, bubbleKeyOf, say, t, names],
   );
 
-  /** Au magasin, le souffle ajoute à la liste ; un produit déjà listé ne l'est pas deux fois. */
+  /** Au magasin, l'agent ajoute à la liste ; un produit déjà listé ne l'est pas deux fois. */
   const addEntry = useCallback(
-    (entry: BreathEntry | null) => {
+    (entry: AgentEntry | null) => {
       if (!entry) return;
       if (page === 0) {
         addAtHome(entry);
@@ -435,7 +435,7 @@ function FieldScreen({
       known.current.set(item.clientId, stored);
       writer.create(item);
       setAdded((prev) => [...prev, stored]);
-      controller.breatheOut(toFieldItem(stored, Date.now(), catalog));
+      controller.fromAgent(toFieldItem(stored, Date.now(), catalog));
       haptic("confirm");
       say(
         entry.kind === "unknown"
@@ -452,7 +452,7 @@ function FieldScreen({
   const drops = useMemo(
     () =>
       composing
-        ? breathDrops(query, listed, catalog).map(
+        ? agentDrops(query, listed, catalog).map(
             ({ product, listed: onList }) => {
               const label = product.short?.[locale] ?? product.name[locale];
               return {
@@ -626,7 +626,7 @@ function FieldScreen({
       </PortalFade>
 
       {composing ? (
-        <BreathInput
+        <AgentInput
           theme={daylight.theme}
           scale={scale}
           centered
@@ -636,9 +636,9 @@ function FieldScreen({
           )}
           value={query}
           onChangeText={setQuery}
-          onSubmit={(text) => addEntry(breathEntry(text, listed, catalog))}
+          onSubmit={(text) => addEntry(agentEntry(text, listed, catalog))}
           above={
-            <BreathDrops
+            <AgentDrops
               theme={daylight.theme}
               scale={scale}
               drops={drops}
@@ -674,9 +674,9 @@ function FieldScreen({
               onPress: () => switchPage(page === 0 ? 1 : 0),
             },
             {
-              key: "breath",
+              key: "agent",
               label: t(
-                page === 0 ? "a11y.breath.writeHome" : "a11y.breath.write",
+                page === 0 ? "a11y.agent.writeHome" : "a11y.agent.write",
               ),
               onPress: openComposer,
             },

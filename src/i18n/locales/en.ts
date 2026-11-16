@@ -40,7 +40,7 @@ export const en: Record<MessageKey, string> = {
   "dish.say.newBatch": "A fresh batch.",
   "dish.say.added": "{label}: added to your list, {aisle} aisle.",
   "dish.say.removed": "{label}: off your list.",
-  "dish.say.breath":
+  "dish.say.agent":
     "Soon you’ll be able to talk to me here. For now, write at home.",
   "dish.drop.orange": "finish {when}",
   "dish.drop.missing": "missing",
@@ -122,7 +122,7 @@ export const en: Record<MessageKey, string> = {
   "why.rebuy": "You wanted to buy it again",
   "why.boughtToday": "Bought today",
 
-  "hint.session": "touch the breath to write",
+  "hint.session": "touch the agent to write",
   "hint.trouble": "touch the screen to pick up again",
 
   "a11y.bubble.have": "{label}, at home, {status}, {where}.",
@@ -139,10 +139,10 @@ export const en: Record<MessageKey, string> = {
   "a11y.action.remove": "remove from the list",
   "a11y.action.reason": "why",
   "a11y.ghost": "Undo: bring back {short}",
-  "a11y.session.breath": "Write your password",
+  "a11y.session.agent": "Write your password",
   "a11y.session.input": "Your password",
-  "a11y.breath.write": "Add a product to your list",
-  "a11y.breath.writeHome": "Add a product at home",
+  "a11y.agent.write": "Add a product to your list",
+  "a11y.agent.writeHome": "Add a product at home",
   "a11y.compose.input": "Add a product to the list",
   "a11y.compose.inputHome": "Add a product at home",
   "a11y.drop.add": "Add {label} to the list",
@@ -153,7 +153,7 @@ export const en: Record<MessageKey, string> = {
   "a11y.toFridge": "Go home",
   "a11y.back": "Back to the dish",
   "a11y.trouble.resume": "Pick up again",
-  "a11y.dish.breath": "Talk to the copilot, coming soon",
+  "a11y.dish.agent": "Talk to the copilot, coming soon",
   "a11y.dish.hour": "Dish time: {time}. Slide to see another moment.",
   "a11y.dish.hourSimulated":
     "Simulated time: {time}. It goes back to now by itself.",

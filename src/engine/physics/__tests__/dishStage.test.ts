@@ -65,7 +65,7 @@ describe("dish stage", () => {
       "coreTap",
       "promote",
       "drop",
-      "breath",
+      "agent",
     ]);
   });
 

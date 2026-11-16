@@ -84,7 +84,7 @@ export type MatterKit = {
     aura: SkShader;
     auraStore: SkShader;
     ambient: SkShader;
-    breath: SkShader;
+    agent: SkShader;
     band: SkShader;
     ember: SkShader;
     highlight: SkShader;
@@ -364,7 +364,7 @@ export function createMatterKit(input: KitInput): MatterKit {
         [rgba(light.ambient, 0.7), rgba(light.ambient, 0)],
         null,
       ),
-      breath: unitRadial([...th.breath.colors], [...th.breath.positions]),
+      agent: unitRadial([...th.agent.colors], [...th.agent.positions]),
       band: Skia.Shader.MakeLinearGradient(
         { x: 0, y: bandTop },
         { x: 0, y: bandBottom },

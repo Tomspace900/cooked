@@ -12,17 +12,17 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { type AisleId, FRAME, GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
-  breatheOut,
   bringHome,
   createField,
   type Field,
   type FieldEvent,
   type FieldItem,
+  fromAgent,
   goToPage,
   hitBubble,
   hitGhost,
   holdBubble,
-  inBreath,
+  inAgent,
   isSettled,
   type Page,
   recatTo,
@@ -77,7 +77,7 @@ export type BubbleSnapshot = FieldItem & {
 };
 
 /**
- * Équivalents TalkBack des gestes : toucher, maintenir, enlever (lancer de côté), amener vers toi (vers le souffle)
+ * Équivalents TalkBack des gestes : toucher, maintenir, enlever (lancer de côté), amener vers toi (vers l'agent)
  * et, au magasin, déposer sur le tas d'un autre rayon.
  */
 export type A11yAction =
@@ -112,12 +112,12 @@ export type FieldOptions = {
   /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */
   scale: number;
   originY: number;
-  /** Hauteur visible du champ, en px du cadre (le souffle est en bas). */
+  /** Hauteur visible du champ, en px du cadre (l'agent est en bas). */
   height: number;
   onEvents: (notices: FieldNotice[], page: Page) => void;
   onHoldStart: () => void;
-  /** Toucher le souffle (écrire), ou le vide (refermer la saisie). */
-  onBreathTap: () => void;
+  /** Toucher l'agent (écrire), ou le vide (refermer la saisie). */
+  onAgentTap: () => void;
   onVoidTap: () => void;
   onLeave: () => void;
   onSnapshot: (bubbles: BubbleSnapshot[]) => void;
@@ -136,12 +136,12 @@ export type FieldController = {
   act: (index: number, action: A11yAction) => void;
   revive: () => void;
   setPage: (page: Page) => void;
-  /** Une bulle naît du souffle (ajout au clavier). */
-  breatheOut: (item: FieldItem) => void;
-  /** Le souffle chez toi nomme un produit de la liste : sa bulle (`key`) se range chez toi (D-069). */
+  /** Une bulle naît de l'agent (ajout au clavier). */
+  fromAgent: (item: FieldItem) => void;
+  /** L'agent chez toi nomme un produit de la liste : sa bulle (`key`) se range chez toi (D-069). */
   bringHome: (key: string, item: FieldItem) => void;
-  /** Le souffle écoute : il reste gonflé tant que la saisie est ouverte. */
-  setBreathOpen: (open: boolean) => void;
+  /** L'agent écoute : il reste gonflé tant que la saisie est ouverte. */
+  setAgentOpen: (open: boolean) => void;
   leave: () => void;
   /** Toucher le point du plat (TalkBack) : le portail s'ouvre. */
   openSeed: () => void;
@@ -200,7 +200,7 @@ export function useField(
     [],
   );
   const holdStart = useCallback(() => optionsRef.current.onHoldStart(), []);
-  const breathTap = useCallback(() => optionsRef.current.onBreathTap(), []);
+  const agentTap = useCallback(() => optionsRef.current.onAgentTap(), []);
   const voidTap = useCallback(() => optionsRef.current.onVoidTap(), []);
   const leaveNow = useCallback(() => optionsRef.current.onLeave(), []);
   const snapshot = useCallback(
@@ -426,10 +426,10 @@ export function useField(
           b.dragged = true;
           b.x = p.originX + dx;
           b.y = p.originY + dy;
-          const over = inBreath(f, b.x, b.y);
-          if (over && !f.breath.hover)
+          const over = inAgent(f, b.x, b.y);
+          if (over && !f.agent.hover)
             f.events.push({ kind: "near", index: p.index });
-          f.breath.hover = over;
+          f.agent.hover = over;
         }
         return;
       }
@@ -467,7 +467,7 @@ export function useField(
       const mode = p.mode;
       p.mode = "none";
       hold.value = NO_HOLD;
-      f.breath.hover = false;
+      f.agent.hover = false;
       const first = p.samples[0] ?? { x, y, t: Date.now() };
       const dt = Math.max(1, Date.now() - first.t);
       const vx = (x - first.x) / dt;
@@ -509,7 +509,7 @@ export function useField(
           Date.now() - p.downAt < GESTURES.tapMaxMs;
         if (tap)
           scheduleOnRN(
-            inBreath(f, p.startX - f.offset, p.startY) ? breathTap : voidTap,
+            inAgent(f, p.startX - f.offset, p.startY) ? agentTap : voidTap,
           );
         return;
       }
@@ -586,12 +586,12 @@ export function useField(
     });
   }, [field]);
 
-  const breatheOutItem = useCallback(
+  const fromAgentItem = useCallback(
     (item: FieldItem) => {
       setActive(true);
       scheduleOnUI(() => {
         "worklet";
-        breatheOut(field.value, item);
+        fromAgent(field.value, item);
       });
     },
     [field, setActive],
@@ -608,12 +608,12 @@ export function useField(
     [field, setActive],
   );
 
-  const setBreathOpen = useCallback(
+  const setAgentOpen = useCallback(
     (open: boolean) => {
       setActive(true);
       scheduleOnUI(() => {
         "worklet";
-        field.value.breath.open = open;
+        field.value.agent.open = open;
       });
     },
     [field, setActive],
@@ -630,9 +630,9 @@ export function useField(
     revive,
     setPage,
     leave,
-    breatheOut: breatheOutItem,
+    fromAgent: fromAgentItem,
     bringHome: bringHomeItem,
-    setBreathOpen,
+    setAgentOpen,
     openSeed,
     unlock,
   };

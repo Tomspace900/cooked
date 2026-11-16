@@ -204,7 +204,7 @@ function keyOf(text: string): string {
 }
 
 /**
- * Le produit d'un mot tapé au souffle (D-063) : un produit connu de ce nom ou mot-clé, sinon un nouveau produit
+ * Le produit d'un mot tapé à l'agent (D-063) : un produit connu de ce nom ou mot-clé, sinon un nouveau produit
  * d'épicerie, que l'agent complétera (rayon, couleur, conservation). Hors ligne, l'item garde son texte et ce
  * produit naît quand la file d'écritures arrive.
  */

@@ -85,19 +85,19 @@ const rice: FieldItem = {
   isReserve: true,
 };
 
-/** Bas du champ, au centre de la page : la zone du souffle. */
-function breathPoint(field: Field): { x: number; y: number } {
+/** Bas du champ, au centre de la page : la zone de l'agent. */
+function agentPoint(field: Field): { x: number; y: number } {
   return {
     x: FRAME.width / 2 + field.page * FRAME.width,
     y: field.height - 40,
   };
 }
 
-/** Glisse la bulle jusqu'au souffle et la lâche là, puis laisse le souffle l'aspirer. */
-function dropOnBreath(field: Field, index: number): void {
+/** Glisse la bulle jusqu'à l'agent et la lâche là, puis laisse l'agent l'aspirer. */
+function dropOnAgent(field: Field, index: number): void {
   const b = field.bubbles[index]!;
   const origin = { x: b.x, y: b.y };
-  const at = breathPoint(field);
+  const at = agentPoint(field);
   b.dragged = true;
   b.x = at.x;
   b.y = at.y;
@@ -105,12 +105,12 @@ function dropOnBreath(field: Field, index: number): void {
   run(field, 60);
 }
 
-/** Lance la bulle depuis le milieu de l'écran vers le souffle (vers le bas, px/ms). */
-function flickToBreath(field: Field, index: number): void {
+/** Lance la bulle depuis le milieu de l'écran vers l'agent (vers le bas, px/ms). */
+function flickToAgent(field: Field, index: number): void {
   const b = field.bubbles[index]!;
   const origin = { x: b.x, y: b.y };
   b.dragged = true;
-  b.x = breathPoint(field).x + 20;
+  b.x = agentPoint(field).x + 20;
   b.y = 420;
   releaseBubble(field, index, -0.1, 1.4, origin.x, origin.y);
   run(field, 60);
@@ -185,7 +185,7 @@ describe("store gestures", () => {
   });
 });
 
-describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => {
+describe("bringing a bubble to you, towards the agent (D-026 to D-029)", () => {
   it("puts a store bubble away in the fridge with its aisle's shelf life, from the list or from the cart", () => {
     const field = createField(
       [onions, { ...onions, key: "eggs", aisle: "dairy" }],
@@ -193,8 +193,8 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
     );
     run(field, 120);
     tapBubble(field, 1);
-    dropOnBreath(field, 0);
-    flickToBreath(field, 1);
+    dropOnAgent(field, 0);
+    flickToAgent(field, 1);
     expect(
       field.bubbles.map((b) => [b.state, b.daysLeft, b.quantity, b.dead]),
     ).toEqual([
@@ -206,7 +206,7 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
   it("puts a bought household item away at home, without a date (D-069)", () => {
     const field = createField([laundry], 1);
     run(field, 120);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     const b = field.bubbles[0]!;
     expect([b.dead, b.state, b.daysLeft]).toEqual([
       false,
@@ -215,18 +215,18 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
     ]);
   });
 
-  it("finishes a fresh fridge bubble, dropped or thrown towards the breath", () => {
+  it("finishes a fresh fridge bubble, dropped or thrown towards the agent", () => {
     const field = createField([chicken, { ...chicken, key: "zucchini" }]);
     run(field, 120);
-    dropOnBreath(field, 0);
-    flickToBreath(field, 1);
+    dropOnAgent(field, 0);
+    flickToAgent(field, 1);
     expect(field.bubbles.map((b) => b.dead)).toEqual([true, true]);
   });
 
   it("sends a finished reserve back to the store list as an empty glass (D-028)", () => {
     const field = createField([rice, { ...rice, key: "soy" }]);
     run(field, 120);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     const b = field.bubbles[1]!;
     throwBubble(field, 1, 1.5, -0.2, b.x, b.y);
     run(field, 90);
@@ -248,7 +248,7 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
       },
     ]);
     run(field, 120);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     expect(field.bubbles.map((b) => [b.dead, b.state])).toEqual([
       [true, "have"],
       [false, "buy"],
@@ -258,12 +258,12 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
   it("does not list a finished reserve twice", () => {
     const field = createField([rice, { ...rice, state: "buy", quantity: 0 }]);
     run(field, 120);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     const listed = field.bubbles.filter((b) => !b.dead && b.state === "buy");
     expect([field.bubbles[0]!.dead, listed.length]).toEqual([true, 1]);
   });
 
-  it("does not take a downward throw that misses the breath", () => {
+  it("does not take a downward throw that misses the agent", () => {
     const field = createField([chicken]);
     run(field, 120);
     const b = field.bubbles[0]!;
@@ -302,23 +302,23 @@ describe("bringing a bubble to you, towards the breath (D-026 to D-029)", () => 
   });
 });
 
-describe("the breath as matter", () => {
+describe("the agent as matter", () => {
   it("swells under a held bubble, bounces when it receives it, then settles", () => {
     const field = createField([chicken]);
     run(field, 120);
-    field.breath.hover = true;
+    field.agent.hover = true;
     run(field, 30);
-    const swollen = field.breath.swell;
-    field.breath.hover = false;
+    const swollen = field.agent.swell;
+    field.agent.hover = false;
     const b = field.bubbles[0]!;
-    const at = breathPoint(field);
+    const at = agentPoint(field);
     b.x = at.x;
     b.y = at.y;
     releaseBubble(field, 0, 0, 0, at.x, at.y - 300);
     const swings: number[] = [];
     for (let i = 0; i < 120; i++) {
       stepField(field, FRAME_MS);
-      swings.push(field.breath.swell);
+      swings.push(field.agent.swell);
     }
     const energy = run(field, 600);
     expect([
@@ -335,7 +335,7 @@ describe("the ghost (5 s to undo)", () => {
     const field = createField([onions], 1);
     run(field, 120);
     tapBubble(field, 0);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     reviveGhost(field);
     run(field, 60);
     expect([field.bubbles[0]!.state, pageOf(field.bubbles[0]!.state)]).toEqual([
@@ -347,7 +347,7 @@ describe("the ghost (5 s to undo)", () => {
   it("puts a finished reserve back in the fridge with its level", () => {
     const field = createField([rice]);
     run(field, 120);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     reviveGhost(field);
     expect([field.bubbles[0]!.state, field.bubbles[0]!.quantity]).toEqual([
       "have",
@@ -358,7 +358,7 @@ describe("the ghost (5 s to undo)", () => {
   it("fades after 5 seconds, and then nothing comes back", () => {
     const field = createField([chicken]);
     run(field, 120);
-    dropOnBreath(field, 0);
+    dropOnAgent(field, 0);
     run(field, Math.ceil(MOTION.dur.ghost / FRAME_MS) + 1);
     reviveGhost(field);
     expect([field.ghost, field.bubbles[0]!.dead]).toEqual([null, true]);
@@ -389,7 +389,7 @@ describe("fridge gestures", () => {
     expect(field.bubbles).toHaveLength(2);
   });
 
-  it("never throws a bubble downwards sideways (towards the breath means to you)", () => {
+  it("never throws a bubble downwards sideways (towards the agent means to you)", () => {
     const field = createField([chicken]);
     expect(throwBubble(field, 0, 0.1, 1.2, 0, 0)).toBe(false);
   });
@@ -473,7 +473,7 @@ describe("at home, by place (D-069)", () => {
     ]);
   });
 
-  it("brings a listed bubble home from the breath, or breathes a new one out", () => {
+  it("brings a listed bubble home from the agent, or breathes a new one out", () => {
     const field = createField([onions, chicken]);
     run(field, 60);
     const home = {

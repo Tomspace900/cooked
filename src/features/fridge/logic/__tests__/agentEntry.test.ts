@@ -1,5 +1,5 @@
 import { CATALOG } from "../../__tests__/catalogFixture";
-import { breathDrops, breathEntry, productEntry } from "../breathEntry";
+import { agentDrops, agentEntry, productEntry } from "../agentEntry";
 import { productName } from "../matcher";
 
 const listed = [
@@ -8,9 +8,9 @@ const listed = [
   { catalogKey: "eggs", state: "have" as const },
 ];
 
-describe("breathDrops", () => {
+describe("agentDrops", () => {
   it("offers Tissues for « kle », with a ✓ when it is already on the list", () => {
-    const [drop] = breathDrops("kle", listed, CATALOG);
+    const [drop] = agentDrops("kle", listed, CATALOG);
     expect([
       productName(drop!.product, "fr", true),
       productName(drop!.product, "en", true),
@@ -19,7 +19,7 @@ describe("breathDrops", () => {
   });
 
   it("offers everyday products when nothing is typed, leaving out those already on the list", () => {
-    expect(breathDrops("", listed, CATALOG).map((d) => d.product.key)).toEqual([
+    expect(agentDrops("", listed, CATALOG).map((d) => d.product.key)).toEqual([
       "toiletPaper",
       "eggs",
       "dishSoap",
@@ -27,13 +27,13 @@ describe("breathDrops", () => {
   });
 
   it("never offers more than three drops", () => {
-    expect(breathDrops("p", [], CATALOG).length).toBe(3);
+    expect(agentDrops("p", [], CATALOG).length).toBe(3);
   });
 });
 
-describe("breathEntry", () => {
+describe("agentEntry", () => {
   it("adds Tissues to Home & care for « kle » on an empty list", () => {
-    expect(breathEntry("kle", [], CATALOG)).toEqual({
+    expect(agentEntry("kle", [], CATALOG)).toEqual({
       kind: "added",
       typed: expect.objectContaining({
         catalogKey: "tissues",
@@ -43,7 +43,7 @@ describe("breathEntry", () => {
   });
 
   it("puts an unknown word in the grocery aisle, as typed", () => {
-    expect(breathEntry("zorglub", [], CATALOG)).toEqual({
+    expect(agentEntry("zorglub", [], CATALOG)).toEqual({
       kind: "unknown",
       typed: expect.objectContaining({ text: "Zorglub", aisle: "grocery" }),
     });
@@ -51,10 +51,9 @@ describe("breathEntry", () => {
 
   it("says when a product, or a typed word, is already on the list", () => {
     expect([
-      breathEntry("kle", listed, CATALOG)?.kind,
-      breathEntry("Zorglub", [{ text: "zorglub", state: "buy" }], CATALOG)
-        ?.kind,
-      breathEntry("   ", listed, CATALOG),
+      agentEntry("kle", listed, CATALOG)?.kind,
+      agentEntry("Zorglub", [{ text: "zorglub", state: "buy" }], CATALOG)?.kind,
+      agentEntry("   ", listed, CATALOG),
     ]).toEqual(["duplicate", "duplicate", null]);
   });
 

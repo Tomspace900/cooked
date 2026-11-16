@@ -10,12 +10,12 @@ import { aisleName } from "./fieldMessages";
  */
 export const FIELD_GESTURES = {
   /** Chez toi (D-028) : vers toi ou sur le côté, c'est fini ; l'endroit ne change pas (D-069). */
-  home: { touch: "tap", hold: "hold", toBreath: "toYou", throwAside: "toYou" },
+  home: { touch: "tap", hold: "hold", toAgent: "toYou", throwAside: "toYou" },
   /** Au magasin (D-029) : déposer sur un autre tas change de rayon. */
   store: {
     touch: "tap",
     hold: "hold",
-    toBreath: "toYou",
+    toAgent: "toYou",
     throwAside: "finish",
     dropOnHeap: "recat",
   },

@@ -93,7 +93,7 @@ function dropNote(
   return drop.orange ? translate(locale, "dish.drop.orange", { when }) : when;
 }
 
-/** La place d'une humeur, posée au-dessus du souffle quelle que soit la hauteur de l'écran. */
+/** La place d'une humeur, posée au-dessus de l'agent quelle que soit la hauteur de l'écran. */
 export function moodPlace(
   mood: Mood,
   frameHeight: number,

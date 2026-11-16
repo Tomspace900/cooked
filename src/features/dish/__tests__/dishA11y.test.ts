@@ -1,7 +1,7 @@
 import type { Locale } from "@/i18n/translate";
 import {
   type A11yElement,
-  breathA11y,
+  agentA11y,
   coreA11y,
   DISH_GESTURES,
   dropA11y,
@@ -27,7 +27,7 @@ function elements(
 ): Record<keyof typeof DISH_GESTURES, A11yElement[]> {
   return {
     core: [coreA11y(locale, fit, "Tu as tout.")],
-    breath: [breathA11y(locale)],
+    agent: [agentA11y(locale)],
     hour: [hourA11y(locale, "19:45", false), hourA11y(locale, "12:30", true)],
     satellite: [satelliteA11y(locale, fit)],
     mood: [moodA11y(locale, "lazy", fit)],

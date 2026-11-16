@@ -11,18 +11,18 @@ import {
 const QUICK_KEYS = ["toiletPaper", "eggs", "milk", "dishSoap", "butter"];
 const MAX_DROPS = 3;
 
-/** Une goutte de suggestion au-dessus du souffle ; `listed` : déjà sur la liste (« ✓ »). */
-export type BreathDrop = { product: Product; listed: boolean };
+/** Une goutte de suggestion au-dessus de l'agent ; `listed` : déjà sur la liste (« ✓ »). */
+export type AgentDrop = { product: Product; listed: boolean };
 
 /**
- * Les gouttes du souffle (handoff/docs/04) : ce qui correspond à la saisie, ou quelques courants s'il n'y a rien
+ * Les gouttes de l'agent (handoff/docs/04) : ce qui correspond à la saisie, ou quelques courants s'il n'y a rien
  * de tapé (sans ceux déjà sur la liste). Trois au plus.
  */
-export function breathDrops(
+export function agentDrops(
   query: string,
   items: readonly ListedItem[],
   catalog: readonly Product[],
-): BreathDrop[] {
+): AgentDrop[] {
   const typed = query.trim().length > 0;
   const products = typed
     ? matchProducts(query, catalog)
@@ -35,16 +35,16 @@ export function breathDrops(
   }));
 }
 
-/** Ce que devient une entrée au souffle : ajoutée, mot inconnu rangé en épicerie, ou déjà sur la liste. */
-export type BreathEntry =
+/** Ce que devient une entrée à l'agent : ajoutée, mot inconnu rangé en épicerie, ou déjà sur la liste. */
+export type AgentEntry =
   | { kind: "added" | "unknown"; typed: TypedProduct }
   | { kind: "duplicate"; typed: TypedProduct };
 
-export function breathEntry(
+export function agentEntry(
   query: string,
   items: readonly ListedItem[],
   catalog: readonly Product[],
-): BreathEntry | null {
+): AgentEntry | null {
   const typed = resolveTyped(query, catalog);
   if (!typed) return null;
   if (isAlreadyListed(items, typed)) return { kind: "duplicate", typed };
@@ -55,7 +55,7 @@ export function breathEntry(
 export function productEntry(
   product: Product,
   items: readonly ListedItem[],
-): BreathEntry {
+): AgentEntry {
   const typed: TypedProduct = {
     catalogKey: product.key,
     aisle: product.aisle,

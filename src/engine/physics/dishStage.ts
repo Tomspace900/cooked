@@ -59,7 +59,7 @@ export type StageBlob = SceneBlob & {
   phase: number;
 };
 
-type PointerMode = "none" | "blob" | "seed" | "breath" | "void";
+type PointerMode = "none" | "blob" | "seed" | "agent" | "void";
 
 export type DishPointer = {
   mode: PointerMode;
@@ -82,7 +82,7 @@ export type DishEvent =
   | { kind: "promote"; key: string }
   | { kind: "mood"; key: string }
   | { kind: "drop"; key: string }
-  | { kind: "breath" }
+  | { kind: "agent" }
   | { kind: "seedLift" }
   /** Toucher le point, ou le tirer au-delà de 90 px : le portail s'ouvre là où il est (D-057, `navSeed`). */
   | { kind: "portal" };
@@ -95,7 +95,7 @@ export type DishStage = {
   events: DishEvent[];
   /** Le point de chez toi ; portail ouvert = plus aucun geste jusqu'au retour sur le plat. */
   seed: NavSeed;
-  /** Hauteur visible, en px du cadre (le souffle est en bas). */
+  /** Hauteur visible, en px du cadre (l'agent est en bas). */
   height: number;
   /** Mouvement réduit : les ressorts arrivent sans osciller. */
   calm: boolean;
@@ -292,12 +292,12 @@ export function hitBlob(
   return best;
 }
 
-/** Le souffle, en bas : la même zone qu'au frigo (D-026). */
-export function inDishBreath(stage: DishStage, x: number, y: number): boolean {
+/** L'agent, en bas : la même zone qu'au frigo (D-026). */
+export function inDishAgent(stage: DishStage, x: number, y: number): boolean {
   "worklet";
   return (
-    y >= stage.height - GESTURES.breathDropHeight &&
-    Math.abs(x - DISH.core.x) <= GESTURES.breathHalfWidth
+    y >= stage.height - GESTURES.agentDropHeight &&
+    Math.abs(x - DISH.core.x) <= GESTURES.agentHalfWidth
   );
 }
 
@@ -331,7 +331,7 @@ export function beginTouch(
     return;
   }
   p.key = "";
-  p.mode = inDishBreath(stage, x, y) ? "breath" : "void";
+  p.mode = inDishAgent(stage, x, y) ? "agent" : "void";
 }
 
 export function moveTouch(stage: DishStage, x: number, y: number): void {
@@ -423,8 +423,8 @@ export function endTouch(
     if (releaseNavSeed(stage.seed, tap)) stage.events.push({ kind: "portal" });
     return;
   }
-  if (mode === "breath") {
-    if (tap) stage.events.push({ kind: "breath" });
+  if (mode === "agent") {
+    if (tap) stage.events.push({ kind: "agent" });
     return;
   }
   if (mode !== "blob" || p.held) return;

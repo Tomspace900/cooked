@@ -53,8 +53,8 @@ function inkOn(color: string, dark: string): string {
   return luma > LIGHT_PRODUCT ? dark : MATTER.white;
 }
 
-/** Gouttes de suggestion au-dessus du souffle (handoff/docs/04) : elles tombent en place, une à une. */
-export function BreathDrops({ theme, scale, drops, onPick }: Props) {
+/** Gouttes de suggestion au-dessus de l'agent (handoff/docs/04) : elles tombent en place, une à une. */
+export function AgentDrops({ theme, scale, drops, onPick }: Props) {
   const th = THEMES[theme];
   const k = scale;
   return (

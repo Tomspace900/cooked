@@ -43,7 +43,7 @@ export const source = v.union(
 const bilingual = v.object({ fr: v.string(), en: v.string() });
 
 /**
- * Un produit (D-063) : ce que le souffle reconnaît, ce qu'une recette utilise, ce qu'une bulle montre. Convex fait
+ * Un produit (D-063) : ce que l'agent reconnaît, ce qu'une recette utilise, ce qu'une bulle montre. Convex fait
  * foi ; l'agent complète et corrige ; le téléphone en garde une copie pour reconnaître hors ligne.
  */
 export const productFields = {
@@ -60,7 +60,7 @@ export const productFields = {
   name: bilingual,
   /** Le nom sur une bulle quand le nom complet est long. */
   short: v.optional(bilingual),
-  /** Mots-clés du souffle, cherchés dans les deux langues. */
+  /** Mots-clés de l'agent, cherchés dans les deux langues. */
   keywords: v.object({ fr: v.array(v.string()), en: v.array(v.string()) }),
   /** Réserve (placard, lait) : la bulle montre un niveau, pas une urgence. */
   isReserve: v.optional(v.boolean()),
@@ -194,7 +194,7 @@ export default defineSchema({
     /** Identifiant créé sur le téléphone : un geste rejoué après une coupure ne crée pas de doublon (D-036). */
     clientId: v.string(),
     catalogKey: v.optional(v.string()),
-    /** Texte tapé au souffle, pour un mot absent du catalogue. */
+    /** Texte tapé à l'agent, pour un mot absent du catalogue. */
     text: v.optional(v.string()),
     aisle,
     state: itemState,

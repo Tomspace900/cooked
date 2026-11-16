@@ -9,7 +9,7 @@ type Props = {
 };
 
 /**
- * Voile sombre sur le champ pendant la saisie au souffle (handoff/screens/08) : ce qu'on tape et les gouttes
+ * Voile sombre sur le champ pendant la saisie à l'agent (handoff/screens/08) : ce qu'on tape et les gouttes
  * ressortent. Monté seulement pendant la saisie ; il passe sous le bandeau et le champ.
  */
 export function Veil({ theme, onPress }: Props) {

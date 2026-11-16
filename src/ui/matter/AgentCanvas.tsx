@@ -18,26 +18,26 @@ import {
 import type { Light } from "@/design/light";
 import { FRAME, PHYSICS, THEMES, type ThemeName } from "@/design/tokens";
 import { rgba } from "./color";
-import { BREATH } from "./drawField";
+import { AGENT } from "./drawField";
 
 type Props = {
   theme: ThemeName;
   light: Light;
   width: number;
   height: number;
-  /** Le souffle écoute (saisie ouverte) : il se gonfle, avec un rebond. */
+  /** L'agent écoute (saisie ouverte) : il se gonfle, avec un rebond. */
   open: boolean;
   calm: boolean;
 };
 
-/** Ressort du gonflement : peu amorti, pour le « blomp » du souffle (D-026). */
+/** Ressort du gonflement : peu amorti, pour le « blomp » de l'agent (D-026). */
 const SWELL_SPRING = { damping: 9, stiffness: 140 } as const;
 
 /**
- * Fond de l'heure et souffle seul, pour les écrans sans champ de bulles (connexion). Même géométrie et même
- * réaction que le souffle du champ (`drawField`). Rien ne bouge tant que `open` ne change pas.
+ * Fond de l'heure et agent seul, pour les écrans sans champ de bulles (connexion). Même géométrie et même
+ * réaction que l'agent du champ (`drawField`). Rien ne bouge tant que `open` ne change pas.
  */
-export function BreathCanvas({
+export function AgentCanvas({
   theme,
   light,
   width,
@@ -51,22 +51,22 @@ export function BreathCanvas({
   const swell = useSharedValue(0);
 
   useEffect(() => {
-    const target = open ? PHYSICS.breath.hover : 0;
+    const target = open ? PHYSICS.agent.hover : 0;
     swell.value = calm ? target : withSpring(target, SWELL_SPRING);
   }, [open, calm, swell]);
 
-  const by = frameHeight + BREATH.belowBottom;
+  const by = frameHeight + AGENT.belowBottom;
   const oval = useDerivedValue(() => {
-    const rx = BREATH.rx * (1 + BREATH.reactX * swell.value);
-    const ry = BREATH.ry * (1 + BREATH.reactY * swell.value);
-    return rrect(rect(BREATH.x - rx, by - ry, rx * 2, ry * 2), rx, ry);
+    const rx = AGENT.rx * (1 + AGENT.reactX * swell.value);
+    const ry = AGENT.ry * (1 + AGENT.reactY * swell.value);
+    return rrect(rect(AGENT.x - rx, by - ry, rx * 2, ry * 2), rx, ry);
   });
   const focus = useDerivedValue(() => {
-    const ry = BREATH.ry * (1 + BREATH.reactY * swell.value);
-    return vec(BREATH.x, by - ry + ry * 2 * BREATH.focusY);
+    const ry = AGENT.ry * (1 + AGENT.reactY * swell.value);
+    return vec(AGENT.x, by - ry + ry * 2 * AGENT.focusY);
   });
   const reach = useDerivedValue(
-    () => BREATH.rx * (1 + BREATH.reactX * swell.value) * BREATH.reach,
+    () => AGENT.rx * (1 + AGENT.reactX * swell.value) * AGENT.reach,
   );
 
   return (
@@ -79,14 +79,14 @@ export function BreathCanvas({
         />
       </Rect>
       <Group transform={[{ scale }]} clip={oval}>
-        <Rect x={0} y={0} width={FRAME.width} height={frameHeight + BREATH.ry}>
+        <Rect x={0} y={0} width={FRAME.width} height={frameHeight + AGENT.ry}>
           <RadialGradient
             c={focus}
             r={reach}
-            colors={[...th.breath.colors]}
-            positions={[...th.breath.positions]}
+            colors={[...th.agent.colors]}
+            positions={[...th.agent.positions]}
             origin={focus}
-            transform={[{ scaleY: BREATH.ry / BREATH.rx }]}
+            transform={[{ scaleY: AGENT.ry / AGENT.rx }]}
           />
         </Rect>
       </Group>

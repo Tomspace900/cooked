@@ -25,7 +25,7 @@ import type { StageBlob } from "@/engine/physics/dishStage";
 import type { DishStageController } from "@/engine/useDishStage";
 import { hexAlpha, rgba } from "./color";
 import { blobPose } from "./dishPose";
-import { BREATH } from "./drawField";
+import { AGENT } from "./drawField";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 
 const outfitMedium = require("../../../assets/fonts/Outfit-Medium.ttf");
@@ -114,7 +114,7 @@ function drawBlobs(
 
 /**
  * Toile du plat : la lumière de l'heure, l'aura du plat, puis noyau, satellites, gouttes du frigo, humeurs et
- * souffle dans un même calque goo (flouté-seuillé), redessinés nets par-dessus (`atop`) pour des couleurs
+ * agent dans un même calque goo (flouté-seuillé), redessinés nets par-dessus (`atop`) pour des couleurs
  * franches ; enfin l'anneau du maintien. Un seul enregistrement (Picture) par image.
  */
 export function DishCanvas({
@@ -210,27 +210,27 @@ export function DishCanvas({
       canvas.drawCircle(pose.x, pose.y, reach, paint);
     });
 
-    // Souffle, dans le même calque goo : les humeurs s'y collent quand elles en approchent.
+    // Agent, dans le même calque goo : les humeurs s'y collent quand elles en approchent.
     const swell = calm ? 0 : loop(t, MOTION.loops.breathe);
-    const rx = BREATH.rx * (1 + BREATH.swellX * swell);
-    const ry = BREATH.ry * (1 + BREATH.swellY * swell);
-    const by = s.height + BREATH.belowBottom;
-    const focusY = by - ry + ry * 2 * BREATH.focusY;
-    const breath = Skia.Paint();
-    breath.setShader(
+    const rx = AGENT.rx * (1 + AGENT.swellX * swell);
+    const ry = AGENT.ry * (1 + AGENT.swellY * swell);
+    const by = s.height + AGENT.belowBottom;
+    const focusY = by - ry + ry * 2 * AGENT.focusY;
+    const agent = Skia.Paint();
+    agent.setShader(
       Skia.Shader.MakeRadialGradient(
-        { x: BREATH.x, y: focusY },
-        rx * BREATH.reach,
-        th.breath.colors.map((c) => Skia.Color(c)),
-        [...th.breath.positions],
+        { x: AGENT.x, y: focusY },
+        rx * AGENT.reach,
+        th.agent.colors.map((c) => Skia.Color(c)),
+        [...th.agent.positions],
         TileMode.Clamp,
         Skia.Matrix()
-          .translate(BREATH.x, focusY)
+          .translate(AGENT.x, focusY)
           .scale(1, ry / rx)
-          .translate(-BREATH.x, -focusY),
+          .translate(-AGENT.x, -focusY),
       ),
     );
-    const oval = Skia.XYWHRect(BREATH.x - rx, by - ry, rx * 2, ry * 2);
+    const oval = Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2);
 
     const goo = Skia.Paint();
     goo.setImageFilter(
@@ -241,13 +241,13 @@ export function DishCanvas({
     );
     canvas.saveLayer();
     canvas.saveLayer(goo);
-    canvas.drawOval(oval, breath);
+    canvas.drawOval(oval, agent);
     drawBlobs(canvas, s.blobs, t, calm, paint);
     canvas.restore();
     const atop = Skia.Paint();
     atop.setBlendMode(BlendMode.SrcATop);
-    breath.setBlendMode(BlendMode.SrcATop);
-    canvas.drawOval(oval, breath);
+    agent.setBlendMode(BlendMode.SrcATop);
+    canvas.drawOval(oval, agent);
     drawBlobs(canvas, s.blobs, t, calm, atop);
     canvas.restore();
 

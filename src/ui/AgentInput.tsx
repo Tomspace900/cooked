@@ -32,10 +32,10 @@ const INPUT = {
 } as const;
 
 /**
- * Le souffle en mode texte : un champ sans bordure ni fond, dans la voix du copilote (handoff/screens/08 :
- * « Dis-moi… »). Il se tient juste au-dessus du clavier. Monté seulement quand le souffle est ouvert.
+ * L'agent en mode texte : un champ sans bordure ni fond, dans la voix du copilote (handoff/screens/08 :
+ * « Dis-moi… »). Il se tient juste au-dessus du clavier. Monté seulement quand l'agent est ouvert.
  */
-export function BreathInput({
+export function AgentInput({
   theme,
   scale,
   placeholder,

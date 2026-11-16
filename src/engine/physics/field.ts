@@ -68,7 +68,7 @@ export type Bubble = FieldItem & {
   dragged: boolean;
   thrown: boolean;
   thrownAt: number;
-  /** Amenée vers toi : le souffle l'aspire (D-026). */
+  /** Amenée vers toi : l'agent l'aspire (D-026). */
   toYou: boolean;
   toYouAt: number;
   originX: number;
@@ -121,7 +121,7 @@ export type FieldEvent =
         | "alreadyListed"
         | "why"
         | "info"
-        /** Retours sans texte, pour les vibrations : bulle soulevée, au-dessus du souffle, reçue, lancée. */
+        /** Retours sans texte, pour les vibrations : bulle soulevée, au-dessus de l'agent, reçue, lancée. */
         | "lifted"
         | "near"
         | "absorbed"
@@ -152,13 +152,13 @@ export type Field = {
   /** Descente de la feuille (tirer vers le bas), en px du cadre. */
   pull: number;
   pullDragging: boolean;
-  /** Hauteur visible du champ, en px du cadre : le souffle est en bas. */
+  /** Hauteur visible du champ, en px du cadre : l'agent est en bas. */
   height: number;
   /**
-   * Le souffle comme matière : gonflement (0 = au repos, peut passer sous 0 en rebondissant) et sa vitesse ;
-   * `hover` : une bulle tenue le survole ; `open` : il écoute (saisie au souffle ouverte).
+   * L'agent comme matière : gonflement (0 = au repos, peut passer sous 0 en rebondissant) et sa vitesse ;
+   * `hover` : une bulle tenue le survole ; `open` : il écoute (saisie à l'agent ouverte).
    */
-  breath: { swell: number; velocity: number; hover: boolean; open: boolean };
+  agent: { swell: number; velocity: number; hover: boolean; open: boolean };
   leaving: boolean;
   /** Le point du plat en haut à droite ; portail ouvert = plus aucun geste jusqu'au départ de l'écran. */
   seed: NavSeed;
@@ -323,7 +323,7 @@ export function createField(
     pull: 0,
     pullDragging: false,
     height,
-    breath: { swell: 0, velocity: 0, hover: false, open: false },
+    agent: { swell: 0, velocity: 0, hover: false, open: false },
     leaving: false,
     seed: createNavSeed(),
     ghost: null,
@@ -465,13 +465,13 @@ function stowBubble(b: Bubble): void {
   b.daysLeft = stowDays(b.aisle);
 }
 
-/** Le souffle reçoit une bulle : il rebondit, et son onde bouscule les bulles proches. */
-function breathGulp(field: Field, index: number, x: number, y: number): void {
+/** L'agent reçoit une bulle : il rebondit, et son onde bouscule les bulles proches. */
+function agentGulp(field: Field, index: number, x: number, y: number): void {
   "worklet";
   push(field, { kind: "absorbed", index });
   if (field.calm) return;
-  const br = PHYSICS.breath;
-  field.breath.velocity += br.kick;
+  const br = PHYSICS.agent;
+  field.agent.velocity += br.kick;
   field.bubbles.forEach((c) => {
     if (!isAlive(c) || pageOf(c.state) !== field.page) return;
     const dx = c.x - x;
@@ -485,13 +485,13 @@ function breathGulp(field: Field, index: number, x: number, y: number): void {
   });
 }
 
-/** Le souffle a reçu la bulle : finie au frigo, achetée et rangée au magasin (D-027 à D-029). */
+/** L'agent a reçu la bulle : finie au frigo, achetée et rangée au magasin (D-027 à D-029). */
 function arriveToYou(field: Field, index: number): void {
   "worklet";
   const b = field.bubbles[index]!;
   b.toYou = false;
   b.dragged = false;
-  breathGulp(field, index, b.x, b.y);
+  agentGulp(field, index, b.x, b.y);
   if (b.state === "have") {
     finishBubble(field, index, b.originX, b.originY, false);
     return;
@@ -541,20 +541,20 @@ export function stepField(field: Field, dtMs: number): number {
     field.ghost = null;
   stepNavSeed(field.seed, dtMs, field.calm);
 
-  // Souffle : ressort amorti vers son gonflement cible (une bulle le survole ou s'en approche).
-  let approaching = field.breath.hover || field.breath.open;
+  // Agent : ressort amorti vers son gonflement cible (une bulle le survole ou s'en approche).
+  let approaching = field.agent.hover || field.agent.open;
   B.forEach((b) => {
     if (b.toYou) approaching = true;
   });
-  const breathTarget = approaching ? PHYSICS.breath.hover : 0;
-  const br = field.breath;
+  const agentTarget = approaching ? PHYSICS.agent.hover : 0;
+  const br = field.agent;
   if (field.calm) {
-    br.swell = breathTarget;
+    br.swell = agentTarget;
     br.velocity = 0;
   } else {
     br.velocity +=
-      ((breathTarget - br.swell) * PHYSICS.breath.stiffness -
-        br.velocity * PHYSICS.breath.friction) *
+      ((agentTarget - br.swell) * PHYSICS.agent.stiffness -
+        br.velocity * PHYSICS.agent.friction) *
       s;
     br.swell += br.velocity * s;
   }
@@ -647,7 +647,7 @@ export function stepField(field: Field, dtMs: number): number {
     }
     if (b.toYou) {
       const tx = FRAME.width / 2 + pageOf(b.state) * FRAME.width;
-      const ty = field.height - PHYSICS.breath.fromBottom;
+      const ty = field.height - PHYSICS.agent.fromBottom;
       const damping = PHYSICS.toYou.damping ** s;
       b.vx = (b.vx + (tx - b.x) * PHYSICS.toYou.pull * s) * damping;
       b.vy = (b.vy + (ty - b.y) * PHYSICS.toYou.pull * s) * damping;
@@ -760,11 +760,10 @@ export function isSettled(field: Field, energy: number): boolean {
     return false;
   if (!isNavSeedAtRest(field.seed)) return false;
   if (
-    field.breath.hover ||
-    Math.abs(
-      field.breath.swell - (field.breath.open ? PHYSICS.breath.hover : 0),
-    ) > PHYSICS.restEpsilon ||
-    Math.abs(field.breath.velocity) > PHYSICS.restEpsilon
+    field.agent.hover ||
+    Math.abs(field.agent.swell - (field.agent.open ? PHYSICS.agent.hover : 0)) >
+      PHYSICS.restEpsilon ||
+    Math.abs(field.agent.velocity) > PHYSICS.restEpsilon
   )
     return false;
   if (
@@ -833,20 +832,20 @@ export function spawnBubble(
 }
 
 /**
- * Une bulle naît du souffle (ajout au clavier) et file vers son tas ; le souffle rebondit. Renvoie son index.
+ * Une bulle naît de l'agent (ajout au clavier) et file vers son tas ; l'agent rebondit. Renvoie son index.
  */
-export function breatheOut(field: Field, item: FieldItem): number {
+export function fromAgent(field: Field, item: FieldItem): number {
   "worklet";
   const x = FRAME.width / 2 + field.page * FRAME.width;
-  const y = field.height - PHYSICS.breath.fromBottom;
+  const y = field.height - PHYSICS.agent.fromBottom;
   const index = spawnBubble(field, item, x, y);
   field.bubbles[index]!.jiggle = 1;
-  if (!field.calm) field.breath.velocity += PHYSICS.breath.kick;
+  if (!field.calm) field.agent.velocity += PHYSICS.agent.kick;
   return index;
 }
 
 /**
- * Le souffle, chez toi, nomme un produit déjà sur la liste (D-069) : sa bulle quitte le magasin et naît du souffle
+ * L'agent, chez toi, nomme un produit déjà sur la liste (D-069) : sa bulle quitte le magasin et naît de l'agent
  * pour se ranger chez toi, comme achetée. `item` : la bulle rangée (sans bulle de cette clé, elle naît telle quelle).
  * Renvoie son index.
  */
@@ -859,15 +858,15 @@ export function bringHome(field: Field, key: string, item: FieldItem): number {
     b.quantity = item.quantity;
     b.daysLeft = item.daysLeft;
     b.x = FRAME.width / 2 + field.page * FRAME.width;
-    b.y = field.height - PHYSICS.breath.fromBottom;
+    b.y = field.height - PHYSICS.agent.fromBottom;
     b.vx = 0;
     b.vy = 0;
     b.scale = 0.3;
     b.jiggle = 1;
-    if (!field.calm) field.breath.velocity += PHYSICS.breath.kick;
+    if (!field.calm) field.agent.velocity += PHYSICS.agent.kick;
     return i;
   }
-  return breatheOut(field, item);
+  return fromAgent(field, item);
 }
 
 /** Toucher : chez toi, dire d'où il le sait ; au magasin, mettre dans le panier ou l'en ressortir. */
@@ -935,7 +934,7 @@ export function holdBubble(field: Field, index: number): void {
   push(field, { kind: "why", index });
 }
 
-/** Lancer de côté (jamais vers le bas : c'est le souffle ou le retour) : la bulle file hors de l'écran. Vitesses en px/ms. */
+/** Lancer de côté (jamais vers le bas : c'est l'agent ou le retour) : la bulle file hors de l'écran. Vitesses en px/ms. */
 export function throwBubble(
   field: Field,
   index: number,
@@ -961,23 +960,23 @@ export function throwBubble(
   return true;
 }
 
-/** Centre du souffle sur la page courante (coordonnées de la bande des deux pages). */
-function breathX(field: Field): number {
+/** Centre de l'agent sur la page courante (coordonnées de la bande des deux pages). */
+function agentX(field: Field): number {
   "worklet";
   return FRAME.width / 2 + field.page * FRAME.width;
 }
 
-/** Le point (x, y) est dans la zone du souffle, en bas de la page courante (D-026). */
-export function inBreath(field: Field, x: number, y: number): boolean {
+/** Le point (x, y) est dans la zone de l'agent, en bas de la page courante (D-026). */
+export function inAgent(field: Field, x: number, y: number): boolean {
   "worklet";
   return (
-    y >= field.height - GESTURES.breathDropHeight &&
-    Math.abs(x - breathX(field)) <= GESTURES.breathHalfWidth
+    y >= field.height - GESTURES.agentDropHeight &&
+    Math.abs(x - agentX(field)) <= GESTURES.agentHalfWidth
   );
 }
 
-/** Un lancer parti de (x, y) à (vx, vy) px/ms vise le souffle : sa trajectoire coupe la zone du souffle. */
-export function aimsAtBreath(
+/** Un lancer parti de (x, y) à (vx, vy) px/ms vise l'agent : sa trajectoire coupe la zone de l'agent. */
+export function aimsAtAgent(
   field: Field,
   x: number,
   y: number,
@@ -986,14 +985,14 @@ export function aimsAtBreath(
 ): boolean {
   "worklet";
   if (vy <= 0 || Math.hypot(vx, vy) <= GESTURES.flickSpeed) return false;
-  const targetY = field.height - GESTURES.breathDropHeight / 2;
-  if (y >= targetY) return inBreath(field, x, y);
+  const targetY = field.height - GESTURES.agentDropHeight / 2;
+  if (y >= targetY) return inAgent(field, x, y);
   const xAt = x + (vx * (targetY - y)) / vy;
-  return Math.abs(xAt - breathX(field)) <= GESTURES.breathHalfWidth;
+  return Math.abs(xAt - agentX(field)) <= GESTURES.agentHalfWidth;
 }
 
 /**
- * Amener une bulle vers toi (D-026) : le souffle l'aspire, puis elle est finie (frigo) ou achetée et rangée
+ * Amener une bulle vers toi (D-026) : l'agent l'aspire, puis elle est finie (frigo) ou achetée et rangée
  * (magasin). (vx, vy) en px/ms : l'élan du lancer, nul pour un dépôt. (originX, originY) : où laisser l'ombre.
  */
 export function sendToYou(
@@ -1084,8 +1083,8 @@ export function recatBubble(
 
 /**
  * Bulle lâchée après un glissé, à sa position actuelle, avec la vitesse du doigt (px/ms). Dans l'ordre : déposée sur
- * le souffle, déposée sur un autre tas (lâchée lentement : un lancer qui finit au-dessus d'un tas reste un lancer),
- * lancée vers le souffle, lancée sur le côté ; sinon elle rentre dans son tas.
+ * l'agent, déposée sur un autre tas (lâchée lentement : un lancer qui finit au-dessus d'un tas reste un lancer),
+ * lancée vers l'agent, lancée sur le côté ; sinon elle rentre dans son tas.
  */
 export function releaseBubble(
   field: Field,
@@ -1098,13 +1097,13 @@ export function releaseBubble(
   "worklet";
   const b = field.bubbles[index]!;
   b.dragged = false;
-  if (inBreath(field, b.x, b.y)) {
+  if (inAgent(field, b.x, b.y)) {
     sendToYou(field, index, 0, 0, originX, originY);
     return "toYou";
   }
   const dropped = Math.hypot(vx, vy) <= GESTURES.flickSpeed;
   if (dropped && recatBubble(field, index, b.x, b.y)) return "recat";
-  if (aimsAtBreath(field, b.x, b.y, vx, vy)) {
+  if (aimsAtAgent(field, b.x, b.y, vx, vy)) {
     sendToYou(field, index, vx, vy, originX, originY);
     return "toYou";
   }

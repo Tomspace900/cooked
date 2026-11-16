@@ -16,7 +16,7 @@ Les produits vivent dans la table Convex `products`, amorcée avec le catalogue 
 | `aisle`         | `produce`, `dairy`, `meat`, `grocery`, `household`                                               |
 | `color`         | `#RRGGBB`, la couleur physique du produit                                                        |
 | `name`, `short` | `{ "fr": …, "en": … }` ; `short` facultatif (nom sur une bulle)                                  |
-| `keywords`      | `{ "fr": [...], "en": [...] }` : ce que le souffle reconnaît en plus du nom                      |
+| `keywords`      | `{ "fr": [...], "en": [...] }` : ce que l'agent reconnaît en plus du nom                         |
 | `isReserve`     | facultatif : réserve (placard, lait), la bulle montre un niveau                                  |
 | `staple`        | facultatif : toujours au placard (huile, sel, épices), jamais compté comme manquant (D-064)      |
 | `shelfLifeDays` | facultatif : conservation en jours, si elle diffère de celle du rayon                            |

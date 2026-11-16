@@ -21,7 +21,7 @@ export const DISH_GESTURES = {
   satellite: { touch: "activate", pullToCore: "activate" },
   mood: { touch: "activate", dragIntoCore: "activate" },
   drop: { touch: "activate" },
-  breath: { touch: "activate" },
+  agent: { touch: "activate" },
   hour: { dragRight: "increment", dragLeft: "decrement", touch: "now" },
 } as const;
 
@@ -45,12 +45,12 @@ export function hourA11y(
   };
 }
 
-/** Le souffle : parler au copilote arrive avec l'IA (Phase 4 et 5). */
-export function breathA11y(locale: Locale): A11yElement {
+/** L'agent : parler au copilote arrive avec l'IA (Phase 4 et 5). */
+export function agentA11y(locale: Locale): A11yElement {
   return {
-    label: translate(locale, "a11y.dish.breath"),
+    label: translate(locale, "a11y.dish.agent"),
     actions: [
-      { name: "activate", label: translate(locale, "a11y.dish.breath") },
+      { name: "activate", label: translate(locale, "a11y.dish.agent") },
     ],
   };
 }

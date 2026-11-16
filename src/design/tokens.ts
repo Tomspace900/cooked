@@ -88,10 +88,10 @@ type ThemeColors = {
   sub: string;
   textShadow: { color: string; radius: number; offsetY: number };
   band: string;
-  /** Dégradé radial du souffle : couleurs et positions, centre à (50 %, 26 %). */
-  breath: { colors: readonly string[]; positions: readonly number[] };
-  breathInk: string;
-  /** Gouttes de suggestion du souffle : encre sombre sur un produit clair ; `listed` : déjà sur la liste. */
+  /** Dégradé radial de l'agent : couleurs et positions, centre à (50 %, 26 %). */
+  agent: { colors: readonly string[]; positions: readonly number[] };
+  agentInk: string;
+  /** Gouttes de suggestion de l'agent : encre sombre sur un produit clair ; `listed` : déjà sur la liste. */
   drop: { ink: string; listed: string };
   accent: string;
   urgent: string;
@@ -110,11 +110,11 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
     sub: "#C2BBD6",
     textShadow: { color: "rgba(4,5,15,0.85)", radius: 14, offsetY: 1 },
     band: "rgba(14,11,22,0.84)",
-    breath: {
+    agent: {
       colors: ["#E4FCFF", "#86E6FF", "#5B6CFF", "#3A1F8F"],
       positions: [0, 0.24, 0.56, 0.88],
     },
-    breathInk: "#0A0D2E",
+    agentInk: "#0A0D2E",
     drop: {
       ink: "#2A1A0C",
       listed: "rgba(255,255,255,0.18)",
@@ -132,11 +132,11 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
     sub: "#62503F",
     textShadow: { color: "rgba(243,236,226,0.95)", radius: 12, offsetY: 1 },
     band: "rgba(247,241,233,0.88)",
-    breath: {
+    agent: {
       colors: ["#FFFFFF", "#FFE9DA", "#F7BA9E", "#E28A74"],
       positions: [0, 0.3, 0.66, 0.94],
     },
-    breathInk: "#3A2014",
+    agentInk: "#3A2014",
     drop: {
       ink: "#2A1A0C",
       listed: "rgba(255,255,255,0.18)",
@@ -259,7 +259,7 @@ export const MOTION = {
     ripple: 1100,
     portal: 560,
     navigateAfter: 480,
-    breath: 950,
+    agent: 950,
     toast: 4800,
     ghost: 5200,
     light: 1100,
@@ -313,8 +313,8 @@ export const PHYSICS = {
   thrownMaxMs: 1000,
   offscreenMargin: 80,
   /**
-   * Bulle amenée vers toi (D-026) : le souffle l'aspire. Attraction par image à 60 Hz, rétrécissement, distance
-   * d'arrivée (px du cadre) et durée maximale. Le souffle reçoit la bulle à `fromBottom` px du bas du champ.
+   * Bulle amenée vers toi (D-026) : l'agent l'aspire. Attraction par image à 60 Hz, rétrécissement, distance
+   * d'arrivée (px du cadre) et durée maximale. L'agent reçoit la bulle à `fromBottom` px du bas du champ.
    */
   toYou: {
     pull: 0.03,
@@ -325,11 +325,11 @@ export const PHYSICS = {
     maxMs: 700,
   },
   /**
-   * Le souffle réagit comme la matière (D-026) : il se gonfle quand une bulle le survole ou s'approche (`hover`),
+   * L'agent réagit comme la matière (D-026) : il se gonfle quand une bulle le survole ou s'approche (`hover`),
    * puis rebondit en la recevant (`kick`, ressort amorti : raideur et frottement par image à 60 Hz). Les bulles
    * à moins de `waveRadius` px sont repoussées par l'onde (`wavePush` px/image au contact).
    */
-  breath: {
+  agent: {
     fromBottom: 24,
     hover: 0.35,
     stiffness: 0.08,
@@ -433,7 +433,7 @@ export const GESTURES = {
   holdRingDelay: 120,
   holdCore: 520,
   holdTimerStop: 800,
-  holdBreathToSpeak: 380,
+  holdAgentToSpeak: 380,
   flickSpeed: 0.55,
   pagerDistance: 70,
   pagerSpeed: 0.5,
@@ -453,11 +453,11 @@ export const GESTURES = {
   recatRadiusPad: 14,
   minTouchDp: 48,
   /**
-   * Zone du souffle où déposer une bulle (D-026), en px du cadre : bande en bas du champ, centrée. Un lancer vise
-   * le souffle si sa trajectoire coupe cette bande à moins de `breathHalfWidth` du centre.
+   * Zone de l'agent où déposer une bulle (D-026), en px du cadre : bande en bas du champ, centrée. Un lancer vise
+   * l'agent si sa trajectoire coupe cette bande à moins de `agentHalfWidth` du centre.
    */
-  breathDropHeight: 110,
-  breathHalfWidth: 150,
+  agentDropHeight: 110,
+  agentHalfWidth: 150,
   velocitySamples: 6,
   ghostSize: 58,
 } as const;
@@ -557,7 +557,7 @@ export const DISH = {
   dropR: 22,
   /** Une goutte qui n'est pas orange est un peu plus petite. */
   dropCalm: 0.8,
-  /** Les humeurs se posent au-dessus du souffle : distance au bas de l'écran (maquette de 844 de haut). */
+  /** Les humeurs se posent au-dessus de l'agent : distance au bas de l'écran (maquette de 844 de haut). */
   moods: [
     { x: 78, fromBottom: 154 },
     { x: 195, fromBottom: 180 },

@@ -79,7 +79,7 @@ describe("dishNoticeText", () => {
       { kind: "mood", mood: "indulgent" },
       { kind: "moodSame", mood: "lazy" },
       { kind: "newBatch" },
-      { kind: "breath" },
+      { kind: "agent" },
     ];
     const texts = LOCALES.flatMap((l) =>
       notices.map((n) => dishNoticeText(l, n)),

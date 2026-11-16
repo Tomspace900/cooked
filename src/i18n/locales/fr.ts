@@ -38,7 +38,7 @@ export const fr = {
   "dish.say.newBatch": "Nouvelle fournée.",
   "dish.say.added": "{label} : ajouté aux courses, rayon {aisle}.",
   "dish.say.removed": "{label} : retiré des courses.",
-  "dish.say.breath":
+  "dish.say.agent":
     "Bientôt, tu pourras me parler ici. Pour l’instant, écris chez toi.",
   "dish.drop.orange": "à finir {when}",
   "dish.drop.missing": "manque",
@@ -124,7 +124,7 @@ export const fr = {
   "why.rebuy": "Tu as voulu le racheter",
   "why.boughtToday": "Acheté aujourd’hui",
 
-  "hint.session": "touche le souffle pour écrire",
+  "hint.session": "touche l’agent pour écrire",
   "hint.trouble": "touche l’écran pour reprendre",
 
   "a11y.bubble.have": "{label}, chez toi, {status}, {where}.",
@@ -142,10 +142,10 @@ export const fr = {
   "a11y.action.remove": "retirer de la liste",
   "a11y.action.reason": "pourquoi",
   "a11y.ghost": "Annuler : faire revenir {short}",
-  "a11y.session.breath": "Écrire ton mot de passe",
+  "a11y.session.agent": "Écrire ton mot de passe",
   "a11y.session.input": "Ton mot de passe",
-  "a11y.breath.write": "Ajouter un produit à ta liste",
-  "a11y.breath.writeHome": "Ajouter un produit chez toi",
+  "a11y.agent.write": "Ajouter un produit à ta liste",
+  "a11y.agent.writeHome": "Ajouter un produit chez toi",
   "a11y.compose.input": "Ajouter un produit à la liste",
   "a11y.compose.inputHome": "Ajouter un produit chez toi",
   "a11y.drop.add": "Ajouter {label} à la liste",
@@ -156,7 +156,7 @@ export const fr = {
   "a11y.toFridge": "Aller chez toi",
   "a11y.back": "Revenir au plat",
   "a11y.trouble.resume": "Reprendre",
-  "a11y.dish.breath": "Parler au copilote, bientôt",
+  "a11y.dish.agent": "Parler au copilote, bientôt",
   "a11y.dish.hour": "Heure du plat : {time}. Glisse pour voir un autre moment.",
   "a11y.dish.hourSimulated":
     "Heure simulée : {time}. Elle revient seule à maintenant.",
