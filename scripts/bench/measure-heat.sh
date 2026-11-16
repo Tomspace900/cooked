@@ -49,6 +49,13 @@ if [ "$(powered)" = "oui" ] && [ "${ALLOW_POWERED:-0}" != "1" ]; then
   exit 1
 fi
 
+# L'écran doit être allumé et déverrouillé : sinon l'app ne dessine rien et la mesure ne vaut rien.
+adb shell input keyevent 224
+if adb shell dumpsys window | grep -q "isKeyguardShowing=true"; then
+  echo "Le téléphone est verrouillé : déverrouille-le, puis relance aussitôt (l'écran reste éteint jusque-là)." >&2
+  exit 1
+fi
+
 T0=$(battery_temp)
 S0=$(thermal_status)
 adb shell am force-stop "$PKG"
