@@ -30,23 +30,11 @@ export const en: Record<MessageKey, string> = {
   "mood.light": "Light",
   "mood.indulgent": "Indulgent",
 
-  "dish.whisper.night": "Late. Something soft, quick.",
-  "dish.whisper.morning": "The fridge is waking up. Thinking about tonight?",
-  "dish.whisper.midday.1": "One idea for lunch.",
-  "dish.whisper.midday.2": "Two ideas for lunch.",
-  "dish.whisper.midday.3": "Three ideas for lunch.",
-  "dish.whisper.dusk": "The light is dropping. Shall we plan tonight?",
-  "dish.whisper.evening.1": "Tonight, an easy one.",
-  "dish.whisper.evening.2": "Tonight, two easy ones.",
-  "dish.whisper.evening.3": "Tonight, three easy ones.",
-  "dish.whisper.empty":
-    "I don’t have any recipes yet. They’re coming soon, promise.",
+  "dish.whisper.empty": "I don’t have any recipes yet.",
   "dish.reason.all": "You have everything you need.",
   "dish.reason.missing": "You’re missing: {items}.",
-  "dish.say.shiver":
-    "Step-by-step cooking is coming soon. This dish will wait.",
-  "dish.say.noVariant":
-    "No other version of this one. Push it aside if it doesn’t appeal.",
+  "dish.say.shiver": "Step-by-step cooking is coming soon.",
+  "dish.say.noVariant": "No other version of this one.",
   "dish.say.variant": "Variant: {title}.",
   "dish.say.mood": "{mood}: I’m changing the dish.",
   "dish.say.moodSame": "{mood}: this one already fits.",
@@ -54,13 +42,11 @@ export const en: Record<MessageKey, string> = {
   "dish.say.added": "{label}: added to your list, {aisle} aisle.",
   "dish.say.removed": "{label}: off your list.",
   "dish.say.breath":
-    "Soon you’ll be able to talk to me here. For now, write in the fridge.",
+    "Soon you’ll be able to talk to me here. For now, write at home.",
   "dish.drop.orange": "finish {when}",
-  "dish.drop.missing": "missing · touch",
+  "dish.drop.missing": "missing",
   "dish.drop.listed": "on your list",
 
-  "compose.ask":
-    "Type, press Enter, and it lands in the right pile. Keep going.",
   "compose.placeholder": "laundry, eggs, kleenex…",
   "session.ask": "Is that you? Your password.",
   "session.askFirst": "Welcome. Pick a password, I’ll remember it.",
@@ -74,12 +60,6 @@ export const en: Record<MessageKey, string> = {
   "store.eyebrow": "At the store",
   "fridge.whisper.urgent": "Finish soon: {items}.",
   "fridge.whisper.low": "Almost out of {items}.",
-  "fridge.whisper.calm": "Nothing urgent at home.",
-  "store.whisper.toTake": "{count} to grab, in aisle order.",
-  "store.whisper.toTakeAndTaken": "{count} to grab, {taken} in your cart.",
-  "store.whisper.allTaken":
-    "Everything’s in your cart. Bring them to you to put them away.",
-  "store.whisper.empty": "Empty list. Touch the breath to add something.",
   "list.and": " and ",
 
   "aisle.produce": "Fruit & veg",
@@ -113,21 +93,19 @@ export const en: Record<MessageKey, string> = {
   "say.taken": "{short}: in the cart.",
   "say.untaken": "{short}: back out of the cart.",
   "say.why": "{label}. {why}.",
-  "say.rebuy": "{short}: an empty bubble is off to your store list.",
+  "say.rebuy": "{short}: on your list.",
   "say.added": "{short} → {aisle}.",
   "say.addedHome": "{short} → {place}.",
   "say.addedFromList": "{short} → {place}. I took it off your list.",
-  "say.addedUnknown":
-    "“{text}”: I put it with pantry & drinks. Drag it to another pile if needed.",
+  "say.addedUnknown": "“{text}” → pantry & drinks.",
   "say.addedUnknownHome": "“{text}” → {place}. New to me, noted.",
   "say.alreadyListed": "{short}: already on your list.",
-  "say.finished": "{short}: finished. Touch its shadow to undo.",
-  "say.emptied":
-    "{short}: finished, back on your list. Touch its shadow to undo.",
+  "say.finished": "{short}: finished.",
+  "say.emptied": "{short}: finished, back on your list.",
   "say.bought.fridge": "{short} → {place}. Finish it {when}.",
   "say.bought.cupboard": "{short} → {place}.",
   "say.bought.gone": "{short}: bought.",
-  "say.removed": "{short}: off the list. Touch its shadow to undo.",
+  "say.removed": "{short}: off the list.",
   "say.revived": "{short}: back.",
   "say.recat": "{short}: moved to {aisle}.",
   "say.stowed.one": "1 item put away at home.",
@@ -146,10 +124,7 @@ export const en: Record<MessageKey, string> = {
   "why.boughtToday": "Bought today",
 
   "hint.session": "touch the breath to write",
-  "hint.fridge": "swipe ←: the store · swipe ↓: back to the dish",
-  "hint.store": "touch: in the cart · to the breath: bought · throw: removed",
   "hint.trouble": "touch the screen to pick up again",
-  "hint.dish": "hold: a variant · push aside: the next one",
 
   "a11y.bubble.have": "{label}, at home, {status}, {where}.",
   "a11y.bubble.reserve": "{label}, in reserve, {percent}% left, {where}.",

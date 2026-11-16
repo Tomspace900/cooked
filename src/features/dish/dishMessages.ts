@@ -1,7 +1,6 @@
 import type { Item, NewItem } from "@/data/items";
 import type { Product } from "@/data/products";
 import type { Recipe } from "@/data/recipes";
-import type { Moment } from "@/design/light";
 import {
   aisleName,
   infoText,
@@ -14,14 +13,8 @@ import {
   type Write,
 } from "@/features/fridge/logic/fieldItems";
 import { productName } from "@/features/fridge/logic/matcher";
+import { joinList, type Locale, translate } from "@/i18n/translate";
 import {
-  joinList,
-  type Locale,
-  type MessageKey,
-  translate,
-} from "@/i18n/translate";
-import {
-  DECK_SIZE,
   type DishFit,
   type HangingDrop,
   isOrange,
@@ -83,19 +76,9 @@ export function dishReason(
   return parts.length ? parts.join(" ") : translate(locale, "dish.reason.all");
 }
 
-const COUNT_WORDS = [1, 2, 3] as const;
-
-/** La voix d'ambiance du plat, selon le moment et le nombre de plats ; sans recette, le bandeau le dit (D-049). */
-export function dishWhisper(
-  locale: Locale,
-  moment: Moment,
-  deckSize: number,
-): string {
-  if (deckSize === 0) return translate(locale, "dish.whisper.empty");
-  const count = COUNT_WORDS[Math.min(deckSize, DECK_SIZE) - 1]!;
-  if (moment === "midday" || moment === "evening")
-    return translate(locale, `dish.whisper.${moment}.${count}` as MessageKey);
-  return translate(locale, `dish.whisper.${moment}` as MessageKey);
+/** Sans recette, le bandeau le dit (D-049) ; sinon il se tait, les plats parlent d'eux-mêmes. */
+export function dishWhisper(locale: Locale, deckSize: number): string | null {
+  return deckSize === 0 ? translate(locale, "dish.whisper.empty") : null;
 }
 
 export function moodLabel(locale: Locale, mood: Mood): string {

@@ -16,8 +16,8 @@ type Props = {
   top: number;
   /** Surtitre en majuscules et indicateur de page (deux traits), ou rien. */
   eyebrow?: { text: string; page: number; pages: number };
-  /** La voix du copilote : un seul message à la fois. */
-  message: string;
+  /** La voix du copilote : un seul message à la fois, ou rien quand il n'y a rien à dire. */
+  message: string | null;
   /** Un message d'événement s'affiche droit, la voix d'ambiance en italique. */
   emphasis: boolean;
 };
@@ -78,29 +78,31 @@ export function Band({ theme, scale, top, eyebrow, message, emphasis }: Props) {
           </Text>
         </View>
       ) : null}
-      <Animated.View
-        key={message}
-        entering={FadeIn.duration(MOTION.dur.text).easing(
-          Easing.bezier(...MOTION.settle),
-        )}
-      >
-        <Text
-          accessibilityRole="text"
-          accessibilityLiveRegion="polite"
-          style={{
-            marginTop: (BAND.messageTop - BAND.eyebrowTop - 18) * k,
-            fontFamily: emphasis ? FONTS.voiceMedium : FONTS.voiceItalic,
-            fontSize: BAND.size * k,
-            lineHeight: BAND.size * BAND.lineHeight * k,
-            color: th.ink,
-            textShadowColor: th.textShadow.color,
-            textShadowRadius: th.textShadow.radius,
-            textShadowOffset: { width: 0, height: th.textShadow.offsetY },
-          }}
+      {message === null ? null : (
+        <Animated.View
+          key={message}
+          entering={FadeIn.duration(MOTION.dur.text).easing(
+            Easing.bezier(...MOTION.settle),
+          )}
         >
-          {message}
-        </Text>
-      </Animated.View>
+          <Text
+            accessibilityRole="text"
+            accessibilityLiveRegion="polite"
+            style={{
+              marginTop: (BAND.messageTop - BAND.eyebrowTop - 18) * k,
+              fontFamily: emphasis ? FONTS.voiceMedium : FONTS.voiceItalic,
+              fontSize: BAND.size * k,
+              lineHeight: BAND.size * BAND.lineHeight * k,
+              color: th.ink,
+              textShadowColor: th.textShadow.color,
+              textShadowRadius: th.textShadow.radius,
+              textShadowOffset: { width: 0, height: th.textShadow.offsetY },
+            }}
+          >
+            {message}
+          </Text>
+        </Animated.View>
+      )}
     </View>
   );
 }

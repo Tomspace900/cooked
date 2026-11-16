@@ -73,7 +73,6 @@ export function FieldCanvas({
       staple: label(TYPE.stapleLabel),
       when: label(TYPE.bubbleWhen, bold),
       poolName: Skia.Font(bold, TYPE.poolName),
-      poolCount: label(TYPE.poolCount, medium),
       seed: Skia.Font(medium, TYPE.seedLabel),
     };
   }, [semiBold, bold, medium]);

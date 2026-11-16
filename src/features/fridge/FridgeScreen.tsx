@@ -5,7 +5,6 @@ import {
   Keyboard,
   Pressable,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from "react-native";
@@ -24,12 +23,10 @@ import { useServerTrouble } from "@/data/serverTrouble";
 import {
   AISLES,
   DESTINATIONS,
-  FONTS,
   FRAME,
   MOTION,
   PLACES,
   THEMES,
-  TYPE,
 } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { Page } from "@/engine/physics/field";
@@ -76,7 +73,6 @@ import {
   fridgeWhisper,
   noticeText,
   placeName,
-  storeWhisper,
   whenLabels,
 } from "./fieldMessages";
 
@@ -93,7 +89,6 @@ export type FridgeOptions = {
 };
 
 const BAND_HEIGHT = 114;
-const HINT_FROM_BOTTOM = 128;
 const DISH_SEED = { x: 292, y: 26 } as const;
 const SEED_HIT = 56;
 /** Événements qui laissent une ombre à toucher pour annuler (5 s). */
@@ -517,8 +512,6 @@ function FieldScreen({
       labels,
       stapleLabels,
       pools,
-      toTake: t("pool.toTake"),
-      allTaken: t("pool.allTaken"),
       when: whenLabels(locale, today),
       inDays: t("when.inDays"),
     };
@@ -538,13 +531,12 @@ function FieldScreen({
   );
 
   // Avant que le champ ne se pose, la voix parle d'après les données ; la couche TalkBack attend les positions.
+  // Au magasin, le bandeau se tait : les bulles disent déjà ce qu'il reste à prendre.
   const shown = snapshot ?? initialSnapshot;
   const onPage = shown.filter((b) => (b.state === "have" ? 0 : 1) === page);
   const whisper = ambientVoice(
     locale,
-    page === 0
-      ? fridgeWhisper(locale, shown, today, names)
-      : storeWhisper(locale, onPage),
+    page === 0 ? fridgeWhisper(locale, shown, today, names) : null,
     serverStuck,
   );
 
@@ -623,7 +615,7 @@ function FieldScreen({
           page,
           pages: 2,
         }}
-        message={toast ?? (composing ? t("compose.ask") : whisper)}
+        message={toast ?? (composing ? null : whisper)}
         emphasis={toast !== null}
       />
 
@@ -653,22 +645,6 @@ function FieldScreen({
           }
         />
       ) : null}
-
-      <Text
-        pointerEvents="none"
-        importantForAccessibility="no"
-        style={[
-          styles.hint,
-          {
-            bottom: HINT_FROM_BOTTOM * scale,
-            fontSize: TYPE.hint * scale,
-            color: th.sub,
-            opacity: composing ? 0 : 1,
-          },
-        ]}
-      >
-        {t(page === 0 ? "hint.fridge" : "hint.store")}
-      </Text>
 
       {/* Un vrai appui (pas onTouchEnd) : le double toucher de TalkBack l'active aussi. */}
       <Pressable
@@ -723,11 +699,4 @@ function FieldScreen({
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  hint: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    textAlign: "center",
-    fontFamily: FONTS.ui,
-  },
 });

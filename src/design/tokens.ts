@@ -235,7 +235,6 @@ export const TYPE = {
   eyebrowTracking: 0.16,
   poolName: 11,
   poolTracking: 0.14,
-  poolCount: 12,
   bubbleLabel: [11, 10.5, 9.5, 9] as const,
   /** Nom sur une petite bulle de placard (D-069), sur une ou deux lignes. */
   stapleLabel: 8,

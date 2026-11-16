@@ -1,20 +1,13 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newClientId, useItems, useItemWriter } from "@/data/items";
 import { useProducts } from "@/data/products";
 import { usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
-import {
-  DESTINATIONS,
-  FONTS,
-  FRAME,
-  MOTION,
-  THEMES,
-  TYPE,
-} from "@/design/tokens";
+import { DESTINATIONS, FRAME, MOTION, THEMES } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
@@ -55,9 +48,6 @@ import { clockText } from "./logic/hourScrub";
 import { useDemoRecipes } from "./useDemoRecipes";
 import { useHourScrub } from "./useHourScrub";
 
-const HINT_FROM_BOTTOM = 40;
-/** La consigne reste dans l'ovale du souffle. */
-const HINT_SIDE = 48;
 const WEEKDAY_LETTERS = 3;
 
 /**
@@ -305,13 +295,13 @@ export function DishScreen({ hour }: { hour?: number }) {
   const reason = core ? dishReason(locale, core, now, today, catalog) : "";
   const whisper = ambientVoice(
     locale,
-    dishWhisper(locale, daylight.moment, recipes?.length ? deck.length : 0),
+    dishWhisper(locale, recipes?.length ? deck.length : 0),
     serverStuck,
   );
   const weekday = t(`when.weekday.${today.getDay()}` as MessageKey)
     .slice(0, WEEKDAY_LETTERS)
     .toUpperCase();
-  const time = `${clockText(daylight.hour)} ⇆`;
+  const time = clockText(daylight.hour);
   const fridge = DESTINATIONS.fridge[daylight.theme];
   const aura: readonly [string, string] = core
     ? [core.recipe.colors.aura, core.recipe.colors.aura2]
@@ -365,25 +355,6 @@ export function DishScreen({ hour }: { hour?: number }) {
         originY={originY}
       />
 
-      {core ? (
-        <Text
-          pointerEvents="none"
-          importantForAccessibility="no"
-          style={[
-            styles.hint,
-            {
-              bottom: HINT_FROM_BOTTOM * scale,
-              left: HINT_SIDE * scale,
-              right: HINT_SIDE * scale,
-              fontSize: TYPE.hint * scale,
-              color: th.breathInk,
-            },
-          ]}
-        >
-          {t("hint.dish")}
-        </Text>
-      ) : null}
-
       {screenReader ? (
         <DishA11yLayer
           locale={locale}
@@ -420,11 +391,4 @@ export function DishScreen({ hour }: { hour?: number }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  hint: {
-    position: "absolute",
-    left: 20,
-    right: 20,
-    textAlign: "center",
-    fontFamily: FONTS.ui,
-  },
 });

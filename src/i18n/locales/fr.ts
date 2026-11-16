@@ -28,22 +28,11 @@ export const fr = {
   "mood.light": "Léger",
   "mood.indulgent": "Gourmand",
 
-  "dish.whisper.night": "Tard. Quelque chose de doux, vite.",
-  "dish.whisper.morning": "Le frigo se réveille. On pense à ce soir ?",
-  "dish.whisper.midday.1": "Une idée pour midi.",
-  "dish.whisper.midday.2": "Deux idées pour midi.",
-  "dish.whisper.midday.3": "Trois idées pour midi.",
-  "dish.whisper.dusk": "La lumière baisse. On prépare ce soir ?",
-  "dish.whisper.evening.1": "Ce soir, une évidence.",
-  "dish.whisper.evening.2": "Ce soir, deux évidences.",
-  "dish.whisper.evening.3": "Ce soir, trois évidences.",
-  "dish.whisper.empty":
-    "Je n’ai pas encore de recettes. Elles arrivent bientôt, promis.",
+  "dish.whisper.empty": "Je n’ai pas encore de recettes.",
   "dish.reason.all": "Tu as tout ce qu’il faut.",
   "dish.reason.missing": "Il te manque : {items}.",
-  "dish.say.shiver": "La cuisine pas à pas arrive bientôt. Ce plat t’attend.",
-  "dish.say.noVariant":
-    "Pas d’autre version pour celle-ci. Pousse-la si elle ne te dit rien.",
+  "dish.say.shiver": "La cuisine pas à pas arrive bientôt.",
+  "dish.say.noVariant": "Pas d’autre version pour celle-ci.",
   "dish.say.variant": "Variante : {title}.",
   "dish.say.mood": "{mood} : je change le plat.",
   "dish.say.moodSame": "{mood} : c’est déjà celui-là.",
@@ -51,12 +40,11 @@ export const fr = {
   "dish.say.added": "{label} : ajouté aux courses, rayon {aisle}.",
   "dish.say.removed": "{label} : retiré des courses.",
   "dish.say.breath":
-    "Bientôt, tu pourras me parler ici. Pour l’instant, écris au frigo.",
+    "Bientôt, tu pourras me parler ici. Pour l’instant, écris chez toi.",
   "dish.drop.orange": "à finir {when}",
-  "dish.drop.missing": "manque · touche",
+  "dish.drop.missing": "manque",
   "dish.drop.listed": "sur ta liste",
 
-  "compose.ask": "Tape, Entrée, et ça file dans le bon tas. Tu peux enchaîner.",
   "compose.placeholder": "lessive, œufs, kleenex…",
   "session.ask": "C’est toi ? Ton mot de passe.",
   "session.askFirst":
@@ -73,12 +61,6 @@ export const fr = {
   "store.eyebrow": "Au magasin",
   "fridge.whisper.urgent": "À finir vite : {items}.",
   "fridge.whisper.low": "Presque plus de {items}.",
-  "fridge.whisper.calm": "Rien ne presse chez toi.",
-  "store.whisper.toTake": "{count} à prendre, dans l’ordre des rayons.",
-  "store.whisper.toTakeAndTaken": "{count} à prendre, {taken} dans ton panier.",
-  "store.whisper.allTaken":
-    "Tout est dans ton panier. Amène-les vers toi pour ranger.",
-  "store.whisper.empty": "Liste vide. Touche le souffle pour ajouter.",
   "list.and": " et ",
 
   "aisle.produce": "Fruits & légumes",
@@ -112,22 +94,20 @@ export const fr = {
   "say.taken": "{short} : dans le panier.",
   "say.untaken": "{short} : ressorti du panier.",
   "say.why": "{label}. {why}.",
-  "say.rebuy": "{short} : une bulle vide part vers ta liste du magasin.",
+  "say.rebuy": "{short} : sur ta liste.",
   "say.added": "{short} → {aisle}.",
   "say.addedHome": "{short} → {place}.",
   "say.addedFromList": "{short} → {place}. Je l’ai retiré de ta liste.",
-  "say.addedUnknown":
-    "« {text} » : je l’ai mis en épicerie. Fais-le glisser vers un autre tas si besoin.",
+  "say.addedUnknown": "« {text} » → épicerie.",
   "say.addedUnknownHome":
     "« {text} » → {place}. Je ne le connaissais pas, c’est noté.",
   "say.alreadyListed": "{short} : déjà sur ta liste.",
-  "say.finished": "{short} : fini. Touche son ombre pour annuler.",
-  "say.emptied":
-    "{short} : fini, de retour sur ta liste. Touche son ombre pour annuler.",
+  "say.finished": "{short} : fini.",
+  "say.emptied": "{short} : fini, de retour sur ta liste.",
   "say.bought.fridge": "{short} → {place}. À finir {when}.",
   "say.bought.cupboard": "{short} → {place}.",
   "say.bought.gone": "{short} : acheté.",
-  "say.removed": "{short} : retiré de la liste. Touche son ombre pour annuler.",
+  "say.removed": "{short} : retiré de la liste.",
   "say.revived": "{short} : revenu.",
   "say.recat": "{short} : rangé en {aisle}.",
   "say.stowed.one": "1 course rangée chez toi.",
@@ -146,11 +126,7 @@ export const fr = {
   "why.boughtToday": "Acheté aujourd’hui",
 
   "hint.session": "touche le souffle pour écrire",
-  "hint.fridge": "glisse ← : le magasin · glisse ↓ : retour au plat",
-  "hint.store":
-    "touche : dans le panier · vers le souffle : acheté · jette : retiré",
   "hint.trouble": "touche l’écran pour reprendre",
-  "hint.dish": "maintiens : une variante · pousse : le suivant",
 
   "a11y.bubble.have": "{label}, chez toi, {status}, {where}.",
   "a11y.bubble.reserve":

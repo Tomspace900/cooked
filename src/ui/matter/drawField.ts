@@ -32,9 +32,6 @@ export type FieldTexts = {
   stapleLabels: Record<string, string>;
   /** Nom de tas : `home.<place>` (D-069) et `store.<aisle>`. */
   pools: Record<string, string>;
-  /** « {count} à prendre » et « tout est pris ». */
-  toTake: string;
-  allTaken: string;
   /** Échéance par nombre de jours restants (0 à 6), au-delà : « dans N j ». */
   when: string[];
   inDays: string;
@@ -45,7 +42,6 @@ export type FieldFonts = {
   staple: SkFont;
   when: SkFont;
   poolName: SkFont;
-  poolCount: SkFont;
   seed: SkFont;
 };
 
@@ -132,7 +128,8 @@ const HIGHLIGHT = {
   ry: 0.16,
   angle: -24,
 } as const;
-const LABEL_BOX_TOP = 40;
+/** Ligne de base du nom d'un tas au-dessus de ses bulles : là où finissait le compte, retiré (une app pratique). */
+const POOL_NAME_ABOVE = 12;
 const SEED = { radius: 6.5, glow: 16, labelGap: 16, swell: 0.22 } as const;
 
 function loop(clock: number, period: number, phase: number): number {
@@ -536,37 +533,21 @@ function drawBubbleLabel(canvas: SkCanvas, b: Bubble, scene: FieldScene) {
 
 function drawPoolLabels(canvas: SkCanvas, scene: FieldScene) {
   "worklet";
-  const { field, texts, fonts, kit } = scene;
+  const { field, fonts, kit } = scene;
   const paint = kit.paints.text;
+  paint.setColor(kit.colors.ink);
+  // Le nom seul (plus de compte sous le tas) : posé là où finissait l'ancien compte, au ras des bulles.
   field.pools.forEach((pool) => {
     if (!pool.count) return;
     const title =
       kit.titles[`${pool.page === 0 ? "home" : "store"}.${pool.group}`];
-    const top = pool.labelY - LABEL_BOX_TOP;
-    if (title) {
-      paint.setColor(kit.colors.ink);
-      canvas.drawGlyphs(
-        title.glyphs,
-        title.positions,
-        pool.labelX - title.width / 2,
-        top + TYPE.poolName,
-        fonts.poolName,
-        paint,
-      );
-    }
-    const line =
-      pool.page === 0
-        ? String(pool.count)
-        : pool.left
-          ? texts.toTake.replace("{count}", String(pool.left))
-          : texts.allTaken;
-    paint.setColor(kit.colors.sub);
-    drawCentered(
-      canvas,
-      line,
-      pool.labelX,
-      top + TYPE.poolName + TYPE.poolCount + 3,
-      fonts.poolCount,
+    if (!title) return;
+    canvas.drawGlyphs(
+      title.glyphs,
+      title.positions,
+      pool.labelX - title.width / 2,
+      pool.labelY - POOL_NAME_ABOVE,
+      fonts.poolName,
       paint,
     );
   });

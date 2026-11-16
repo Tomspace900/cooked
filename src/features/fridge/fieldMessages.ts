@@ -145,15 +145,16 @@ function productOf(b: BubbleSnapshot): string {
 }
 
 /**
- * Voix d'ambiance du frigo (handoff/docs/06, règles métier) : ce qui est à finir sous 2 jours, puis les réserves
- * presque vides qui ne sont pas déjà sur la liste. `bubbles` : les deux pages, pour voir la liste.
+ * Voix d'ambiance de chez toi (handoff/docs/06, règles métier) : ce qui est à finir sous 2 jours, puis les réserves
+ * presque vides qui ne sont pas déjà sur la liste. `bubbles` : les deux pages, pour voir la liste. Rien à dire :
+ * le bandeau se tait (une app pratique, pas de remplissage).
  */
 export function fridgeWhisper(
   locale: Locale,
   bubbles: readonly BubbleSnapshot[],
   today: Date,
   names: ItemNames,
-): string {
+): string | null {
   const listed = new Set(
     bubbles.filter((b) => b.state !== "have").map(productOf),
   );
@@ -184,25 +185,7 @@ export function fridgeWhisper(
     parts.push(
       translate(locale, "fridge.whisper.low", { items: joinList(locale, low) }),
     );
-  return parts.length
-    ? parts.join(" ")
-    : translate(locale, "fridge.whisper.calm");
-}
-
-export function storeWhisper(
-  locale: Locale,
-  bubbles: readonly BubbleSnapshot[],
-): string {
-  const toTake = bubbles.filter((b) => b.state === "buy").length;
-  const taken = bubbles.filter((b) => b.state === "taken").length;
-  if (!toTake && taken) return translate(locale, "store.whisper.allTaken");
-  if (!toTake) return translate(locale, "store.whisper.empty");
-  if (taken)
-    return translate(locale, "store.whisper.toTakeAndTaken", {
-      count: toTake,
-      taken,
-    });
-  return translate(locale, "store.whisper.toTake", { count: toTake });
+  return parts.length ? parts.join(" ") : null;
 }
 
 export function a11yLabel(

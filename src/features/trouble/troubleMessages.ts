@@ -20,8 +20,8 @@ export function troubleMessage(locale: Locale, trouble: Trouble): string {
  */
 export function ambientVoice(
   locale: Locale,
-  whisper: string,
+  whisper: string | null,
   serverStuck: boolean,
-): string {
+): string | null {
   return serverStuck ? troubleMessage(locale, "server") : whisper;
 }

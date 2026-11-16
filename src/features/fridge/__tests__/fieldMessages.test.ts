@@ -3,12 +3,7 @@ import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
 import { itemNames, toFieldItem } from "@/features/fridge/logic/fieldItems";
 import type { Locale } from "@/i18n/translate";
 import { DEMO_ITEMS } from "../data/demoItems";
-import {
-  fridgeWhisper,
-  noticeText,
-  storeWhisper,
-  whenLabel,
-} from "../fieldMessages";
+import { fridgeWhisper, noticeText, whenLabel } from "../fieldMessages";
 import { CATALOG } from "./catalogFixture";
 
 // Mercredi 4 novembre 2026.
@@ -65,46 +60,18 @@ describe("fridgeWhisper", () => {
     );
   });
 
-  it("stays calm when nothing presses", () => {
+  it("says nothing when nothing presses", () => {
     const calm = snapshot().filter((b) => b.state !== "have");
-    expect(fridgeWhisper("fr", calm, WEDNESDAY, fr)).toBe(
-      "Rien ne presse chez toi.",
-    );
-  });
-});
-
-describe("storeWhisper", () => {
-  it("counts what is left to grab", () => {
-    expect(storeWhisper("en", snapshot())).toBe("20 to grab, in aisle order.");
-  });
-
-  it("counts the cart too, then says everything is in it (D-027)", () => {
-    const list = snapshot().filter((b) => b.state !== "have");
-    const someTaken = list.map((b, i) =>
-      i < 3 ? { ...b, state: "taken" as const } : b,
-    );
-    const allTaken = list.map((b) => ({ ...b, state: "taken" as const }));
-    expect([
-      storeWhisper("fr", someTaken),
-      storeWhisper("fr", allTaken),
-      storeWhisper("en", allTaken),
-      storeWhisper("fr", []),
-    ]).toEqual([
-      "17 à prendre, 3 dans ton panier.",
-      "Tout est dans ton panier. Amène-les vers toi pour ranger.",
-      "Everything’s in your cart. Bring them to you to put them away.",
-      "Liste vide. Touche le souffle pour ajouter.",
-    ]);
+    expect(fridgeWhisper("fr", calm, WEDNESDAY, fr)).toBeNull();
   });
 
   it("says one thing at a time, without an em dash, in both languages", () => {
-    const texts = (["fr", "en"] as const).flatMap((locale) => [
+    const texts = (["fr", "en"] as const).map((locale) =>
       fridgeWhisper(locale, snapshot(), WEDNESDAY, locale === "fr" ? fr : en),
-      storeWhisper(locale, snapshot()),
-    ]);
-    expect(texts.filter((t) => t.includes("—") || t.includes("\n"))).toEqual(
-      [],
     );
+    expect(
+      texts.filter((t) => !t || t.includes("—") || t.includes("\n")),
+    ).toEqual([]);
   });
 });
 
@@ -142,6 +109,6 @@ describe("noticeText", () => {
         WEDNESDAY,
         en,
       ),
-    ).toBe("Rice: finished, back on your list. Touch its shadow to undo.");
+    ).toBe("Rice: finished, back on your list.");
   });
 });

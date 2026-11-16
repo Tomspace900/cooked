@@ -58,24 +58,14 @@ describe("dishReason", () => {
 });
 
 describe("dishWhisper", () => {
-  it("speaks of the moment, and counts the dishes at midday and in the evening", () => {
-    expect([
-      dishWhisper("fr", "evening", 2),
-      dishWhisper("en", "midday", 3),
-      dishWhisper("fr", "night", 1),
-      dishWhisper("en", "evening", 1),
-    ]).toEqual([
-      "Ce soir, deux évidences.",
-      "Three ideas for lunch.",
-      "Tard. Quelque chose de doux, vite.",
-      "Tonight, an easy one.",
-    ]);
+  it("stays silent when there are dishes: they speak for themselves", () => {
+    expect(LOCALES.map((l) => dishWhisper(l, 2))).toEqual([null, null]);
   });
 
   it("says warmly that there is no recipe yet", () => {
-    expect(LOCALES.map((l) => dishWhisper(l, "evening", 0))).toEqual([
-      "Je n’ai pas encore de recettes. Elles arrivent bientôt, promis.",
-      "I don’t have any recipes yet. They’re coming soon, promise.",
+    expect(LOCALES.map((l) => dishWhisper(l, 0))).toEqual([
+      "Je n’ai pas encore de recettes.",
+      "I don’t have any recipes yet.",
     ]);
   });
 });
