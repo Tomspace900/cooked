@@ -107,6 +107,7 @@
       "!**/.agents",
       "!**/convex/_generated",
       "!**/handoff",
+      "!**/docs/maquettes",
       "!**/.pnpm-store",
       "!**/coverage"
     ]

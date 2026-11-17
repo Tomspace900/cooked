@@ -2,7 +2,7 @@
 
 Tu construis **Cooked**, une **app Android personnelle en React Native avec Expo** pour Thomas, développeur frontend React/TypeScript, sur un Pixel 11 Pro (D-022 ; le handoff parle encore d'un Pixel 9 Pro). Il lira ton code.
 
-**Cooked est l'interface d'un agent IA (D-062).** Toute donnée est structurée, Convex en fait foi, l'agent peut la lire et la modifier, un cache la garde lisible hors ligne : pas de liste figée dans l'APK, pas de texte libre là où une structure sert. Les règles fixes (classement des plats, matcher, validation) sont le filet hors ligne, les outils et les garde-fous de l'agent ; les minuteurs restent déterministes. Le handoff, qui pensait une app « viable sans IA », a tort sur ce point.
+**Cooked est l'interface d'un agent IA (D-062).** Toute donnée est structurée, Convex en fait foi, l'agent peut la lire et la modifier, un cache la garde lisible hors ligne : pas de liste figée dans l'APK, pas de texte libre là où une structure sert. Les règles fixes (classement des plats, matcher, validation) sont le filet hors ligne, les outils et les garde-fous de l'agent ; les minuteurs restent déterministes. Le handoff, qui pensait une app « viable sans IA », a tort sur ce point. Le modèle est Gemini 4 Hydrogen, réflexion `low` (D-077) ; `AGENT_MODEL` et `GEMINI_API_KEY` sont des variables d'environnement Convex, la clé posée par Thomas seul.
 
 Avant d'écrire la moindre ligne, lis dans `handoff/` :
 1. `handoff/README.md` ;
@@ -18,7 +18,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 
 ## Ce qui compte le plus
 
-1. **Fidélité à l'expérience, pas au code des maquettes.** Les maquettes (`handoff/maquettes/*.dc.html`) sont la référence pour le rendu, les gestes, les timings et les textes. Ouvre-les dans Chrome et joue-les. Elles sont en HTML, CSS et SVG : **tu traduis en React Native, Reanimated et Skia, tu ne recopies pas.**
+1. **Fidélité à l'expérience, pas au code des maquettes.** Les maquettes (`handoff/maquettes/*.dc.html`, et pour l'agent `docs/maquettes/phase-3/`, où le bilan de décision prime en cas d'écart, D-091) sont la référence pour le rendu, les gestes, les timings et les textes. Ouvre-les dans Chrome et joue-les. Elles sont en HTML, CSS et SVG : **tu traduis en React Native, Reanimated et Skia, tu ne recopies pas.**
 2. **Zéro bouton visible, zéro formulaire, zéro boîte.** Toute action est un geste sur de la matière : toucher, maintenir, jeter, glisser, tirer. Chaque geste a quand même un équivalent accessible :
    - `accessibilityRole`, `accessibilityLabel` et `accessibilityActions` pour TalkBack (« fini », « à racheter », « dans le panier »…) ;
    - une zone tactile de 48 dp minimum.
@@ -30,7 +30,9 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - gauche-droite = pages ou étapes ;
    - maintenir = action secondaire, avec un anneau de progression ;
    - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
-   - l'agent en bas = écrire (toucher), parler (maintenir), recevoir une bulle ;
+   - l'agent en bas = écrire (toucher), parler (maintenir ; tenu 1 s, il passe en mains libres ; glisser hors de la bulle puis relâcher = annuler), recevoir une bulle (D-087) ;
+   - confirmer une suppression demandée à l'agent = toucher ou jeter la goutte de confirmation (le fil casse) ; garder = toucher en dehors ou toucher l'agent (D-081) ;
+   - la goutte de retour, sur l'épaule droite de l'agent, annule sa dernière action pendant 10 s, depuis n'importe quel écran (D-082) ;
    - les points en haut à droite = aller ailleurs ;
    - chaque geste a un retour haptique franc (D-044).
 4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 11 Pro (le handoff craignait la chauffe du Pixel 9 Pro) :
@@ -43,7 +45,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - `forEach`, `map`, `flatMap` plutôt que `for…of` ;
    - types explicites plutôt que génériques dans le code de petite portée ;
    - JSDoc sur toute exception d'architecture ;
-   - isolation des librairies via Biome `noRestrictedImports` (overrides par dossier, D-012) : Reanimated et Skia seulement dans `src/ui/` et `src/engine/`, Convex seulement dans `src/data/` et `convex/` ;
+   - isolation des librairies via Biome `noRestrictedImports` (overrides par dossier, D-012) : Reanimated et Skia seulement dans `src/ui/` et `src/engine/`, Convex seulement dans `src/data/` et `convex/`, zod seulement dans `convex/agent/` (D-078) ;
    - **tout le code en anglais**, valeurs d'énumérations comprises (`'dairy'`, pas `'cremerie'`) ; JSDoc et commentaires en français autorisés (D-010, glossaire `docs/glossary.md`) ;
    - design system : `src/design/` est la seule source de couleurs, tailles et durées, vérifiée par `check:design-system` (D-016) ;
    - projet de référence pour les conventions : **geodoku** (`~/Dev/perso/geodoku`), pas budgette (D-017).
@@ -65,8 +67,9 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 ## Ne pas faire
 
 - Pas de composants d'UI génériques : Material, Paper, cartes, modales, onglets, toggles, champs bordés, barre de navigation du bas. Thomas les a explicitement refusés.
-- Pas de code couleur arbitraire : chaque couleur a un sens physique (couleur du produit, lumière de l'heure, orange = à finir vite) ou désigne une destination.
+- Pas de code couleur arbitraire : chaque couleur a un sens physique (couleur du produit, lumière de l'heure, orange = à finir vite, rouge = ça ne marche pas, D-092) ou désigne une destination. Les seules icônes sont la marque hors ligne et la goutte de retour.
 - Ne jamais présenter une estimation comme une certitude. Le copilote dit d'où il sait quelque chose : « coché au magasin le 31/10 », « tu me l'as dit ». Les dates de conservation ne portent pas la mention « estimé » (D-041).
+- L'agent ne supprime rien sans confirmation, et aucun minuteur ne dépend du modèle (D-062, D-081).
 - Pas de fonctionnalité reportée (docs/09) sans accord de Thomas.
 
 ## Méthode

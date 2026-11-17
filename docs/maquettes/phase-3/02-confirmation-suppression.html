@@ -1,0 +1,1301 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confirmer une suppression · Cooked</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<!--
+  Maquette 02 de la Phase 3 : la confirmation d'une suppression demandée à l'agent IA.
+  Harmonisée après les décisions D-081 (geste revu), D-082, D-091, D-092, D-094, D-095, D-097 (docs/bilans/phase-3-decision.md).
+  Elle ne fait plus référence pour le geste en général ; on y garde le fil de gluant qui relie la goutte de confirmation à l'agent.
+  Repris tels quels de 01-echanges-texte.html : L'AGENT (porté de la 03), la GOUTTE DE RETOUR, la MARQUE HORS LIGNE.
+  JS vanilla, aucune dépendance. L'IA est simulée par une table de phrases (interpret) : rien ne part sur le réseau.
+-->
+<style>
+:root{--page:#121016;--pink:#DCD6E4;--psub:#8E879C;--pline:rgba(255,255,255,.08);--pacc:#FFB27A}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--page);color:var(--pink);font-family:'Outfit',system-ui,sans-serif}
+#stage{display:flex;gap:40px;align-items:flex-start;justify-content:center;padding:20px 24px}
+#phoneBox{flex:none;position:relative;transition:transform 60ms}
+#phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;overflow:hidden;border-radius:36px;background:var(--under);color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none;box-shadow:0 30px 80px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.07)}
+.L{position:absolute;inset:0;pointer-events:none}
+#sheet{position:absolute;inset:0;overflow:hidden;transform-origin:50% 0}
+#bg{position:absolute;inset:0;background:linear-gradient(180deg,var(--top) 0%,var(--bot) 100%)}
+#aura{position:absolute;inset:-90px;filter:blur(80px);opacity:var(--auraOp);pointer-events:none;transition:filter 900ms ease}
+#aura.listen{filter:blur(80px) hue-rotate(58deg)}
+#aura div{position:absolute;border-radius:50%}
+#void{position:absolute;inset:0;pointer-events:auto;touch-action:none}
+#glow{filter:blur(22px)}
+.ember{position:absolute;left:0;top:0;border-radius:50%;background:#FF7A2E;animation:ember 2.4s ease-in-out infinite}
+#gooField{filter:url(#gooF)}
+.bub{position:absolute;left:0;top:0;border-radius:50%;animation:morph 9s ease-in-out infinite;will-change:transform}
+.pname{position:absolute;left:0;top:0;width:170px;margin:0;text-align:center;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);transition:opacity .5s}
+.blab{position:absolute;left:0;top:0;display:grid;place-items:center;border-radius:50%;pointer-events:auto;cursor:grab;touch-action:none;outline:none}
+.blab span{display:block;text-align:center;line-height:1.05;color:#2A1A0C;font-weight:650}
+.blab .when{font-size:10px;font-weight:700;color:#A3340C;margin-top:1px}
+#veil{position:absolute;inset:0;opacity:0;transition:opacity 420ms ease;pointer-events:none;touch-action:none}
+#veil.on{opacity:1;pointer-events:auto}
+.spark{position:absolute;left:0;top:0;border-radius:50%}
+/* La phrase en cours, en italique au-dessus de l'agent (comme #phrase de la maquette 01). */
+#phrase{position:absolute;left:26px;right:26px;bottom:140px;margin:0;text-align:center;font-family:'Fraunces',Georgia,serif;font-style:italic;font-variation-settings:'SOFT' 100,'opsz' 24;font-size:23px;line-height:1.32;color:var(--ink);text-shadow:var(--shadow);text-wrap:balance;pointer-events:none;transition:opacity 220ms ease,filter 220ms ease,transform 220ms ease;opacity:0}
+#phrase .w{display:inline-block;animation:wIn 380ms cubic-bezier(.2,1,.3,1) both}
+#phrase.on{opacity:1}
+#phrase.thinking{opacity:.8}
+#phrase.away{animation:wAway 520ms ease forwards}
+svg.layer{position:absolute;left:0;top:0;width:390px;height:844px;overflow:visible;pointer-events:none}
+.over{position:absolute;left:0;top:0;display:grid;place-items:center;border-radius:50%;pointer-events:auto;cursor:pointer;touch-action:none;outline:none}
+.over:focus-visible{outline:2px dotted var(--ink);outline-offset:4px}
+.cdname{font-weight:700;font-size:13px;color:#2A1A0C;text-align:center;line-height:1.05}
+.cdtitle{font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 40;font-weight:650;font-size:11.5px;line-height:1.04;letter-spacing:-.01em;text-align:center;max-width:72px;text-wrap:balance}
+.ring{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+.flyd{position:absolute;left:0;top:0;border-radius:50%}
+/* GOUTTE DE RETOUR (référence D-082) : zone tactile de 48 px, fixe ; le dessin est dans le SVG de l'agent. */
+#undoHit { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; cursor: pointer; display: none; }
+/* fin de la GOUTTE DE RETOUR */
+
+/* MARQUE HORS LIGNE (référence D-092) : wifi barré rouge, juste après le surtitre, fondu de 200 ms. */
+.offline-mark { position: absolute; left: 0; top: 1px; width: 14px; height: 14px; color: var(--error); opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.offline-mark.on { opacity: 1; }
+.offline-mark svg { display: block; width: 14px; height: 14px; overflow: visible; }
+.offline-mark svg * { vector-effect: non-scaling-stroke; }
+/* fin de la MARQUE HORS LIGNE */
+#agentHit{position:absolute;left:40px;width:310px;border-radius:50% 50% 0 0;pointer-events:auto;cursor:pointer;touch-action:none;outline:none}
+#inp{position:absolute;left:25px;right:25px;height:44px;background:transparent;border:0;outline:0;padding:0;text-align:center;font-family:'Fraunces',Georgia,serif;font-style:italic;font-variation-settings:'SOFT' 100;font-size:22px;color:var(--ink);caret-color:var(--accent);text-shadow:var(--shadow);opacity:0;pointer-events:none;transition:top 520ms cubic-bezier(.2,1,.3,1),opacity 320ms ease}
+#inp::placeholder{color:var(--sub);opacity:.7}
+#inp.on{opacity:1;pointer-events:auto}
+.rip{position:absolute;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,0) 54%,var(--ripple) 63%,rgba(0,0,0,0) 74%);animation:rip 1100ms cubic-bezier(.15,.7,.3,1) both;pointer-events:none}
+#bandBg{position:absolute;left:0;right:0;top:0;height:60px;pointer-events:none;background:var(--band);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);-webkit-mask-image:linear-gradient(180deg,#000 76%,rgba(0,0,0,0) 100%);mask-image:linear-gradient(180deg,#000 76%,rgba(0,0,0,0) 100%);transition:height 420ms cubic-bezier(.2,1.2,.3,1)}
+#eyebrow{position:absolute;pointer-events:none;left:22px;top:18px;height:18px;display:flex;align-items:center;gap:10px}
+#eyebrow .dots{display:flex;gap:4px}
+#eyebrow .dots i{display:block;height:5px;border-radius:3px;background:var(--ink)}
+#eyebrow .names{position:relative;height:16px;width:200px}
+#eyebrow .names b{position:absolute;left:0;top:0;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--sub);white-space:nowrap}
+#bandText{position:absolute;pointer-events:none;left:22px;right:96px;top:44px;margin:0;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 30;font-size:19px;line-height:1.28;color:var(--ink);text-wrap:balance}
+#bandText.rest{font-style:italic;font-weight:400}
+#bandText.reply{font-style:normal;font-weight:500}
+/* Une erreur (D-092) : même Fraunces droit qu'une réponse, dans le rouge réservé à « ça ne marche pas ». */
+#bandText.err{font-style:normal;font-weight:500;color:var(--error)}
+#nav{position:absolute;left:322px;top:6px;width:50px;height:56px;pointer-events:auto;cursor:pointer;outline:none}
+#nav .seed{position:absolute;left:25px;top:20px;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%;background:#FFB547;box-shadow:0 0 16px 6px rgba(255,181,71,.6)}
+#nav .seed::after{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;animation:seed 3.8s ease-in-out infinite}
+#nav span{position:absolute;left:0;right:0;top:36px;text-align:center;font-size:10.5px;font-weight:500;color:var(--sub)}
+#portal{position:absolute;width:40px;height:40px;border-radius:50%;pointer-events:none;display:none}
+#hand{position:absolute;left:0;top:0;width:38px;height:38px;margin:-19px 0 0 -19px;border-radius:50%;background:rgba(255,255,255,.28);box-shadow:0 0 0 2px rgba(255,255,255,.55),0 6px 18px rgba(0,0,0,.35);pointer-events:none;opacity:0;transition:opacity 180ms,transform 120ms}
+#hand.press{transform:scale(.8);background:rgba(255,255,255,.42)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@keyframes morph{0%,100%{border-radius:52% 48% 46% 54%/50% 56% 44% 50%}25%{border-radius:45% 55% 57% 43%/57% 45% 55% 43%}50%{border-radius:57% 43% 47% 53%/43% 53% 47% 57%}75%{border-radius:47% 53% 55% 45%/53% 43% 57% 47%}}
+@keyframes ember{0%,100%{opacity:.45;transform:scale(.9)}50%{opacity:1;transform:scale(1.15)}}
+@keyframes seed{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.22);opacity:1}}
+@keyframes rise{0%{opacity:0;transform:translateY(10px);filter:blur(6px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes rip{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@keyframes wIn{from{opacity:0;filter:blur(6px);transform:translateY(7px)}to{opacity:1;filter:blur(0);transform:none}}
+@keyframes wAway{from{opacity:.8}to{opacity:0;filter:blur(6px);transform:translateY(-34px)}}
+@keyframes portal{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-50%) scale(46);opacity:0}}
+/* ---------- panneau de démo, hors du téléphone ---------- */
+#panel{width:390px;flex:none;font-size:13.5px;line-height:1.45;padding-top:4px}
+#panel h1{font-family:'Fraunces',Georgia,serif;font-weight:600;font-size:22px;margin:2px 0 6px;color:#F3EDF6}
+#panel h2{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--psub);margin:20px 0 8px}
+#panel .kicker{margin:0;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--psub)}
+#panel .lede{margin:0;color:var(--psub)}
+#panel button{font:inherit;font-size:12.5px;color:var(--pink);background:transparent;border:1px solid var(--pline);border-radius:8px;padding:5px 10px;cursor:pointer}
+#panel button:hover{border-color:rgba(255,255,255,.25)}
+#panel button.sel{border-color:var(--pacc);color:#fff}
+#scList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#scList button{width:100%;text-align:left;display:flex;gap:10px;align-items:baseline;padding:7px 10px}
+#scList button em{font-style:normal;color:var(--psub);font-size:11px;min-width:14px}
+#scDetail{border-left:2px solid var(--pacc);padding:2px 0 2px 12px;margin-top:14px}
+#scDetail .dec{margin:0 0 6px;color:var(--pacc);font-size:12px;font-weight:600}
+#scText{margin:0;padding-left:16px;color:var(--pink)}
+#scText li{margin-bottom:4px}
+#scExits{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#scExits .keep{border-style:dashed}
+.row{display:flex;align-items:center;gap:10px;margin:8px 0}
+.row>span:first-child{width:130px;color:var(--psub)}
+.row input[type=range]{flex:1;accent-color:var(--pacc)}
+.row output,.row #netLbl{min-width:52px;color:#fff}
+.row input[type=checkbox]{accent-color:var(--pacc);width:16px;height:16px}
+#hlog{list-style:none;margin:0;padding:0;font-size:12px;max-height:170px;overflow:auto}
+#hlog li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid var(--pline)}
+#hlog li.m{color:#9FDCFF}
+#hlog time{color:var(--psub);font-variant-numeric:tabular-nums}
+#hlog code{color:var(--psub);margin-left:auto;font-size:11px}
+#phrases{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+#phrases button{font-family:'Fraunces',Georgia,serif;font-style:italic}
+.note{color:var(--psub);font-size:12px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="phoneBox">
+    <div id="phone">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+          <filter id="gooF" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/>
+            <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -10" result="g"/>
+            <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+          </filter>
+        </defs>
+      </svg>
+      <div id="sheet">
+        <div id="bg"></div>
+        <div id="aura" aria-hidden="true"><div id="aura1"></div><div id="aura2"></div></div>
+        <div id="void" aria-hidden="true"></div>
+        <div id="glow" class="L" aria-hidden="true"></div>
+        <div id="gooField" class="L" aria-hidden="true"></div>
+        <div id="pnames" class="L" aria-hidden="true"></div>
+        <div id="hits" class="L"></div>
+        <div id="veil" aria-hidden="true"></div>
+        <div id="sparks" class="L" aria-hidden="true"></div>
+        <p id="phrase" aria-live="polite"></p>
+        <!-- L'AGENT (référence : maquette 03, D-091), repris de la 01. Ajouts de la 02 : la goutte de confirmation et son fil,
+             dans le même gluant (#beads, #cdBody), et la zone du filtre étendue vers le haut pour la goutte jetée. -->
+        <svg class="layer" id="agentSvg" viewBox="0 0 390 844" aria-hidden="true">
+          <defs>
+            <radialGradient id="agentGrad" gradientUnits="userSpaceOnUse"><stop id="ag0"/><stop id="ag1"/><stop id="ag2"/><stop id="ag3"/></radialGradient>
+            <filter id="gooAgent" filterUnits="userSpaceOnUse" x="-80" y="0" width="550" height="940" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/>
+              <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/>
+              <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+            </filter>
+            <filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="16"/></filter>
+            <filter id="glowBig" filterUnits="userSpaceOnUse" x="-120" y="420" width="630" height="560"><feGaussianBlur stdDeviation="36"/></filter>
+            <filter id="undoHi" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>
+            <clipPath id="agentClip"><path id="agentClipPath"/></clipPath>
+            <!-- GOUTTE DE RETOUR (référence D-082) : son dégradé, celui de l'agent -->
+            <radialGradient id="undoGrad" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop id="ug1" offset=".45"/><stop id="ug2" offset="1"/></radialGradient>
+            <!-- goutte de confirmation : la couleur du produit, ou le dégradé du plat -->
+            <radialGradient id="cdGrad" cx="40%" cy="34%" r="70%"><stop id="cd0"/><stop id="cd1"/><stop id="cd2"/><stop id="cd3"/></radialGradient>
+            <radialGradient id="cdSpotGrad"><stop offset="0" stop-color="#C2E592"/><stop offset=".45" stop-color="rgba(122,170,74,.9)"/><stop offset="1" stop-color="rgba(122,170,74,0)"/></radialGradient>
+          </defs>
+          <ellipse id="agentGlow" filter="url(#glowBig)"/>
+          <g filter="url(#gooAgent)">
+            <path id="agentPath" fill="url(#agentGrad)"/>
+            <g id="beads"></g>
+            <circle id="cdBody" r="0" fill="url(#cdGrad)"/>
+            <!-- GOUTTE DE RETOUR (référence D-082) : son corps vit dans le gluant de l'agent, d'où le pont qui la relie à lui -->
+            <circle id="undoBody" r="0" fill="url(#undoGrad)"/>
+          </g>
+          <circle id="cdSpot" r="0" fill="url(#cdSpotGrad)"/>
+          <ellipse id="cdHi" rx="0" ry="0" fill="rgba(255,255,255,0.55)" filter="url(#undoHi)"/>
+          <g clip-path="url(#agentClip)">
+            <circle id="eddy1" r="72" filter="url(#soft)" opacity="0"/>
+            <circle id="eddy2" r="56" filter="url(#soft)" opacity="0"/>
+          </g>
+          <g id="agentRipples"></g>
+          <!-- GOUTTE DE RETOUR (référence D-082) : reflet et signe, au-dessus du gluant -->
+          <g id="undoTop" opacity="0">
+            <ellipse cx="-7" cy="-12" rx="6" ry="3.6" transform="rotate(-24 -7 -12)" fill="rgba(255,255,255,0.6)" filter="url(#undoHi)"/>
+            <text id="undoGlyph" text-anchor="middle" y="7.5" font-size="21" font-weight="650" font-family="Outfit, system-ui, sans-serif">↺</text>
+          </g>
+        </svg>
+        <div id="over" class="L"></div>
+        <div id="agentHit" role="button" tabindex="0" aria-label="L’agent : touche pour écrire, maintiens pour parler"></div>
+        <!-- GOUTTE DE RETOUR (référence D-082) : zone tactile et action TalkBack -->
+        <div id="undoHit" role="button" aria-label="Annuler"></div>
+        <label class="sr" for="inp">Écrire à l’agent</label>
+        <input id="inp" autocomplete="off" spellcheck="false" enterkeyhint="go" placeholder="Dis-moi…">
+        <div id="ripples" class="L" aria-hidden="true"></div>
+        <div id="bandBg" aria-hidden="true"></div>
+        <div id="eyebrow"><span class="dots"><i style="width:17px;opacity:.9"></i><i style="width:5px;opacity:.3"></i></span><span class="names"><b>Chez toi</b><b style="opacity:0">Au magasin</b><!-- MARQUE HORS LIGNE (référence D-092) --><span id="offMark" class="offline-mark" role="img" aria-label="Hors ligne" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9.1 16.1a4.4 4.4 0 0 1 5.8 0"/><circle cx="12" cy="19.6" r="0.9" fill="currentColor"/><path d="M4 3.5 20 20.5"/></svg></span><!-- fin de la MARQUE HORS LIGNE --></span></div>
+        <p id="bandText" class="rest" role="status" aria-live="polite"></p>
+        <div id="nav" role="button" tabindex="0" aria-label="Le plat. Touche, ou tire le point vers le centre."><i class="seed"></i><span>plat</span></div>
+      </div>
+      <div id="portal" aria-hidden="true"></div>
+      <div id="flyLayer" class="L" aria-hidden="true"></div>
+      <div id="hand" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <p class="kicker">Cooked · Phase 3 · maquette 02</p>
+    <h1>Confirmer une suppression</h1>
+    <p class="lede">Chez toi, au soir. Geste revu par Thomas (D-081) : toucher ou jeter la goutte supprime ; toucher l’agent ou en dehors garde. L’IA est simulée par une petite table de phrases.</p>
+    <h2>Scénarios</h2>
+    <ol id="scList"></ol>
+    <section id="scDetail">
+      <p class="dec" id="scDec"></p>
+      <ul id="scText"></ul>
+      <div id="scExits"></div>
+    </section>
+    <h2>Réglages</h2>
+    <label class="row"><span>Réseau</span><input type="checkbox" id="net" checked><b id="netLbl">en ligne</b></label>
+    <label class="row"><span>Latence du modèle</span><input type="range" id="lat" min="300" max="5000" step="100" value="1400"><output id="latOut">1,4 s</output></label>
+    <div class="row"><span>Thème</span><button data-theme="night" class="sel">nuit</button><button data-theme="milk">lait</button></div>
+    <div class="row"><span>Scène</span><button id="reset">remettre la scène</button><button id="back">retour Android</button></div>
+    <h2>Journal (vibrations en clair, état en bleu)</h2>
+    <ol id="hlog"></ol>
+    <h2>Phrases connues de la table</h2>
+    <ul id="phrases"></ul>
+    <p class="note">À la main : touche l’agent pour écrire, Entrée pour envoyer ; maintiens-le pour parler. Pendant une question : touche ou jette la goutte pour supprimer ; touche l’agent, touche en dehors, ramène la goutte sur l’agent ou ferme l’agent (glisser vers le bas, Échap) pour garder. Touche la ligne « Dis-moi… » pour écrire « oui » ou « non ». Au clavier, sur la goutte : Entrée = supprimer, Suppr = garder, D = détails.</p>
+  </aside>
+</div>
+
+<script>
+'use strict';
+// ============================================================ données
+const W = 390, H = 844, STEP = 1000 / 60;
+const THEMES = {
+  night: { top: '#181110', bot: '#2A1911', under: '#0E0A09', amb: '#FF843C', aura: '#4A3A6A', auraOp: .5, ink: '#F3EDF6', sub: '#C2BBD6', band: 'rgba(14,11,22,0.84)', scrim: [5, 6, 14, .62], shadow: '0 1px 14px rgba(4,5,15,0.85)', accent: '#FFB27A', ripple: 'rgba(160,230,255,0.6)', agent: ['#E4FCFF', '#86E6FF', '#5B6CFF', '#3A1F8F'], pos: [0, 24, 56, 88], agentInk: '#0A0D2E', error: '#FF6B6B', glow: '#5B6CFF', glowBase: 0.22, agentRipple: 'rgba(160,230,255,0.75)' },
+  milk: { top: '#F5EFE6', bot: '#EBDAC1', under: '#CFC4B4', amb: '#E3972F', aura: '#F2D6BE', auraOp: .35, ink: '#2E1F16', sub: '#62503F', band: 'rgba(247,241,233,0.88)', scrim: [243, 236, 226, .72], shadow: '0 1px 12px rgba(243,236,226,0.95)', accent: '#A0441E', ripple: 'rgba(214,120,92,0.5)', agent: ['#FFFFFF', '#FFE9DA', '#F7BA9E', '#E28A74'], pos: [0, 30, 66, 94], agentInk: '#3A2014', error: '#C2362F', glow: '#F7BA9E', glowBase: 0.3, agentRipple: 'rgba(214,120,92,0.6)' }
+};
+// Endroits de la maison (D-069) : centres des tas de POOL_LAYOUT.home, et rayon maximal.
+const PLACES = {
+  fridge: { name: 'Frigo', at: 'au frigo', x: 140, y: 272, max: 120 },
+  basket: { name: 'Corbeille', at: 'dans la corbeille', x: 322, y: 236, max: 58 },
+  cupboard: { name: 'Placard', at: 'au placard', x: 100, y: 500, max: 92 },
+  spices: { name: 'Épices & sauces', at: 'avec les épices', x: 290, y: 482, max: 92 },
+  household: { name: 'Ménage & salle de bain', at: 'au ménage', x: 196, y: 660, max: 60 }
+};
+// Le stock de Thomas sur dev (captures « Chez toi »), plus le jambon du scénario 4. Le kiwi de test n'est pas complété :
+// couleur par défaut d'un mot inconnu, et pas de date (D-097).
+const PRODUCTS = [
+  { k: 'eggs', short: 'Œufs', the: 'les œufs', g: 'm', pl: 1, place: 'fridge', col: '#F4C95D', days: 9, why: 'Coché au magasin le 12/11' },
+  { k: 'ham', short: 'Jambon', the: 'le jambon', g: 'm', place: 'fridge', col: '#F4B9B9', days: 3, why: 'Coché au magasin le 12/11' },
+  { k: 'mozza', short: 'Mozza', the: 'la mozza', g: 'f', place: 'fridge', col: '#F7F3EA', days: 1, why: 'Coché au magasin le 12/11' },
+  { k: 'sausages', short: 'Saucisses', the: 'les saucisses', g: 'f', pl: 1, place: 'fridge', col: '#E58C6A', days: 4, why: 'Coché au magasin le 12/11' },
+  { k: 'cordonBleu', short: 'Cordon bleu', the: 'le cordon bleu', g: 'm', place: 'fridge', col: '#D9A066', days: 6, why: 'Tu me l’as dit le 15/11' },
+  { k: 'lemons', short: 'Citrons', the: 'les citrons', g: 'm', pl: 1, place: 'fridge', col: '#F2E05A', days: 14, why: 'Tu me l’as dit le 15/11' },
+  { k: 'redCurry', short: 'Curry rouge', the: 'le curry rouge', g: 'm', place: 'fridge', col: '#B8392C', days: 30, why: 'Tu me l’as dit le 15/11' },
+  { k: 'sweetPotato', short: 'Patate douce', the: 'la patate douce', g: 'f', place: 'basket', col: '#FF9A4D', days: 12, why: 'Tu me l’as dit le 15/11' },
+  { k: 'tomatoes', short: 'Tomates', the: 'les tomates', g: 'f', pl: 1, place: 'basket', col: '#F06A4E', days: 5, why: 'Coché au magasin le 12/11' },
+  { k: 'rice', short: 'Riz', the: 'le riz', g: 'm', place: 'cupboard', col: '#EFE6CF', staple: 1, why: 'Un placard : tu en as toujours' },
+  { k: 'pasta', short: 'Pâtes', the: 'les pâtes', g: 'f', pl: 1, place: 'cupboard', col: '#F1CF7A', staple: 1, why: 'Un placard : tu en as toujours' },
+  { k: 'lentils', short: 'Lentilles', the: 'les lentilles', g: 'f', pl: 1, place: 'cupboard', col: '#A39C55', staple: 1, why: 'Un placard : tu en as toujours' },
+  { k: 'tortillas', short: 'Tortillas', the: 'les tortillas', g: 'f', pl: 1, place: 'cupboard', col: '#E6C36E', days: 20, why: 'Tu me l’as dit le 15/11' },
+  { k: 'kiwi', short: 'Kiwi', the: 'le kiwi', g: 'm', place: 'cupboard', col: '#E3C07A', days: null, why: 'Tu me l’as dit le 15/11' },
+  { k: 'mexSpices', short: 'Épices mex', the: 'les épices mexicaines', g: 'f', pl: 1, place: 'spices', col: '#C04A2C', days: null, why: 'Tu me l’as dit le 15/11', kw: ['epices mexicaines', 'epices'] },
+  { k: 'soy', short: 'Soja', the: 'la sauce soja', g: 'f', place: 'spices', col: '#B98A62', staple: 1, why: 'Un placard : tu en as toujours', kw: ['sauce soja'] }
+];
+// Les 7 recettes de Thomas (docs/bilans/recettes.md). Dégradés du noyau : ceux de la démo quand ils existent, sinon plausibles.
+const RECIPES = [
+  { k: 'chorizoCreamPasta', title: 'Pâtes au chorizo et à la crème', kw: ['chorizo'], uses: ['pasta', 'thickCream', 'chorizo'], stops: ['#FFF1DC', '#F2A45A', '#C2502A', '#7A2A14'], ink: '#2A0E05' },
+  { k: 'creamyCheesePasta', title: 'Pâtes crème, parmesan et emmental', kw: ['parmesan', 'emmental', 'fromage'], uses: ['pasta', 'thickCream'], stops: ['#FFFFFF', '#FFF0D8', '#EBC995', '#B98B4E'], ink: '#2A1A08' },
+  { k: 'quicheLorraine', title: 'Quiche lorraine', kw: ['quiche'], uses: ['eggs', 'pastry', 'bacon', 'thickCream'], stops: ['#FFF8D8', '#F7CF52', '#E39A16', '#A86A08'], ink: '#2A1A02' },
+  { k: 'lentilsSausages', title: 'Lentilles-saucisses', kw: ['lentilles saucisses', 'lentilles-saucisses'], uses: ['lentils', 'sausages'], stops: ['#F6EDC9', '#C2BC72', '#7F7837', '#4A3F1C'], ink: '#1E1A08' },
+  { k: 'coconutCurryChicken', title: 'Poulet curry-coco et riz', kw: ['curry coco', 'coco'], uses: ['rice', 'chicken', 'coconutMilk'], stops: ['#FFF8D8', '#F7CF52', '#E39A16', '#A86A08'], ink: '#2A1A02' },
+  { k: 'honeySoyChicken', title: 'Poulet miel-soja et riz', kw: ['miel', 'miel soja'], uses: ['rice', 'chicken', 'honey', 'soy'], stops: ['#FFF4D2', '#FFC24F', '#F27D1C', '#B9470B'], ink: '#2A1205' },
+  { k: 'steakGreenBeans', title: 'Steak haché et haricots verts', kw: ['steak', 'haricot'], uses: ['steak', 'greenBeans'], stops: ['#FDEBDD', '#EFA889', '#B0553A', '#5A2414'], spot: true, ink: '#2A0E05' }
+];
+function dishBg(r) { return (r.spot ? 'radial-gradient(circle at 74% 72%, #C2E592 0%, rgba(122,170,74,.9) 13%, rgba(122,170,74,0) 27%), ' : '') + 'radial-gradient(circle at 42% 36%, ' + r.stops[0] + ' 0%, ' + r.stops[1] + ' 34%, ' + r.stops[2] + ' 70%, ' + r.stops[3] + ' 95%)'; }
+// Motifs indicatifs (src/design/tokens.ts HAPTICS) et table de l'agent (D-095).
+const HAPTICS = { tick: 6, tap: 8, take: 10, lift: 6, near: 8, throw: 8, absorb: [10, 20, 14], confirm: [6, 30, 6], mutate: [6, 40, 12], open: 6, listen: 14, send: 10, answer: [8, 50, 8], undo: 12, refuse: 70 };
+const DUR = { text: 420, toast: 4800, ripple: 1100, born: 560, inert: 450, hold: 560, holdRing: 120, agentHold: 380, grace: 5000 };
+const MSG = {
+  offline: 'Il me faut du réseau pour comprendre une phrase. Un produit seul passe quand même.',
+  offlineDelete: 'Il me faut du réseau pour supprimer. La question t’attend.',
+  noVoice: 'Pas de réseau : je ne peux pas t’écouter.',
+  notUnderstood: 'Je n’ai pas compris cette phrase, rien n’a changé.',
+  undone: 'Annulé.'
+};
+const TODAY = new Date(2026, 10, 16);
+function ddmm(days) { const d = new Date(TODAY); d.setDate(d.getDate() + days); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }
+function dayLabel(d) { if (d <= 0) return 'aujourd’hui'; if (d === 1) return 'demain'; if (d <= 6) return ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][(TODAY.getDay() + d) % 7]; return 'vers le ' + ddmm(d); }
+
+const SCENARIOS = [
+  { title: '« supprime le kiwi »', phrase: 'supprime le kiwi', dec: 'D-081 revu · D-094 · D-082 · D-088',
+    text: ['L’agent réfléchit (souffle rapide, tourbillons), ta phrase reste en italique. Puis une goutte couleur kiwi sort de l’agent, tenue par un fil de gluant ; le bandeau demande « pour de bon ? », l’agent retient son souffle, le kiwi s’éclaire sous le voile, au même battement que la goutte.',
+      'Supprimer : toucher la goutte (elle éclate) ou la jeter (elle s’envole) ; le fil casse, le kiwi fond, la goutte ↺ bleue arrive sur l’épaule de l’agent. Garder : toucher l’agent, toucher en dehors, ou ramener la goutte sur l’agent ; elle rentre dans l’agent, le bandeau se tait (on voit le kiwi).',
+      'Maintenir la goutte dit ce qu’elle fera, sans rien supprimer. Elle est inerte 450 ms après sa naissance. Vibre : goutte (mutate), supprimée (take ou throw), gardée (absorb).'],
+    exits: [['toucher la goutte', 'tap'], ['la jeter', 'fling'], ['toucher l’agent', 'agent', 1], ['toucher en dehors', 'outside', 1], ['la ramener sur l’agent', 'drag', 1], ['la maintenir', 'hold']] },
+  { title: 'Fermer l’agent garde', phrase: 'supprime le kiwi', dec: 'D-081 revu · D-094',
+    text: ['Fermer l’agent garde : retour Android ou glisser vers le bas depuis le vide. La goutte rentre dans l’agent, rien n’est supprimé.',
+      'Garder est définitif : rouvrir l’agent sous 5 s reprend le fil, jamais la question de suppression.',
+      'Vibre : gardée (absorb), fermeture (lift).'],
+    exits: [['retour Android', 'close', 1], ['glisser vers le bas', 'swipe', 1]] },
+  { title: 'Écrire « oui » ou « non »', phrase: 'supprime le kiwi', dec: 'D-081 revu · D-084 · D-094 · D-092',
+    text: ['La ligne « Dis-moi… » reste au-dessus de la goutte : la toucher fait écrire. « oui », « vas-y » et « non » sont compris par le pré-filtre, sans appel au modèle : la goutte éclate (supprimée) ou rentre dans l’agent (gardée). Maintenir l’agent et dire « vas-y » fait pareil.',
+      'Un « oui » sans réseau : le bandeau le dit en rouge, la goutte attend (pas de file hors ligne pour les produits et les recettes, D-005). La marque hors ligne s’allume à côté du surtitre.',
+      'Vibre : supprimée (take), gardée (absorb), refus hors ligne (refuse).'],
+    exits: [['écrire « oui »', 'yes'], ['écrire « vas-y »', 'go'], ['écrire « non »', 'no', 1], ['dire « vas-y »', 'voice'], ['« oui » sans réseau', 'offyes'], ['réseau revenu, « oui »', 'onyes']] },
+  { title: 'Phrase mixte', phrase: 'j’ai fini le jambon et supprime le kiwi', dec: 'D-081 revu · D-094 · D-082',
+    text: ['Le jambon est fini tout de suite : sa bulle part, le bandeau le dit, la goutte ↺ arrive sur l’épaule de l’agent. La suppression du kiwi attend son geste.',
+      'Supprimé : la goutte ↺ défait toute la phrase (jambon et kiwi). Toucher ↺ avant la réponse annule le jambon et retire la question.',
+      'Vibre : goutte (mutate), puis selon le geste.'],
+    exits: [['toucher la goutte', 'tap'], ['toucher l’agent', 'agent', 1], ['toucher ↺ pendant l’attente', 'undo']] },
+  { title: 'Refus : les lentilles', phrase: 'supprime les lentilles', dec: 'D-081 (garde-fou)',
+    text: ['Les lentilles servent dans « Lentilles-saucisses » : l’agent refuse et le dit, sans goutte de confirmation. Leur bulle fait non sous le voile.',
+      'C’est une réponse normale, pas une erreur : pas de rouge. L’agent se ferme.',
+      'Vibre : réponse (answer).'],
+    exits: [] },
+  { title: 'Supprimer une recette', phrase: 'enlève la recette du steak haricots verts', dec: 'D-081 revu · D-094 · D-082 · D-085',
+    text: ['La goutte est une petite bulle de plat : son dégradé et son titre. La recette n’est pas sur cette page : c’est le point « plat » qui bat avec elle.',
+      'Supprimée, toucher ↺ la restaure : la bulle ressort de la goutte et rejoint le point du plat. Gardée (toucher l’agent), le bandeau le dit, puisqu’on ne la voit pas d’ici.',
+      'Vibre : comme pour le kiwi ; restaurée (undo).'],
+    exits: [['toucher la goutte', 'tap'], ['puis toucher ↺', 'undo'], ['toucher l’agent', 'agent', 1]] },
+  { title: 'Plusieurs suppressions', phrase: 'supprime le kiwi et la recette du steak haricots verts', dec: 'D-081 revu (l’une après l’autre) · D-082',
+    text: ['Une goutte à la fois : d’abord le kiwi, puis la recette. Toucher ou jeter la goutte supprime, puis la suivante sort de l’agent. Toucher l’agent garde celle-ci et passe à la suivante.',
+      'Toucher en dehors ou fermer l’agent garde tout ce qui reste. La goutte ↺ défait toute la phrase ; touchée avant la fin, elle retire aussi la question en cours.',
+      'Vibre : une goutte (mutate) par suppression, puis selon chaque geste.'],
+    exits: [['toucher la goutte', 'tap'], ['toucher l’agent', 'agent', 1], ['toucher en dehors', 'outside', 1], ['toucher ↺', 'undo']] }
+];
+const PHRASES = ['supprime le kiwi', 'supprime les tortillas', 'supprime les lentilles', 'supprime le riz', 'j’ai fini le jambon et supprime le kiwi', 'enlève la recette du steak haricots verts', 'supprime le kiwi et la recette du steak haricots verts', 'supprime la recette de la quiche', 'oui', 'vas-y', 'non', 'annule', 'il me reste des lentilles ?', 'kiwi', 'fais-moi un gâteau'];
+
+// ============================================================ outils
+/** Les blocs repris de la 01 appellent $('id') ; le reste de la 02 appelle $('#id') ou un sélecteur. */
+const $ = (s) => (/^[A-Za-z][\w-]*$/.test(s) ? document.getElementById(s) : document.querySelector(s));
+const phone = $('#phone'), phoneBox = $('#phoneBox'), sheet = $('#sheet');
+const gooField = $('#gooField'), hits = $('#hits'), pnames = $('#pnames'), glowL = $('#glow'), veil = $('#veil');
+const sparksL = $('#sparks'), over = $('#over'), agentHit = $('#agentHit');
+const inp = $('#inp'), ripplesL = $('#ripples'), bandBg = $('#bandBg'), bandText = $('#bandText'), nav = $('#nav'), flyL = $('#flyLayer'), handEl = $('#hand');
+const SVGNS = 'http://www.w3.org/2000/svg';
+function el(tag, cls, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+function hx(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function mixc(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+function rgba(c, a) { return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+function shade(h, t, a) { return rgba(mixc(hx(h), [40, 26, 16], t), a == null ? 1 : a); }
+function tint(h, t) { return rgba(mixc(hx(h), [255, 255, 255], t), 1); }
+function glossy(col) { return 'radial-gradient(circle at 34% 26%, rgba(255,255,255,.88) 0%, rgba(255,255,255,0) 19%), radial-gradient(circle at 42% 38%, ' + tint(col, .42) + ' 0%, ' + col + ' 48%, ' + shade(col, .3) + ' 100%)'; }
+function rim(col, urgent) { return 'inset 0 0 0 1.5px ' + (urgent ? '#C7501A' : shade(col, .4, .8)) + ', inset -6px -8px 16px ' + rgba(hx(col), .28); }
+function norm(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/œ/g, 'oe').replace(/[’`]/g, '\'').replace(/[?!.,;]/g, ' ').replace(/\s+/g, ' ').trim(); }
+function fr(s) { return s.replace(/ ([?:;!»])/g, ' $1').replace(/« /g, '« '); }
+function seeded(i) { const v = Math.sin(i * 12.9898 + 4.1) * 43758.5453; return v - Math.floor(v); }
+function tf(x, y, sx, sy) { return 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%) scale(' + sx.toFixed(3) + ',' + (sy == null ? sx : sy).toFixed(3) + ')'; }
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+function easeOutBack(t) { const c = 1.6; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
+function easeInOut(t) { return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function agree(p) { return 'supprimé' + (p.g === 'f' ? 'e' : '') + (p.pl ? 's' : ''); }
+/** Battement de cœur partagé par la goutte de confirmation et sa cible : deux coups toutes les 1,5 s. */
+function heart(t) { const p = t % 1500; const g = (c) => Math.exp(-Math.pow((p - c) / 70, 2)); return .07 * (g(0) + g(1500)) + .045 * g(240); }
+let T = [];
+function later(fn, ms) { const id = setTimeout(() => { T = T.filter((x) => x !== id); fn(); }, ms); T.push(id); return id; }
+let now = performance.now();
+function th() { return THEMES[S.theme]; }
+
+// ============================================================ état
+const S = {
+  theme: 'night', online: true, latency: 1400,
+  open: false, composing: false, thinking: false, listening: false, voiceAt: 0, phraseText: '', phraseKey: '',
+  toast: null, question: null, shown: null,
+  pending: null, queue: [], group: [], kept: [], drop: null, script: null, sc: 0, reqId: 0,
+  pull: 0
+};
+let B = [];
+const L = {};
+Object.keys(PLACES).forEach((k) => { PLACES[k].R = 50; L[k] = { x: PLACES[k].x, y: PLACES[k].y - 70, n: 0, el: el('p', 'pname', pnames) }; L[k].el.textContent = PLACES[k].name; });
+const beads = Array.from({ length: 30 }, () => { const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('r', 0); $('#beads').appendChild(c); return c; });
+const sparks = [];
+
+// ============================================================ haptique (simulée) et journal
+function logLine(html, cls) {
+  const li = el('li', cls || '', null);
+  li.innerHTML = '<time>' + new Date().toTimeString().slice(0, 8) + '</time>' + html;
+  const lg = $('#hlog'); lg.insertBefore(li, lg.firstChild);
+  while (lg.children.length > 40) lg.lastChild.remove();
+}
+function log(msg) { logLine('<span>' + msg + '</span>', 'm'); }
+function buzz(name, why) {
+  const p = HAPTICS[name];
+  try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(p); } catch (e) { /* bureau */ }
+  logLine('<span>vibre : ' + why + ' (' + name + ')</span><code>' + (Array.isArray(p) ? p.join('·') : p) + ' ms</code>');
+  const a = Array.isArray(p) ? 2 : 1;
+  phoneBox.style.transform = 'translateX(' + a + 'px)';
+  setTimeout(() => { phoneBox.style.transform = 'translateX(' + -a + 'px)'; }, 40);
+  setTimeout(() => { phoneBox.style.transform = ''; }, 80);
+}
+
+// ============================================================ thème
+function applyTheme(name) {
+  S.theme = name;
+  const t = th(), st = phone.style;
+  [['--top', t.top], ['--bot', t.bot], ['--under', t.under], ['--ink', t.ink], ['--sub', t.sub], ['--band', t.band], ['--shadow', t.shadow], ['--accent', t.accent], ['--ripple', t.ripple], ['--error', t.error], ['--auraOp', t.auraOp]].forEach(([k, v]) => st.setProperty(k, v));
+  $('#aura1').style.cssText = 'left:40px;top:220px;width:420px;height:420px;background:' + t.aura;
+  $('#aura2').style.cssText = 'left:70px;top:860px;width:430px;height:300px;background:' + t.amb;
+  document.querySelectorAll('[data-theme]').forEach((b) => b.classList.toggle('sel', b.dataset.theme === name));
+}
+
+// ============================================================ bulles du champ
+function makeBubble(p, i, settled) {
+  const P = PLACES[p.place];
+  const b = Object.assign({}, p, { i: i, x: P.x + (seeded(i + 3) - .5) * 70, y: P.y + (seeded(i + 5) - .5) * 70, vx: 0, vy: 0, r: p.staple ? 19 : 27, s: settled ? 1 : .02, ph: seeded(i) * 6.28, jig: 0, jt: 0, state: 'alive', pt: 0, tug: 0, shake: 0, drag: false });
+  b.urgent = !p.staple && p.days != null && p.days <= 2;
+  b.body = el('div', 'bub', gooField);
+  b.body.style.cssText = 'width:' + 2 * b.r + 'px;height:' + 2 * b.r + 'px;background:' + glossy(b.col) + ';box-shadow:' + rim(b.col, b.urgent) + ';animation-duration:' + (7 + i % 4) + 's;animation-delay:' + (-i * .7).toFixed(1) + 's';
+  if (b.urgent) { b.glow = el('div', 'ember', glowL); b.glow.style.width = b.glow.style.height = 2 * b.r + 'px'; }
+  b.lab = el('div', 'blab', hits);
+  const hd = Math.max(48, 2 * b.r);
+  b.lab.style.width = b.lab.style.height = hd + 'px';
+  b.lab.setAttribute('role', 'button'); b.lab.tabIndex = 0;
+  b.lab.setAttribute('aria-label', b.short + ', ' + PLACES[b.place].at + (b.days != null && !b.staple ? ', à finir ' + dayLabel(b.days) : '') + '. ' + b.why + '.');
+  const fs = b.staple ? 8 : b.short.length > 10 ? 9 : b.short.length > 9 ? 9.5 : b.short.length > 7 ? 10.5 : 11;
+  b.lab.innerHTML = '<span style="font-size:' + fs + 'px;max-width:' + (2 * b.r - 6) + 'px">' + b.short + (b.urgent ? '<span class="when">' + dayLabel(b.days) + '</span>' : '') + '</span>';
+  bubbleGestures(b);
+  return b;
+}
+function buildField(settled) {
+  B.forEach((b) => { b.body.remove(); b.lab.remove(); if (b.glow) b.glow.remove(); });
+  B = PRODUCTS.map((p, i) => makeBubble(p, i, settled));
+  if (settled) for (let n = 0; n < 360; n++) stepField(n * STEP);
+}
+function alive(k) { return B.find((b) => b.k === k && b.state === 'alive'); }
+function rank(b) { return b.staple ? 500 : b.days == null ? 400 : b.days; }
+function stepField(t) {
+  const groups = {};
+  B.forEach((b) => { if (b.state !== 'alive') return; (groups[b.place] = groups[b.place] || []).push(b); });
+  Object.keys(PLACES).forEach((pk) => {
+    const P = PLACES[pk], list = groups[pk] || [];
+    const area = list.reduce((a, b) => { const r = b.r * b.s + 4; return a + r * r; }, 0);
+    const tgt = list.length ? Math.min(P.max, Math.max(48, Math.sqrt(area) * 1.15 + 18)) : 34;
+    P.R += (tgt - P.R) * .07;
+    list.slice().sort((a, b) => rank(a) - rank(b)).forEach((b, k) => {
+      if (b.drag) return;
+      const ang = k * 2.39996 + Math.sin(t * .0003 + b.ph) * .12;
+      const rad = Math.max(0, Math.min(P.R - b.r - 6, 19 * Math.sqrt(k)));
+      const hx2 = P.x + Math.cos(ang) * rad, hy2 = P.y + 8 + Math.sin(ang) * rad;
+      const kk = Math.hypot(hx2 - b.x, hy2 - b.y) > 150 ? .012 : .006;
+      b.vx += (hx2 - b.x) * kk; b.vy += (hy2 - b.y) * kk;
+    });
+    const Lp = L[pk], settledL = list.filter((b) => !b.drag);
+    if (settledL.length) {
+      const cx = settledL.reduce((a, b) => a + b.x, 0) / settledL.length;
+      const top = Math.min.apply(null, settledL.map((b) => b.y - b.r * b.s));
+      Lp.x += (cx - Lp.x) * .08; Lp.y += (top - Lp.y) * .08;
+    }
+    Lp.n = list.length;
+  });
+  for (let i = 0; i < B.length; i++) {
+    const a = B[i]; if (a.state !== 'alive') continue;
+    for (let j = i + 1; j < B.length; j++) {
+      const c = B[j]; if (c.state !== 'alive') continue;
+      const same = c.place === a.place;
+      const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || .01, min = a.r * a.s + c.r * c.s + (same ? 3 : 22);
+      if (d < min) { const f = (min - d) * (same ? .04 : .03), nx = dx / d, ny = dy / d; if (!a.drag) { a.vx -= nx * f; a.vy -= ny * f; } if (!c.drag) { c.vx += nx * f; c.vy += ny * f; } }
+    }
+  }
+  const target = targetBubble();
+  B.forEach((b) => {
+    if (b.state === 'popping' || b.state === 'dissolving') { b.pt += b.state === 'popping' ? .06 : 1 / 54; if (b.pt >= 1) b.state = 'dead'; return; }
+    if (b.state !== 'alive') return;
+    b.s += (1 - b.s) * .08; b.jt += .55; b.jig *= .93; b.shake *= .94;
+    b.tug += ((target === b ? 1 : 0) - b.tug) * .08;
+    if (b.drag) return;
+    b.vx *= .88; b.vy *= .88; b.x += b.vx; b.y += b.vy;
+  });
+}
+function renderField() {
+  const hb = heart(now);
+  B.forEach((b) => {
+    if (b.state === 'dead') { b.body.style.display = b.lab.style.display = 'none'; if (b.glow) b.glow.style.display = 'none'; return; }
+    b.body.style.display = b.lab.style.display = '';
+    const wob = .16 * b.jig * Math.sin(b.jt) + .1 * b.shake * Math.sin(now / 38);
+    let sc = b.s, op = 1;
+    if (b.state === 'popping') { sc *= 1 + .8 * b.pt; op = 1 - b.pt; }
+    if (b.state === 'dissolving') { sc *= 1 + .32 * b.pt; op = 1 - b.pt * b.pt; }
+    sc *= 1 + hb * b.tug;
+    // la cible penche un peu vers l'agent, qui la tient
+    const ang = Math.atan2(900 - b.y, 195 - b.x);
+    const x = b.x + Math.cos(ang) * 6 * b.tug + 9 * b.shake * Math.sin(now / 38), y = b.y + Math.sin(ang) * 6 * b.tug;
+    b.body.style.transform = tf(x, y, sc * (1 + wob), sc * (1 - wob));
+    b.body.style.opacity = op.toFixed(3);
+    b.lab.style.transform = tf(x, y, Math.min(1, sc));
+    b.lab.style.opacity = (b.state === 'alive' ? 1 : op * .6).toFixed(3);
+    b.lab.style.pointerEvents = b.state === 'alive' ? 'auto' : 'none';
+    if (b.glow) { b.glow.style.display = ''; b.glow.style.transform = tf(x, y, sc); b.glow.style.opacity = op; }
+  });
+  Object.keys(L).forEach((k) => { const Lp = L[k]; Lp.el.style.transform = 'translate(' + (Lp.x - 85).toFixed(1) + 'px,' + (Lp.y - 34).toFixed(1) + 'px)'; Lp.el.style.opacity = Lp.n ? 1 : 0; });
+}
+function popBubble(b) { b.state = 'popping'; b.pt = 0; ripple(b.x, b.y); }
+/** Suppression : la bulle fond (le gluant l'avale) et lâche quelques gouttelettes de sa couleur. */
+function dissolveBubble(b) {
+  b.state = 'dissolving'; b.pt = 0; ripple(b.x, b.y);
+  burst(b.x, b.y, b.col, 9, b.i);
+}
+function burst(x, y, col, n, seed) { for (let k = 0; k < n; k++) { const a = k / n * 6.28 + seeded(k + seed) * .6, v = 1.6 + seeded(k * 3 + seed) * 2.2; spawnSpark(x, y, Math.cos(a) * v, Math.sin(a) * v - .6, 2.5 + seeded(k + 7) * 3.5, col); } }
+function restoreBubble(b, x, y) { b.state = 'alive'; b.pt = 0; b.x = x; b.y = y; b.vx = 0; b.vy = -1.5; b.s = .35; b.jig = 1; }
+function spawnSpark(x, y, vx, vy, r, col) {
+  const e = el('div', 'spark', sparksL);
+  e.style.width = e.style.height = 2 * r + 'px'; e.style.background = glossy(col);
+  sparks.push({ x: x, y: y, vx: vx, vy: vy, life: 1, e: e });
+}
+function stepSparks() {
+  for (let i = sparks.length - 1; i >= 0; i--) {
+    const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vx *= .95; p.vy = p.vy * .95 + .05; p.life -= 1 / 46;
+    if (p.life <= 0) { p.e.remove(); sparks.splice(i, 1); continue; }
+    p.e.style.transform = tf(p.x, p.y, .4 + .6 * p.life); p.e.style.opacity = p.life;
+  }
+}
+function ripple(x, y) { const r = el('div', 'rip', ripplesL); r.style.left = x + 'px'; r.style.top = y + 'px'; setTimeout(() => r.remove(), DUR.ripple + 50); return r; }
+function whenText(b) { return b.staple || b.days == null ? PLACES[b.place].at : 'à finir ' + dayLabel(b.days); }
+
+/** Toucher une bulle : d'où je le sais. La glisser : elle suit le doigt et rentre dans son tas (les autres gestes du champ sont hors maquette). */
+function bubbleGestures(b) {
+  let d = null;
+  b.lab.addEventListener('pointerdown', (e) => { if (S.open) return; const p = pt(e); d = { sx: p.x, sy: p.y, bx: b.x, by: b.y, moved: false }; try { b.lab.setPointerCapture(e.pointerId); } catch (err) { /* */ } });
+  b.lab.addEventListener('pointermove', (e) => { if (!d) return; const p = pt(e); const nx = d.bx + p.x - d.sx, ny = d.by + p.y - d.sy; if (d.moved || Math.hypot(nx - d.bx, ny - d.by) > 8) { d.moved = true; b.drag = true; b.x = nx; b.y = ny; } });
+  const up = () => { if (!d) return; b.drag = false; if (!d.moved) { b.jig = 1; buzz('tap', 'toucher une bulle'); say(b.short + ' · ' + whenText(b) + '. ' + b.why + '.'); } d = null; };
+  b.lab.addEventListener('pointerup', up); b.lab.addEventListener('pointercancel', up);
+}
+
+/* ============================================================================
+   L'AGENT (référence : maquette 03, D-091). Rendu et animations repris tels quels de 03-voix.html :
+   repos (souffle de 5,5 s), saisie (gonflé), écoute (la lumière suit le doigt, le bord ondule avec la voix),
+   réflexion (souffle de 1,3 s, foyer qui tournoie, deux tourbillons de lumière, bord qui frissonne),
+   réponse (petit rebond, onde), refus hors ligne (frisson latéral). Le gonflement est un ressort.
+   Dans l'app : dessin Skia dans la toile de chaque écran, en pause hors écran (D-040).
+   Ajout de la 02, marqué « 02 » : quand une suppression attend son geste, l'agent retient son souffle.
+   ============================================================================ */
+const AG = { x: 195, cy: 905, rx: 220, ry: 140, focusY: 0.26, reach: 1.25 };
+const A = { s: 0, v: 0, ph: 0, vol: 0, think: 0, no: 0, fx: 195, fy: 830, rx: AG.rx, ry: AG.ry, top: AG.cy - AG.ry };
+let agentRipples = [], finger = null;
+function agentMode() { return S.listening ? 'voice' : S.thinking ? 'thinking' : S.pending ? 'waiting' : S.open ? 'composing' : 'idle'; }
+function contour(t0, off, waveK, now) {
+  const c = Math.cos(t0), s = Math.sin(t0), up = Math.max(0, -s);
+  let d = off;
+  d += waveK * A.vol * 8.5 * Math.pow(up, 1.3) * (0.55 * Math.sin(t0 * 9 + now * 0.0075) + 0.45 * Math.sin(t0 * 17 - now * 0.013));
+  d += A.think * 4 * up * Math.sin(t0 * 6 - now * 0.008);
+  const nx = c * A.ry, ny = s * A.rx, nl = Math.hypot(nx, ny) || 1;
+  return [AG.x + A.rx * c + (nx / nl) * d + Math.sin(now * 0.05) * 8 * A.no, AG.cy + A.ry * s + (ny / nl) * d];
+}
+function arcPath(from, to, off, waveK, now, n) {
+  let d = '';
+  for (let i = 0; i <= n; i++) { const p = contour(from + ((to - from) * i) / n, off, waveK, now); d += (i ? ' L ' : 'M ') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+  return d;
+}
+function edgeY(x) { const u = (x - AG.x) / A.rx; return AG.cy - A.ry * Math.sqrt(Math.max(0, 1 - u * u)); }
+function agentFrame(now, dt, f) {
+  const T = th(), mode = agentMode();
+  let target = 0;
+  if (mode === 'composing') target = 0.35;
+  else if (mode === 'voice') target = 0.55 + A.vol * 0.22;
+  else if (mode === 'thinking') target = 0.42;
+  else if (mode === 'waiting') target = 0.12; // 02
+  A.v += (target - A.s) * 0.08 * f; A.v *= Math.pow(0.88, f); A.s += A.v * f;
+  const thinking = mode === 'thinking', voice = mode === 'voice', waiting = mode === 'waiting';
+  A.ph += (dt / (thinking ? 1300 : waiting ? 9000 : 5500)) * Math.PI * 2;
+  const br = 0.5 - 0.5 * Math.cos(A.ph), bAmp = thinking ? 0.55 : voice ? 0.25 : waiting ? 0.3 : 1;
+  A.rx = AG.rx * (1 + 0.12 * A.s + 0.06 * br * bAmp);
+  A.ry = AG.ry * (1 + 0.4 * A.s + 0.12 * br * bAmp);
+  A.top = AG.cy - A.ry;
+  A.think += ((thinking ? 1 : 0) - A.think) * 0.06 * f;
+  A.no *= Math.pow(0.94, f);
+  // la voix simulée : le bord ondule tant qu'un mot arrive, il redevient lisse dans les silences
+  if (voice) { const vt = now - S.voiceAt < 240 ? 0.6 + 0.4 * Math.abs(Math.sin(now * 0.021)) : 0; A.vol += (vt - A.vol) * (vt > A.vol ? 0.35 : 0.12); }
+  else A.vol *= Math.pow(0.85, f);
+  const body = arcPath(Math.PI, Math.PI * 2, 0, 1, now, 90) + ` L ${(AG.x + A.rx + 4).toFixed(1)} 1000 L ${(AG.x - A.rx - 4).toFixed(1)} 1000 Z`;
+  $('agentPath').setAttribute('d', body);
+  $('agentClipPath').setAttribute('d', body);
+  // lumière : le foyer suit le doigt pendant l'écoute, tournoie pendant la réflexion
+  let tfx = AG.x, tfy = A.top + 2 * A.ry * AG.focusY;
+  if (voice && finger) { tfx += (Math.max(30, Math.min(360, finger.x)) - tfx) * 0.75; tfy += (Math.max(A.top + 30, Math.min(H, finger.y)) - tfy) * 0.75; }
+  tfx += Math.sin(now * 0.0048) * 46 * A.think; tfy += Math.cos(now * 0.0048) * 16 * A.think;
+  A.fx += (tfx - A.fx) * 0.2 * f; A.fy += (tfy - A.fy) * 0.2 * f;
+  const gr = $('agentGrad');
+  gr.setAttribute('cx', A.fx.toFixed(1)); gr.setAttribute('cy', A.fy.toFixed(1)); gr.setAttribute('fx', A.fx.toFixed(1)); gr.setAttribute('fy', A.fy.toFixed(1));
+  gr.setAttribute('r', (A.rx * AG.reach).toFixed(1));
+  gr.setAttribute('gradientTransform', `translate(${A.fx.toFixed(1)} ${A.fy.toFixed(1)}) scale(1 ${(A.ry / A.rx).toFixed(3)}) translate(${(-A.fx).toFixed(1)} ${(-A.fy).toFixed(1)})`);
+  T.agent.forEach((c, i) => { const st = $('ag' + i); st.setAttribute('offset', T.pos[i] / 100); st.setAttribute('stop-color', c); });
+  // halo de lumière ambiante
+  const glow = $('agentGlow');
+  glow.setAttribute('cx', AG.x); glow.setAttribute('cy', (A.top + 95).toFixed(1));
+  glow.setAttribute('rx', (A.rx * 0.95).toFixed(1)); glow.setAttribute('ry', 120);
+  glow.setAttribute('fill', T.glow);
+  glow.setAttribute('opacity', (T.glowBase + A.vol * 0.4 + A.think * 0.1).toFixed(3));
+  // tourbillons de la réflexion (D-088)
+  const w = now * 0.0042;
+  [[$('eddy1'), 0, 70], [$('eddy2'), Math.PI, 84]].forEach(([el, o, dy]) => {
+    el.setAttribute('cx', (AG.x + 96 * Math.cos(w + o)).toFixed(1)); el.setAttribute('cy', (A.top + dy + 22 * Math.sin(w + o)).toFixed(1));
+    el.setAttribute('fill', '#FFFFFF'); el.setAttribute('opacity', (0.55 * A.think).toFixed(2));
+  });
+  // ondes (envoi, réponse)
+  agentRipples = agentRipples.filter((r) => {
+    const e = (now - r.t0) / 1100;
+    if (e >= 1) { r.el.remove(); return false; }
+    const k = 1 - Math.pow(1 - e, 3);
+    r.el.setAttribute('cx', r.x); r.el.setAttribute('cy', r.y);
+    r.el.setAttribute('rx', (24 + 190 * k).toFixed(1)); r.el.setAttribute('ry', (14 + 90 * k).toFixed(1));
+    r.el.setAttribute('stroke-width', (7 * (1 - e) + 0.5).toFixed(1));
+    r.el.setAttribute('opacity', (1 - e).toFixed(2));
+    return true;
+  });
+  $('aura').classList.toggle('listen', voice);
+}
+function agentRipple(x, y) { const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); el.setAttribute('fill', 'none'); el.setAttribute('stroke', th().agentRipple); $('agentRipples').append(el); agentRipples.push({ el, x, y, t0: performance.now() }); }
+/* fin de L'AGENT */
+
+/* ============================================================================
+   GOUTTE DE RETOUR (référence D-082)
+   Une seule goutte, bleue (le dégradé de l'agent), sur l'épaule droite de l'agent, nulle part ailleurs,
+   pendant 10 s après chaque action de l'agent ou du pré-filtre. Son temps passe : elle rétrécit vers son centre
+   (échelle autour de son centre, de 1 à 0,45), puis se referme sur ce centre. Le compte se fige pendant l'écoute,
+   la saisie et la réflexion (D-095). La toucher annule toute l'action, sur n'importe quelle page ; « annule »
+   écrit ou dit fait de même tant qu'elle est là (pré-filtre).
+   À copier tel quel : le CSS #undoHit ; dans le SVG de l'agent, le dégradé #undoGrad, le cercle #undoBody DANS le
+   groupe gluant de l'agent (il fait le pont), le groupe #undoTop au-dessus ; le div #undoHit sous le clavier ;
+   ce bloc JS. Il lit edgeY(x) et A (l'agent), th() (le thème) et S (écoute, saisie, réflexion).
+   ============================================================================ */
+const UNDO = { ms: 10000, x: 300, r: 22, gap: 9, endScale: 0.45 };
+let U = null;
+function showUndo(changes, label) { U = { changes, label, age: 0, s: 0, sv: 0, gone: false, x: UNDO.x, y: edgeY(UNDO.x) }; }
+function undoLive() { return !!U && !U.gone; }
+function undoFrozen() { return S.listening || S.composing || S.thinking; }
+function undoFrame(now, dt, f) {
+  const body = $('undoBody'), top = $('undoTop'), hit = $('undoHit');
+  if (U) {
+    if (!undoFrozen()) U.age += dt;
+    if (!U.gone && U.age >= UNDO.ms) { U.gone = true; log('goutte ↺ refermée : plus d’annulation'); }
+    const tgt = U.gone ? 0 : 1 - (1 - UNDO.endScale) * Math.min(1, U.age / UNDO.ms);
+    U.sv += (tgt - U.s) * 0.16 * f; U.sv *= Math.pow(0.72, f); U.s += U.sv * f;
+    if (U.gone && U.s < 0.03) U = null;
+  }
+  if (!U) { body.setAttribute('r', 0); top.setAttribute('opacity', 0); hit.style.display = 'none'; return; }
+  const T = th(), sc = Math.max(0, U.s);
+  U.x = UNDO.x; U.y = edgeY(UNDO.x) - UNDO.r - UNDO.gap + 2 * Math.sin(now * 0.002);
+  body.setAttribute('cx', U.x); body.setAttribute('cy', U.y.toFixed(1)); body.setAttribute('r', (UNDO.r * sc).toFixed(2));
+  top.setAttribute('transform', `translate(${U.x} ${U.y.toFixed(1)}) scale(${sc.toFixed(3)})`);
+  top.setAttribute('opacity', 1);
+  $('ug1').setAttribute('stop-color', T.agent[1]); $('ug2').setAttribute('stop-color', T.agent[2]);
+  $('undoGlyph').setAttribute('fill', T.agentInk);
+  hit.style.display = undoLive() ? 'block' : 'none';
+  hit.style.transform = `translate(${U.x}px,${U.y.toFixed(1)}px)`;
+  hit.setAttribute('aria-label', `Annuler : ${U.label}`);
+}
+$('undoHit').addEventListener('pointerdown', (e) => e.preventDefault());
+$('undoHit').addEventListener('click', () => doUndo('goutte touchée'));
+/* fin de la GOUTTE DE RETOUR */
+
+/* ============================================================================
+   MARQUE HORS LIGNE (référence D-092)
+   Un wifi barré de 14 px, trait de 1,6 px, dans le rouge d'erreur, juste après le surtitre du bandeau
+   (« CHEZ TOI », « AU MAGASIN ») et aligné sur lui. Fondu de 200 ms à la coupure, part au retour du réseau.
+   Libellé accessible « Hors ligne ». C'est, avec la goutte de retour, la seule icône du téléphone.
+   À copier tel quel : le CSS .offline-mark, le span #offMark placé dans le conteneur du surtitre, ce bloc JS.
+   ============================================================================ */
+function setOfflineMark(offline) { const m = $('offMark'); m.classList.toggle('on', offline); m.setAttribute('aria-hidden', offline ? 'false' : 'true'); }
+/** p : 0 chez toi, 1 au magasin (les deux surtitres se fondent pendant le glissé). */
+function placeOfflineMark(p) {
+  const ns = document.querySelectorAll('#eyebrow .names b');
+  const w = ns[0].offsetWidth * (1 - p) + ns[1].offsetWidth * p;
+  $('offMark').style.transform = `translateX(${(w + 8).toFixed(1)}px)`;
+}
+/* fin de la MARQUE HORS LIGNE */
+
+/** Annuler (D-082) : toute la phrase, et la question qui attend encore (D-094). */
+function doUndo(how) {
+  if (!undoLive()) return;
+  const u = U;
+  u.gone = true; // elle se referme sur son centre
+  u.changes.slice().reverse().forEach((c) => c.restore(u.x, u.y));
+  agentRipple(u.x, u.y); A.v += 0.1;
+  buzz('undo', 'annulé (' + how + ')');
+  if (S.pending) keepAll('silent');
+  S.group = [];
+  S.question = null;
+  say(MSG.undone);
+  if (S.open) later(() => closeAgent('auto'), 260);
+}
+
+// ============================================================ le bandeau (D-080, D-073, D-092)
+function restText() {
+  const urg = B.filter((b) => b.state === 'alive' && b.urgent);
+  return urg.length ? 'À finir vite : ' + urg.map((b) => b.short.toLowerCase() + ' ' + dayLabel(b.days)).join(' et ') + '.' : '';
+}
+function say(text, ms, err) { S.toast = { text: fr(text), until: now + (ms || DUR.toast + text.length * 25), err: !!err }; }
+function ask(text) { S.question = fr(text); }
+function renderBand() {
+  if (S.toast && now > S.toast.until) S.toast = null;
+  const reply = S.toast ? S.toast.text : S.question;
+  const text = reply || restText();
+  const kind = S.toast && S.toast.err ? 'err' : reply ? 'reply' : 'rest';
+  if (text + kind === S.shown) return;
+  S.shown = text + kind;
+  bandText.textContent = text;
+  bandText.className = kind;
+  bandText.style.animation = 'none'; void bandText.offsetWidth;
+  bandText.style.animation = 'rise ' + DUR.text + 'ms cubic-bezier(.2,1,.3,1) both';
+  bandBg.style.height = (text ? bandText.offsetHeight + 72 : 52) + 'px';
+}
+/** La phrase en cours, en italique au-dessus de l'agent (D-088, comme la maquette 01). */
+function drawPhrase() {
+  const ph = $('phrase');
+  ph.style.bottom = (H - A.top + 30).toFixed(1) + 'px';
+  if ((S.thinking || S.listening) && S.phraseText) {
+    if (S.phraseKey !== S.phraseText) {
+      if (!S.phraseKey) ph.innerHTML = '';
+      const words = fr(S.phraseText).split(' ');
+      words.slice(ph.querySelectorAll('.w').length).forEach((w) => { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w; ph.append(sp, ' '); });
+      S.phraseKey = S.phraseText;
+    }
+    ph.className = S.thinking ? 'on thinking' : 'on';
+  } else if (S.phraseKey) { ph.className = 'away'; S.phraseKey = ''; }
+}
+
+// ============================================================ ouvrir, fermer, écrire
+function openAgent(silent) {
+  if (S.open) return;
+  S.open = true;
+  veil.classList.add('on');
+  inp.value = '';
+  if (!silent) buzz('open', 'l’agent s’ouvre');
+  setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch (e) { /* */ } }, 60);
+}
+function closeAgent(reason) {
+  if (!S.open) return;
+  if (S.thinking) { S.thinking = false; S.reqId++; }
+  if (S.pending) keepAll('close');
+  S.open = false; S.listening = false;
+  veil.classList.remove('on');
+  inp.blur(); inp.value = '';
+  if (reason !== 'auto') buzz('lift', 'l’agent se ferme');
+}
+function inputTop() { const d = S.drop; return S.pending && d ? d.home.y - d.r - 62 : 688; }
+const YES = /^(oui|ouais|vas y|vas-y|ok|okay|d'accord|daccord|go|yes|yep|supprime|supprime-le|supprime-la|supprime-les|c'est bon)$/;
+const NO = /^(non|nan|no|laisse|garde|garde le|garde-le|garde la|garde-la|garde les|garde-les|pas besoin|surtout pas)$/;
+const UNDO_WORDS = /^(annule|annuler|laisse tomber|undo|reviens en arriere)$/;
+function submit(raw) {
+  const q = String(raw || '').trim();
+  const n = norm(q);
+  if (!n) return;
+  // ---- pré-filtre local (D-084) : sans appel au modèle
+  if (S.pending && YES.test(n)) { inp.value = ''; log('pré-filtre : « ' + q + ' », aucun appel au modèle'); yes('text'); return; }
+  if (S.pending && NO.test(n)) { inp.value = ''; log('pré-filtre : « ' + q + ' », aucun appel au modèle'); keepOne('text'); return; }
+  if (undoLive() && UNDO_WORDS.test(n)) { inp.value = ''; doUndo('écrit'); return; }
+  const alone = productAlone(n);
+  if (alone && !S.pending) { inp.value = ''; addAtHome(alone); return; }
+  // ---- le reste part au modèle
+  if (!S.online) { say(MSG.offline, 6000, true); buzz('refuse', 'phrase refusée, pas de réseau'); A.no = 1; return; }
+  if (S.pending) { log('nouvelle phrase pendant la question : elle vaut non (D-094)'); keepAll('silent'); }
+  S.thinking = true; S.phraseText = q; S.toast = null;
+  inp.value = ''; inp.blur();
+  buzz('send', 'envoi'); agentRipple(AG.x, A.top + 6); A.v -= 0.12;
+  const id = ++S.reqId;
+  later(() => { if (id !== S.reqId) return; S.thinking = false; respond(interpret(n), q); }, S.latency);
+}
+function productAlone(n) { return PRODUCTS.find((p) => names(p).indexOf(n) >= 0); }
+function names(p) { return [norm(p.short), norm(p.the.replace(/^(le |la |les |l')/, '')), norm(p.short).replace(/s$/, '')].concat((p.kw || []).map(norm)); }
+function findProduct(s) { const t = norm(s).replace(/^(le |la |les |l'|du |de la |des |mes |mon |ma )/, ''); return PRODUCTS.find((p) => names(p).some((w) => t === w || t.indexOf(w) === 0)); }
+function findRecipe(s) { const t = norm(s); return RECIPES.find((r) => r.kw.some((w) => t.indexOf(norm(w)) >= 0) || t.indexOf(norm(r.title)) >= 0); }
+function addAtHome(p) {
+  const b = makeBubble(p, B.length, false); b.x = 195; b.y = 790; b.vy = -4; B.push(b);
+  buzz('tap', 'ajouté chez toi');
+  say(p.short + ' → ' + PLACES[p.place].name.toLowerCase() + '.');
+  showUndo([{ restore: () => { b.state = 'popping'; b.pt = 0; } }], p.short + ' ajouté');
+}
+
+// ============================================================ l'IA simulée : table de phrases → liste d'actions (D-078, D-083)
+function deletion(obj) {
+  let m;
+  if ((m = obj.match(/^la recette (?:du |de la |des |de l'|de )?(.+)$/))) { const r = findRecipe(m[1]); return r && !r.deleted ? { type: 'deleteRecipe', r: r } : { type: 'answer', text: 'Je ne trouve pas cette recette.' }; }
+  const p = findProduct(obj);
+  return p ? { type: 'deleteProduct', p: p } : { type: 'answer', text: 'Je ne trouve pas « ' + obj.replace(/^(le |la |les |l')/, '') + ' » dans tes produits.' };
+}
+function interpret(n) {
+  const acts = [];
+  n.split(/ et (?=(?:j'ai |supprime|efface|enleve|retire|il |rachete|mets))/).forEach((c) => {
+    let m;
+    if ((m = c.match(/^(?:j'ai |j )?fini (.+)$/))) { const p = findProduct(m[1]); acts.push(p ? { type: 'finished', p: p } : { type: 'unknown' }); return; }
+    // « supprime le kiwi et la recette du steak » : plusieurs objets pour un même verbe
+    if ((m = c.match(/^(?:supprime|efface|enleve|retire|vire)(?: moi)? (.+)$/))) { m[1].split(/ et /).forEach((o) => acts.push(deletion(o.trim()))); return; }
+    if ((m = c.match(/^il (?:me )?reste (?:du |de la |des |de l')?(.+)$/))) { const p = findProduct(m[1]); const b = p && alive(p.k); acts.push({ type: 'answer', text: b ? 'Oui, ' + PLACES[b.place].at + '.' : 'Non, pas chez toi.' }); return; }
+    if (YES.test(c) || NO.test(c)) { acts.push({ type: 'answer', text: 'Je n’ai rien en attente.' }); return; }
+    if (UNDO_WORDS.test(c)) { acts.push({ type: 'answer', text: 'Il n’y a plus rien à annuler.' }); return; }
+    acts.push({ type: 'unknown' });
+  });
+  return acts;
+}
+function recipesUsing(k) { return RECIPES.filter((r) => !r.deleted && r.uses.indexOf(k) >= 0); }
+function respond(acts, q) {
+  const msgs = [], confirms = [];
+  let refusal = null, unknown = false, refusedB = null;
+  S.group = []; S.kept = [];
+  acts.forEach((a) => {
+    if (a.type === 'finished') {
+      const b = alive(a.p.k);
+      if (b) { popBubble(b); S.group.push({ restore: (x, y) => restoreBubble(b, x, y) }); msgs.push(b.short + ' : fini' + (b.g === 'f' ? 'e' : '') + (b.pl ? 's' : '') + '.'); }
+      else msgs.push('Je ne vois pas ' + a.p.the + ' chez toi.');
+    }
+    if (a.type === 'deleteProduct') {
+      const uses = recipesUsing(a.p.k);
+      if (uses.length) { refusal = cap(a.p.the) + (a.p.pl ? ' servent' : ' sert') + ' dans ' + (uses.length > 1 ? uses.length + ' recettes' : uses[0].title) + ' : je ' + (a.p.pl ? 'les' : a.p.g === 'f' ? 'la' : 'le') + ' garde.'; refusedB = alive(a.p.k); }
+      else if (!alive(a.p.k)) msgs.push('Je ne vois pas ' + a.p.the + ' chez toi.');
+      else confirms.push({ kind: 'product', p: a.p });
+    }
+    if (a.type === 'deleteRecipe') confirms.push({ kind: 'recipe', r: a.r });
+    if (a.type === 'answer') msgs.push(a.text);
+    if (a.type === 'unknown') unknown = true;
+  });
+  if (unknown && !S.group.length && !confirms.length && !refusal) {
+    buzz('answer', 'la réponse arrive'); A.v += 0.1;
+    say(MSG.notUnderstood);
+    inp.value = q; inp.select();
+    return;
+  }
+  if (S.group.length) showUndo(S.group.slice(), 'la phrase');
+  if (confirms.length) {
+    A.v += 0.1;
+    S.queue = confirms.slice(1);
+    startConfirm(confirms[0], msgs.length ? 1700 : 0);
+    if (msgs.length) say(msgs.join(' '), 1700);
+    return;
+  }
+  buzz('answer', 'la réponse arrive'); A.v += 0.1;
+  if (refusal) { say(refusal); if (refusedB) refusedB.shake = 1; }
+  else if (msgs.length) say(msgs.join(' '));
+  later(() => closeAgent('auto'), refusal ? 900 : 380);
+}
+
+// ============================================================ la goutte de confirmation (D-081 revu, D-094)
+function question(pd) { return pd.kind === 'product' ? 'Je supprime ' + pd.p.the + ' pour de bon ?' : 'Je supprime la recette ' + pd.r.title + ' ?'; }
+function dropColor(pd) { return pd.kind === 'product' ? pd.p.col : pd.r.stops[2]; }
+function visibleTarget(pd) { return pd.kind === 'product' && !!alive(pd.p.k); }
+function startConfirm(pd) {
+  S.pending = pd;
+  buzz('mutate', 'goutte de confirmation');
+  createDrop(pd);
+  ask(question(pd));
+  log('question : ' + question(pd) + (S.queue.length ? ' (encore ' + S.queue.length + ' après)' : ''));
+}
+function createDrop(pd) {
+  removeDrop();
+  const r = pd.kind === 'product' ? 38 : 46;
+  const d = { pd: pd, r: r, x: 195, y: A.top + 10, vx: 0, vy: 0, s: .25, op: 1, state: 'born', t0: now, born: now, attached: true, snapT: 0, jig: 0, jt: 0, home: { x: 195, y: pd.kind === 'product' ? 652 : 646 } };
+  const stops = pd.kind === 'product' ? ['#FFFFFF', tint(pd.p.col, .42), pd.p.col, shade(pd.p.col, .32)] : pd.r.stops;
+  const offs = pd.kind === 'product' ? [0, .2, .55, 1] : [0, .34, .7, .95];
+  stops.forEach((c, i) => { const st = $('cd' + i); st.setAttribute('offset', offs[i]); st.setAttribute('stop-color', c); });
+  const body = $('cdBody');
+  body.setAttribute('stroke', pd.kind === 'product' ? shade(pd.p.col, .45, .85) : 'rgba(40,14,6,.35)');
+  body.setAttribute('stroke-width', 1.5);
+  d.hit = el('div', 'over', over);
+  const hd = Math.max(80, 2 * r + 8);
+  d.hit.style.width = d.hit.style.height = hd + 'px';
+  d.hit.setAttribute('role', 'button'); d.hit.tabIndex = 0;
+  d.hit.setAttribute('aria-label', question(pd) + ' Actions : supprimer, garder, détails.');
+  d.hit.innerHTML = pd.kind === 'product' ? '<span class="cdname">' + pd.p.short + '</span>' : '<span class="cdtitle" style="color:' + pd.r.ink + '">' + pd.r.title + '</span>';
+  d.ring = ringSvg(r + 9, 3);
+  over.appendChild(d.ring.svg);
+  dropGestures(d);
+  S.drop = d;
+}
+function ringSvg(r, w) {
+  const size = 2 * r + 8;
+  const svg = document.createElementNS(SVGNS, 'svg'); svg.setAttribute('class', 'ring'); svg.setAttribute('width', size); svg.setAttribute('height', size);
+  const c = document.createElementNS(SVGNS, 'circle'); c.setAttribute('cx', size / 2); c.setAttribute('cy', size / 2); c.setAttribute('r', r);
+  c.setAttribute('fill', 'none'); c.setAttribute('stroke-width', w); c.setAttribute('stroke-linecap', 'round');
+  c.setAttribute('transform', 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')');
+  const len = 2 * Math.PI * r; c.setAttribute('stroke-dasharray', len); c.setAttribute('stroke-dashoffset', len);
+  svg.appendChild(c); svg.style.display = 'none';
+  return { svg: svg, c: c, len: len, size: size };
+}
+function setRing(ring, x, y, p, color) {
+  if (p <= 0) { ring.svg.style.display = 'none'; return; }
+  ring.svg.style.display = ''; ring.svg.style.transform = 'translate(' + (x - ring.size / 2).toFixed(1) + 'px,' + (y - ring.size / 2).toFixed(1) + 'px)';
+  ring.c.setAttribute('stroke', color); ring.c.setAttribute('stroke-dashoffset', (ring.len * (1 - Math.min(1, p))).toFixed(1));
+}
+function dropReady(d) { return !!d && S.pending === d.pd && (d.state === 'idle' || d.state === 'drag') && now - d.born > DUR.inert; }
+function inAgentZone(x, y) { return y > edgeY(clamp(x, 40, 350)) - 26 && Math.abs(x - 195) < 150; }
+function stepDrop() {
+  const d = S.drop; if (!d) return;
+  const top = A.top, age = now - d.t0;
+  d.jt += .55; d.jig *= .93;
+  if (d.state === 'born') {
+    const t = clamp(age / DUR.born, 0, 1), e = easeOutBack(t);
+    d.x = 195; d.y = (top + 12) + (d.home.y - top - 12) * e; d.s = .25 + .75 * Math.min(1, e);
+    if (t >= 1) { d.state = 'idle'; d.vx = d.vy = 0; }
+  } else if (d.state === 'idle') {
+    const hy = d.home.y + Math.sin(now / 900) * 3;
+    d.vx = (d.vx + (d.home.x - d.x) * .07) * .78; d.vy = (d.vy + (hy - d.y) * .07) * .78; d.x += d.vx; d.y += d.vy; d.s += (1 - d.s) * .1;
+    if (!d.attached && Math.hypot(d.x - 195, d.y - top) < 170) { d.attached = true; d.snapT = 0; }
+  } else if (d.state === 'drag') {
+    if (S.script) { const sc = S.script, t = clamp((now - sc.t0) / sc.dur, 0, 1), e = easeInOut(t); d.x = sc.fx + (sc.tx - sc.fx) * e; d.y = sc.fy + (sc.ty - sc.fy) * e; hand(d.x, d.y, true, true); if (t >= 1) { S.script = null; releaseDrop(sc.vx, sc.vy); } }
+    const zone = inAgentZone(d.x, d.y);
+    if (zone && !d.near) buzz('near', 'au-dessus de l’agent');
+    d.near = zone;
+  } else if (d.state === 'returning') {
+    // gardée : la goutte rentre dans l'agent, le gluant la reprend
+    const tx = 195, ty = top + 30;
+    d.x += (tx - d.x) * .16; d.y += (ty - d.y) * .16; d.s += (.2 - d.s) * .12;
+    if (Math.hypot(tx - d.x, ty - d.y) < 16 || age > 650) { A.v += .05; removeDrop(); }
+  } else if (d.state === 'bursting') {
+    // supprimée d'un toucher : le fil casse, la goutte éclate
+    const t = age / 340; d.s = 1 + .3 * t; d.op = 1 - t;
+    if (t >= 1) removeDrop();
+  } else if (d.state === 'flying') {
+    d.x += d.vx; d.y += d.vy; d.vx *= .985; d.vy = d.vy * .985 - .22; d.s *= .996;
+    if (age > 220) d.op -= 1 / 32;
+    if (d.op <= 0 || d.x < -100 || d.x > W + 100 || d.y < -100) removeDrop();
+  }
+}
+function renderDrop() {
+  const d = S.drop, body = $('cdBody'), spot = $('cdSpot'), hi = $('cdHi');
+  if (!d) { body.setAttribute('r', 0); spot.setAttribute('r', 0); hi.setAttribute('rx', 0); beads.forEach((b) => b.setAttribute('r', 0)); return; }
+  const live = S.pending === d.pd && (d.state === 'idle' || d.state === 'born' || d.state === 'drag');
+  const hb = live ? 1 + heart(now) : 1;
+  const wob = .14 * d.jig * Math.sin(d.jt);
+  const R = d.r * d.s * hb, op = Math.max(0, d.op);
+  body.setAttribute('cx', d.x.toFixed(1)); body.setAttribute('cy', d.y.toFixed(1)); body.setAttribute('r', (R * (1 + wob)).toFixed(2)); body.setAttribute('opacity', op.toFixed(3));
+  if (d.pd.kind === 'recipe' && d.pd.r.spot) { spot.setAttribute('cx', (d.x + .3 * R).toFixed(1)); spot.setAttribute('cy', (d.y + .32 * R).toFixed(1)); spot.setAttribute('r', (.4 * R).toFixed(1)); spot.setAttribute('opacity', op.toFixed(3)); } else spot.setAttribute('r', 0);
+  hi.setAttribute('cx', (d.x - .3 * R).toFixed(1)); hi.setAttribute('cy', (d.y - .44 * R).toFixed(1)); hi.setAttribute('rx', (.28 * R).toFixed(1)); hi.setAttribute('ry', (.16 * R).toFixed(1)); hi.setAttribute('opacity', op.toFixed(3));
+  hi.setAttribute('transform', 'rotate(-24 ' + (d.x - .3 * R).toFixed(1) + ' ' + (d.y - .44 * R).toFixed(1) + ')');
+  d.hit.style.transform = tf(d.x, d.y, Math.min(1, d.s * hb));
+  d.hit.style.opacity = op.toFixed(3);
+  d.hit.style.pointerEvents = live ? 'auto' : 'none';
+  const hp = d.press && !d.press.moved && !d.press.held ? (now - d.press.t - DUR.holdRing) / (DUR.hold - DUR.holdRing) : 0;
+  setRing(d.ring, d.x, d.y, hp, th().ink);
+  // le fil : des perles que le gluant fond en un cou liquide, de l'agent à la goutte
+  const top = A.top;
+  const ax = 195 + clamp((d.x - 195) * .25, -60, 60), ay = edgeY(ax) + 8;
+  const ex = d.x, ey = d.y + d.r * d.s * .72;
+  let f1 = 1, show = d.attached && d.state !== 'returning';
+  if (!d.attached && d.snapT && now - d.snapT < 240) { show = true; f1 = 1 - (now - d.snapT) / 240; }
+  if (d.state === 'born') f1 = clamp((now - d.t0) / 200, .2, 1);
+  const dist = Math.hypot(ex - ax, ey - ay);
+  const n = show && ey < ay ? clamp(Math.round(dist / 8), 2, beads.length) : 0;
+  const ca = hx(th().agent[1]), cb = hx(dropColor(d.pd));
+  const cx = (ax + ex) / 2 - d.vx * 4, cy = (ay + ey) / 2;
+  beads.forEach((bd, i) => {
+    if (i >= n) { bd.setAttribute('r', 0); return; }
+    let t = n === 1 ? .5 : i / (n - 1);
+    // cassé : chaque moitié se résorbe vers son bout
+    if (f1 < 1) t = t < .5 ? t * f1 : 1 - (1 - t) * f1;
+    const u = 1 - t, x = u * u * ax + 2 * u * t * cx + t * t * ex, y = u * u * ay + 2 * u * t * cy + t * t * ey;
+    const rMid = clamp(9.5 - dist / 26, 5.2, 9.5), r = rMid + (10.5 - rMid) * Math.pow(2 * t - 1, 2);
+    bd.setAttribute('cx', x.toFixed(1)); bd.setAttribute('cy', y.toFixed(1)); bd.setAttribute('r', r.toFixed(2));
+    bd.setAttribute('fill', rgba(mixc(ca, cb, t), op));
+  });
+  if (top < 0) return;
+}
+function removeDrop() { const d = S.drop; if (!d) return; d.hit.remove(); d.ring.svg.remove(); S.drop = null; }
+
+/** Oui, supprimer (D-081 revu) : toucher la goutte, la jeter, ou dire « oui ». Le fil casse, la suppression se fait. */
+function yes(how) {
+  const d = S.drop, pd = S.pending;
+  if (!d || !pd) return;
+  if ((how === 'tap' || how === 'throw') && !dropReady(d)) return;
+  if (!S.online) {
+    // pas de file hors ligne pour les produits et les recettes (D-094, D-005) : erreur en rouge, la goutte attend
+    say(MSG.offlineDelete, 5500, true); buzz('refuse', '« oui » sans réseau'); A.no = 1;
+    d.state = 'idle'; d.attached = true; d.snapT = 0; d.jig = 1;
+    log('« oui » hors ligne : refus en rouge, la goutte attend (D-094, D-092)');
+    return;
+  }
+  d.attached = false; d.snapT = now;
+  if (how === 'throw') buzz('throw', 'goutte jetée : supprimer');
+  else { d.state = 'bursting'; d.t0 = now; burst(d.x, d.y, dropColor(pd), 10, 3); buzz('take', how === 'tap' ? 'goutte touchée : supprimer' : '« ' + how + ' » : supprimer'); }
+  S.pending = null; S.question = null;
+  later(() => executeDeletion(pd), 140);
+}
+function executeDeletion(pd) {
+  let msg;
+  if (pd.kind === 'product') {
+    const b = alive(pd.p.k);
+    if (b) { dissolveBubble(b); S.group.push({ restore: (x, y) => restoreBubble(b, x, y) }); }
+    msg = pd.p.short + ' : ' + agree(pd.p) + '.';
+  } else {
+    pd.r.deleted = true;
+    S.group.push({ restore: (x, y) => { pd.r.deleted = false; flyToDish(pd.r, x, y); } });
+    msg = 'Recette supprimée : ' + pd.r.title + '.';
+  }
+  showUndo(S.group.slice(), 'la phrase');
+  log('supprimé : ' + (pd.kind === 'product' ? pd.p.short : pd.r.title) + ' ; la goutte ↺ couvre toute la phrase');
+  next(msg);
+}
+/** Garder la goutte en cours (toucher l'agent, « non », la ramener sur l'agent) : la suivante sort, sinon l'échange finit. */
+function keepOne(how) {
+  const pd = S.pending, d = S.drop;
+  if (!pd) return;
+  if (d) { d.state = 'returning'; d.t0 = now; d.attached = true; }
+  buzz('absorb', 'gardé (' + how + ')');
+  S.pending = null; S.question = null;
+  S.kept.push(pd);
+  log('gardé : ' + (pd.kind === 'product' ? pd.p.short : pd.r.title) + ' (' + how + ')');
+  next(null);
+}
+/** Garder tout ce qui reste (toucher en dehors, fermer l'agent, nouvelle phrase, annuler). */
+function keepAll(how) {
+  const pd = S.pending, d = S.drop;
+  if (!pd) return;
+  if (d) { d.state = 'returning'; d.t0 = now; d.attached = true; }
+  if (how !== 'silent') buzz('absorb', 'tout gardé (' + how + ')');
+  S.kept = S.kept.concat([pd], S.queue);
+  S.queue = []; S.pending = null; S.question = null;
+  if (how === 'silent') { S.kept = []; return; }
+  finishKept();
+  if (how !== 'close') later(() => closeAgent('auto'), 300);
+}
+function finishKept() {
+  // après un non, le bandeau se tait si la cible est visible d'ici ; sinon il le dit (D-094)
+  const hidden = S.kept.filter((pd) => !visibleTarget(pd));
+  S.kept = [];
+  if (hidden.length) say('Je garde ' + hidden.map((pd) => pd.kind === 'recipe' ? 'la recette ' + pd.r.title : pd.p.the).join(' et ') + '.');
+}
+function next(msg) {
+  if (S.queue.length) {
+    if (msg) say(msg, 1500);
+    later(() => { if (!S.pending && S.queue.length && S.open) startConfirm(S.queue.shift()); }, 520);
+    return;
+  }
+  if (msg) say(msg); else finishKept();
+  later(() => closeAgent('auto'), 320);
+}
+function releaseDrop(vx, vy) {
+  const d = S.drop; if (!d) return;
+  const top = A.top, speed = Math.hypot(vx, vy);
+  let toward = false;
+  if (vy > .15 && speed > .4) { const px = d.x + vx * (top - d.y) / vy; toward = Math.abs(px - 195) < 150; }
+  // ramenée sur l'agent : elle garde (lecture de l'agent dans D-081)
+  if (inAgentZone(d.x, d.y) || toward) { keepOne('ramenée sur l’agent'); return; }
+  const downward = vy > 0 && vy > Math.abs(vx);
+  if (speed > .55 && !downward) {
+    if (!S.online) { yes('throw'); return; }
+    const f = Math.max(14, speed * 16) / speed;
+    d.state = 'flying'; d.t0 = now; d.vx = vx * f; d.vy = vy * f;
+    yes('throw');
+    return;
+  }
+  d.state = 'idle'; d.jig = 1;
+}
+function holdDrop(d) {
+  buzz('tick', 'maintien : détails');
+  d.jig = 1;
+  const pd = d.pd;
+  if (pd.kind === 'product') say(cap(pd.p.the) + (pd.p.pl ? ' ne servent' : ' ne sert') + ' dans aucune recette.', 4200);
+  else say('Je l’oublie : elle ne reviendra plus sur ton plat.', 4200);
+}
+function dropGestures(d) {
+  const h = d.hit;
+  h.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    if (!dropReady(d)) return;
+    const p = pt(e);
+    d.press = { sx: p.x, sy: p.y, dx0: d.x, dy0: d.y, t: now, moved: false, held: false, pts: [p] };
+    try { h.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    clearTimeout(d.holdT);
+    d.holdT = setTimeout(() => { if (d.press && !d.press.moved) { d.press.held = true; holdDrop(d); } }, DUR.hold);
+  });
+  h.addEventListener('pointermove', (e) => {
+    const pr = d.press; if (!pr) return;
+    const p = pt(e); pr.pts.push(p); if (pr.pts.length > 6) pr.pts.shift();
+    const nx = pr.dx0 + p.x - pr.sx, ny = pr.dy0 + p.y - pr.sy;
+    if (!pr.held && (pr.moved || Math.hypot(p.x - pr.sx, p.y - pr.sy) > 8)) { pr.moved = true; clearTimeout(d.holdT); d.state = 'drag'; d.x = nx; d.y = ny; }
+  });
+  const up = () => {
+    const pr = d.press; if (!pr) return;
+    d.press = null; clearTimeout(d.holdT);
+    if (pr.held) return;
+    if (!pr.moved) { yes('tap'); return; }
+    const a = pr.pts[0], z = pr.pts[pr.pts.length - 1], dt = Math.max(1, z.t - a.t);
+    releaseDrop((z.x - a.x) / dt, (z.y - a.y) / dt);
+  };
+  h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  h.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); yes('text'); }
+    if (e.key === 'Delete' || e.key === 'Backspace' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); keepOne('clavier'); }
+    if (e.key === 'd' || e.key === 'D') { e.preventDefault(); holdDrop(d); }
+  });
+}
+/** Recette restaurée : une petite bulle de plat ressort de la goutte de retour et rejoint le point du plat. */
+function flyToDish(r, x, y) {
+  const e = el('div', 'flyd', flyL);
+  e.style.cssText = 'width:60px;height:60px;background:' + dishBg(r);
+  const t0 = performance.now();
+  const step = () => {
+    const t = clamp((performance.now() - t0) / 900, 0, 1), k = easeInOut(t);
+    const cx = x + (347 - x) * k, cy = y + (26 - y) * k - Math.sin(k * Math.PI) * 60;
+    e.style.transform = tf(cx, cy, 1 - .8 * k + .3 * Math.sin(Math.min(1, t * 3) * Math.PI) * (1 - t));
+    if (t < 1) requestAnimationFrame(step); else { e.remove(); ripple(347, 26); navKick = 1; }
+  };
+  requestAnimationFrame(step);
+}
+let navKick = 0;
+function renderNav() {
+  const seed = nav.firstChild;
+  navKick *= .93;
+  const pending = S.pending && S.pending.kind === 'recipe';
+  const s = 1 + (pending ? heart(now) * 3 : 0) + .6 * navKick;
+  seed.style.transform = 'scale(' + s.toFixed(3) + ')';
+  seed.style.boxShadow = '0 0 ' + (pending ? 26 : 16) + 'px ' + (pending ? 10 : 6) + 'px rgba(255,181,71,' + (pending ? .75 : .6) + ')';
+}
+
+// ============================================================ le voile, qui éclaire la cible de la question
+function targetBubble() { return S.pending && S.pending.kind === 'product' ? alive(S.pending.p.k) : null; }
+function renderVeil() {
+  const c = th().scrim, b = targetBubble();
+  const col = rgba(c, S.thinking ? c[3] * .7 : c[3]), clear = rgba(c, 0);
+  if (b && b.tug > .02) {
+    const R = (b.r * b.s + 8) * b.tug;
+    veil.style.background = 'radial-gradient(circle at ' + b.x.toFixed(0) + 'px ' + b.y.toFixed(0) + 'px, ' + clear + ' 0px, ' + clear + ' ' + R.toFixed(0) + 'px, ' + col + ' ' + (R + 34).toFixed(0) + 'px)';
+  } else veil.style.background = col;
+}
+
+// ============================================================ pointeur : le vide, l'agent, le point
+function pt(e) { const r = phone.getBoundingClientRect(), k = r.width / W; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k, t: performance.now() }; }
+function voidGestures(target) {
+  let v = null;
+  target.addEventListener('pointerdown', (e) => { const p = pt(e); v = { sx: p.x, sy: p.y, mode: '' }; try { target.setPointerCapture(e.pointerId); } catch (err) { /* */ } });
+  target.addEventListener('pointermove', (e) => {
+    if (!v) return; const p = pt(e), dx = p.x - v.sx, dy = p.y - v.sy;
+    if (!v.mode && dy > 12 && dy > Math.abs(dx) * 1.2) v.mode = 'v';
+    if (v.mode === 'v' && !S.open) S.pull = Math.max(0, dy);
+  });
+  const up = (e) => {
+    if (!v) return; const w = v; v = null;
+    if (!S.open || S.thinking) return;
+    if (w.mode === 'v') { closeAgent('glisser vers le bas'); return; }
+    const p = pt(e); ripple(p.x, p.y);
+    // toucher en dehors : garde tout ce qui reste, puis ferme (D-081 revu)
+    if (S.pending) { keepAll('toucher en dehors'); return; }
+    closeAgent('toucher le vide');
+  };
+  target.addEventListener('pointerup', up); target.addEventListener('pointercancel', up);
+}
+voidGestures($('#void')); voidGestures(veil);
+(function agentGestures() {
+  let a = null;
+  agentHit.addEventListener('pointerdown', (e) => {
+    const p = pt(e); a = { x: p.x, y: p.y };
+    finger = { x: p.x, y: p.y };
+    try { agentHit.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    a.ht = setTimeout(() => { if (a) { a.held = true; startListen(); } }, DUR.agentHold);
+  });
+  agentHit.addEventListener('pointermove', (e) => { if (a) finger = pt(e); });
+  const up = (e) => {
+    if (!a) return; const w = a; a = null; clearTimeout(w.ht);
+    if (w.held) { stopListen(); return; }
+    e.preventDefault();
+    if (!S.open) { openAgent(); return; }
+    if (S.thinking) return;
+    // une question attend : toucher l'agent garde celle-ci et passe à la suivante (D-081 revu)
+    if (S.pending) { keepOne('toucher l’agent'); return; }
+    if (inp.value.trim()) submit(inp.value); else closeAgent('toucher l’agent');
+  };
+  agentHit.addEventListener('pointerup', up); agentHit.addEventListener('pointercancel', () => { if (a) clearTimeout(a.ht); a = null; });
+  agentHit.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!S.open) openAgent(); else if (S.pending) keepOne('clavier'); } });
+})();
+function startListen(phrase) {
+  if (!S.online) { say(MSG.noVoice, 5000, true); buzz('refuse', 'voix refusée, pas de réseau'); A.no = 1; return; }
+  if (!S.open) openAgent(true);
+  S.listening = true; inp.blur();
+  buzz('listen', 'écoute');
+  const words = (phrase || (S.pending ? 'vas-y' : SCENARIOS[S.sc].phrase)).split(' ');
+  S.phraseText = ''; S.listenWords = words; S.listenI = 0;
+  const step = () => { if (!S.listening) return; if (S.listenI < words.length) { S.phraseText = words.slice(0, ++S.listenI).join(' '); S.voiceAt = performance.now(); later(step, 280); } };
+  step();
+}
+function stopListen() {
+  if (!S.listening) return;
+  S.listening = false;
+  const text = S.listenWords.join(' ');
+  buzz('send', 'envoi');
+  // la transcription n'entre pas dans le modèle, mais le pré-filtre la lit (D-095)
+  later(() => submit(text), 120);
+}
+inp.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); if (!S.thinking && !S.listening) submit(inp.value); }
+  if (e.key === 'Escape') { e.preventDefault(); closeAgent('retour'); }
+});
+nav.addEventListener('click', () => {
+  if (S.open) return;
+  const pr = $('#portal');
+  pr.style.left = '347px'; pr.style.top = '26px';
+  pr.style.background = 'radial-gradient(circle, #FFB547 0%, ' + th().bot + ' 62%)';
+  pr.style.display = 'block'; pr.style.animation = 'none'; void pr.offsetWidth;
+  pr.style.animation = 'portal 560ms cubic-bezier(.5,0,.2,1) both';
+  buzz('confirm', 'portail (hors maquette)');
+  setTimeout(() => { pr.style.display = 'none'; }, 700);
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.activeElement !== inp) closeAgent('retour Android'); });
+function setNet(on) { S.online = on; $('#net').checked = on; $('#netLbl').textContent = on ? 'en ligne' : 'hors ligne'; setOfflineMark(!on); }
+
+// ============================================================ boucle
+let last = performance.now(), acc = 0;
+function frame(t) {
+  const dt = Math.min(50, t - last), f = dt / 16.667;
+  acc += Math.min(100, t - last); last = t;
+  while (acc >= STEP) { now += STEP; stepField(now); stepDrop(); stepSparks(); acc -= STEP; }
+  now = t;
+  S.composing = S.open && document.activeElement === inp;
+  agentFrame(t, dt, f);
+  undoFrame(t, dt, f);
+  placeOfflineMark(0);
+  S.pull *= .8;
+  const pp = Math.min(1, S.pull / 160);
+  sheet.style.transform = S.pull > .5 ? 'translateY(' + (S.pull * .6).toFixed(1) + 'px) scale(' + (1 - .06 * pp).toFixed(3) + ')' : '';
+  sheet.style.borderRadius = (40 * pp).toFixed(0) + 'px';
+  inp.className = S.open && !S.thinking && !S.listening ? 'on' : '';
+  inp.style.top = inputTop() + 'px';
+  agentHit.style.top = Math.max(730, A.top + 8).toFixed(0) + 'px';
+  agentHit.style.height = (H - Math.max(730, A.top + 8)).toFixed(0) + 'px';
+  renderField(); renderDrop(); renderVeil(); renderBand(); renderNav(); drawPhrase();
+  requestAnimationFrame(frame);
+}
+
+// ============================================================ démo : gestes joués, scénarios, réglages
+function hand(x, y, on, press) {
+  handEl.style.left = x + 'px'; handEl.style.top = y + 'px';
+  handEl.style.opacity = on ? 1 : 0; handEl.classList.toggle('press', !!press);
+}
+function whenReady(fn, tries) {
+  tries = tries || 0;
+  if (dropReady(S.drop)) { fn(); return; }
+  if (tries > 140) return;
+  later(() => whenReady(fn, tries + 1), 100);
+}
+function typeInto(text, cb) {
+  if (!S.open) openAgent();
+  try { inp.focus({ preventScroll: true }); } catch (e) { /* */ }
+  inp.value = '';
+  let i = 0;
+  const tick = () => { if (i < text.length) { inp.value += text[i++]; later(tick, 42); } else later(cb, 380); };
+  tick();
+}
+function play(i) {
+  reset();
+  S.sc = i;
+  renderPanel();
+  later(() => { openAgent(); later(() => typeInto(SCENARIOS[i].phrase, () => submit(inp.value)), 420); }, 380);
+}
+function tapAt(x, y, fn) { hand(x, y, true); later(() => { hand(x, y, true, true); ripple(x, y); fn(); }, 260); later(() => hand(0, 0, false), 620); }
+function exit(kind) {
+  const d = () => S.drop;
+  if (kind === 'tap') whenReady(() => { hand(d().x, d().y, true); later(() => { hand(d().x, d().y, true, true); yes('tap'); }, 260); later(() => hand(0, 0, false), 620); });
+  if (kind === 'hold') whenReady(() => { const x = d().x, y = d().y; hand(x, y, true, true); d().press = { sx: x, sy: y, dx0: x, dy0: y, t: now, moved: false, held: false, pts: [] }; later(() => { if (d()) { d().press = null; holdDrop(d()); } hand(0, 0, false); }, DUR.hold); });
+  if (kind === 'drag') whenReady(() => { const x = d().x, y = d().y; hand(x, y, true, true); later(() => { d().state = 'drag'; S.script = { t0: now, dur: 650, fx: x, fy: y, tx: 205, ty: A.top + 14, vx: 0, vy: .3 }; }, 220); later(() => hand(0, 0, false), 1050); });
+  if (kind === 'fling') whenReady(() => { const x = d().x, y = d().y; hand(x, y, true, true); later(() => { d().state = 'drag'; S.script = { t0: now, dur: 130, fx: x, fy: y, tx: x + 64, ty: y - 22, vx: 1.5, vy: -.5 }; }, 200); later(() => hand(0, 0, false), 520); });
+  if (kind === 'agent') whenReady(() => tapAt(195, 818, () => keepOne('toucher l’agent')));
+  if (kind === 'outside') whenReady(() => tapAt(300, 380, () => keepAll('toucher en dehors')));
+  if (kind === 'close') whenReady(() => closeAgent('retour Android'));
+  if (kind === 'swipe') whenReady(() => { let k = 0; const go = () => { hand(290, 330 + k * 18, true, true); if (++k < 9) later(go, 22); else { closeAgent('glisser vers le bas'); later(() => hand(0, 0, false), 200); } }; go(); });
+  if (kind === 'yes' || kind === 'go' || kind === 'no') whenReady(() => typeInto(kind === 'yes' ? 'oui' : kind === 'go' ? 'vas-y' : 'non', () => submit(inp.value)));
+  if (kind === 'offyes') whenReady(() => { setNet(false); typeInto('oui', () => submit(inp.value)); });
+  if (kind === 'onyes') whenReady(() => { setNet(true); typeInto('oui', () => submit(inp.value)); });
+  if (kind === 'voice') whenReady(() => { hand(195, 818, true, true); finger = { x: 195, y: 818 }; startListen('vas-y'); later(() => { stopListen(); hand(0, 0, false); }, 1100); });
+  if (kind === 'undo') {
+    const go = (n) => { if (undoLive()) { const x = U.x, y = U.y; tapAt(x, y, () => doUndo('goutte touchée')); } else if (n < 90) later(() => go(n + 1), 100); };
+    go(0);
+  }
+}
+function reset() {
+  T.forEach(clearTimeout); T = [];
+  S.script = null; S.reqId++;
+  removeDrop(); U = null;
+  S.pending = null; S.queue = []; S.group = []; S.kept = []; S.question = null; S.toast = null; S.thinking = false; S.listening = false; S.phraseText = '';
+  if (S.open) { S.open = false; veil.classList.remove('on'); inp.blur(); }
+  inp.value = '';
+  RECIPES.forEach((r) => { r.deleted = false; });
+  buildField(true);
+  hand(0, 0, false);
+}
+function renderPanel() {
+  const sc = SCENARIOS[S.sc];
+  document.querySelectorAll('#scList button').forEach((b, i) => b.classList.toggle('sel', i === S.sc));
+  $('#scDec').textContent = sc.dec;
+  $('#scText').innerHTML = sc.text.map((t) => '<li>' + t + '</li>').join('');
+  const ex = $('#scExits'); ex.innerHTML = '';
+  const re = el('button', '', ex); re.textContent = '↻ rejouer'; re.onclick = () => play(S.sc);
+  sc.exits.forEach((x) => { const b = el('button', x[2] ? 'keep' : '', ex); b.textContent = x[0]; b.title = x[2] ? 'garde' : 'supprime ou agit'; b.onclick = () => exit(x[1]); });
+}
+SCENARIOS.forEach((s, i) => { const li = el('li', '', $('#scList')); const b = el('button', '', li); b.innerHTML = '<em>' + (i + 1) + '</em>' + s.title; b.onclick = () => play(i); });
+PHRASES.forEach((p) => { const li = el('li', '', $('#phrases')); const b = el('button', '', li); b.textContent = p; b.onclick = () => { if (S.thinking) return; typeInto(p, () => submit(inp.value)); }; });
+$('#net').addEventListener('change', (e) => setNet(e.target.checked));
+$('#lat').addEventListener('input', (e) => { S.latency = +e.target.value; $('#latOut').textContent = (S.latency / 1000).toFixed(1).replace('.', ',') + ' s'; });
+document.querySelectorAll('[data-theme]').forEach((b) => { b.onclick = () => applyTheme(b.dataset.theme); });
+$('#reset').onclick = () => { reset(); };
+$('#back').onclick = () => closeAgent('retour Android');
+function fit() { const k = Math.min(1, (innerHeight - 40) / H); phone.style.transform = 'scale(' + k + ')'; phoneBox.style.width = W * k + 'px'; phoneBox.style.height = H * k + 'px'; }
+addEventListener('resize', fit);
+applyTheme('night'); fit(); buildField(false); renderPanel();
+requestAnimationFrame((t) => { last = t; now = t; requestAnimationFrame(frame); });
+</script>
+</body>
+</html>

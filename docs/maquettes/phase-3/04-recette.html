@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooked · Phase 3 · 04 · Recette par l'agent</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<style>
+/* Maquette autonome (file://), JS vanilla. Matière, timings et couleurs repris de handoff/maquettes et src/design/tokens.ts. */
+*{box-sizing:border-box}
+body{margin:0;background:#E6E1D9;color:#2E1F16;font-family:'Outfit',system-ui,sans-serif}
+.page{display:flex;flex-wrap:wrap;gap:36px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
+.stage{position:relative;flex:none;width:calc(390px * var(--k,1));height:calc(844px * var(--k,1))}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;transform:scale(var(--k,1));border-radius:46px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 9px #141112,0 0 0 10px #3a3436,0 30px 80px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none;background:var(--bot);color:var(--ink)}
+.buzz{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);font-size:12px;font-weight:600;color:#7a6a5c;opacity:0;transition:opacity .4s;white-space:nowrap}
+.buzz.on{opacity:1}
+.phone.shake{animation:shake 180ms linear}
+.screen{position:absolute;inset:0;overflow:hidden;transition:transform 420ms cubic-bezier(.2,1,.3,1),opacity 300ms ease}
+.screen.hidden{visibility:hidden;pointer-events:none}
+.bg{position:absolute;inset:0;background:linear-gradient(180deg,var(--top) 0%,var(--bot) 100%);transition:background 1100ms}
+.aura{position:absolute;inset:-90px;filter:blur(72px);pointer-events:none}
+.ab{position:absolute;width:380px;height:380px;border-radius:50%;transition:background 1400ms ease}
+.void{position:absolute;inset:0}
+.layer{position:absolute;inset:0;pointer-events:none}
+.at{position:absolute;left:0;top:0;width:0;height:0}
+.ball{position:absolute;border-radius:50%}
+.bob{position:absolute;left:0;top:0;animation:floaty 6s ease-in-out infinite}
+.morph{animation:morph 9s ease-in-out infinite}
+.shv{position:absolute;left:0;top:0}
+.shv.go{animation:shiver 760ms cubic-bezier(.2,1.2,.3,1)}
+.hit{position:absolute;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none}
+.hit:focus-visible{outline:2px dotted currentColor;outline-offset:4px;border-radius:50%}
+.voice{font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 30}
+.eyebrow{font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+.title{position:absolute;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 72;font-weight:650;line-height:1.02;letter-spacing:-.01em;text-wrap:balance;pointer-events:none}
+.plabel{position:absolute;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-align:center;width:200px;margin-left:-100px;color:var(--ink);opacity:.92}
+.blab{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:650;line-height:1.05;color:#2A1A0C}
+.blab .w{font-size:10px;font-weight:700;color:#A3340C}
+.dlab{position:absolute;width:100px;height:84px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:1px;transition:opacity 400ms ease}
+.dlab b{font-size:12px;font-weight:600;line-height:1.1;color:var(--ink);text-shadow:var(--shadow)}
+.dlab i{font-style:normal;font-size:11px;font-weight:500;line-height:1.15;color:var(--sub);text-shadow:var(--shadow)}
+.reason{position:absolute;left:34px;right:34px;top:522px;margin:0;text-align:center;font-style:italic;font-size:17px;line-height:1.42;color:var(--ink);text-shadow:var(--shadow);animation:riseA 800ms cubic-bezier(.2,.9,.3,1) 160ms both}
+.band-bg{position:absolute;left:0;right:0;top:0;height:0;background:var(--band);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,#000 76%,transparent 100%);transition:height 420ms cubic-bezier(.2,1.2,.3,1);pointer-events:none}
+.band-text{position:absolute;left:22px;right:100px;top:44px;margin:0;font-size:17px;line-height:1.28;color:var(--ink);text-wrap:balance;pointer-events:none}
+.band-text.a{animation:riseA 420ms cubic-bezier(.2,1,.3,1) both}.band-text.b{animation:riseB 420ms cubic-bezier(.2,1,.3,1) both}
+.dots{display:flex;gap:4px}.dots span{height:5px;border-radius:3px;background:var(--ink);transition:width .3s,opacity .3s}
+.navdot{position:absolute;left:28px;top:20px;width:13px;height:13px;margin:-6.5px 0 0 -6.5px;border-radius:50%}
+.navdot::after{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;animation:seed 3.8s ease-in-out infinite}
+.veil{position:absolute;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity 300ms ease}
+.veil.on{opacity:1;pointer-events:auto}
+#agentOuter{position:absolute;left:-25px;top:765px;width:440px;height:280px;transition:transform 950ms cubic-bezier(.2,1.35,.3,1)}
+#agentOuter.open{transform:scale(1.05,1.08)}
+#agentOuter.near{transform:scale(1.12,1.2)}
+#agentOuter.listen{transform:translateY(-37px) scale(1.22,1.38)}
+.breath{position:absolute;inset:0;animation:breathe 5.5s ease-in-out infinite}
+.body{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--agent)}
+.think .body{animation:thinkPulse 1.3s ease-in-out infinite}
+.swirl{position:absolute;inset:-35%;background:var(--swirl);filter:blur(16px);opacity:0;transition:opacity 600ms ease;animation:spin 2.4s linear infinite}
+.think .swirl{opacity:1}
+.pills{position:absolute;left:16px;right:16px;top:614px;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;pointer-events:none}
+.pill{min-height:44px;padding:0 16px;display:flex;align-items:center;font-size:14px;font-weight:650;pointer-events:auto;cursor:pointer;animation:dropIn 500ms cubic-bezier(.2,1.4,.3,1) both,morph 7s ease-in-out infinite}
+#undo{position:absolute;left:172px;top:709px;width:46px;height:46px;border-radius:50%;background:var(--undo);color:var(--agentInk);display:grid;place-items:center;font-size:23px;font-weight:600;cursor:pointer;pointer-events:auto;animation:undoIn 620ms cubic-bezier(.2,1.5,.3,1) both}
+#undo .u{transition:transform 10s linear}
+#undo.sink{animation:undoOut 420ms cubic-bezier(.5,0,.7,.4) both}
+.field{position:absolute;left:26px;right:26px;top:668px;height:66px;resize:none;overflow:hidden;line-height:1.22;background:transparent;border:0;outline:0;padding:4px 0;text-align:center;font-family:'Fraunces',Georgia,serif;font-style:italic;font-variation-settings:'SOFT' 100;font-size:23px;color:var(--ink);caret-color:var(--accent);text-shadow:var(--shadow);display:none}
+.field.on{display:block}
+.said{position:absolute;left:30px;right:30px;top:706px;margin:0;text-align:center;font-style:italic;font-size:18px;line-height:1.3;color:var(--ink);text-shadow:var(--shadow);opacity:0;transition:opacity 400ms ease;pointer-events:none}
+.said.on{opacity:.9}.said.pulse{animation:ghost 2.6s ease-in-out infinite}
+.rip{position:absolute;width:220px;height:220px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 54%,var(--ripple) 63%,transparent 74%);animation:ripA 1100ms cubic-bezier(.15,.7,.3,1) both}
+.riploop{position:absolute;left:195px;top:820px;width:240px;height:240px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 54%,var(--ripple) 63%,transparent 74%);animation:ripLoop 1.6s ease-out infinite}
+.portal{position:absolute;width:40px;height:40px;border-radius:50%;pointer-events:none;animation:portal 560ms cubic-bezier(.5,0,.2,1) both;transition:opacity 320ms ease}
+.ember{position:absolute;border-radius:50%;background:#FF7A2E;filter:blur(10px);animation:ember 2.4s ease-in-out infinite}
+@keyframes morph{0%,100%{border-radius:52% 48% 46% 54%/50% 56% 44% 50%}25%{border-radius:45% 55% 57% 43%/57% 45% 55% 43%}50%{border-radius:57% 43% 47% 53%/43% 53% 47% 57%}75%{border-radius:47% 53% 55% 45%/53% 43% 57% 47%}}
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-4px)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,1.12)}}
+@keyframes thinkPulse{0%,100%{transform:scale(1,1)}50%{transform:scale(1.035,1.07)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes riseA{0%{opacity:0;transform:translateY(10px);filter:blur(6px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes riseB{0%{opacity:0;transform:translateY(10px);filter:blur(6px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes seed{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.22);opacity:1}}
+@keyframes ember{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:.85;transform:scale(1.15)}}
+@keyframes ghost{0%,100%{opacity:.55}50%{opacity:.95}}
+@keyframes dropIn{0%{transform:translateY(16px) scale(.4);opacity:0}70%{transform:translateY(-3px) scale(1.08);opacity:1}100%{transform:none;opacity:1}}
+@keyframes satPop{0%{transform:scale(0)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes shiver{0%{transform:none}15%{transform:scale(1.05,.95)}35%{transform:scale(.965,1.035)}55%{transform:scale(1.022,.98)}75%{transform:scale(.993,1.007)}100%{transform:none}}
+@keyframes undoIn{0%{transform:translateY(46px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes undoOut{0%{transform:none;opacity:1}100%{transform:translateY(50px) scale(.3);opacity:0}}
+@keyframes ripA{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@keyframes ripLoop{0%{transform:translate(-50%,-50%) scale(.5);opacity:.8}100%{transform:translate(-50%,-50%) scale(3.6);opacity:0}}
+@keyframes portal{0%{transform:translate(-50%,-50%) scale(.3)}100%{transform:translate(-50%,-50%) scale(46)}}
+@keyframes pop{0%{transform:scale(0)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:scale(var(--k,1))}25%{transform:scale(var(--k,1)) translateX(-1.5px)}75%{transform:scale(var(--k,1)) translateX(1.5px)}}
+@media (prefers-reduced-motion: reduce){.bob,.morph,.breath,.swirl,.navdot::after,.ember,.pill{animation:none!important}}
+/* Panneau de démo, hors du téléphone */
+.panel{width:390px;flex:none;font-size:13.5px;line-height:1.45}
+.panel h1{font-size:19px;margin:0 0 2px;font-weight:650}
+.panel .sub{color:#7a6a5c;margin:0 0 16px;font-size:12.5px}
+.panel h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a7868;margin:18px 0 8px;font-weight:700}
+.scn{display:flex;flex-direction:column;gap:4px}
+.scn button{all:unset;cursor:pointer;padding:7px 10px;border-radius:8px;display:flex;gap:10px;align-items:baseline}
+.scn button:hover{background:rgba(0,0,0,.05)}
+.scn button.on{background:#2E1F16;color:#F5EFE7}
+.scn .n{font-weight:700;min-width:34px;font-variant-numeric:tabular-nums}
+.info{background:rgba(255,255,255,.55);border-radius:10px;padding:10px 12px}
+.info .dec{font-weight:700;font-size:12px;color:#A0441E;margin-bottom:4px}
+.info p{margin:0 0 6px}.info .hap{color:#6b5a4a;font-size:12.5px;margin:0}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row label{min-width:150px;color:#5a4a3c}
+.row input[type=range]{flex:1}
+.row .v{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid #cdbfb0;border-radius:8px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:4px 10px;font-size:12.5px}
+.seg button.on{background:#2E1F16;color:#F5EFE7}
+.phr{display:flex;flex-direction:column;gap:2px}
+.phr button{all:unset;cursor:pointer;font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:14px;padding:2px 0;color:#4a3a2c}
+.phr button:hover{text-decoration:underline}
+.small{font-size:12px;color:#7a6a5c}
+.log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;max-height:230px;overflow:auto;background:rgba(255,255,255,.5);border-radius:10px;padding:8px 10px;white-space:pre-wrap}
+.log .h{color:#A0441E}.log .a{color:#2E6E9E}.log .x{color:#8a7868}
+.replay{all:unset;cursor:pointer;font-weight:650;font-size:12.5px;color:#A0441E;margin-top:6px;display:inline-block}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="stage">
+    <div class="phone" id="phone">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+          <filter id="gooPlat" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="12" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>
+          <filter id="gooHome" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>
+          <filter id="gooAgent" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="10" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>
+        </defs>
+      </svg>
+
+      <!-- Le plat : noyau en goo, satellites, gouttes accrochées, humeurs -->
+      <section class="screen" id="plat" aria-label="Le plat">
+        <div class="bg"></div>
+        <div class="aura" id="platAura"><div class="ab" style="left:10px;top:130px"></div><div class="ab" style="left:210px;top:470px"></div><div class="ab" style="left:70px;top:820px;width:430px;height:300px"></div></div>
+        <div class="void" id="platVoid"></div>
+        <div class="layer" id="platGlow" style="filter:blur(36px)"></div>
+        <div class="layer" id="platGoo" style="filter:url(#gooPlat)"></div>
+        <div class="layer" id="platFront"></div>
+      </section>
+
+      <!-- Chez toi et Au magasin : deux pages, gauche-droite -->
+      <section class="screen hidden" id="home" aria-label="Chez toi et au magasin">
+        <div class="bg"></div>
+        <div class="aura"><div class="ab" id="homeAura" style="left:40px;top:220px;width:420px;height:420px"></div><div class="ab" id="homeAmb" style="left:70px;top:860px;width:430px;height:300px"></div></div>
+        <div class="void" id="homeVoid"></div>
+        <div class="layer" id="strip" style="width:780px;transition:transform 420ms cubic-bezier(.2,1,.3,1)">
+          <div class="layer" id="homeGlow"></div>
+          <div class="layer" id="homeGoo" style="filter:url(#gooHome)"></div>
+          <div class="layer" id="homeFront"></div>
+        </div>
+      </section>
+
+      <div class="veil" id="veil" aria-label="Fermer l'agent"></div>
+
+      <!-- Le bandeau : ne dit qu'une chose à la fois, se tait sinon (D-073) -->
+      <div id="band" style="position:absolute;inset:0;pointer-events:none">
+        <div class="band-bg" id="bandBg"></div>
+        <div style="position:absolute;left:22px;top:18px;height:18px;display:flex;align-items:center;gap:10px">
+          <span class="dots" id="dots"><span></span><span></span></span>
+          <span class="eyebrow" id="eyebrow"></span>
+        </div>
+        <p class="band-text voice" id="bandText" role="status" aria-live="polite"></p>
+      </div>
+
+      <!-- Le point : un seul, même portail dans les deux sens (D-075) -->
+      <div class="hit" id="nav" role="button" style="transition:opacity 300ms ease;right:8px;top:6px;width:56px;height:60px;cursor:grab">
+        <span class="navdot" id="navDot"></span>
+        <span id="navLabel" style="position:absolute;left:0;right:0;top:36px;text-align:center;font-size:10.5px;font-weight:500;color:var(--sub)"></span>
+      </div>
+
+      <!-- L'agent : bulle, goutte de retour, gouttes de réponse et de suggestion -->
+      <div class="layer" id="agentGoo" style="filter:url(#gooAgent)">
+        <div id="agentOuter"><div class="breath"><div class="body"><div class="swirl"></div></div></div></div>
+        <div class="pills" id="pills"></div>
+      </div>
+      <div class="layer" id="agentFront">
+        <p class="said voice" id="said"></p>
+        <textarea class="field" id="field" rows="2" autocomplete="off" spellcheck="false" aria-label="Écrire à l'agent" enterkeyhint="send"></textarea>
+        <div class="hit" id="agentHit" role="button" aria-label="L'agent : touche pour écrire, maintiens pour parler" style="left:40px;top:768px;width:310px;height:76px;border-radius:50% 50% 0 0"></div>
+      </div>
+      <div class="layer" id="fx"></div>
+    </div>
+    <div class="buzz" id="buzz"></div>
+  </div>
+
+  <aside class="panel">
+    <h1>Recette par l'agent</h1>
+    <p class="sub">Maquette Phase 3 · 04 · écrire et corriger une recette (D-085, D-088, D-082)</p>
+    <h2>Scénarios</h2>
+    <div class="scn" id="scn"></div>
+    <h2>Ce que montre ce scénario</h2>
+    <div class="info" id="info"></div>
+    <h2>Réglages</h2>
+    <div class="row"><label>Réseau</label><span class="seg" id="segNet"><button data-v="1">en ligne</button><button data-v="0">hors ligne</button></span></div>
+    <div class="row"><label>Thème</label><span class="seg" id="segTheme"><button data-v="night">nuit</button><button data-v="milk">lait</button></span></div>
+    <div class="row"><label>Portail du résultat depuis</label><span class="seg" id="segPortal"><button data-v="point">le point</button><button data-v="agent">l'agent</button></span></div>
+    <div class="row"><label>Envoi de la phrase</label><span class="seg" id="segAuto"><button data-v="1">tout seul</button><button data-v="0">Entrée</button></span></div>
+    <div class="row"><label>Appel court (intention)</label><input type="range" id="latShort" min="0.4" max="4" step="0.1"><span class="v" id="latShortV"></span></div>
+    <div class="row"><label>Appel long (recette)</label><input type="range" id="latLong" min="2" max="12" step="0.5"><span class="v" id="latLongV"></span></div>
+    <h2>Écrire librement</h2>
+    <p class="small" style="margin:0 0 6px">Touche l'agent dans le téléphone et tape au clavier (le clavier Android n'est pas dessiné), puis Entrée. Maintenir l'agent dit la phrase du scénario. L'IA est simulée par une petite table :</p>
+    <div class="phr" id="phr"></div>
+    <h2>Journal (appels simulés et haptique)</h2>
+    <div class="log" id="log"></div>
+  </aside>
+</div>
+
+<script>
+'use strict';
+/* ---------- Données ---------- */
+const $ = (s) => document.querySelector(s);
+const TODAY = new Date(2026, 10, 16); // lundi 16/11
+const WEEK = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const G = (a, b, c, d) => `radial-gradient(circle at 42% 36%, ${a} 0%, ${b} 34%, ${c} 70%, ${d} 95%)`;
+const PLACE = { fridge: 'Frigo', cupboard: 'Placard', spices: 'Épices & sauces', basket: 'Corbeille', household: 'Ménage & salle de bain' };
+const AISLE = { produce: 'Fruits & légumes', dairy: 'Crèmerie', meat: 'Boucherie', grocery: 'Épicerie & boissons', household: 'Maison & hygiène' };
+const HOME_POOLS = { fridge: [140, 280], basket: [318, 250], cupboard: [104, 512], spices: [288, 494], household: [196, 660] };
+const STORE_POOLS = { produce: [104, 236], dairy: [284, 252], meat: [106, 424], grocery: [284, 440], household: [196, 606] };
+const SHELF = { meat: 3, dairy: 7, produce: 6, grocery: 300, household: 300 };
+
+const PRODUCTS = {
+  eggs: { name: 'Œufs', color: '#F2C14E', place: 'fridge', aisle: 'dairy', kw: ['oeuf'] },
+  lemon: { name: 'Citron', color: '#F0DC45', place: 'fridge', aisle: 'produce' },
+  cordonBleu: { name: 'Cordons bleus', short: 'Cordon bleu', color: '#D79A5C', place: 'fridge', aisle: 'meat' },
+  sausages: { name: 'Saucisses', color: '#E58F78', place: 'fridge', aisle: 'meat' },
+  thickCream: { name: 'Crème épaisse', short: 'Crème', color: '#F3ECDA', place: 'fridge', aisle: 'dairy', kw: ['creme'] },
+  bacon: { name: 'Lardons', color: '#E9A3A0', place: 'fridge', aisle: 'meat' },
+  carrots: { name: 'Carottes', color: '#F0883A', place: 'fridge', aisle: 'produce', kw: ['carotte'] },
+  redCurryPaste: { name: 'Pâte de curry rouge', short: 'Curry rouge', color: '#B5322B', place: 'fridge', aisle: 'grocery' },
+  mozza: { name: 'Mozza', color: '#F2EFE7', place: 'fridge', aisle: 'dairy', kw: ['mozzarella'] },
+  pastry: { name: 'Pâte brisée', color: '#E8CB8E', place: 'fridge', aisle: 'dairy' },
+  ham: { name: 'Jambon', color: '#F2B6B2', place: 'fridge', aisle: 'meat' },
+  chorizo: { name: 'Chorizo', color: '#C8452E', place: 'fridge', aisle: 'meat' },
+  steak: { name: 'Steak haché', short: 'Steak', color: '#B6503E', place: 'fridge', aisle: 'meat' },
+  greenBeans: { name: 'Haricots verts', short: 'Haricots', color: '#6FA64A', place: 'fridge', aisle: 'produce' },
+  tomatoes: { name: 'Tomates', color: '#E8553F', place: 'basket', aisle: 'produce', kw: ['tomate'] },
+  sweetPotato: { name: 'Patate douce', color: '#F08A3A', place: 'basket', aisle: 'produce' },
+  bananas: { name: 'Bananes', color: '#F2D35B', place: 'basket', aisle: 'produce', kw: ['banane'] },
+  pasta: { name: 'Pâtes', color: '#E7C66E', place: 'cupboard', aisle: 'grocery', staple: true, kw: ['penne'] },
+  rice: { name: 'Riz', color: '#EEE7D6', place: 'cupboard', aisle: 'grocery', staple: true },
+  lentils: { name: 'Lentilles', color: '#8F8C46', place: 'cupboard', aisle: 'grocery', staple: true, kw: ['lentille'] },
+  flour: { name: 'Farine', color: '#F6F0E2', place: 'cupboard', aisle: 'grocery', staple: true },
+  sugar: { name: 'Sucre', color: '#FBF8F1', place: 'cupboard', aisle: 'grocery', staple: true },
+  coffee: { name: 'Café', color: '#6B4429', place: 'cupboard', aisle: 'grocery', staple: true },
+  milk: { name: 'Lait', color: '#F4F1EA', place: 'cupboard', aisle: 'dairy', staple: true },
+  tortillas: { name: 'Tortillas', color: '#E3C07A', place: 'cupboard', aisle: 'grocery' },
+  smokedPaprika: { name: 'Paprika fumé', short: 'Paprika', color: '#C23B2C', place: 'spices', aisle: 'grocery', staple: true },
+  cumin: { name: 'Cumin', color: '#B87A30', place: 'spices', aisle: 'grocery', staple: true },
+  curry: { name: 'Curry madras', short: 'Curry', color: '#D9A21B', place: 'spices', aisle: 'grocery', staple: true },
+  soy: { name: 'Sauce soja salée', short: 'Soja', color: '#4E2C1A', place: 'spices', aisle: 'grocery', staple: true },
+  nutmeg: { name: 'Muscade', color: '#9C6B3E', place: 'spices', aisle: 'grocery', staple: true },
+  bayLeaf: { name: 'Laurier', color: '#7E9C4C', place: 'spices', aisle: 'grocery', staple: true },
+  laundry: { name: 'Lessive', color: '#9EC5F0', place: 'household', aisle: 'household' },
+  looRoll: { name: 'Papier toilette', short: 'PQ', color: '#E4EAF3', place: 'household', aisle: 'household' },
+  // Créés par l'agent avec le tiramisu (D-085 : les produits qui manquent au catalogue naissent dans la même action).
+  mascarpone: { name: 'Mascarpone', color: '#F7F2E3', place: 'fridge', aisle: 'dairy', hidden: true },
+  ladyFingers: { name: 'Biscuits cuillère', short: 'Biscuits', color: '#E9C98C', place: 'cupboard', aisle: 'grocery', hidden: true, kw: ['boudoir'] },
+};
+const RECIPES0 = {
+  lentilsSausages: { title: 'Lentilles-saucisses', short: 'Lentilles-saucisses', meals: 1, bg: G('#F6EDC9', '#C2BC72', '#7F7837', '#4A3F1C'), a1: '#9C9A3F', a2: '#7A4A22', ink: '#1E1A08', main: ['lentils', 'sausages'], oven: null },
+  chorizoCreamPasta: { title: 'Pâtes au chorizo et à la crème', short: 'Pâtes chorizo', meals: 1, bg: G('#FFE9D6', '#F7A262', '#D5532B', '#8A2A12'), a1: '#E86A3A', a2: '#9C3A18', ink: '#2A0E05', main: ['pasta', 'chorizo', 'thickCream'], oven: null },
+  quicheLorraine: { title: 'Quiche lorraine', short: 'Quiche lorraine', meals: 3, bg: G('#FFF8DC', '#F5D27A', '#DCA03E', '#8E5A1F'), a1: '#E9B44E', a2: '#9A6420', ink: '#2A1A05', main: ['pastry', 'bacon', 'eggs', 'thickCream'], oven: { temp: 180, low: false } },
+  steakGreenBeans: { title: 'Steak haché et haricots verts', short: 'Steak haricots', meals: 1, bg: G('#F2FBE4', '#BFDE8E', '#7BAE52', '#3F6E2E'), a1: '#8CC45E', a2: '#7A4A2E', ink: '#14220A', main: ['steak', 'greenBeans'], oven: null },
+};
+const TIRAMISU = {
+  title: 'Tiramisu', short: 'Tiramisu', meals: 4, ink: '#1E1008', a1: '#B98A5E', a2: '#5A3620', oven: null,
+  bg: 'radial-gradient(circle at 62% 26%, rgba(255,250,240,.95) 0%, rgba(255,250,240,0) 24%), radial-gradient(circle at 42% 38%, #F4E6CC 0%, #CFA77C 36%, #7C4F2E 72%, #3C2214 96%)',
+  main: ['mascarpone', 'ladyFingers', 'eggs', 'coffee'],
+  // Étapes au format D-064, d'où se calculent durée et équipement (D-085).
+  steps: [
+    { text: 'Jaunes, sucre et mascarpone au batteur.', visual: 'bowl', workSec: 480 },
+    { text: 'Blancs en neige ferme, incorporés doucement.', visual: 'bowl', workSec: 420 },
+    { text: 'Café froid, biscuits trempés, en couches.', visual: 'plate', workSec: 900 },
+    { text: 'Au frais.', visual: 'plate', timerSec: 14400, workSec: 0 },
+  ],
+};
+const MOODS = [{ label: 'Flemme', key: 'chorizoCreamPasta', x: 78, y: 690 }, { label: 'Léger', key: 'steakGreenBeans', x: 195, y: 664 }, { label: 'Gourmand', key: 'quicheLorraine', x: 312, y: 692 }];
+const SATS = [[62, 182, 36], [328, 172, 31]];
+const SLOTS = [[-82, 98], [0, 128], [82, 98]];
+const SLOT_MAP = { 1: [1], 2: [0, 2], 3: [0, 1, 2] };
+const DISH_COLOR = '#FFB547', DISH_GLOW = 'rgba(255,181,71,0.6)';
+const THEMES = {
+  night: { top: '#181011', bot: '#2A1911', amb: '#FF843C', aura: '#4A3A6A', auraStore: '#3A4A66', ink: '#F3EDF6', sub: '#C2BBD6', shadow: '0 1px 14px rgba(4,5,15,0.85)', band: 'rgba(14,11,22,0.84)', agent: 'radial-gradient(ellipse at 50% 26%, #E4FCFF 0%, #86E6FF 24%, #5B6CFF 56%, #3A1F8F 88%)', agentInk: '#0A0D2E', undo: 'radial-gradient(circle at 40% 30%, #E4FCFF 0%, #86E6FF 38%, #5B6CFF 100%)', swirl: 'conic-gradient(from 0deg, rgba(228,252,255,0) 0deg, rgba(228,252,255,.8) 50deg, rgba(91,108,255,0) 110deg, rgba(134,230,255,.7) 190deg, rgba(58,31,143,0) 250deg, rgba(255,255,255,.6) 310deg, rgba(228,252,255,0) 360deg)', accent: '#FFB27A', urgent: '#FFB27A', ripple: 'rgba(160,230,255,0.6)', scrim: 'rgba(5,6,14,0.6)', fridge: '#7FE6CF', fridgeGlow: 'rgba(127,230,207,0.55)', ghost: 'radial-gradient(circle at 38% 30%, #D9DBEA 0%, #7E83A8 80%)', clock: 'Lun. 19:45', glowOp: 0.9 },
+  milk: { top: '#F5EFE6', bot: '#EADAC0', amb: '#E2972F', aura: '#F2D6BE', auraStore: '#DCE4EE', ink: '#2E1F16', sub: '#62503F', shadow: '0 1px 12px rgba(243,236,226,0.95)', band: 'rgba(247,241,233,0.88)', agent: 'radial-gradient(ellipse at 50% 26%, #FFFFFF 0%, #FFE9DA 30%, #F7BA9E 66%, #E28A74 94%)', agentInk: '#3A2014', undo: 'radial-gradient(circle at 40% 30%, #FFFFFF 0%, #FFE9DA 40%, #F2A98C 100%)', swirl: 'conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,.9) 50deg, rgba(226,138,116,0) 110deg, rgba(247,186,158,.8) 190deg, rgba(226,138,116,0) 250deg, rgba(255,255,255,.7) 310deg, rgba(255,255,255,0) 360deg)', accent: '#A0441E', urgent: '#B4471A', ripple: 'rgba(214,120,92,0.5)', scrim: 'rgba(243,236,226,0.7)', fridge: '#2E9C86', fridgeGlow: 'rgba(46,156,134,0.4)', ghost: 'radial-gradient(circle at 38% 30%, #FFFFFF 0%, #CDBFB0 80%)', clock: 'Lun. 12:30', glowOp: 0.38 },
+};
+const HAPTIC = { toucher: 8, portail: [6, 30, 6], réponse: [6, 40, 12], question: [6, 30, 6], frémissement: [10, 20, 14], accroche: 6, annulé: [6, 40, 12], échec: [20, 60, 20], refus: 14, écoute: 6, proche: 8, ajout: 10 };
+
+/* ---------- État ---------- */
+let uid = 0;
+const S = {
+  theme: 'night', online: true, latShort: 1.2, latLong: 6, portalFrom: 'point', auto: true,
+  screen: 'home', page: 0, deck: [], recipes: {}, home: [], list: [],
+  agent: 'idle', thinkBand: null, toast: null, ask: null, undo: null, retry: null, scn: null, t0: performance.now(), k: 1,
+};
+let T = []; // minuteries de la scène, vidées à chaque scénario
+const later = (ms, fn) => { const id = setTimeout(fn, ms); T.push(id); return id; };
+const th = () => THEMES[S.theme];
+const P = (k) => PRODUCTS[k];
+const pname = (k, short) => (short && P(k).short) || P(k).name;
+const lower = (s) => s.charAt(0).toLowerCase() + s.slice(1);
+const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’]/g, "'").trim();
+const sec = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' s';
+const tf = (x, y, s = 1) => `translate(${x}px,${y}px) scale(${s})`;
+const shade = (hex, t) => { const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - t))); return `rgb(${c.join(',')})`; };
+const lum = (hex) => { const n = parseInt(hex.slice(1), 16); return (0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; };
+const dateIn = (days) => { const d = new Date(TODAY); d.setDate(d.getDate() + days); return `${d.getDate()}/${d.getMonth() + 1}`; };
+/** Quand finir un produit : aujourd'hui, demain, un jour de la semaine, puis « vers le 28/11 ». */
+const when = (days) => (days <= 0 ? 'aujourd’hui' : days === 1 ? 'demain' : days <= 6 ? WEEK[(TODAY.getDay() + days) % 7] : `vers le ${dateIn(days)}`);
+
+/* ---------- Journal et haptique simulés ---------- */
+function log(text, cls = '') {
+  const t = ((performance.now() - S.t0) / 1000).toFixed(1).replace('.', ',');
+  const line = document.createElement('div');
+  line.className = cls;
+  line.textContent = `+${t} s  ${text}`;
+  $('#log').prepend(line);
+}
+function buzz(name) {
+  log(`vibre : ${name}`, 'h');
+  try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(HAPTIC[name] || 8); } catch (e) { /* bureau : pas de vibreur */ }
+  const b = $('#buzz'); b.textContent = `vibre : ${name}`; b.classList.add('on');
+  const ph = $('#phone'); ph.classList.remove('shake'); void ph.offsetWidth; ph.classList.add('shake');
+  clearTimeout(buzz.t); buzz.t = setTimeout(() => b.classList.remove('on'), 1400);
+}
+
+/* ---------- Gestes : toucher, maintenir, glisser (pointer events) ---------- */
+function loc(e) { const r = $('#phone').getBoundingClientRect(); return { x: (e.clientX - r.left) / S.k, y: (e.clientY - r.top) / S.k }; }
+function press(el, h) {
+  el.addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); e.preventDefault();
+    const p0 = loc(e), t0 = performance.now();
+    let moved = false, held = false;
+    try { el.setPointerCapture(e.pointerId); } catch (err) { /* rien */ }
+    const ht = h.hold ? setTimeout(() => { if (!moved) { held = true; h.hold(p0); } }, h.holdMs || 380) : null;
+    const mv = (ev) => { const p = loc(ev); const dx = p.x - p0.x, dy = p.y - p0.y; if (!moved && Math.hypot(dx, dy) > 8) { moved = true; if (!held) clearTimeout(ht); } if (h.move) h.move(dx, dy, p, moved, held); };
+    const up = (ev) => {
+      el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up);
+      clearTimeout(ht);
+      const p = loc(ev), dx = p.x - p0.x, dy = p.y - p0.y, dt = performance.now() - t0;
+      if (held) { if (h.release) h.release(dx, dy, p); } else if (!moved && dt < 400) { if (h.tap) h.tap(p); } else if (h.end) h.end(dx, dy, p, dt);
+    };
+    el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  });
+  el.tabIndex = 0;
+  el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && h.tap) { e.preventDefault(); h.tap({ x: 195, y: 422 }); } });
+}
+function ripple(x, y, col) {
+  const r = document.createElement('div'); r.className = 'rip'; r.style.left = x + 'px'; r.style.top = y + 'px';
+  if (col) r.style.background = `radial-gradient(circle,transparent 54%,${col} 63%,transparent 74%)`;
+  $('#fx').appendChild(r); setTimeout(() => r.remove(), 1200);
+}
+
+/* ---------- Thème ---------- */
+function applyTheme() {
+  const t = th(), ph = $('#phone');
+  ['top', 'bot', 'ink', 'sub', 'shadow', 'band', 'agent', 'agentInk', 'undo', 'swirl', 'accent', 'ripple', 'scrim'].forEach((k) => ph.style.setProperty('--' + k, t[k]));
+  $('#platGlow').style.opacity = t.glowOp;
+  $('#homeAura').style.background = S.page ? t.auraStore : t.aura;
+  $('#homeAmb').style.background = t.amb;
+  $('.aura', $('#home')).style.opacity = S.theme === 'night' ? 0.78 : 0.5;
+  $('#platAura').style.opacity = S.theme === 'night' ? 0.78 : 0.5;
+}
+
+/* ---------- Chez toi et magasin ---------- */
+const radiusOf = (k, store) => (P(k).staple && !store ? 19 : 29);
+/** Tas d'un endroit : phyllotaxie puis quelques passes de collision, comme le champ de l'app (PHYSICS). */
+function pile(items, cx, cy, store) {
+  const pts = items.map((it, i) => { const a = i * 2.39996, d = 22 * Math.sqrt(i); return { it, r: radiusOf(it.key, store), x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d }; });
+  Array.from({ length: 140 }).forEach(() => {
+    pts.forEach((p) => { p.x += (cx - p.x) * 0.05; p.y += (cy - p.y) * 0.05; });
+    pts.forEach((a, i) => pts.slice(i + 1).forEach((b) => {
+      let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 0.01, min = a.r + b.r + 3;
+      if (d < min) { const push = (min - d) / 2; dx /= d; dy /= d; a.x -= dx * push; a.y -= dy * push; b.x += dx * push; b.y += dy * push; }
+    }));
+  });
+  const R = Math.max(...pts.map((p) => Math.hypot(p.x - cx, p.y - cy) + p.r));
+  return { pts, top: Math.min(...pts.map((p) => p.y - p.r)), R };
+}
+const ballBg = (col) => `radial-gradient(ellipse at 34% 22%, rgba(255,255,255,.85) 0 8%, rgba(255,255,255,0) 17%), radial-gradient(circle at 38% 32%, #FFFFFF 0%, ${col} 48%, ${shade(col, 0.22)} 100%)`;
+function buildHome() {
+  const goo = [], glow = [], front = [];
+  const draw = (items, pools, keyOf, label, ox, store) => {
+    Object.keys(pools).forEach((g) => {
+      const its = items.filter((it) => keyOf(it) === g);
+      if (!its.length) return;
+      const [cx, cy] = pools[g];
+      const { pts, top } = pile(its, cx + ox, cy, store);
+      front.push(`<div class="plabel" style="left:${cx + ox}px;top:${top - 24}px">${label[g]}</div>`);
+      pts.forEach((p, i) => {
+        const pr = P(p.it.key), d = p.r * 2, delay = (-(i * 1.3 + cx / 40)).toFixed(1);
+        const orange = !store && !pr.staple && p.it.days <= 2;
+        const pop = p.it.fresh ? 'animation:pop 620ms cubic-bezier(.2,1.5,.3,1) both;' : '';
+        if (orange) glow.push(`<div class="ember" style="left:${p.x - p.r}px;top:${p.y - p.r}px;width:${d}px;height:${d}px"></div>`);
+        goo.push(`<div class="at" style="transform:translate(${p.x}px,${p.y}px)"><div class="bob" style="animation-delay:${delay}s"><div class="ball" style="left:${-p.r}px;top:${-p.r}px;width:${d}px;height:${d}px;background:${ballBg(pr.color)};box-shadow:inset 0 0 0 1.5px ${orange ? th().urgent : shade(pr.color, 0.28)};${pop}"></div></div></div>`);
+        const ink = lum(pr.color) < 0.4 ? '#FFF4EA' : '#2A1A0C';
+        const fs = pr.staple && !store ? 8 : pname(p.it.key, true).length > 9 ? 10 : 11;
+        const why = store ? `${pname(p.it.key)}, à prendre, rayon ${lower(AISLE[pr.aisle])}` : `${pname(p.it.key)}, ${pr.staple ? 'en stock' : 'à finir ' + when(p.it.days)}`;
+        front.push(`<div class="at" style="transform:translate(${p.x}px,${p.y}px)"><div class="bob" style="animation-delay:${delay}s"><div class="hit blab" data-id="${p.it.id}" role="button" aria-label="${why}" style="left:${-Math.max(24, p.r)}px;top:${-Math.max(24, p.r)}px;width:${Math.max(48, d)}px;height:${Math.max(48, d)}px;color:${ink};${pop}"><span style="font-size:${fs}px">${pname(p.it.key, true)}</span>${orange ? `<span class="w">${when(p.it.days)}</span>` : ''}</div></div></div>`);
+        p.it.fresh = false;
+      });
+    });
+  };
+  draw(S.home, HOME_POOLS, (it) => P(it.key).place, PLACE, 0, false);
+  draw(S.list, STORE_POOLS, (it) => P(it.key).aisle, AISLE, 390, true);
+  $('#homeGoo').innerHTML = goo.join('');
+  $('#homeGlow').innerHTML = glow.join('');
+  $('#homeFront').innerHTML = front.join('');
+  $('#homeFront').querySelectorAll('[data-id]').forEach((el) => press(el, { tap: () => bubbleTap(+el.dataset.id) }));
+}
+function bubbleTap(id) {
+  buzz('toucher');
+  const it = S.home.find((i) => i.id === id);
+  if (it) {
+    const pr = P(it.key);
+    return say(pr.staple ? `${pr.name} · en stock. Tu en as presque toujours.` : `${pr.name} · à finir ${when(it.days)}. ${it.why || 'Tu me l’as dit le 14/11'}.`);
+  }
+  const li = S.list.find((i) => i.id === id);
+  if (li) say(`${pname(li.key)} · à prendre, rayon ${lower(AISLE[P(li.key).aisle])}. ${li.why || 'Tu as voulu le racheter'}.`);
+}
+function homeWhisper() {
+  if (S.screen !== 'home' || S.page !== 0) return null;
+  const urgent = S.home.filter((i) => !P(i.key).staple && i.days <= 2).sort((a, b) => a.days - b.days);
+  return urgent.length ? `À finir vite : ${urgent.map((i) => `${lower(pname(i.key))} ${when(i.days)}`).join(' et ')}.` : null;
+}
+function setPage(p) {
+  S.page = Math.max(0, Math.min(1, p));
+  const s = $('#strip'); s.style.transition = ''; s.style.transform = `translateX(${-390 * S.page}px)`;
+  applyTheme(); renderBand();
+}
+
+/* ---------- Le plat ---------- */
+/** Gouttes accrochées (D-049, D-067) : orange d'abord, puis ce qui manque (pâle), puis le reste ; trois au plus. */
+function dropsFor(key) {
+  const R = S.recipes[key];
+  const all = R.main.map((k) => {
+    const it = S.home.find((i) => i.key === k);
+    if (it || P(k).staple) return { k, kind: 'present', orange: !!it && !P(k).staple && it.days <= 2, it };
+    return { k, kind: 'missing', listed: S.list.find((l) => l.key === k) };
+  });
+  return [...all.filter((d) => d.orange), ...all.filter((d) => d.kind === 'missing'), ...all.filter((d) => d.kind === 'present' && !d.orange)].slice(0, 3);
+}
+function dishReason(key) {
+  const ds = dropsFor(key), R = S.recipes[key];
+  const orange = ds.filter((d) => d.orange).map((d) => `${lower(pname(d.k))} ${when(d.it.days)}`);
+  const missing = R.main.filter((k) => !S.home.find((i) => i.key === k) && !P(k).staple).map((k) => lower(pname(k)));
+  const parts = [orange.length ? `À finir vite : ${orange.join(' et ')}.` : '', missing.length ? `Il te manque : ${missing.join(' et ')}.` : ''].filter(Boolean);
+  return parts.length ? parts.join(' ') : 'Tu as tout ce qu’il faut.';
+}
+function dropLook(d) {
+  if (d.kind === 'present') {
+    if (d.orange) return { bg: 'radial-gradient(circle at 38% 30%, #FFE2C8 0%, #FF7A2E 58%, #D9480F 100%)', s: 1, note: `à finir ${when(d.it.days)}`, noteCol: th().urgent };
+    return { bg: `radial-gradient(circle at 38% 30%, #FFFFFF 0%, ${P(d.k).color} 72%)`, s: 0.8, note: d.it && !P(d.k).staple ? when(d.it.days) : lower(PLACE[P(d.k).place]), noteCol: '' };
+  }
+  if (d.listed) return { bg: 'radial-gradient(circle at 38% 30%, #E6FFF8 0%, #5FCFB8 80%)', s: 0.8, note: 'sur ta liste', noteCol: th().fridge };
+  return { bg: th().ghost, s: 0.8, note: 'manque', noteCol: '' };
+}
+function buildPlat(opts = {}) {
+  const t = th(), [ck, ...sk] = S.deck, R = S.recipes[ck];
+  const ab = $('#platAura').children; ab[0].style.background = R.a1; ab[1].style.background = R.a2; ab[2].style.background = t.amb;
+  const goo = [], glow = [], front = [];
+  sk.forEach((k, i) => {
+    const [x, y, r] = SATS[i], rc = S.recipes[k], delay = (-(i + 1) * 1.3).toFixed(1);
+    glow.push(`<div class="ball" style="left:${x - r * 1.5}px;top:${y - r * 1.5}px;width:${r * 3}px;height:${r * 3}px;background:${rc.a1};opacity:.7"></div>`);
+    goo.push(`<div class="at" style="transform:translate(${x}px,${y}px)"><div class="bob" style="animation-delay:${delay}s"><div class="ball morph" style="left:${-r}px;top:${-r}px;width:${2 * r}px;height:${2 * r}px;background:${rc.bg};animation-delay:${delay}s"></div></div></div>`);
+    front.push(`<div class="hit" data-sat="${k}" role="button" aria-label="Autre idée : ${rc.title}." style="left:${x - 50}px;top:${y - Math.max(r, 24)}px;width:100px;height:${Math.max(r, 24) * 2 + 34}px;display:flex;align-items:flex-end;justify-content:center"><span style="font-size:12.5px;font-weight:500;line-height:1.2;text-align:center;color:var(--sub);text-shadow:var(--shadow)">${rc.short}</span></div>`);
+  });
+  glow.push(`<div class="ball" style="left:75px;top:210px;width:240px;height:240px;background:${R.a1}"></div>`);
+  const born = opts.born ? 'transform:translate(195px,330px) scale(.55);opacity:0;' : 'transform:translate(195px,330px);';
+  goo.push(`<div class="at" id="dishB" style="${born}"><div class="bob" style="animation-duration:7s"><div class="shv" id="coreShv"><div class="ball morph" style="left:-120px;top:-120px;width:240px;height:240px;background:${R.bg}"></div></div></div><div id="dropsB"></div></div>`);
+  MOODS.forEach((m, i) => {
+    const rc = S.recipes[m.key], delay = (-i * 1.7).toFixed(1);
+    goo.push(`<div class="at" style="transform:translate(${m.x}px,${m.y}px)"><div class="bob" style="animation-delay:${delay}s"><div class="ball morph" style="left:-42px;top:-42px;width:84px;height:84px;background:${rc.bg};animation-duration:7s;animation-delay:${delay}s"></div></div></div>`);
+    front.push(`<div class="at" style="transform:translate(${m.x}px,${m.y}px)"><div class="bob" style="animation-delay:${delay}s"><div class="hit" data-mood="${i}" role="button" aria-label="Humeur ${m.label} : ${rc.title}." style="left:-42px;top:-42px;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:600;color:${rc.ink}">${m.label}</div></div></div>`);
+  });
+  const ts = R.title.length > 22 ? 22 : 26;
+  front.push(`<div class="at" id="dishF" style="${born}"><div class="hit" id="coreHit" role="button" aria-label="${R.title}. ${dishReason(ck)}" style="left:-116px;top:-116px;width:232px;height:232px;border-radius:50%;cursor:grab"></div><div class="shv" id="titleShv"><div class="title" style="left:-86px;width:172px;top:${-ts * 1.1}px;font-size:${ts}px;color:${R.ink}">${R.title.replace(/-/g, '-​')}</div></div><div id="dropsF"></div></div>`);
+  front.push(`<p class="reason voice" id="reason">${dishReason(ck)}</p>`);
+  $('#platGoo').innerHTML = goo.join('');
+  $('#platGlow').innerHTML = glow.join('');
+  $('#platFront').innerHTML = front.join('');
+  syncDrops({ pop: opts.born || opts.pop, arrive: opts.arrive });
+  if (opts.born) requestAnimationFrame(() => requestAnimationFrame(() => ['#dishB', '#dishF'].forEach((s) => { const e = $(s); e.style.transition = 'transform 700ms cubic-bezier(.2,1.35,.3,1), opacity 260ms ease'; e.style.transform = tf(195, 330); e.style.opacity = 1; })));
+  $('#platFront').querySelectorAll('[data-sat]').forEach((el) => press(el, { tap: () => { buzz('toucher'); toCenter(el.dataset.sat); } }));
+  $('#platFront').querySelectorAll('[data-mood]').forEach((el) => press(el, { tap: () => { const m = MOODS[+el.dataset.mood]; buzz('toucher'); if (S.deck[0] === m.key) return say(`${m.label} : c’est déjà celui-là.`); toCenter(m.key); say(`${m.label} : je change le plat.`); } }));
+  coreGestures();
+}
+/** Met à jour les gouttes en place : celles qui restent glissent vers leur nouvelle place, une nouvelle peut monter de l'agent. */
+function syncDrops(opts = {}) {
+  const bL = $('#dropsB'), fL = $('#dropsF');
+  if (!bL) return;
+  const ds = dropsFor(S.deck[0]), slots = SLOT_MAP[ds.length] || [];
+  const keep = new Set(ds.map((d) => d.k));
+  bL.querySelectorAll('[data-k]').forEach((e) => {
+    if (keep.has(e.dataset.k)) return;
+    const f = fL.querySelector(`[data-k="${e.dataset.k}"]`);
+    if (opts.leave === e.dataset.k) { e.style.transition = 'transform 520ms cubic-bezier(.5,0,.7,.4)'; e.style.transform = tf(0, 450, 0.3); if (f) f.style.opacity = 0; setTimeout(() => { e.remove(); if (f) f.remove(); }, 540); } else { e.remove(); if (f) f.remove(); }
+  });
+  ds.forEach((d, i) => {
+    const [x, y] = SLOTS[slots[i]], look = dropLook(d);
+    let b = bL.querySelector(`[data-k="${d.k}"]`), f = fL.querySelector(`[data-k="${d.k}"]`);
+    const fresh = !b;
+    if (fresh) {
+      b = document.createElement('div'); b.className = 'at'; b.dataset.k = d.k;
+      b.innerHTML = '<div class="ball" style="left:-22px;top:-22px;width:44px;height:44px"></div>';
+      f = document.createElement('div'); f.className = 'hit dlab'; f.dataset.k = d.k; f.setAttribute('role', 'button'); f.innerHTML = '<b></b><i></i>';
+      bL.appendChild(b); fL.appendChild(f);
+      press(f, { tap: () => dropTap(d.k) });
+      if (opts.arrive === d.k) { b.style.transform = tf(0, 450, 0.4); f.style.opacity = 0; }
+      else if (opts.pop) { b.firstChild.style.animation = `satPop 760ms cubic-bezier(.2,1.5,.3,1) ${260 + i * 120}ms both`; f.style.opacity = 0; setTimeout(() => { f.style.opacity = 1; }, 420 + i * 120); }
+    }
+    b.firstChild.style.background = look.bg;
+    f.querySelector('b').textContent = pname(d.k, true);
+    const note = f.querySelector('i'); note.textContent = look.note; note.style.color = look.noteCol;
+    f.setAttribute('aria-label', d.kind === 'missing' ? (d.listed ? `${pname(d.k)}, sur ta liste.` : `${pname(d.k)}, il te manque.`) : `${pname(d.k)}, ${look.note}.`);
+    f.style.left = x - 50 + 'px'; f.style.top = y - 24 + 'px';
+    const go = () => { b.style.transition = opts.arrive === d.k ? 'transform 950ms cubic-bezier(.2,1.25,.3,1)' : 'transform 560ms cubic-bezier(.2,1.35,.3,1)'; b.style.transform = tf(x, y, look.s); };
+    if (fresh && opts.arrive === d.k) { requestAnimationFrame(() => requestAnimationFrame(go)); setTimeout(() => { f.style.opacity = 1; buzz('accroche'); ripple(195 + x, 330 + y, P(d.k).color); }, 950); } else go();
+  });
+  const rs = $('#reason'); if (rs) rs.textContent = dishReason(S.deck[0]);
+  const ch = $('#coreHit'); if (ch) ch.setAttribute('aria-label', `${S.recipes[S.deck[0]].title}. ${dishReason(S.deck[0])}`);
+}
+function dropTap(k) {
+  buzz('toucher');
+  const d = dropsFor(S.deck[0]).find((x) => x.k === k);
+  if (!d) return;
+  if (d.kind === 'present') return say(P(k).staple ? `${pname(k)} · en stock, ${lower(PLACE[P(k).place])}.` : `${pname(k)} · à finir ${when(d.it.days)}. ${d.it.why || 'Tu me l’as dit le 14/11'}.`);
+  if (d.listed) {
+    if (d.listed.source !== 'recipe') return say(`${pname(k)} : déjà sur ta liste.`);
+    S.list = S.list.filter((l) => l !== d.listed); buildHome(); syncDrops(); return say(`${pname(k)} : retiré des courses.`);
+  }
+  S.list.push({ id: ++uid, key: k, source: 'recipe', why: `Pour ${lower(S.recipes[S.deck[0]].short)}`, fresh: true });
+  buildHome(); syncDrops(); say(`${pname(k)} : ajouté aux courses, rayon ${lower(AISLE[P(k).aisle])}.`);
+}
+/** Toucher le plat, ou l'amener vers l'agent : il frémit, la cuisine arrive en Phase 4 (D-085, D-056). */
+function coreGestures() {
+  const hit = $('#coreHit');
+  let near = false;
+  const place = (dx, dy, anim) => ['#dishB', '#dishF'].forEach((s) => { const e = $(s); e.style.transition = anim ? 'transform 640ms cubic-bezier(.2,1.4,.3,1)' : 'none'; e.style.transform = tf(195 + dx, 330 + dy); });
+  press(hit, {
+    tap: (p) => { ripple(p.x, p.y); shiver(); buzz('frémissement'); say('La cuisine pas à pas arrive bientôt.'); },
+    move: (dx, dy, p, moved) => {
+      if (!moved) return;
+      place(dx, dy > 0 ? dy * 0.55 : dy * 0.8, false);
+      const isNear = p.y > 844 - 130 && Math.abs(p.x - 195) < 160;
+      if (isNear !== near) { near = isNear; $('#agentOuter').classList.toggle('near', near); if (near) buzz('proche'); }
+    },
+    end: () => {
+      place(0, 0, true); $('#agentOuter').classList.remove('near');
+      if (near) { near = false; setTimeout(() => { shiver(); buzz('frémissement'); say('La cuisine pas à pas arrive bientôt.'); }, 260); }
+    },
+  });
+}
+function shiver(edited) {
+  ['#coreShv', '#titleShv'].forEach((s) => { const e = $(s); if (!e) return; e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); });
+  if (edited) { ripple(195, 330, S.recipes[S.deck[0]].a1); setTimeout(() => ripple(195, 330, S.recipes[S.deck[0]].a1), 220); }
+}
+function toCenter(key) {
+  if (S.deck[0] === key) return;
+  S.deck = [key, ...S.deck.filter((k) => k !== key)].slice(0, 3);
+  buildPlat({ born: true });
+}
+
+/* ---------- Écrans, point et portail ---------- */
+function showScreen(name) {
+  S.screen = name;
+  const home = $('#home'), plat = $('#plat');
+  home.style.transition = 'none'; home.style.transform = ''; home.style.opacity = 1;
+  home.classList.toggle('hidden', name !== 'home'); plat.classList.toggle('hidden', name !== 'plat');
+  renderNav(); renderBand();
+}
+function renderNav() {
+  const t = th(), toHome = S.screen === 'plat', dot = $('#navDot');
+  dot.style.background = toHome ? t.fridge : DISH_COLOR;
+  dot.style.boxShadow = `0 0 16px 6px ${toHome ? t.fridgeGlow : DISH_GLOW}`;
+  $('#navLabel').textContent = toHome ? 'chez toi' : 'plat';
+  $('#nav').setAttribute('aria-label', toHome ? 'Chez toi. Touche, ou tire le point vers le centre.' : 'Le plat. Touche, ou tire le point vers le centre.');
+}
+function portal(color, x, y, cb) {
+  const d = document.createElement('div'); d.className = 'portal';
+  d.style.left = x + 'px'; d.style.top = y + 'px';
+  d.style.background = `radial-gradient(circle, ${color} 0%, ${th().bot} 62%)`;
+  $('#fx').appendChild(d); buzz('portail');
+  setTimeout(cb, 480);
+  setTimeout(() => { d.style.opacity = 0; }, 600);
+  setTimeout(() => d.remove(), 980);
+}
+function navGo(x = 352, y = 28) {
+  if (S.screen === 'plat') portal(th().fridge, x, y, () => { setPage(0); showScreen('home'); });
+  else portal(DISH_COLOR, x, y, () => showScreen('plat'));
+}
+/** Va au plat avec cette recette au centre ; le portail part du point (D-075) ou de l'agent (réglage de démo). */
+function goToPlatWith(key, then) {
+  const prev = S.deck.slice();
+  S.deck = [key, ...S.deck.filter((k) => k !== key)].slice(0, 3);
+  if (S.screen === 'plat') {
+    if (prev[0] !== key) { buildPlat({ born: true }); later(760, then); } else then();
+  } else {
+    const [x, y] = S.portalFrom === 'agent' ? [195, 790] : [352, 28];
+    portal(DISH_COLOR, x, y, () => { showScreen('plat'); buildPlat({ born: true }); later(780, then); });
+  }
+  return prev;
+}
+
+/* ---------- Le bandeau ---------- */
+function say(text, opts = {}) {
+  clearTimeout(say.t);
+  S.toast = { text, italic: !!opts.italic };
+  renderBand();
+  if (!opts.persist) say.t = setTimeout(() => { S.toast = null; renderBand(); }, opts.ms || Math.max(4800, text.split(' ').length * 420));
+}
+function renderBand() {
+  const txt = S.toast ? S.toast.text : S.thinkBand || (S.screen === 'home' ? homeWhisper() : null);
+  const italic = S.toast ? S.toast.italic : true;
+  const p = $('#bandText');
+  if (p.dataset.t !== (txt || '')) {
+    p.dataset.t = txt || ''; p.textContent = txt || '';
+    p.className = `band-text voice ${p.classList.contains('a') ? 'b' : 'a'}`;
+  }
+  p.style.fontStyle = italic ? 'italic' : 'normal'; p.style.fontWeight = italic ? 400 : 500;
+  $('#bandBg').style.height = txt ? `${44 + p.offsetHeight + 28}px` : '0px';
+  const home = S.screen === 'home';
+  $('#dots').style.display = home ? 'flex' : 'none';
+  const ds = $('#dots').children; ds[0].style.width = S.page ? '5px' : '18px'; ds[1].style.width = S.page ? '18px' : '5px';
+  ds[0].style.opacity = S.page ? 0.4 : 1; ds[1].style.opacity = S.page ? 1 : 0.4;
+  $('#eyebrow').textContent = home ? (S.page ? 'Au magasin' : 'Chez toi') : th().clock;
+}
+
+/* ---------- L'agent ---------- */
+function setAgent(state) {
+  S.agent = state;
+  const o = $('#agentOuter');
+  o.classList.toggle('open', state === 'open'); o.classList.toggle('listen', state === 'listen'); o.classList.toggle('think', state === 'think');
+  $('#veil').classList.toggle('on', state === 'open');
+  $('#field').classList.toggle('on', state === 'open');
+  $('#nav').style.pointerEvents = state === 'open' ? 'none' : 'auto';
+  $('#nav').style.opacity = state === 'open' ? 0.3 : 1;
+  const said = $('#said');
+  said.classList.toggle('on', state === 'think' || state === 'listen');
+  said.classList.toggle('pulse', state === 'think');
+  document.querySelectorAll('.riploop').forEach((r) => r.remove());
+  if (state === 'listen') ['0s', '0.8s'].forEach((d) => { const r = document.createElement('div'); r.className = 'riploop'; r.style.animationDelay = d; $('#fx').appendChild(r); });
+  renderPills();
+}
+function openAgent(prefill = '') {
+  setAgent('open');
+  const f = $('#field'); f.value = prefill; f.focus();
+  renderPills();
+}
+function closeAgent() {
+  if (S.agent !== 'open') return;
+  $('#field').blur(); setAgent('idle');
+  if (S.ask) { const a = S.ask; later(5000, () => { if (S.ask === a && S.agent !== 'open') { S.ask = null; S.toast = null; renderBand(); } }); }
+}
+/** Gouttes au-dessus de l'agent : réponse à une question (couleur de l'agent) ou suggestion de produit (couleur du produit). */
+function renderPills() {
+  const box = $('#pills'); box.innerHTML = '';
+  if (S.agent !== 'open') return;
+  if (S.ask) {
+    S.ask.options.forEach((o) => box.appendChild(pill(o.label, th().undo, th().agentInk, `Réponse : ${o.label}`, () => { buzz('toucher'); answerAsk(o.key); })));
+    return;
+  }
+  suggestions($('#field').value).forEach((k) => box.appendChild(pill(pname(k), `radial-gradient(circle at 38% 30%, #FFFFFF 0%, ${P(k).color} 85%)`, lum(P(k).color) < 0.4 ? '#FFF4EA' : '#2A1A0C', `Ajouter ${pname(k)}`, () => { buzz('ajout'); $('#field').value = ''; addProduct(k); renderPills(); })));
+}
+function pill(label, bg, ink, aria, tap) {
+  const e = document.createElement('div'); e.className = 'pill'; e.textContent = label; e.style.background = bg; e.style.color = ink;
+  e.setAttribute('role', 'button'); e.setAttribute('aria-label', aria); press(e, { tap }); return e;
+}
+/** Le matcher local : le mot en cours de frappe, au début d'un nom ou d'un mot-clé (D-084, sans appel au modèle). */
+function suggestions(text) {
+  const w = norm(text).split(/[^a-z']+/).filter(Boolean).pop() || '';
+  if (w.length < 3) return [];
+  return Object.keys(PRODUCTS).filter((k) => !P(k).hidden && [P(k).name, ...(P(k).kw || [])].some((n) => norm(n).startsWith(w))).slice(0, 3);
+}
+/** Produit connu seul (« carottes ») : le pré-filtre l'ajoute là où tu es, sans modèle, même hors ligne. */
+function knownProduct(text) {
+  const n = norm(text).replace(/^(des |du |de la |de l'|les |le |la |un |une )/, '');
+  return Object.keys(PRODUCTS).find((k) => !P(k).hidden && [P(k).name, P(k).short, ...(P(k).kw || [])].filter(Boolean).some((x) => { const m = norm(x); return n === m || n === m + 's' || n + 's' === m; }));
+}
+function addProduct(k) {
+  const store = S.screen === 'home' && S.page === 1;
+  const pr = P(k);
+  if (store) {
+    if (S.list.find((l) => l.key === k)) return say(`${pname(k, true)} : déjà sur ta liste.`);
+    const it = { id: ++uid, key: k, why: 'Tu me l’as dit le 16/11', fresh: true }; S.list.push(it);
+    say(`${pname(k, true)} → ${lower(AISLE[pr.aisle])}.`);
+    setUndo(() => { S.list = S.list.filter((x) => x !== it); buildHome(); });
+  } else {
+    const it = { id: ++uid, key: k, days: SHELF[pr.aisle], why: 'Tu me l’as dit le 16/11', fresh: true }; S.home.push(it);
+    const was = S.list.find((l) => l.key === k); S.list = S.list.filter((l) => l.key !== k);
+    say(was ? `${pname(k, true)} → ${lower(PLACE[pr.place])}. Je l’ai retiré de ta liste.` : `${pname(k, true)} → ${lower(PLACE[pr.place])}.`);
+    setUndo(() => { S.home = S.home.filter((x) => x !== it); if (was) S.list.push(was); buildHome(); if (S.screen === 'plat') syncDrops(); });
+  }
+  log(`pré-filtre : produit seul « ${pname(k)} », sans appel au modèle`, 'x');
+  buildHome(); if (S.screen === 'plat') syncDrops();
+}
+/** La goutte de retour (D-082) : 10 s au-dessus de l'agent, annule toute la dernière action, sur n'importe quelle page. */
+function setUndo(fn) {
+  clearUndo(true);
+  const u = { fn };
+  S.undo = u;
+  const e = document.createElement('div'); e.id = 'undo'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', 'Annuler la dernière action de l’agent');
+  e.innerHTML = '<span class="u">↺</span>';
+  $('#agentGoo').appendChild(e);
+  press(e, { tap: () => doUndo() });
+  requestAnimationFrame(() => requestAnimationFrame(() => { const s = e.querySelector('.u'); if (s) s.style.transform = 'scale(.72)'; }));
+  u.timer = setTimeout(() => { if (S.undo === u) clearUndo(); }, 10000);
+}
+function clearUndo(now) {
+  const e = $('#undo');
+  if (S.undo) clearTimeout(S.undo.timer);
+  S.undo = null;
+  if (!e) return;
+  e.id = ''; if (now) return e.remove();
+  e.classList.add('sink'); setTimeout(() => e.remove(), 440);
+}
+function doUndo() {
+  if (!S.undo) return;
+  const fn = S.undo.fn; clearUndo(); fn();
+  buzz('annulé'); say('Annulé.'); log('annulation : agentActions restaure l’état d’avant', 'a');
+}
+
+/* ---------- Envoi et IA simulée ---------- */
+function send(raw) {
+  const text = raw.trim();
+  if (!text) return closeAgent();
+  const n = norm(text);
+  if (S.undo && /^(annule|laisse tomber|undo)\b/.test(n)) { $('#field').value = ''; closeAgent(); log('pré-filtre : « annule », sans appel au modèle', 'x'); return doUndo(); }
+  if (S.ask) { const o = S.ask.options.find((x) => n.includes(x.match)); if (o) { $('#field').value = ''; return answerAsk(o.key); } }
+  const k = knownProduct(text);
+  if (k) { $('#field').value = ''; addProduct(k); return renderPills(); }
+  if (!S.online) { buzz('refus'); log('hors ligne : phrase refusée, le texte reste dans le champ', 'x'); return say('Il me faut du réseau pour ça. Ta phrase t’attend.'); }
+  S.ask = null;
+  $('#field').value = '';
+  think(text);
+  const intent = route(n);
+  ({ write: runWrite, writeFail: runWriteFail, oven: runOven, addIngredient: runAddIngredient, unknown: runUnknown })[intent.kind](intent, text);
+}
+function route(n) {
+  if (/recette/.test(n) && /(ajoute|ecris|nouvelle|enregistre)/.test(n)) {
+    if (/tiramisu/.test(n)) return { kind: 'write' };
+    if (/blanquette/.test(n)) return { kind: 'writeFail', name: 'la blanquette' };
+    return { kind: 'unknown' };
+  }
+  if (/carotte/.test(n) && /lentille/.test(n)) return { kind: 'addIngredient', recipe: 'lentilsSausages', product: 'carrots' };
+  const m = n.match(/(\d{2,3}) ?(°|degre|deg)/);
+  if (m || /\bfour\b/.test(n)) return { kind: 'oven', temp: m ? +m[1] : null, low: /\bbas\b/.test(n), named: /quiche/.test(n) ? 'quicheLorraine' : null };
+  return { kind: 'unknown' };
+}
+function think(text) {
+  setAgent('think');
+  $('#said').textContent = `« ${text} »`;
+  $('#said').style.top = S.screen === 'plat' ? '584px' : ''; // sur le plat, au-dessus des humeurs
+  const where = S.screen === 'plat' ? `plat (${lower(S.recipes[S.deck[0]].title)} au centre)` : S.page ? 'magasin' : 'chez toi';
+  log(`→ agent:ask « ${text} » · écran : ${where}`, 'a');
+}
+function endThink() { S.thinkBand = null; setAgent('idle'); $('#said').textContent = ''; renderBand(); }
+const ms = (s) => Math.round(s * 1000);
+
+/** Écrire une recette : deux appels (D-085). Le premier, rapide, donne le titre au bandeau (D-088). */
+function runWrite() {
+  const a = ms(S.latShort), b = ms(S.latLong);
+  later(a, () => { S.thinkBand = 'J’écris le tiramisu.'; renderBand(); log(`← appel 1 · intention writeRecipe · titre « Tiramisu » · ${sec(a)}`, 'a'); });
+  later(a + b, () => {
+    log(`← appel 2 · recette au format D-064 · validateRecipe ok · ${sec(b)}`, 'a');
+    log('agentActions : recette tiramisu ; produits mascarpone et biscuits cuillère créés', 'a');
+    endThink(); buzz('réponse');
+    S.recipes.tiramisu = JSON.parse(JSON.stringify(TIRAMISU));
+    P('mascarpone').hidden = false; P('ladyFingers').hidden = false;
+    const prev = goToPlatWith('tiramisu', () => {
+      say(recipeSummary(S.recipes.tiramisu), { ms: 9000 });
+      setUndo(() => {
+        P('mascarpone').hidden = true; P('ladyFingers').hidden = true;
+        S.list = S.list.filter((l) => !['mascarpone', 'ladyFingers'].includes(l.key));
+        const restore = () => { delete S.recipes.tiramisu; S.deck = prev; buildPlat({ born: true }); buildHome(); };
+        if (S.screen === 'plat' && S.deck[0] === 'tiramisu') dissolve(restore); else restore();
+      });
+    });
+  });
+}
+/** Repas, durée et équipement, calculés des étapes (D-085) : travail actif, puis l'attente longue à part. */
+function recipeSummary(r) {
+  const work = Math.round(r.steps.reduce((s, x) => s + (x.workSec || 0), 0) / 60 / 5) * 5;
+  const wait = r.steps.filter((x) => (x.timerSec || 0) >= 3600).map((x) => `${x.timerSec / 3600} h au frais`);
+  return `Pour ${r.meals} repas. ${work} min${wait.length ? `, puis ${wait.join(', ')}` : ''}. Un saladier, un batteur.`;
+}
+function dissolve(cb) {
+  ['#dishB', '#dishF'].forEach((s) => { const e = $(s); if (!e) return; e.style.transition = 'transform 480ms cubic-bezier(.5,0,.7,.4), opacity 420ms ease'; e.style.transform = tf(195, 800, 0.2); e.style.opacity = 0; });
+  setTimeout(cb, 500);
+}
+/** Le modèle échoue deux fois à validateRecipe : un seul nouvel essai (D-078), puis une réponse honnête. */
+function runWriteFail(intent, text) {
+  const a = ms(S.latShort), b = ms(S.latLong);
+  later(a, () => { S.thinkBand = `J’écris ${intent.name}.`; renderBand(); log(`← appel 1 · intention writeRecipe · titre « Blanquette » · ${sec(a)}`, 'a'); });
+  later(a + b, () => log('✗ validateRecipe : l’étape 3 n’a pas de durée · nouvel essai avec l’erreur', 'a'));
+  later(a + 2 * b, () => {
+    log('✗ validateRecipe : « bouquet garni » cité sans être dans les ingrédients · abandon, rien n’est écrit', 'a');
+    endThink(); buzz('échec');
+    S.retry = text;
+    say(`Je n’ai pas réussi à écrire ${intent.name}. Rien n’a changé, tu peux réessayer.`, { ms: 7000 });
+    later(12000, () => { S.retry = null; });
+  });
+}
+/** Corriger le four : sur le plat, la recette au centre ; ailleurs, elle doit être nommée, sinon l'agent demande (D-085, D-080). */
+function runOven(intent) {
+  const a = ms(S.latShort);
+  const target = intent.named || (S.screen === 'plat' ? S.deck[0] : null);
+  later(a, () => {
+    if (!target) {
+      log(`← appel 1 · ask « Pour quelle recette ? » · ${sec(a)}`, 'a');
+      endThink(); buzz('question');
+      S.ask = { options: Object.keys(S.recipes).filter((k) => S.recipes[k].oven).map((k) => ({ key: k, label: S.recipes[k].title, match: norm(S.recipes[k].title).split(' ')[0] })), run: (k) => applyOven(k, intent) };
+      say('Pour quelle recette ?', { persist: true });
+      return openAgent('');
+    }
+    if (!S.recipes[target].oven) { log(`← appel 1 · answer · ${sec(a)}`, 'a'); endThink(); buzz('réponse'); return say(`${S.recipes[target].title} : pas de four dans cette recette.`); }
+    log(`← appel 1 · editRecipe ${target} · validateRecipe ok · ${sec(a)}`, 'a');
+    endThink(); applyOven(target, intent);
+  });
+}
+function answerAsk(key) {
+  const a = S.ask; if (!a) return;
+  S.ask = null; S.toast = null; $('#field').value = ''; closeAgent();
+  think(S.recipes[key].title);
+  later(ms(S.latShort), () => { log(`← appel 2 · editRecipe ${key} · validateRecipe ok · ${sec(ms(S.latShort))}`, 'a'); endThink(); a.run(key); });
+}
+function applyOven(key, intent) {
+  buzz('réponse');
+  const R = S.recipes[key], before = { ...R.oven };
+  R.oven = { temp: intent.temp || before.temp, low: intent.low || before.low };
+  const parts = [intent.temp ? `${R.oven.temp} °C` : '', R.oven.low ? 'en bas du four' : ''].filter(Boolean).join(', ');
+  const msg = `${R.title} : ${parts}${intent.temp && intent.temp !== before.temp ? `, au lieu de ${before.temp} °C` : ''}.`;
+  log(`agentActions : ${key}, étapes four ${before.temp} °C → ${R.oven.temp} °C${R.oven.low ? ', grille du bas' : ''}`, 'a');
+  const done = () => { shiver(true); buzz('frémissement'); say(msg, { ms: 7000 }); setUndo(() => { R.oven = before; if (S.screen === 'plat' && S.deck[0] === key) shiver(true); }); };
+  if (S.screen === 'plat' && S.deck[0] === key) done(); else goToPlatWith(key, done);
+}
+/** Corriger une recette nommée, pas en cours : la bulle de plat vient au centre, la goutte monte de l'agent et s'accroche. */
+function runAddIngredient(intent) {
+  const a = ms(S.latShort);
+  later(a, () => {
+    const R = S.recipes[intent.recipe];
+    if (R.main.includes(intent.product)) { log(`← appel 1 · answer · ${sec(a)}`, 'a'); endThink(); buzz('réponse'); return say(`Il y a déjà des carottes dans les ${lower(R.title)}.`); }
+    log(`← appel 1 · editRecipe ${intent.recipe} · + carrots 2 unit, étape 1 · validateRecipe ok · ${sec(a)}`, 'a');
+    endThink(); buzz('réponse');
+    const apply = () => {
+      R.main.push(intent.product); syncDrops({ arrive: intent.product });
+      later(300, () => say(`${R.title} : 2 carottes, cuites avec les lentilles.`, { ms: 7000 }));
+      setUndo(() => { R.main = R.main.filter((k) => k !== intent.product); if (S.screen === 'plat' && S.deck[0] === intent.recipe) syncDrops({ leave: intent.product }); });
+    };
+    if (S.screen === 'plat' && S.deck[0] === intent.recipe) apply(); else goToPlatWith(intent.recipe, apply);
+  });
+}
+function runUnknown() {
+  const a = ms(S.latShort);
+  later(a, () => { log(`← appel 1 · ask · phrase hors de la table de la maquette · ${sec(a)}`, 'x'); endThink(); buzz('réponse'); say('Je n’ai pas compris. Tu peux le dire autrement ?'); });
+}
+
+/* ---------- Gestes globaux ---------- */
+function wireGestures() {
+  // L'agent : toucher = écrire, maintenir = parler (les mots partiels en italique, relâcher envoie).
+  let words = [], wt = null;
+  press($('#agentHit'), {
+    tap: (p) => {
+      ripple(p.x, p.y);
+      if (S.agent === 'think') return;
+      buzz('toucher'); openAgent(S.retry || '');
+      if (S.retry) { S.retry = null; renderPills(); }
+    },
+    hold: () => {
+      if (S.agent === 'think') return;
+      if (!S.online) { buzz('refus'); return say('Sans réseau, je ne peux pas t’écouter. C’est rare : écris-moi.'); }
+      const phrase = (SCN.find((s) => s.id === S.scn) || {}).phrase || 'ajoute la recette du tiramisu';
+      setAgent('listen'); buzz('écoute'); words = [];
+      $('#said').style.top = S.screen === 'plat' ? '584px' : '';
+      const all = phrase.split(' ');
+      $('#said').textContent = '';
+      wt = setInterval(() => { if (words.length < all.length) { words.push(all[words.length]); $('#said').textContent = words.join(' '); } }, 260);
+    },
+    move: (dx, dy) => { if (S.agent === 'listen') $('#said').style.opacity = dy < -110 ? 0.35 : ''; },
+    release: (dx, dy) => {
+      clearInterval(wt); $('#said').style.opacity = '';
+      if (S.agent !== 'listen') return;
+      if (dy < -110 || !words.length) { setAgent('idle'); $('#said').textContent = ''; return buzz('annulé'); }
+      setAgent('idle'); send(words.join(' '));
+    },
+  });
+  $('#field').addEventListener('input', renderPills);
+  $('#field').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send($('#field').value); } if (e.key === 'Escape') closeAgent(); });
+  press($('#veil'), { tap: closeAgent, end: (dx, dy) => { if (dy > 60) closeAgent(); } });
+  // Le point : toucher, ou le tirer vers le centre au-delà de 90 px (D-057, D-075).
+  const dot = $('#navDot');
+  press($('#nav'), {
+    tap: () => navGo(),
+    move: (dx, dy, p, moved) => { if (!moved) return; const d = Math.hypot(dx, dy); dot.style.transition = 'none'; dot.style.transform = `translate(${dx}px,${dy}px) scale(${1 + Math.min(2.4, d / 45)})`; $('#navLabel').style.opacity = Math.max(0, 1 - d / 40); },
+    end: (dx, dy, p) => {
+      dot.style.transition = 'transform 520ms cubic-bezier(.2,1.5,.3,1)'; dot.style.transform = ''; $('#navLabel').style.opacity = 1;
+      if (Math.hypot(dx, dy) > 90) navGo(p.x, p.y);
+    },
+  });
+  // Le vide de chez toi : gauche-droite = pages, vers le bas = revenir au plat (D-026).
+  const strip = $('#strip'), home = $('#home');
+  let axis = null;
+  press($('#homeVoid'), {
+    move: (dx, dy, p, moved) => {
+      if (!moved) return;
+      if (!axis) axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : dy > 0 ? 'y' : 'n';
+      if (axis === 'x') { const edge = (S.page === 0 && dx > 0) || (S.page === 1 && dx < 0); strip.style.transition = 'none'; strip.style.transform = `translateX(${-390 * S.page + dx * (edge ? 0.3 : 1)}px)`; }
+      if (axis === 'y') { home.style.transition = 'none'; home.style.transform = `translateY(${dy * 0.6}px) scale(${1 - dy / 3000})`; home.style.borderRadius = '40px'; }
+    },
+    end: (dx, dy, p, dt) => {
+      if (axis === 'x') setPage(Math.abs(dx) > 70 || Math.abs(dx) / dt > 0.5 ? S.page + (dx < 0 ? 1 : -1) : S.page);
+      if (axis === 'y') {
+        home.style.transition = ''; home.style.borderRadius = '';
+        if (dy > 120 || dy / dt > 0.6) { buzz('toucher'); $('#plat').classList.remove('hidden'); home.style.transform = 'translateY(844px)'; home.style.opacity = 0; setTimeout(() => showScreen('plat'), 420); } else home.style.transform = '';
+      }
+      axis = null;
+    },
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.target === $('#field')) return;
+    if (S.agent === 'open') closeAgent(); else if (S.screen === 'home') { buzz('toucher'); showScreen('plat'); }
+  });
+}
+
+/* ---------- Scénarios et panneau de démo ---------- */
+const SCN = [
+  { id: 's1', n: '1', title: 'Écrire une recette depuis Chez toi', phrase: 'ajoute la recette du tiramisu', screen: 'home', page: 0, deck: ['lentilsSausages', 'chorizoCreamPasta', 'quicheLorraine'],
+    dec: 'D-085 · D-088 · D-082 · D-064 · D-049 · D-067',
+    lines: ['L’agent réfléchit : sa bulle tournoie, ta phrase reste au-dessus. Le premier appel, rapide, donne le titre : le bandeau dit « J’écris le tiramisu. »', 'La recette validée, le portail ramène au plat, tiramisu au centre. Mascarpone et biscuits cuillère, créés au catalogue dans la même action, pendent en pâle ; dessous, seulement ce qui manque.', 'Le bandeau dit repas, durée et équipement, calculés des étapes. La goutte ↺ reste 10 s : la toucher retire la recette et rend le plat d’avant.'],
+    hap: 'vibre : réponse à l’arrivée, portail ; annulé si tu touches ↺.' },
+  { id: 's2', n: '2', title: 'Corriger le plat au centre', phrase: 'mets 200 °C, en bas du four', screen: 'plat', deck: ['quicheLorraine', 'lentilsSausages', 'chorizoCreamPasta'],
+    dec: 'D-085 · D-082 · D-056',
+    lines: ['Sur le plat, une correction vise le plat au centre : pas besoin de nommer la quiche.', 'Un seul appel, court : le bandeau se tait pendant la réflexion, seule la bulle s’anime. Puis la quiche frémit sur place, sans portail, et le bandeau dit ce qui a changé et ce qu’il y avait avant.'],
+    hap: 'vibre : réponse, frémissement ; annulé si tu touches ↺.' },
+  { id: 's2b', n: '2 bis', title: 'La même phrase depuis Chez toi', phrase: 'mets 200 °C, en bas du four', screen: 'home', page: 0, deck: ['lentilsSausages', 'chorizoCreamPasta', 'quicheLorraine'],
+    dec: 'D-085 · D-080',
+    lines: ['Hors du plat, la recette doit être nommée. Sans nom, l’agent demande et reste ouvert, avec une goutte de réponse par recette au four.', 'Toucher « Quiche lorraine » (ou écrire « la quiche ») corrige, puis le portail ramène au plat, quiche au centre.'],
+    hap: 'vibre : question, réponse, portail, frémissement.' },
+  { id: 's3', n: '3', title: 'Corriger une recette qui n’est pas en cours', phrase: 'dans les lentilles-saucisses, ajoute des carottes', screen: 'home', page: 1, deck: ['chorizoCreamPasta', 'quicheLorraine', 'lentilsSausages'],
+    dec: 'D-085 · D-064 · D-082 · D-075',
+    lines: ['Depuis le magasin, la recette est nommée : un seul appel.', 'Le portail ramène au plat, lentilles-saucisses au centre ; la goutte « Carottes » sort de l’agent, monte, s’accroche au noyau, et les autres gouttes se poussent.', '↺ décroche la goutte et la rend à l’agent. Même phrase depuis Chez toi : même chose.'],
+    hap: 'vibre : réponse, portail, accroche ; annulé si tu touches ↺.' },
+  { id: 's4', n: '4', title: 'Lancer la cuisine', phrase: null, screen: 'plat', deck: ['lentilsSausages', 'chorizoCreamPasta', 'quicheLorraine'],
+    dec: 'D-085 · D-056',
+    lines: ['Touche le plat, ou tire-le jusqu’à l’agent, qui gonfle pour le recevoir : il frémit et revient au centre.', 'Le bandeau dit que la cuisine pas à pas arrive bientôt : elle vient en Phase 4.'],
+    hap: 'vibre : proche de l’agent, frémissement.' },
+  { id: 's5', n: '5', title: 'Recette invalide', phrase: 'ajoute la recette de la blanquette', screen: 'home', page: 0, deck: ['lentilsSausages', 'chorizoCreamPasta', 'quicheLorraine'],
+    dec: 'D-078 · D-088',
+    lines: ['Le modèle rend deux fois une recette que validateRecipe refuse : un seul nouvel essai, avec l’erreur renvoyée.', 'Le bandeau le dit honnêtement ; rien ne change, pas de goutte de retour. Toucher l’agent rend ta phrase pour réessayer.'],
+    hap: 'vibre : échec, doux.' },
+];
+const PHRASES = ['ajoute la recette du tiramisu', 'mets 200 °C, en bas du four', 'dans les lentilles-saucisses, ajoute des carottes', 'ajoute la recette de la blanquette', 'annule', 'carottes'];
+function resetData() {
+  uid = 0;
+  S.recipes = JSON.parse(JSON.stringify(RECIPES0));
+  P('mascarpone').hidden = true; P('ladyFingers').hidden = true;
+  const h = (key, days = 300) => ({ id: ++uid, key, days });
+  S.home = [h('eggs', 12), h('lemon', 9), h('cordonBleu', 1), h('sausages', 3), h('thickCream', 4), h('bacon', 5), h('carrots', 9), h('redCurryPaste', 30), h('mozza', 2),
+    h('tomatoes', 4), h('sweetPotato', 12), h('pasta'), h('rice'), h('lentils'), h('flour'), h('sugar'), h('coffee'), h('tortillas', 40),
+    h('smokedPaprika'), h('cumin'), h('curry'), h('soy'), h('nutmeg'), h('bayLeaf')];
+  S.list = ['milk', 'ham', 'chorizo', 'bananas', 'laundry', 'looRoll'].map((k) => ({ id: ++uid, key: k, why: 'Tu as voulu le racheter' }));
+}
+function startScenario(id) {
+  T.forEach(clearTimeout); T = [];
+  clearUndo(true); clearTimeout(say.t);
+  S.scn = id; S.t0 = performance.now(); S.ask = null; S.retry = null; S.toast = null; S.thinkBand = null;
+  $('#log').innerHTML = '';
+  const sc = SCN.find((s) => s.id === id);
+  resetData();
+  S.deck = sc.deck.slice();
+  $('#field').value = ''; $('#field').blur(); $('#said').textContent = '';
+  setAgent('idle');
+  setPage(sc.page || 0); buildHome(); buildPlat(); showScreen(sc.screen); applyTheme();
+  renderPanel();
+  log(`scénario ${sc.n} : ${sc.title}`, 'x');
+  if (sc.phrase) later(800, () => typeOut(sc.phrase));
+}
+/** Le scénario écrit sa phrase dans l'agent, puis l'envoie (ou attend Entrée). */
+function typeOut(text) {
+  openAgent('');
+  let i = 0;
+  const f = $('#field');
+  const step = () => { f.value = text.slice(0, ++i); renderPills(); if (i < text.length) later(34, step); else if (S.auto) later(650, () => send(f.value)); };
+  later(300, step);
+}
+function renderPanel() {
+  $('#scn').innerHTML = SCN.map((s) => `<button data-id="${s.id}" class="${s.id === S.scn ? 'on' : ''}"><span class="n">${s.n}</span><span>${s.title}</span></button>`).join('');
+  $('#scn').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => startScenario(b.dataset.id)));
+  const sc = SCN.find((s) => s.id === S.scn);
+  $('#info').innerHTML = sc ? `<div class="dec">${sc.dec}</div>${sc.lines.map((l) => `<p>${l}</p>`).join('')}<p class="hap">${sc.hap}</p><button class="replay" id="replay">Rejouer</button>` : '';
+  if ($('#replay')) $('#replay').addEventListener('click', () => startScenario(S.scn));
+  const seg = (sel, val, set) => $(sel).querySelectorAll('button').forEach((b) => { b.classList.toggle('on', b.dataset.v === String(val)); b.onclick = () => { set(b.dataset.v); renderPanel(); }; });
+  seg('#segNet', S.online ? 1 : 0, (v) => { S.online = v === '1'; log(S.online ? 'réseau : en ligne' : 'réseau : hors ligne', 'x'); });
+  seg('#segTheme', S.theme, (v) => { S.theme = v; applyTheme(); buildHome(); buildPlat(); renderNav(); renderBand(); });
+  seg('#segPortal', S.portalFrom, (v) => { S.portalFrom = v; });
+  seg('#segAuto', S.auto ? 1 : 0, (v) => { S.auto = v === '1'; });
+  $('#latShortV').textContent = sec(ms(S.latShort)); $('#latLongV').textContent = sec(ms(S.latLong));
+}
+function initPanel() {
+  $('#phr').innerHTML = PHRASES.map((p) => `<button>${p}</button>`).join('');
+  $('#phr').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { if (S.agent !== 'think') typeOut(b.textContent); }));
+  [['#latShort', 'latShort'], ['#latLong', 'latLong']].forEach(([sel, key]) => { const r = $(sel); r.value = S[key]; r.addEventListener('input', () => { S[key] = +r.value; renderPanel(); }); });
+}
+function fit() {
+  S.k = Math.min(1, (window.innerHeight - 72) / 844);
+  document.documentElement.style.setProperty('--k', S.k);
+}
+window.addEventListener('resize', fit);
+fit(); initPanel(); wireGestures(); startScenario('s1');
+</script>
+</body>
+</html>

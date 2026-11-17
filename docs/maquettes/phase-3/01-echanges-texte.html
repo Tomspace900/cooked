@@ -1,0 +1,1513 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooked · Phase 3 · Échanges en texte avec l’agent</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..900,0..100;1,9..144,300..900,0..100&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0C0B10; color: #ECE8F2; font-family: 'Outfit', system-ui, sans-serif; }
+#stage { display: flex; gap: 32px; justify-content: center; align-items: flex-start; padding: 24px; min-width: 900px; }
+#wrap { flex: none; padding: 9px; border-radius: 58px; background: #030305; box-shadow: 0 0 0 1.5px #2B2934, 0 40px 90px rgba(0,0,0,.55); }
+#phone { position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden; background: var(--under); color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; isolation: isolate; }
+#phone * { -webkit-tap-highlight-color: transparent; }
+#orb { position: absolute; left: 195px; top: 84px; width: 150px; height: 150px; border-radius: 50%; background: radial-gradient(circle at 42% 36%, #FFF4D2 0%, #FFC24F 34%, #F27D1C 70%, rgba(185,71,11,0) 100%); filter: blur(2px); opacity: 0; pointer-events: none; }
+#sheet { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 0; }
+#bg, #swipe, #veil { position: absolute; inset: 0; }
+#swipe { touch-action: none; }
+#aura { position: absolute; inset: -90px; filter: blur(80px); pointer-events: none; transition: filter 900ms ease, opacity 900ms ease; }
+#aura.listen { filter: blur(80px) hue-rotate(58deg); }
+#aura i { position: absolute; border-radius: 50%; }
+#aura i:first-child { left: 40px; top: 220px; width: 420px; height: 420px; animation: drift 19s ease-in-out infinite; }
+#aura i:last-child { left: 70px; top: 860px; width: 430px; height: 300px; }
+#world { position: absolute; left: 0; top: 0; width: 780px; height: 844px; pointer-events: none; }
+#embers, #bridges, #bubbles { position: absolute; inset: 0; }
+#embers { filter: blur(20px); }
+#bridges { filter: url(#goo-field); }
+.br, .em { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.em { background: #FF7A2E; animation: ember 2.4s ease-in-out infinite; }
+.b { position: absolute; left: 0; top: 0; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.b .gl { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; animation: morph 8s ease-in-out infinite; }
+.b .lq { position: absolute; left: -20%; right: -20%; bottom: -6%; border-radius: 46% 54% 0 0 / 14% 14% 0 0; animation: slosh 2.6s ease-in-out infinite; }
+.b .hl { position: absolute; left: 20%; top: 12%; width: 28%; height: 17%; border-radius: 50%; background: rgba(255,255,255,.62); filter: blur(1.5px); transform: rotate(-24deg); }
+.b .lb { position: relative; display: flex; flex-direction: column; align-items: center; width: 94%; text-align: center; font-weight: 650; line-height: 1.05; pointer-events: none; }
+.b .wh { font-size: 10px; font-weight: 700; }
+.pn { position: absolute; left: 0; top: 0; width: 200px; margin: 0; text-align: center; font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; transition: opacity .5s; pointer-events: none; }
+#ghost { position: absolute; left: 0; top: 0; width: 58px; height: 58px; border-radius: 50%; cursor: pointer; pointer-events: auto; display: none; }
+#ghost i { position: absolute; inset: 0; border-radius: 50%; border: 2px dashed var(--ink); animation: spin 9s linear infinite; }
+#ring { position: absolute; left: 0; top: 0; border-radius: 50%; display: none; -webkit-mask-image: radial-gradient(circle, transparent 64%, #000 66%, #000 74%, transparent 76%); mask-image: radial-gradient(circle, transparent 64%, #000 66%, #000 74%, transparent 76%); }
+.rip { position: absolute; width: 200px; height: 200px; border-radius: 50%; pointer-events: none; background: radial-gradient(circle, transparent 54%, var(--ripple) 63%, transparent 74%); animation: rip 1.1s cubic-bezier(.15,.7,.3,1) both; }
+#veil { background: var(--scrim); opacity: 0; pointer-events: none; }
+/* La phrase en cours, en italique au-dessus de l'agent (comme #words de la maquette 03). */
+#phrase { position: absolute; left: 26px; right: 26px; bottom: 140px; margin: 0; text-align: center; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100, 'opsz' 24; font-size: 23px; line-height: 1.32; color: var(--ink); text-shadow: var(--shadow); text-wrap: balance; pointer-events: none; transition: opacity 220ms ease, filter 220ms ease, transform 220ms ease; opacity: 0; }
+#phrase .w { display: inline-block; animation: wIn 380ms cubic-bezier(.2,1,.3,1) both; }
+#phrase.on { opacity: 1; }
+#phrase.thinking { opacity: .8; }
+#phrase.away { animation: wAway 520ms ease forwards; }
+@keyframes wIn { from { opacity: 0; filter: blur(6px); transform: translateY(7px); } to { opacity: 1; filter: blur(0); transform: none; } }
+@keyframes wAway { from { opacity: .8; } to { opacity: 0; filter: blur(6px); transform: translateY(-34px); } }
+svg.layer { position: absolute; left: 0; top: 0; width: 390px; height: 844px; overflow: visible; pointer-events: none; }
+#row { position: absolute; left: 12px; right: 12px; top: 0; display: flex; flex-wrap: nowrap; justify-content: center; gap: 8px; pointer-events: none; filter: url(#goo); }
+.drop { position: relative; min-height: 44px; min-width: 48px; padding: 0 16px; display: grid; place-items: center; border-radius: 22px; font-size: 14px; font-weight: 650; white-space: nowrap; cursor: pointer; pointer-events: auto; animation: dropIn 500ms cubic-bezier(.2,1.4,.3,1) both, morph 7s ease-in-out infinite; }
+
+/* GOUTTE DE RETOUR (référence D-082) : zone tactile de 48 px, fixe ; le dessin est dans le SVG de l'agent. */
+#undoHit { position: absolute; left: 0; top: 0; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; cursor: pointer; display: none; }
+/* fin de la GOUTTE DE RETOUR */
+
+/* MARQUE HORS LIGNE (référence D-092) : wifi barré rouge, juste après le surtitre, fondu de 200 ms. */
+.offline-mark { position: absolute; left: 0; top: 1px; width: 14px; height: 14px; color: var(--error); opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.offline-mark.on { opacity: 1; }
+.offline-mark svg { display: block; width: 14px; height: 14px; overflow: visible; }
+.offline-mark svg * { vector-effect: non-scaling-stroke; }
+/* fin de la MARQUE HORS LIGNE */
+#agentHit { position: absolute; left: 40px; top: 770px; width: 310px; height: 74px; border-radius: 50% 50% 0 0; cursor: pointer; }
+#field { position: absolute; left: 25px; right: 25px; top: 0; height: 44px; display: none; background: transparent; border: 0; outline: 0; padding: 0; text-align: center; font-family: 'Fraunces', Georgia, serif; font-style: italic; font-variation-settings: 'SOFT' 100; font-size: 22px; color: var(--ink); caret-color: var(--accent); text-shadow: var(--shadow); }
+#field::placeholder { color: var(--sub); opacity: .7; }
+#kb { position: absolute; left: 0; right: 0; bottom: 0; height: 336px; padding: 44px 4px 30px; background: var(--kbbg); transform: translateY(100%); transition: transform .28s cubic-bezier(.2,.9,.3,1); display: flex; flex-direction: column; gap: 10px; font-family: system-ui, sans-serif; }
+#kb.up { transform: none; }
+#kb .r { display: flex; gap: 5px; justify-content: center; }
+#kb span { flex: 1; max-width: 34px; height: 48px; border-radius: 8px; display: grid; place-items: center; font-size: 21px; color: var(--kbink); background: var(--kbkey); cursor: pointer; }
+#kb span.w { max-width: 52px; font-size: 14px; }
+#kb span.sp { max-width: 170px; font-size: 13px; }
+#bandbg { position: absolute; left: 0; right: 0; top: 0; background: var(--band); -webkit-backdrop-filter: blur(22px) saturate(1.3); backdrop-filter: blur(22px) saturate(1.3); -webkit-mask-image: linear-gradient(180deg, #000 76%, transparent 100%); mask-image: linear-gradient(180deg, #000 76%, transparent 100%); transition: height .42s cubic-bezier(.2,1.2,.3,1); pointer-events: none; }
+#eyebrow { position: absolute; left: 22px; top: 46px; height: 18px; display: flex; align-items: center; gap: 10px; pointer-events: none; }
+#eyebrow .dots { display: flex; gap: 4px; }
+#eyebrow .dots i { height: 5px; border-radius: 3px; background: var(--ink); }
+#eyebrow .names { position: relative; height: 16px; width: 200px; }
+#eyebrow .names b { position: absolute; left: 0; top: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--sub); white-space: nowrap; }
+#band { position: absolute; left: 22px; right: 92px; top: 72px; margin: 0; font-family: 'Fraunces', Georgia, serif; font-variation-settings: 'SOFT' 100, 'opsz' 30; font-size: 19px; line-height: 1.28; color: var(--ink); text-wrap: balance; pointer-events: none; transition: opacity .4s; }
+/* Une erreur (D-092) : même Fraunces droit qu'une réponse, dans le rouge réservé à « ça ne marche pas ». */
+#band.err { color: var(--error); }
+#band.a { animation: riseA 420ms cubic-bezier(.2,1,.3,1) both; }
+#band.b { animation: riseB 420ms cubic-bezier(.2,1,.3,1) both; }
+#nav { position: absolute; left: 322px; top: 34px; width: 50px; height: 56px; cursor: grab; touch-action: none; }
+#nav .dot { position: absolute; left: 25px; top: 20px; width: 13px; height: 13px; margin: -6.5px; border-radius: 50%; background: #FFB547; box-shadow: 0 0 16px 6px rgba(255,181,71,.6); }
+#nav .dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: seed 3.8s ease-in-out infinite; }
+#nav .lab { position: absolute; left: 0; right: 0; top: 36px; text-align: center; font-size: 10.5px; font-weight: 500; color: var(--sub); }
+#status { position: absolute; left: 0; right: 0; top: 0; height: 28px; display: flex; justify-content: space-between; align-items: center; padding: 4px 28px 0; font-size: 12.5px; font-weight: 600; color: var(--ink); pointer-events: none; }
+#pill { position: absolute; left: 141px; bottom: 7px; width: 108px; height: 4px; border-radius: 2px; background: var(--ink); opacity: .55; pointer-events: none; }
+#portal { position: absolute; width: 40px; height: 40px; margin: -20px; border-radius: 50%; pointer-events: none; display: none; }
+#portal.on { display: block; animation: portal 560ms cubic-bezier(.5,0,.2,1) both; }
+#portal.off { display: block; animation: portalBack 520ms cubic-bezier(.4,0,.2,1) both; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes morph { 0%,100% { border-radius: 52% 48% 46% 54% / 50% 56% 44% 50%; } 25% { border-radius: 45% 55% 57% 43% / 57% 45% 55% 43%; } 50% { border-radius: 57% 43% 47% 53% / 43% 53% 47% 57%; } 75% { border-radius: 47% 53% 55% 45% / 53% 43% 57% 47%; } }
+@keyframes slosh { 0%,100% { transform: translateX(-4%) rotate(-3deg); } 50% { transform: translateX(4%) rotate(3deg); } }
+@keyframes drift { 0%,100% { transform: translate(0,0) scale(1); } 50% { transform: translate(60px,40px) scale(1.12); } }
+@keyframes ember { 0%,100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.15); } }
+@keyframes riseA { 0% { opacity: 0; transform: translateY(10px); filter: blur(6px); } 100% { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes riseB { 0% { opacity: 0; transform: translateY(10px); filter: blur(6px); } 100% { opacity: 1; transform: none; filter: blur(0); } }
+@keyframes dropIn { 0% { transform: translateY(16px) scale(.4); opacity: 0; } 70% { transform: translateY(-3px) scale(1.08); opacity: 1; } 100% { transform: none; opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes seed { 0%,100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.22); opacity: 1; } }
+@keyframes rip { 0% { transform: translate(-50%,-50%) scale(.2); opacity: .95; } 100% { transform: translate(-50%,-50%) scale(3.4); opacity: 0; } }
+@keyframes ripLoop { 0% { transform: translate(-50%,-50%) scale(.5); opacity: .8; } 100% { transform: translate(-50%,-50%) scale(3.6); opacity: 0; } }
+@keyframes portal { 0% { transform: scale(.3); } 100% { transform: scale(46); } }
+@keyframes portalBack { 0% { transform: scale(46); opacity: 1; } 100% { transform: scale(.3); opacity: 0; } }
+
+/* panneau de démo, hors du téléphone */
+#panel { width: 420px; flex: none; display: flex; flex-direction: column; gap: 14px; font-size: 13.5px; line-height: 1.45; }
+#panel h1 { margin: 0; font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 21px; }
+#panel .intro { margin: 2px 0 0; color: #9C96AE; }
+#panel section { background: #15141B; border: 1px solid #262430; border-radius: 14px; padding: 12px 14px; }
+#panel h2 { margin: 0 0 8px; font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #9C96AE; }
+#scens { display: flex; flex-direction: column; gap: 4px; }
+#scens button, .var, .chip { font: inherit; color: inherit; background: #1D1B25; border: 1px solid #2C2A36; border-radius: 9px; padding: 6px 10px; text-align: left; cursor: pointer; }
+#scens button:hover, .var:hover, .chip:hover { border-color: #FFB547; }
+#scens button.on { background: #2A2230; border-color: #FFB547; }
+#scens button small { color: #9C96AE; margin-left: 6px; }
+.ctl { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.ctl input[type=range] { width: 170px; accent-color: #FFB547; }
+.ctl input[type=checkbox] { width: 18px; height: 18px; accent-color: #FFB547; }
+.seg { display: flex; gap: 4px; }
+.seg button { font: inherit; color: inherit; background: #1D1B25; border: 1px solid #2C2A36; border-radius: 8px; padding: 3px 10px; cursor: pointer; }
+.seg button.on { border-color: #FFB547; background: #2A2230; }
+#desc .dec { color: #FFB547; font-weight: 600; }
+#desc p { margin: 4px 0; }
+#desc .todo { color: #CFE9FF; }
+#vars { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+#chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { padding: 3px 9px; border-radius: 14px; font-size: 12.5px; }
+#statusLine { font-variant-numeric: tabular-nums; color: #CFC9DC; }
+#log { height: 190px; overflow: auto; font-size: 12px; font-variant-numeric: tabular-nums; display: flex; flex-direction: column-reverse; }
+#log div { padding: 1px 0; color: #BDB7CC; }
+#log div.h { color: #FFCF8A; }
+#log div.m { color: #9FDCFF; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+  <filter id="goo-field" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="7"/>
+    <feColorMatrix mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -10.5"/>
+  </filter>
+  <filter id="goo" x="-20%" y="-20%" width="140%" height="140%">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/>
+    <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="g"/>
+    <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+  </filter>
+</svg>
+<main id="stage">
+  <div id="wrap">
+    <div id="phone">
+      <div id="orb"></div>
+      <div id="sheet">
+        <div id="bg"></div>
+        <div id="aura"><i></i><i></i></div>
+        <div id="swipe" aria-hidden="true"></div>
+        <div id="world">
+          <div id="embers" aria-hidden="true"></div>
+          <div id="bridges" aria-hidden="true"></div>
+          <div id="pools" aria-hidden="true"></div>
+          <div id="ghost" role="button"><i></i></div>
+          <div id="ring" aria-hidden="true"></div>
+          <div id="bubbles"></div>
+        </div>
+        <div id="veil" aria-hidden="true"></div>
+        <p id="phrase" aria-live="polite"></p>
+        <!-- L'AGENT (référence : maquette 03, D-091) : corps en gluant, lumière, tourbillons de la réflexion, ondes. -->
+        <svg class="layer" id="agentSvg" viewBox="0 0 390 844" aria-hidden="true">
+          <defs>
+            <radialGradient id="agentGrad" gradientUnits="userSpaceOnUse"><stop id="ag0"/><stop id="ag1"/><stop id="ag2"/><stop id="ag3"/></radialGradient>
+            <filter id="gooAgent" filterUnits="userSpaceOnUse" x="-80" y="380" width="550" height="560" color-interpolation-filters="sRGB">
+              <feGaussianBlur in="SourceGraphic" stdDeviation="8" result="b"/>
+              <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -9" result="g"/>
+              <feComposite in="SourceGraphic" in2="g" operator="atop"/>
+            </filter>
+            <filter id="soft" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="16"/></filter>
+            <filter id="glowBig" filterUnits="userSpaceOnUse" x="-120" y="420" width="630" height="560"><feGaussianBlur stdDeviation="36"/></filter>
+            <filter id="undoHi" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1"/></filter>
+            <clipPath id="agentClip"><path id="agentClipPath"/></clipPath>
+            <!-- GOUTTE DE RETOUR (référence D-082) : son dégradé, celui de l'agent -->
+            <radialGradient id="undoGrad" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#FFFFFF"/><stop id="ug1" offset=".45"/><stop id="ug2" offset="1"/></radialGradient>
+          </defs>
+          <ellipse id="agentGlow" filter="url(#glowBig)"/>
+          <g filter="url(#gooAgent)">
+            <path id="agentPath" fill="url(#agentGrad)"/>
+            <!-- GOUTTE DE RETOUR (référence D-082) : son corps vit dans le gluant de l'agent, d'où le pont qui la relie à lui -->
+            <circle id="undoBody" r="0" fill="url(#undoGrad)"/>
+          </g>
+          <g clip-path="url(#agentClip)">
+            <circle id="eddy1" r="72" filter="url(#soft)" opacity="0"/>
+            <circle id="eddy2" r="56" filter="url(#soft)" opacity="0"/>
+          </g>
+          <g id="agentRipples"></g>
+          <!-- GOUTTE DE RETOUR (référence D-082) : reflet et signe, au-dessus du gluant -->
+          <g id="undoTop" opacity="0">
+            <ellipse cx="-7" cy="-12" rx="6" ry="3.6" transform="rotate(-24 -7 -12)" fill="rgba(255,255,255,0.6)" filter="url(#undoHi)"/>
+            <text id="undoGlyph" text-anchor="middle" y="7.5" font-size="21" font-weight="650" font-family="Outfit, system-ui, sans-serif">↺</text>
+          </g>
+        </svg>
+        <div id="row"></div>
+        <div id="agentHit" role="button" aria-label="L’agent : touche pour écrire, maintiens pour parler"></div>
+        <!-- GOUTTE DE RETOUR (référence D-082) : zone tactile et action TalkBack -->
+        <div id="undoHit" role="button" aria-label="Annuler"></div>
+        <label class="sr" for="field">Écrire à l’agent</label>
+        <input id="field" autocomplete="off" enterkeyhint="go" placeholder="Dis-moi…">
+        <div id="kb" aria-hidden="true"></div>
+        <div id="bandbg"></div>
+        <div id="eyebrow"><span class="dots"><i></i><i></i></span><span class="names"><b>Chez toi</b><b>Au magasin</b><!-- MARQUE HORS LIGNE (référence D-092) --><span id="offMark" class="offline-mark" role="img" aria-label="Hors ligne" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2.5 9.2a14 14 0 0 1 19 0"/><path d="M5.8 12.7a9.2 9.2 0 0 1 12.4 0"/><path d="M9.1 16.1a4.4 4.4 0 0 1 5.8 0"/><circle cx="12" cy="19.6" r="0.9" fill="currentColor"/><path d="M4 3.5 20 20.5"/></svg></span><!-- fin de la MARQUE HORS LIGNE --></span></div>
+        <p id="band" role="status" aria-live="polite"></p>
+        <div id="nav" role="button" aria-label="Le plat. Touche, ou tire le point vers le centre."><span class="dot"></span><span class="lab">plat</span></div>
+      </div>
+      <div id="portal"></div>
+      <div id="status"><span id="clock">22:30</span><span>▾ ◢ 82 %</span></div>
+      <div id="pill"></div>
+    </div>
+  </div>
+
+  <aside id="panel">
+    <div>
+      <h1>Échanges en texte avec l’agent</h1>
+      <p class="intro">Phase 3 · maquette 01. Chez toi au soir, le magasin à droite (glisse à gauche). L’IA est simulée par une petite table de phrases : aucun appel réseau.</p>
+    </div>
+    <section><h2>Scénarios</h2><div id="scens"></div></section>
+    <section id="desc"><h2>Ce que montre le scénario</h2><div id="descBody"></div><div id="vars"></div></section>
+    <section>
+      <h2>Réglages</h2>
+      <div class="ctl"><span>Réseau</span><input type="checkbox" id="optNet" checked></div>
+      <div class="ctl"><span>Plafond de 10 € atteint (coupe-circuit)</span><input type="checkbox" id="optCut"></div>
+      <div class="ctl"><span>Le modèle échoue, même au nouvel essai</span><input type="checkbox" id="optFail"></div>
+      <div class="ctl"><span>Latence du modèle : <b id="latV">1,2 s</b></span><input type="range" id="optLat" min="200" max="4000" step="100" value="1200"></div>
+      <div class="ctl"><span>Thème</span><span class="seg"><button data-th="night" class="on">nuit</button><button data-th="milk">lait</button></span></div>
+      <div class="ctl"><span>Clavier Android simulé</span><input type="checkbox" id="optKb" checked></div>
+      <div class="ctl"><span>Les scénarios envoient la phrase seuls</span><input type="checkbox" id="optAuto" checked></div>
+    </section>
+    <section>
+      <h2>Phrases connues de la table (pré-remplir)</h2>
+      <div id="chips"></div>
+    </section>
+    <section>
+      <h2>État et journal (haptique simulée)</h2>
+      <div id="statusLine"></div>
+      <div id="log"></div>
+    </section>
+  </aside>
+</main>
+
+<script>
+'use strict';
+// ============================================================================
+// Constantes : reprises de src/design/tokens.ts et des maquettes du handoff.
+// ============================================================================
+const W = 390, H = 844, TOP = 28, KB_H = 336;
+const MOTION = { toast: 4800, ghost: 5200, undo: 10000, grace: 5000, holdBubble: 560, holdRingDelay: 120, holdAgent: 380 };
+// Vibrations : celles de l'agent suivent la table de D-095 (maquette 03).
+const HAPTICS = { tick: 6, tap: 8, take: 10, throw: 8, confirm: [6, 30, 6], absorb: [10, 20, 14], open: 6, listen: 14, send: 10, answer: [8, 50, 8], undo: 12, refuse: 70 };
+const HNAME = { tick: 'tic', tap: 'tape', take: 'prise', throw: 'lancer', confirm: 'confirmation', absorb: 'absorption', open: 'tic léger', listen: 'tic franc', send: 'tic sec', answer: 'double tic doux', undo: 'tic', refuse: 'buzz d’arrêt' };
+function hx(h) { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
+function rgba(h, a) { const c = hx(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+function mix(a, b, t) { return a.map((v, i) => Math.round(v + (b[i] - v) * t)); }
+function rgb(c) { return `rgb(${c[0]},${c[1]},${c[2]})`; }
+function shade(h, t, a = 1) { const c = mix(hx(h), [40, 26, 16], t); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; }
+function sstep(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+const DAYLIGHT = [[6.5, '#070A12', '#101830', '#6F8DF0', 0], [8, '#E9E4EA', '#F2D9C6', '#E58E62', 1], [11, '#F5F0E7', '#EBDCC3', '#E39A2E', 1], [17, '#F3ECE0', '#E8D2B4', '#E0893A', 1], [18.6, '#1C1311', '#2E1B12', '#FF8A3D', 0], [21.5, '#120D0F', '#231510', '#FF7A3A', 0], [23, '#070A12', '#0E1424', '#6F8DF0', 0]]
+  .map(([h, t, b, a, l]) => ({ h, top: hx(t), bot: hx(b), amb: hx(a), light: l }));
+function palAt(hour) {
+  let x = ((hour % 24) + 24) % 24;
+  if (x < DAYLIGHT[0].h) x += 24;
+  for (let i = 0; i < DAYLIGHT.length; i++) {
+    const a = DAYLIGHT[i], b = DAYLIGHT[(i + 1) % DAYLIGHT.length], bh = b.h + (i === DAYLIGHT.length - 1 ? 24 : 0);
+    if (x >= a.h && x < bh) { const t = sstep((x - a.h) / (bh - a.h)); return { top: mix(a.top, b.top, t), bot: mix(a.bot, b.bot, t), amb: mix(a.amb, b.amb, t) }; }
+  }
+  return DAYLIGHT[0];
+}
+const THEMES = {
+  night: { hour: 22.5, clock: '22:30', ink: '#F3EDF6', sub: '#C2BBD6', band: 'rgba(14,11,22,0.84)', agent: ['#E4FCFF', '#86E6FF', '#5B6CFF', '#3A1F8F'], pos: [0, 24, 56, 88], agentInk: '#0A0D2E', accent: '#FFB27A', urgent: '#FFB27A', ripple: 'rgba(160,230,255,0.6)', scrim: 'rgba(5,6,14,0.6)', aura: '#4A3A6A', auraStore: '#3A4A66', shadow: '0 1px 14px rgba(4,5,15,0.85)', kbbg: '#1B1922', kbkey: '#2B2834', kbink: '#EDE9F4', glass: 0.14, error: '#FF6B6B', grey: '#5E5A6E', glow: '#5B6CFF', glowBase: 0.22, agentRipple: 'rgba(160,230,255,0.75)' },
+  milk: { hour: 12.5, clock: '12:30', ink: '#2E1F16', sub: '#62503F', band: 'rgba(247,241,233,0.88)', agent: ['#FFFFFF', '#FFE9DA', '#F7BA9E', '#E28A74'], pos: [0, 30, 66, 94], agentInk: '#3A2014', accent: '#A0441E', urgent: '#B4471A', ripple: 'rgba(214,120,92,0.5)', scrim: 'rgba(243,236,226,0.7)', aura: '#F2D6BE', auraStore: '#DCE4EE', shadow: '0 1px 12px rgba(243,236,226,0.95)', kbbg: '#F7E8DD', kbkey: 'rgba(255,255,255,0)', kbink: '#3A2A20', glass: 0.22, error: '#C2362F', grey: '#B8AEA6', glow: '#F7BA9E', glowBase: 0.3, agentRipple: 'rgba(214,120,92,0.6)' }
+};
+// Endroits de la maison (D-069) et rayons du magasin : centres des tas (POOL_LAYOUT, décalés sous le bandeau).
+const PLACES = { fridge: { name: 'Frigo', at: 'au frigo', x: 140, y: 318, max: 120 }, basket: { name: 'Corbeille', at: 'dans la corbeille', x: 318, y: 282, max: 58 }, cupboard: { name: 'Placard', at: 'au placard', x: 104, y: 522 }, spices: { name: 'Épices & sauces', at: 'aux épices', x: 288, y: 510 }, household: { name: 'Ménage & salle de bain', at: 'au ménage', x: 196, y: 642, max: 60 } };
+const AISLES = { produce: { name: 'Fruits & légumes', x: 104, y: 282 }, dairy: { name: 'Crèmerie', x: 284, y: 298 }, meat: { name: 'Boucherie', x: 106, y: 470 }, grocery: { name: 'Épicerie & boissons', x: 284, y: 486 }, household: { name: 'Maison & hygiène', x: 196, y: 640 } };
+const POOLS = Object.keys(PLACES).map((p) => 'h:' + p).concat(Object.keys(AISLES).map((a) => 's:' + a));
+function poolPos(key) { const [w, id] = key.split(':'); const p = w === 'h' ? PLACES[id] : AISLES[id]; return { x: p.x + (w === 'h' ? 0 : W), y: p.y, max: p.max || 92, name: p.name }; }
+// Catalogue (handoff/data/seed.json, clés anglaises D-010). g : genre et nombre du nom court, pour l'accord.
+const CATALOG = [
+  { k: 'milk', name: 'Lait', g: 'm', kw: ['lait demi-ecreme', 'lait entier'], aisle: 'dairy', place: 'cupboard', col: '#F4F4EE', staple: true },
+  { k: 'creamFresh', name: 'Crème fraîche', short: 'Crème', g: 'f', kw: ['creme', 'creme epaisse'], aisle: 'dairy', place: 'fridge', col: '#F4EBDD', shelf: 7 },
+  { k: 'creamLiquid', name: 'Crème liquide', g: 'f', kw: ['creme', 'creme fleurette'], aisle: 'dairy', place: 'fridge', col: '#EFE3CC', shelf: 10 },
+  { k: 'butter', name: 'Beurre', g: 'm', aisle: 'dairy', place: 'fridge', col: '#F6E08A', shelf: 30 },
+  { k: 'eggs', name: 'Œufs', g: 'mp', kw: ['oeuf'], aisle: 'dairy', place: 'fridge', col: '#F4C95D', shelf: 21 },
+  { k: 'mozza', name: 'Mozzarella', short: 'Mozza', g: 'f', aisle: 'dairy', place: 'fridge', col: '#F7F3EA', shelf: 5 },
+  { k: 'parmesan', name: 'Parmesan', g: 'm', aisle: 'dairy', place: 'fridge', col: '#EAD7A0', shelf: 40 },
+  { k: 'ham', name: 'Jambon', g: 'm', aisle: 'meat', place: 'fridge', col: '#F4B9B9', shelf: 4 },
+  { k: 'lardons', name: 'Lardons', g: 'mp', kw: ['lardon'], aisle: 'meat', place: 'fridge', col: '#EFA3A0', shelf: 7 },
+  { k: 'chicken', name: 'Blancs de poulet', short: 'Poulet', g: 'm', aisle: 'meat', place: 'fridge', col: '#F2B8A0', shelf: 3 },
+  { k: 'zucchini', name: 'Courgettes', g: 'fp', kw: ['courgette'], aisle: 'produce', place: 'fridge', col: '#9FCB72', shelf: 6 },
+  { k: 'tomatoes', name: 'Tomates cerises', short: 'Tomates', g: 'fp', kw: ['tomate'], aisle: 'produce', place: 'fridge', col: '#F06A4E', shelf: 5 },
+  { k: 'onions', name: 'Oignons', g: 'mp', kw: ['oignon'], aisle: 'produce', place: 'basket', col: '#E9C27A', shelf: 20 },
+  { k: 'leeks', name: 'Poireaux', g: 'mp', kw: ['poireau'], aisle: 'produce', place: 'fridge', col: '#9ED07A', shelf: 7 },
+  { k: 'sweetPotato', name: 'Patate douce', g: 'f', aisle: 'produce', place: 'basket', col: '#FF9A4D', shelf: 14 },
+  { k: 'bananas', name: 'Bananes', g: 'fp', kw: ['banane'], aisle: 'produce', place: 'basket', col: '#F6D04D', shelf: 5 },
+  { k: 'rice', name: 'Riz', g: 'm', kw: ['riz basmati'], aisle: 'grocery', place: 'cupboard', col: '#EFE6CF', staple: true },
+  { k: 'pasta', name: 'Pâtes', g: 'fp', kw: ['penne', 'spaghetti'], aisle: 'grocery', place: 'cupboard', col: '#F1CF7A', staple: true },
+  { k: 'lentils', name: 'Lentilles', g: 'fp', kw: ['lentille'], aisle: 'grocery', place: 'cupboard', col: '#A39C55', staple: true },
+  { k: 'flour', name: 'Farine', g: 'f', aisle: 'grocery', place: 'cupboard', col: '#F5F0E6', staple: true },
+  { k: 'oil', name: 'Huile d’olive', short: 'Huile', g: 'f', aisle: 'grocery', place: 'spices', col: '#C9C255', staple: true },
+  { k: 'soy', name: 'Sauce soja', short: 'Soja', g: 'm', aisle: 'grocery', place: 'spices', col: '#B98A62', staple: true },
+  { k: 'curry', name: 'Curry madras', short: 'Curry', g: 'm', aisle: 'grocery', place: 'spices', col: '#D9A23A', staple: true },
+  { k: 'coconut', name: 'Lait de coco', short: 'Lait coco', g: 'm', kw: ['coco'], aisle: 'grocery', place: 'cupboard', col: '#F2EEE6', shelf: 300 },
+  { k: 'coffee', name: 'Café', g: 'm', aisle: 'grocery', place: 'cupboard', col: '#8A5A3A', staple: true },
+  { k: 'laundry', name: 'Lessive', g: 'f', aisle: 'household', place: 'household', col: '#8EC1F2' },
+  { k: 'paperTowel', name: 'Sopalin', g: 'm', kw: ['essuie-tout'], aisle: 'household', place: 'household', col: '#DCE8F6' },
+  { k: 'toiletPaper', name: 'Papier toilette', short: 'Papier WC', g: 'm', kw: ['pq'], aisle: 'household', place: 'household', col: '#E6EEF8' },
+  { k: 'dishSoap', name: 'Liquide vaisselle', short: 'Vaisselle', g: 'f', kw: ['vaisselle'], aisle: 'household', place: 'household', col: '#9FE0B0' }
+];
+const CAT = {};
+CATALOG.forEach((e) => { CAT[e.k] = e; });
+// Produits inconnus que la table sait compléter (D-086).
+const COMPLETE = { chorizo: { name: 'Chorizo', g: 'm', aisle: 'meat', place: 'fridge', col: '#C4462E', shelf: 21 } };
+const QUICK = ['eggs', 'butter', 'toiletPaper', 'milk'];
+const NOT_PRODUCT = ['annule', 'annuler', 'undo', 'oui', 'non', 'merci', 'salut', 'bonjour', 'aide', 'stop', 'ok', 'vas-y', 'liquide', 'fraiche'];
+const UNDO_WORDS = ['annule', 'annuler', 'laisse tomber', 'undo', 'annule ca', 'annule tout'];
+const AGR = { m: '', f: 'e', mp: 's', fp: 'es' };
+const TODAY = new Date(2026, 10, 16);
+function ddmm(days) { const d = new Date(TODAY); d.setDate(d.getDate() + days); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); }
+const TOLD = 'Tu me l’as dit le 16/11';
+const MSG = {
+  offline: 'Il me faut du réseau pour comprendre une phrase. Un produit seul passe quand même.',
+  noVoice: 'Pas de réseau : je ne peux pas t’écouter.',
+  failed: 'Je n’y arrive pas pour l’instant, rien n’a changé. Réessaie dans un moment.',
+  cutoff: 'On a atteint ton budget du mois. Je reviens le 1er décembre ; les produits seuls et tes gestes marchent toujours.',
+  notUnderstood: 'Je n’ai pas compris cette phrase, rien n’a changé.',
+  nothingToUndo: 'Rien à annuler pour l’instant.',
+  undone: 'Annulé.'
+};
+const VOICE = ['j’ai fini la crème et rachète du lait', 'il me reste du riz ?', 'rachète de la crème'];
+
+// ============================================================================
+// Texte : normalisation, typographie française, accord.
+// ============================================================================
+function norm(s) { return String(s || '').toLowerCase().replace(/œ/g, 'oe').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[’`]/g, '\'').replace(/\s+/g, ' ').trim(); }
+function fr(s) { return s.replace(/ ([?:;!»])/g, ' $1').replace(/« /g, '« '); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function lc(s) { return s.charAt(0).toLowerCase() + s.slice(1); }
+function joinFr(list) { return list.length < 2 ? list.join('') : list.slice(0, -1).join(', ') + ' et ' + list[list.length - 1]; }
+function termsOf(e) { return [e.name, e.short].concat(e.kw || []).filter(Boolean).map((t) => norm(t).replace(/\./g, '')); }
+function shortOf(e) { return e.short || e.name; }
+function dayLabel(d) { if (d <= 0) return 'aujourd’hui'; if (d === 1) return 'demain'; if (d <= 6) return ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][(TODAY.getDay() + d) % 7]; return 'vers le ' + ddmm(d); }
+
+// ============================================================================
+// État de la maquette.
+// ============================================================================
+const settings = { online: true, cutoff: false, fail: false, latency: 1200, theme: 'night', keyboard: true, autoSend: true };
+const S = {
+  page: 0, off: 0, pull: 0, leaving: false, portal: false,
+  open: false, composing: false, thinking: false, listening: false, veil: 0,
+  toast: null, longTask: null, thread: null, ghost: null, failed: null,
+  bandId: '', rowSig: '', phraseText: '', phraseKey: '', voiceAt: 0
+};
+let items = [], nextId = 1, qid = 1, pendingCall = null;
+const R = {}, LBL = {};
+const $ = (id) => document.getElementById(id);
+const phone = $('phone'), sheet = $('sheet'), worldEl = $('world'), field = $('field'), rowEl = $('row');
+
+function catOk(k) { return CAT[k] || COMPLETE[k]; }
+function worldOf(b) { return b.state === 'have' ? 0 : 1; }
+function poolOf(b) { return b.state === 'have' ? 'h:' + b.place : 's:' + b.aisle; }
+function alive(b) { return !b.dead && !b.absorb && !b.pop && !b.thrown; }
+function levelOf(b) { if (b.state === 'have') return b.staple ? Math.max(0.06, b.level) : 1; return b.state === 'taken' ? 1 : 0; }
+function radiusOf(b) { return b.staple && b.state === 'have' ? 19 : 28; }
+function urgentOf(b) { return b.state === 'have' && !b.staple && b.days <= 2; }
+function sc(b) { return b.state === 'taken' ? 0.86 : 1; }
+function haveOf(k) { return items.filter((b) => alive(b) && b.k === k && b.state === 'have'); }
+function listOf(k) { return items.filter((b) => alive(b) && b.k === k && b.state !== 'have'); }
+function sh(b, first) { const s = b.short; return first ? s : lc(s); }
+
+function makeItem(k, o) {
+  const c = catOk(k);
+  const b = { id: nextId++, k, label: c.name, short: c.short || c.name, g: c.g || 'm', place: c.place, aisle: c.aisle, col: c.col, staple: !!c.staple, state: o.state || 'have', level: o.level == null ? 1 : o.level, days: o.days == null ? (c.shelf || 999) : o.days, why: o.why || TOLD, x: 0, y: 0, vx: 0, vy: 0, s: 1, fill: 1, jig: 0, jt: 0, ph: Math.random() * 6.28, drag: false, thrown: false, absorb: null, pop: 0, dead: false };
+  b.r = radiusOf(b);
+  b.fill = levelOf(b);
+  return b;
+}
+function spawnFromAgent(k, o) {
+  const b = makeItem(k, o);
+  b.x = 195 + worldOf(b) * W + (Math.random() - 0.5) * 50;
+  b.y = 812; b.vy = -6; b.s = 0.25;
+  items.push(b);
+  return b;
+}
+
+// ---------- scènes ----------
+const SCENES = {
+  base: {
+    home: [['creamFresh', { days: 1, why: 'Ouverte samedi, tu me l’as dit' }], ['ham', { days: 4, why: 'Coché au magasin le 12/11' }], ['eggs', { days: 12, why: 'Coché au magasin le 12/11' }], ['mozza', { days: 3, why: 'Coché au magasin le 12/11' }], ['zucchini', { days: 4, why: 'Coché au magasin le 12/11' }], ['parmesan', { days: 40, why: 'Tu me l’as dit le 02/11' }], ['milk', { level: 0.3, why: 'Coché au magasin le 02/11' }], ['rice', { level: 0.6, why: 'Coché au magasin le 02/11' }], ['pasta', { level: 0.3, why: 'Coché au magasin le 09/11' }], ['lentils', { level: 0.8, why: 'Tu me l’as dit le 02/11' }], ['oil', { level: 0.55, why: 'Tu me l’as dit le 02/11' }], ['soy', { level: 0.15, why: 'Tu me l’as dit le 02/11' }], ['curry', { level: 0.7, why: 'Tu me l’as dit le 02/11' }], ['onions', { days: 18, why: 'Coché au magasin le 09/11' }], ['sweetPotato', { days: 10, why: 'Coché au magasin le 09/11' }], ['laundry', { why: 'Tu me l’as dit le 02/11' }]],
+    store: [['leeks', 'buy', 'Pour le riz-poulet aux poireaux fondus'], ['bananas', 'taken', 'Tu en prends presque à chaque passage'], ['butter', 'taken', 'Tu me l’as dit le 14/11'], ['lardons', 'taken', 'Pour la quiche'], ['coconut', 'buy', 'Pour le poulet curry-coco'], ['paperTowel', 'taken', 'Tu me l’as dit le 13/11']]
+  }
+};
+SCENES.noMilk = { home: SCENES.base.home.filter(([k]) => k !== 'milk'), store: SCENES.base.store };
+
+function resetScene(name) {
+  clearTimeout(pendingCall); pendingCall = null;
+  items.forEach(dropEls);
+  items = [];
+  const sc0 = SCENES[name] || SCENES.base;
+  sc0.home.forEach(([k, o]) => items.push(makeItem(k, o)));
+  sc0.store.forEach(([k, st, why]) => items.push(makeItem(k, { state: st, why, level: 1 })));
+  items.forEach((b) => { const p = poolPos(poolOf(b)); b.x = p.x + (Math.random() - 0.5) * 70; b.y = p.y + (Math.random() - 0.5) * 70; });
+  POOLS.forEach((k) => { const p = poolPos(k); R[k] = 60; LBL[k] = { x: p.x, y: p.y - 70, n: 0 }; });
+  clearInterval(listenT);
+  Object.assign(S, { open: false, composing: false, thinking: false, listening: false, heldConsumed: false, toast: null, longTask: null, thread: null, ghost: null, failed: null, leaving: false, pull: 0 });
+  U = null;
+  setField('');
+  field.blur();
+}
+
+// ============================================================================
+// Physique du champ (port de CopiloteFrigo : tas en phyllotaxie, collisions, amorti).
+// ============================================================================
+function step(t) {
+  const target = -S.page * W;
+  if (!(sw && sw.mode === 'h')) S.off += (target - S.off) * 0.17;
+  if (S.leaving) S.pull += (900 - S.pull) * 0.16;
+  else if (!(sw && sw.mode === 'v')) S.pull += (0 - S.pull) * 0.2;
+  const groups = {};
+  items.forEach((b) => { if (alive(b)) (groups[poolOf(b)] = groups[poolOf(b)] || []).push(b); });
+  POOLS.forEach((key) => {
+    const list = groups[key] || [], P = poolPos(key);
+    const area = list.reduce((a, b) => { const r = b.r * sc(b) + 4; return a + r * r; }, 0);
+    const tgt = list.length ? Math.min(P.max, Math.max(48, Math.sqrt(area) * 1.15 + 18)) : 34;
+    R[key] += (tgt - R[key]) * 0.07;
+    list.slice().sort((a, b) => rank(a) - rank(b)).forEach((b, k) => {
+      if (b.drag) return;
+      const ang = k * 2.39996 + Math.sin(t * 0.0003 + b.ph) * 0.12;
+      const rad = Math.max(0, Math.min(R[key] - b.r * sc(b) - 6, (b.r < 22 ? 15 : 19) * Math.sqrt(k)));
+      const hxp = P.x + Math.cos(ang) * rad, hyp = P.y + 8 + Math.sin(ang) * rad;
+      const kk = Math.hypot(hxp - b.x, hyp - b.y) > 150 ? 0.012 : 0.006;
+      b.vx += (hxp - b.x) * kk; b.vy += (hyp - b.y) * kk;
+    });
+    const L = LBL[key], settled = list.filter((b) => !b.drag);
+    if (settled.length) {
+      const cx = settled.reduce((a, b) => a + b.x, 0) / settled.length;
+      const top = Math.min.apply(null, settled.map((b) => b.y - b.r * b.s * sc(b)));
+      L.x += (cx - L.x) * 0.08; L.y += (top - L.y) * 0.08;
+    }
+    L.n = list.length;
+  });
+  const now = performance.now();
+  items.forEach((b) => {
+    if (b.dead) return;
+    if (b.absorb) {
+      const tx = 195 + b.absorb.w * W, ty = 818;
+      b.vx += (tx - b.x) * 0.03; b.vy += (ty - b.y) * 0.03; b.vx *= 0.8; b.vy *= 0.8;
+      b.x += b.vx; b.y += b.vy; b.s += (0.2 - b.s) * 0.12;
+      if (Math.hypot(tx - b.x, ty - b.y) < 18 || now - b.absorb.t0 > 700) { b.dead = true; b.absorb = null; A.v += 0.05; }
+      return;
+    }
+    if (b.thrown) {
+      b.x += b.vx; b.y += b.vy; b.vx *= 0.985; b.vy *= 0.985;
+      const L = worldOf(b) * W;
+      if (b.x < L - 80 || b.x > L + W + 80 || b.y < -80 || b.y > 930 || now - b.tt > 1000) kill(b, b.gx, b.gy);
+      return;
+    }
+    if (b.pop > 0) { b.pop += 0.06; if (b.pop >= 1) { b.dead = true; b.pop = 0; } return; }
+    b.s += (1 - b.s) * 0.08; b.jt += 0.55; b.jig *= 0.93;
+    b.r += (radiusOf(b) - b.r) * 0.1;
+    b.fill += (levelOf(b) - b.fill) * 0.09;
+  });
+  const live = items.filter(alive);
+  for (let i = 0; i < live.length; i++) {
+    const a = live[i];
+    for (let j = i + 1; j < live.length; j++) {
+      const c = live[j];
+      if (worldOf(c) !== worldOf(a)) continue;
+      const same = poolOf(c) === poolOf(a);
+      const dx = c.x - a.x, dy = c.y - a.y, d = Math.hypot(dx, dy) || 0.01;
+      const min = a.r * a.s * sc(a) + c.r * c.s * sc(c) + (same ? 3 : 22);
+      if (d < min) {
+        const f = (min - d) * (same ? 0.04 : 0.03), nx = dx / d, ny = dy / d;
+        if (!a.drag) { a.vx -= nx * f; a.vy -= ny * f; }
+        if (!c.drag) { c.vx += nx * f; c.vy += ny * f; }
+      }
+    }
+  }
+  live.forEach((b) => { if (b.drag) return; b.vx *= 0.88; b.vy *= 0.88; b.x += b.vx; b.y += b.vy; });
+}
+function rank(b) { return b.state === 'have' ? (b.staple ? 100 + b.level * 100 : b.days) : b.state === 'taken' ? 900 : 0; }
+
+// ============================================================================
+// Rendu de la matière (DOM + CSS : bulles de verre, gluant SVG, lueur orange).
+// ============================================================================
+function th() { return THEMES[settings.theme]; }
+function dropEls(b) { ['el', 'br', 'em'].forEach((k) => { if (b[k]) { b[k].remove(); b[k] = null; } }); }
+function makeEls(b) {
+  const el = document.createElement('div');
+  el.className = 'b';
+  el.setAttribute('role', 'button');
+  el.innerHTML = '<div class="gl"><div class="lq"></div><div class="hl"></div></div><div class="lb"><span class="nm"></span><span class="wh"></span></div>';
+  el.querySelector('.gl').style.animationDelay = (-(b.id % 7) * 0.9) + 's';
+  el.querySelector('.lq').style.animationDelay = (-(b.id % 5) * 0.7) + 's';
+  $('bubbles').appendChild(el);
+  b.el = el; b.gl = el.querySelector('.gl'); b.lq = el.querySelector('.lq'); b.nm = el.querySelector('.nm'); b.wh = el.querySelector('.wh');
+  b.br = document.createElement('div'); b.br.className = 'br'; $('bridges').appendChild(b.br);
+  b.em = document.createElement('div'); b.em.className = 'em'; $('embers').appendChild(b.em);
+  bindBubble(b);
+  b.look = '';
+}
+function drawBubble(b) {
+  if (b.dead) { if (b.el) dropEls(b); return; }
+  if (!b.el) makeEls(b);
+  const T = th();
+  const wob = 0.16 * b.jig * Math.sin(b.jt);
+  const grow = b.pop > 0 ? 1 + b.pop * 0.8 : 1;
+  const scl = b.s * grow * sc(b);
+  const op = b.pop > 0 ? Math.max(0, 1 - b.pop) : 1;
+  const d = Math.round(b.r * 2);
+  const tf = `translate(${b.x.toFixed(1)}px,${b.y.toFixed(1)}px) translate(-50%,-50%) scale(${(scl * (1 + wob)).toFixed(3)},${(scl * (1 - wob)).toFixed(3)})`;
+  const urgent = urgentOf(b);
+  const full = b.fill > 0.97;
+  const look = [d, full, urgent, settings.theme, b.col, b.state].join('|');
+  if (look !== b.look) {
+    b.look = look;
+    [b.el, b.br, b.em].forEach((e) => { e.style.width = d + 'px'; e.style.height = d + 'px'; });
+    const rim = urgent ? T.urgent : (settings.theme === 'milk' ? shade(b.col, 0.42, 0.75) : (full ? shade(b.col, 0.3, 0.9) : rgba(b.col, 0.8)));
+    b.gl.style.background = rgba(b.col, T.glass);
+    b.gl.style.boxShadow = `inset 0 0 0 1.5px ${rim}, inset -7px -9px 16px ${full ? 'rgba(40,26,16,0.22)' : rgba(b.col, 0.25)}`;
+    b.lq.style.background = full ? `radial-gradient(circle at 36% 24%, #FFFFFF 0%, ${b.col} 40%, ${shade(b.col, 0.28)} 100%)` : `linear-gradient(180deg, ${b.col} 0%, ${shade(b.col, 0.3)} 100%)`;
+    b.br.style.background = shade(b.col, 0.15);
+    b.nm.textContent = b.short;
+    const small = b.r < 22;
+    b.nm.style.fontSize = (small ? 8.5 : b.short.length > 10 ? 9.5 : b.short.length > 7 ? 10.5 : 12) + 'px';
+    b.wh.textContent = urgent ? dayLabel(b.days) : '';
+    b.em.style.display = urgent ? 'block' : 'none';
+  }
+  const darkInk = b.fill > 0.55 || settings.theme === 'milk';
+  b.nm.style.color = darkInk ? '#2A1A0C' : T.ink;
+  b.wh.style.color = b.fill > 0.55 ? '#A3340C' : T.urgent;
+  b.lq.style.height = (b.fill * 108).toFixed(1) + '%';
+  b.el.style.transform = tf; b.el.style.opacity = op;
+  b.em.style.transform = tf; b.em.style.opacity = urgent ? op : 0;
+  b.br.style.transform = tf; b.br.style.opacity = b.fill < 0.04 ? 0 : op;
+  b.br.style.clipPath = full ? 'none' : `inset(${((1 - b.fill) * 100).toFixed(0)}% 0 0 0)`;
+  const touchable = alive(b) && worldOf(b) === S.page && !S.open && !S.thinking;
+  b.el.style.pointerEvents = touchable ? 'auto' : 'none';
+  b.el.setAttribute('aria-label', ariaOf(b));
+}
+function ariaOf(b) {
+  if (b.state === 'have') return b.staple ? `${b.label}, en réserve, il en reste ${Math.round(b.level * 100)} %, ${PLACES[b.place].name}. Actions : d’où je le sais, fini, à racheter.` : `${b.label}, chez toi, à finir ${dayLabel(b.days)}, ${PLACES[b.place].name}. Actions : d’où je le sais, fini, à racheter.`;
+  return b.state === 'taken' ? `${b.label}, dans ton panier. Actions : ressortir du panier, acheté.` : `${b.label}, à prendre, ${AISLES[b.aisle].name}. Actions : dans le panier, retirer de la liste, pourquoi.`;
+}
+const poolEls = {};
+function drawPools() {
+  POOLS.forEach((key) => {
+    if (!poolEls[key]) { const p = document.createElement('p'); p.className = 'pn'; p.textContent = poolPos(key).name; $('pools').appendChild(p); poolEls[key] = p; }
+    const L = LBL[key], p = poolEls[key];
+    p.style.transform = `translate(${(L.x - 100).toFixed(1)}px,${(L.y - 24).toFixed(1)}px)`;
+    p.style.opacity = L.n ? 1 : 0;
+    p.style.color = th().ink;
+  });
+}
+
+/* ============================================================================
+   L'AGENT (référence : maquette 03, D-091). Rendu et animations repris tels quels de 03-voix.html :
+   repos (souffle de 5,5 s), saisie (gonflé), écoute (la lumière suit le doigt, le bord ondule avec la voix),
+   réflexion (souffle de 1,3 s, foyer qui tournoie, deux tourbillons de lumière, bord qui frissonne),
+   réponse (petit rebond, onde), refus hors ligne (frisson latéral). Le gonflement est un ressort.
+   Dans l'app : dessin Skia dans la toile de chaque écran, en pause hors écran (D-040).
+   ============================================================================ */
+const AG = { x: 195, cy: 905, rx: 220, ry: 140, focusY: 0.26, reach: 1.25 };
+const A = { s: 0, v: 0, ph: 0, vol: 0, think: 0, no: 0, fx: 195, fy: 830, rx: AG.rx, ry: AG.ry, top: AG.cy - AG.ry };
+let agentRipples = [], finger = null;
+function agentMode() { return S.listening ? 'voice' : S.thinking ? 'thinking' : S.open ? 'composing' : 'idle'; }
+function contour(t0, off, waveK, now) {
+  const c = Math.cos(t0), s = Math.sin(t0), up = Math.max(0, -s);
+  let d = off;
+  d += waveK * A.vol * 8.5 * Math.pow(up, 1.3) * (0.55 * Math.sin(t0 * 9 + now * 0.0075) + 0.45 * Math.sin(t0 * 17 - now * 0.013));
+  d += A.think * 4 * up * Math.sin(t0 * 6 - now * 0.008);
+  const nx = c * A.ry, ny = s * A.rx, nl = Math.hypot(nx, ny) || 1;
+  return [AG.x + A.rx * c + (nx / nl) * d + Math.sin(now * 0.05) * 8 * A.no, AG.cy + A.ry * s + (ny / nl) * d];
+}
+function arcPath(from, to, off, waveK, now, n) {
+  let d = '';
+  for (let i = 0; i <= n; i++) { const p = contour(from + ((to - from) * i) / n, off, waveK, now); d += (i ? ' L ' : 'M ') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }
+  return d;
+}
+function edgeY(x) { const u = (x - AG.x) / A.rx; return AG.cy - A.ry * Math.sqrt(Math.max(0, 1 - u * u)); }
+function agentFrame(now, dt, f) {
+  const T = th(), mode = agentMode();
+  let target = 0;
+  if (mode === 'composing') target = 0.35;
+  else if (mode === 'voice') target = 0.55 + A.vol * 0.22;
+  else if (mode === 'thinking') target = 0.42;
+  A.v += (target - A.s) * 0.08 * f; A.v *= Math.pow(0.88, f); A.s += A.v * f;
+  const thinking = mode === 'thinking', voice = mode === 'voice';
+  A.ph += (dt / (thinking ? 1300 : 5500)) * Math.PI * 2;
+  const br = 0.5 - 0.5 * Math.cos(A.ph), bAmp = thinking ? 0.55 : voice ? 0.25 : 1;
+  A.rx = AG.rx * (1 + 0.12 * A.s + 0.06 * br * bAmp);
+  A.ry = AG.ry * (1 + 0.4 * A.s + 0.12 * br * bAmp);
+  A.top = AG.cy - A.ry;
+  A.think += ((thinking ? 1 : 0) - A.think) * 0.06 * f;
+  A.no *= Math.pow(0.94, f);
+  // la voix simulée : le bord ondule tant qu'un mot arrive, il redevient lisse dans les silences
+  if (voice) { const vt = now - S.voiceAt < 240 ? 0.6 + 0.4 * Math.abs(Math.sin(now * 0.021)) : 0; A.vol += (vt - A.vol) * (vt > A.vol ? 0.35 : 0.12); }
+  else A.vol *= Math.pow(0.85, f);
+  const body = arcPath(Math.PI, Math.PI * 2, 0, 1, now, 90) + ` L ${(AG.x + A.rx + 4).toFixed(1)} 1000 L ${(AG.x - A.rx - 4).toFixed(1)} 1000 Z`;
+  $('agentPath').setAttribute('d', body);
+  $('agentClipPath').setAttribute('d', body);
+  // lumière : le foyer suit le doigt pendant l'écoute, tournoie pendant la réflexion
+  let tfx = AG.x, tfy = A.top + 2 * A.ry * AG.focusY;
+  if (voice && finger) { tfx += (Math.max(30, Math.min(360, finger.x)) - tfx) * 0.75; tfy += (Math.max(A.top + 30, Math.min(H, finger.y)) - tfy) * 0.75; }
+  tfx += Math.sin(now * 0.0048) * 46 * A.think; tfy += Math.cos(now * 0.0048) * 16 * A.think;
+  A.fx += (tfx - A.fx) * 0.2 * f; A.fy += (tfy - A.fy) * 0.2 * f;
+  const gr = $('agentGrad');
+  gr.setAttribute('cx', A.fx.toFixed(1)); gr.setAttribute('cy', A.fy.toFixed(1)); gr.setAttribute('fx', A.fx.toFixed(1)); gr.setAttribute('fy', A.fy.toFixed(1));
+  gr.setAttribute('r', (A.rx * AG.reach).toFixed(1));
+  gr.setAttribute('gradientTransform', `translate(${A.fx.toFixed(1)} ${A.fy.toFixed(1)}) scale(1 ${(A.ry / A.rx).toFixed(3)}) translate(${(-A.fx).toFixed(1)} ${(-A.fy).toFixed(1)})`);
+  T.agent.forEach((c, i) => { const st = $('ag' + i); st.setAttribute('offset', T.pos[i] / 100); st.setAttribute('stop-color', c); });
+  // halo de lumière ambiante
+  const glow = $('agentGlow');
+  glow.setAttribute('cx', AG.x); glow.setAttribute('cy', (A.top + 95).toFixed(1));
+  glow.setAttribute('rx', (A.rx * 0.95).toFixed(1)); glow.setAttribute('ry', 120);
+  glow.setAttribute('fill', T.glow);
+  glow.setAttribute('opacity', (T.glowBase + A.vol * 0.4 + A.think * 0.1).toFixed(3));
+  // tourbillons de la réflexion (D-088)
+  const w = now * 0.0042;
+  [[$('eddy1'), 0, 70], [$('eddy2'), Math.PI, 84]].forEach(([el, o, dy]) => {
+    el.setAttribute('cx', (AG.x + 96 * Math.cos(w + o)).toFixed(1)); el.setAttribute('cy', (A.top + dy + 22 * Math.sin(w + o)).toFixed(1));
+    el.setAttribute('fill', '#FFFFFF'); el.setAttribute('opacity', (0.55 * A.think).toFixed(2));
+  });
+  // ondes (envoi, réponse)
+  agentRipples = agentRipples.filter((r) => {
+    const e = (now - r.t0) / 1100;
+    if (e >= 1) { r.el.remove(); return false; }
+    const k = 1 - Math.pow(1 - e, 3);
+    r.el.setAttribute('cx', r.x); r.el.setAttribute('cy', r.y);
+    r.el.setAttribute('rx', (24 + 190 * k).toFixed(1)); r.el.setAttribute('ry', (14 + 90 * k).toFixed(1));
+    r.el.setAttribute('stroke-width', (7 * (1 - e) + 0.5).toFixed(1));
+    r.el.setAttribute('opacity', (1 - e).toFixed(2));
+    return true;
+  });
+  $('aura').classList.toggle('listen', voice);
+}
+function agentRipple(x, y) { const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse'); el.setAttribute('fill', 'none'); el.setAttribute('stroke', th().agentRipple); $('agentRipples').append(el); agentRipples.push({ el, x, y, t0: performance.now() }); }
+/* fin de L'AGENT */
+
+/* ============================================================================
+   GOUTTE DE RETOUR (référence D-082)
+   Une seule goutte, bleue (le dégradé de l'agent), sur l'épaule droite de l'agent, nulle part ailleurs,
+   pendant 10 s après chaque action de l'agent ou du pré-filtre. Son temps passe : elle rétrécit vers son centre
+   (échelle autour de son centre, de 1 à 0,45), puis se referme sur ce centre. Le compte se fige pendant l'écoute,
+   la saisie et la réflexion (D-095). La toucher annule toute l'action, sur n'importe quelle page ; « annule »
+   écrit ou dit fait de même tant qu'elle est là (pré-filtre).
+   À copier tel quel : le CSS #undoHit ; dans le SVG de l'agent, le dégradé #undoGrad, le cercle #undoBody DANS le
+   groupe gluant de l'agent (il fait le pont), le groupe #undoTop au-dessus ; le div #undoHit sous le clavier ;
+   ce bloc JS. Il lit edgeY(x) et A (l'agent), th() (le thème) et S (écoute, saisie, réflexion).
+   ============================================================================ */
+const UNDO = { ms: 10000, x: 300, r: 22, gap: 9, endScale: 0.45 };
+let U = null;
+function showUndo(changes, label) { U = { changes, label, age: 0, s: 0, sv: 0, gone: false, x: UNDO.x, y: edgeY(UNDO.x) }; }
+function undoLive() { return !!U && !U.gone; }
+function undoFrozen() { return S.listening || S.composing || S.thinking; }
+function undoFrame(now, dt, f) {
+  const body = $('undoBody'), top = $('undoTop'), hit = $('undoHit');
+  if (U) {
+    if (!undoFrozen()) U.age += dt;
+    if (!U.gone && U.age >= UNDO.ms) { U.gone = true; log('goutte ↺ refermée : plus d’annulation'); }
+    const tgt = U.gone ? 0 : 1 - (1 - UNDO.endScale) * Math.min(1, U.age / UNDO.ms);
+    U.sv += (tgt - U.s) * 0.16 * f; U.sv *= Math.pow(0.72, f); U.s += U.sv * f;
+    if (U.gone && U.s < 0.03) U = null;
+  }
+  if (!U) { body.setAttribute('r', 0); top.setAttribute('opacity', 0); hit.style.display = 'none'; return; }
+  const T = th(), sc = Math.max(0, U.s);
+  U.x = UNDO.x; U.y = edgeY(UNDO.x) - UNDO.r - UNDO.gap + 2 * Math.sin(now * 0.002);
+  body.setAttribute('cx', U.x); body.setAttribute('cy', U.y.toFixed(1)); body.setAttribute('r', (UNDO.r * sc).toFixed(2));
+  top.setAttribute('transform', `translate(${U.x} ${U.y.toFixed(1)}) scale(${sc.toFixed(3)})`);
+  top.setAttribute('opacity', 1);
+  $('ug1').setAttribute('stop-color', T.agent[1]); $('ug2').setAttribute('stop-color', T.agent[2]);
+  $('undoGlyph').setAttribute('fill', T.agentInk);
+  hit.style.display = undoLive() ? 'block' : 'none';
+  hit.style.transform = `translate(${U.x}px,${U.y.toFixed(1)}px)`;
+  hit.setAttribute('aria-label', `Annuler : ${U.label}`);
+}
+$('undoHit').addEventListener('pointerdown', (e) => e.preventDefault());
+$('undoHit').addEventListener('click', () => doUndo('goutte touchée'));
+/* fin de la GOUTTE DE RETOUR */
+
+/* ============================================================================
+   MARQUE HORS LIGNE (référence D-092)
+   Un wifi barré de 14 px, trait de 1,6 px, dans le rouge d'erreur, juste après le surtitre du bandeau
+   (« CHEZ TOI », « AU MAGASIN ») et aligné sur lui. Fondu de 200 ms à la coupure, part au retour du réseau.
+   Libellé accessible « Hors ligne ». C'est, avec la goutte de retour, la seule icône du téléphone.
+   À copier tel quel : le CSS .offline-mark, le span #offMark placé dans le conteneur du surtitre, ce bloc JS.
+   ============================================================================ */
+function setOfflineMark(offline) { const m = $('offMark'); m.classList.toggle('on', offline); m.setAttribute('aria-hidden', offline ? 'false' : 'true'); }
+/** p : 0 chez toi, 1 au magasin (les deux surtitres se fondent pendant le glissé). */
+function placeOfflineMark(p) {
+  const ns = document.querySelectorAll('#eyebrow .names b');
+  const w = ns[0].offsetWidth * (1 - p) + ns[1].offsetWidth * p;
+  $('offMark').style.transform = `translateX(${(w + 8).toFixed(1)}px)`;
+}
+/* fin de la MARQUE HORS LIGNE */
+
+function inputTop() { return settings.keyboard ? H - KB_H - 28 - 44 : 688; }
+
+// ---------- gouttes : suggestions locales, réponses (D-080) ----------
+function suggestions() {
+  const t = field.value.trim();
+  if (t) return matches(t).slice(0, 3);
+  if (S.page === 0) {
+    const fromList = [];
+    items.forEach((b) => { if (alive(b) && b.state === 'buy' && !fromList.includes(CAT[b.k])) fromList.push(CAT[b.k]); });
+    return fromList.concat(QUICK.map((k) => CAT[k]).filter((e) => !haveOf(e.k).length && !fromList.includes(e))).slice(0, 3);
+  }
+  return QUICK.map((k) => CAT[k]).filter((e) => !listOf(e.k).length).slice(0, 3);
+}
+function matches(q) {
+  const n = norm(q);
+  if (!n) return [];
+  const out = [];
+  CATALOG.forEach((e) => {
+    const L = norm(e.name), kws = termsOf(e).slice(1);
+    let s = -1;
+    if (L === n) s = 5; else if (L.startsWith(n)) s = 4; else if (L.split(/[\s'-]+/).some((w) => w.startsWith(n))) s = 3; else if (kws.some((k) => k.startsWith(n))) s = 2;
+    if (s >= 0) out.push([s, e]);
+  });
+  out.sort((a, b) => b[0] - a[0]);
+  return out.map((o) => o[1]);
+}
+function dropsModel() {
+  if (S.thinking || S.listening) return null;
+  const tq = S.thread && S.thread.question;
+  if (tq && S.open && !S.thread.closedAt) return { mode: S.composing ? 'input' : 'hang', list: tq.options.map((o, i) => ({ id: `a${tq.id}-${i}`, label: o.label, col: o.col, aria: `Répondre : ${o.label}`, act: () => pickOption(o, 'goutte touchée') })) };
+  if (S.composing) return { mode: 'input', list: suggestions().map((e) => { const listed = S.page === 1 && listOf(e.k).length > 0; const fromList = S.page === 0 && listOf(e.k).length > 0; return { id: 's' + e.k + listed, label: shortOf(e) + (listed ? ' ✓' : ''), col: listed ? null : e.col, aria: listed ? `${e.name} est déjà sur ta liste` : fromList ? `${e.name}, sur ta liste : le ranger chez toi` : S.page === 0 ? `Ajouter ${e.name} chez toi` : `Ajouter ${e.name} à la liste`, act: () => { setField(''); addLocal(e, 'goutte de suggestion'); focusField(); } }; }) };
+  return null;
+}
+function drawDrops(now) {
+  const T = th(), m = dropsModel();
+  const sig = m ? m.mode + m.list.map((d) => d.id).join(',') + settings.theme : '';
+  if (sig !== S.rowSig) {
+    S.rowSig = sig;
+    rowEl.innerHTML = '';
+    if (m) {
+      m.list.forEach((d, k) => {
+        const e = document.createElement('div');
+        e.className = 'drop'; e.setAttribute('role', 'button'); e.setAttribute('aria-label', d.aria);
+        e.textContent = d.label;
+        e.style.animationDelay = (k * 60) + 'ms, 0ms';
+        e.style.background = d.col ? `radial-gradient(circle at 38% 28%, #FFFFFF 0%, ${d.col} 58%, ${shade(d.col, 0.22)} 100%)` : 'rgba(255,255,255,0.18)';
+        e.style.color = d.col ? '#2A1A0C' : T.ink;
+        e.addEventListener('pointerdown', (ev) => ev.preventDefault());
+        e.addEventListener('click', () => { haptic('take', 'goutte touchée'); d.act(); });
+        rowEl.appendChild(e);
+      });
+    }
+  }
+  let rowTop = 0;
+  if (m) {
+    rowTop = m.mode === 'input' ? inputTop() - 54 : Math.min(690, A.top - 54);
+    rowEl.style.transform = `translateY(${rowTop.toFixed(1)}px)`;
+  }
+}
+
+// ---------- bandeau : une chose à la fois, se tait sans information (D-073, D-080) ----------
+function whisper() {
+  const urg = items.filter((b) => alive(b) && urgentOf(b)).sort((a, b) => a.days - b.days);
+  const low = items.filter((b) => alive(b) && b.state === 'have' && b.staple && b.level < 0.25 && !listOf(b.k).length);
+  const parts = [];
+  if (urg.length) parts.push('À finir vite : ' + joinFr(urg.map((b) => lc(b.short) + ' ' + dayLabel(b.days))) + '.');
+  if (low.length) parts.push('Presque plus de ' + low.map((b) => lc(b.short)).join(' ni de ') + '.');
+  return parts.join(' ');
+}
+function bandNow(now) {
+  if (S.toast && now < S.toast.until) return { t: S.toast.t, k: S.toast.err ? 'err' : 'toast', id: 't' + S.toast.n };
+  if (S.longTask) return { t: S.longTask, k: 'toast', id: 'long' };
+  const tr = S.thread;
+  if (tr && tr.question) {
+    if (!tr.closedAt) return { t: tr.question.text, k: 'q', id: 'q' + tr.question.id };
+    if (now - tr.closedAt < MOTION.grace) return { t: tr.question.text, k: 'q', id: 'q' + tr.question.id, dim: true };
+  }
+  if (S.open || S.thinking || S.listening || S.page !== 0) return null;
+  const w = whisper();
+  return w ? { t: w, k: 'w', id: 'w' + w } : null;
+}
+let toastN = 0;
+/** err : une erreur (D-092), dite dans le rouge réservé à « ça ne marche pas ». */
+function say(t, ms = MOTION.toast, err = false) { S.toast = { t: fr(t), until: performance.now() + ms, n: ++toastN, err }; }
+function drawBand(now) {
+  const b = bandNow(now), band = $('band');
+  const id = b ? b.id : '';
+  if (id !== S.bandId) {
+    S.bandId = id;
+    band.textContent = b ? b.t : '';
+    band.className = (band.classList.contains('a') ? 'b' : 'a') + (b && b.k === 'err' ? ' err' : '');
+    band.style.fontStyle = b && b.k === 'w' ? 'italic' : 'normal';
+    band.style.fontWeight = b && b.k === 'w' ? '400' : '500';
+    const lines = b ? Math.max(1, Math.ceil(b.t.length / 30)) : 0;
+    $('bandbg').style.height = (b ? TOP + 46 + lines * 25 + 22 : TOP + 50) + 'px';
+  }
+  band.style.opacity = b && b.dim ? 0.45 : 1;
+}
+
+// ---------- la phrase en cours, en italique au-dessus de l'agent (D-088, comme la maquette 03) ----------
+function drawPhrase() {
+  const ph = $('phrase');
+  ph.style.bottom = (H - A.top + 30).toFixed(1) + 'px';
+  if ((S.thinking || S.listening) && S.phraseText) {
+    if (S.phraseKey !== S.phraseText) {
+      if (!S.phraseKey) ph.innerHTML = '';
+      const words = fr(S.phraseText).split(' ');
+      words.slice(ph.querySelectorAll('.w').length).forEach((w) => { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w; ph.append(sp, ' '); });
+      S.phraseKey = S.phraseText;
+    }
+    ph.className = S.thinking ? 'on thinking' : 'on';
+  } else if (S.phraseKey) { ph.className = 'away'; S.phraseKey = ''; }
+}
+
+// ---------- boucle ----------
+let last = performance.now();
+function frame(t) {
+  const dt = Math.min(50, t - last); last = t;
+  const steps = Math.max(1, Math.min(3, Math.round(dt / 16.7)));
+  for (let i = 0; i < steps; i++) step(t);
+  const T = th(), pal = palAt(T.hour), p = Math.max(0, Math.min(1, -S.off / W));
+  worldEl.style.transform = `translateX(${S.off.toFixed(1)}px)`;
+  items.forEach(drawBubble);
+  drawPools();
+  const f = dt / 16.667;
+  agentFrame(t, dt, f);
+  drawDrops(t);
+  undoFrame(t, dt, f);
+  placeOfflineMark(p);
+  drawPhrase();
+  drawBand(t);
+  drawHold(t);
+  drawGhost(t);
+  // lumière, aura, voile, pages, retour au plat
+  $('bg').style.background = `linear-gradient(180deg, ${rgb(pal.top)} 0%, ${rgb(pal.bot)} 100%)`;
+  phone.style.setProperty('--under', rgb(mix(pal.top, [0, 0, 0], 0.35)));
+  const au = $('aura').children;
+  au[0].style.background = p > 0.5 ? T.auraStore : T.aura; au[1].style.background = rgb(pal.amb);
+  $('aura').style.opacity = (settings.theme === 'milk' ? 0.35 : 0.55) + (S.listening ? 0.2 : 0);
+  const vt = S.thinking ? 0.7 : S.open ? 1 : 0;
+  S.veil += (vt - S.veil) * 0.14;
+  $('veil').style.opacity = S.veil.toFixed(3);
+  $('veil').style.pointerEvents = S.open ? 'auto' : 'none';
+  const ns = $('eyebrow').querySelectorAll('.names b'), ds = $('eyebrow').querySelectorAll('.dots i');
+  ns[0].style.opacity = 1 - p; ns[1].style.opacity = p;
+  ds[0].style.width = (5 + 12 * (1 - p)) + 'px'; ds[1].style.width = (5 + 12 * p) + 'px';
+  ds[0].style.opacity = 0.3 + 0.6 * (1 - p); ds[1].style.opacity = 0.3 + 0.6 * p;
+  const pullP = Math.min(1, S.pull / 160);
+  sheet.style.transform = `translateY(${(S.pull * 0.6).toFixed(1)}px) scale(${(1 - 0.06 * pullP).toFixed(3)})`;
+  sheet.style.borderRadius = (40 * pullP).toFixed(0) + 'px';
+  $('orb').style.opacity = pullP; $('orb').style.transform = `translate(-50%,-50%) scale(${0.4 + 0.6 * pullP})`;
+  field.style.display = S.composing ? 'block' : 'none';
+  field.style.top = inputTop() + 'px';
+  $('kb').classList.toggle('up', S.composing && settings.keyboard);
+  $('nav').style.pointerEvents = S.open ? 'none' : 'auto';
+  requestAnimationFrame(frame);
+}
+
+// ============================================================================
+// Pré-filtre local (D-084) et agent simulé (D-078, D-083).
+// ============================================================================
+function prefilter(text) {
+  const n = norm(text);
+  if (undoLive() && UNDO_WORDS.includes(n)) return { type: 'undo' };
+  const tq = S.thread && S.thread.question;
+  if (tq && !S.thread.closedAt) { const o = tq.options.find((op) => op.match.some((m) => n === m)); if (o) return { type: 'answer', option: o }; }
+  const exact = CATALOG.filter((e) => termsOf(e).includes(n));
+  if (exact.length === 1) return { type: 'product', entry: exact[0] };
+  if (exact.length === 0 && /^[a-z-]+$/.test(n) && !NOT_PRODUCT.includes(n)) return { type: 'unknown', word: text.trim() };
+  return { type: 'agent' };
+}
+function detect(clause) {
+  const s = ' ' + clause.replace(/'/g, ' ').replace(/[?!.,;:]/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+  const hits = [];
+  CATALOG.forEach((e) => termsOf(e).forEach((t) => [t, t + 's', t + 'x'].forEach((v) => { const i = s.indexOf(' ' + v + ' '); if (i >= 0) hits.push({ e, a: i, z: i + v.length + 1 }); })));
+  hits.sort((p, q) => (q.z - q.a) - (p.z - p.a));
+  const groups = [];
+  hits.forEach((h) => {
+    const same = groups.find((g) => g.a === h.a && g.z === h.z);
+    if (same) { if (!same.entries.includes(h.e)) same.entries.push(h.e); return; }
+    if (groups.some((g) => h.a < g.z && h.z > g.a)) return;
+    groups.push({ a: h.a, z: h.z, entries: [h.e] });
+  });
+  return groups.sort((p, q) => p.a - q.a);
+}
+function verbOf(c) {
+  if (/^(annule|annuler|laisse tomber|undo)/.test(c)) return 'undo';
+  if (/courses/.test(c) && /(fini|termine|fait)/.test(c)) return 'shoppingDone';
+  if (/\?\s*$|\bil me reste\b|\breste-t-il\b|\bj'ai encore\b|\bqu'est-ce qui\b/.test(c)) return 'question';
+  if (/\bj'ai (achete|pris|recupere)\b|\bj'ai (des|du|de la|de l'|un|une)\b/.test(c)) return 'have';
+  if (/\b(fini|finie|finis|termine|plus de|plus d')\b/.test(c)) return 'finished';
+  if (/\b(pas besoin|enleve|retire|oublie)\b/.test(c)) return 'removeFromList';
+  if (/\b(rachete|racheter|achete|acheter|il faut|faut|mets|ajoute|prends|note)\b/.test(c)) return 'toBuy';
+  return null;
+}
+function stockAnswer(e) {
+  const b = haveOf(e.k)[0];
+  if (!b) return `Non, plus de ${lc(e.name)} chez toi.` + (listOf(e.k).length ? ' C’est sur ta liste.' : '');
+  b.jig = 1; ripple(b.x + S.off, b.y);
+  const at = PLACES[b.place].at;
+  if (b.staple) return `Oui, ${at} : il en reste à peu près ${Math.round(b.level * 10) * 10} %. ${b.why}.`;
+  return `Oui, ${at}, à finir ${dayLabel(b.days)}. ${b.why}.`;
+}
+function askOf(type, entries) {
+  const words = entries.map((e) => norm(e.name).split(' '));
+  return {
+    id: qid++,
+    text: entries.map((e, i) => (i ? lc(e.name) : e.name)).join(' ou ') + ' ?',
+    options: entries.map((e, i) => ({ label: e.name, col: e.col, match: [norm(e.name)].concat(words[i].filter((w) => !words.every((ws) => ws.includes(w)))), actions: [{ type, entry: e }] }))
+  };
+}
+/** L'agent simulé : une petite table de phrases rendue sous forme d'actions structurées. */
+function simulateModel(text, thread) {
+  const n = norm(text);
+  const tq = thread.question;
+  if (tq) {
+    if (/les deux/.test(n)) return { actions: tq.options.flatMap((o) => o.actions) };
+    const hit = tq.options.filter((o) => o.match.some((m) => n.includes(m)));
+    if (hit.length === 1) return { actions: hit[0].actions };
+  }
+  if (/recette/.test(n) && /tiramisu/.test(n)) return { long: 'J’écris le tiramisu.', answer: 'Tiramisu : écrit. 35 min et 6 h au frais, un saladier et un batteur.', recipe: true };
+  const plan = { actions: [], ask: null, answer: null, fail: false };
+  let lastVerb = null;
+  n.split(/\s*(?:,|;|\bet\b|\bpuis\b|\bensuite\b)\s*/).filter(Boolean).forEach((c) => {
+    const verb = verbOf(c) || lastVerb || (detect(c).length ? (S.page === 0 ? 'have' : 'toBuy') : null);
+    lastVerb = verb;
+    const groups = detect(c);
+    if (verb === 'undo') { plan.answer = MSG.nothingToUndo; return; }
+    if (verb === 'shoppingDone') { plan.actions.push({ type: 'shoppingDone' }); return; }
+    if (verb === 'question') {
+      if (groups.length) { const g = groups[0], present = g.entries.filter((e) => haveOf(e.k).length); plan.answer = stockAnswer(present[0] || g.entries[0]); return; }
+      if (/a finir|urgent/.test(c)) { const w = whisper(); plan.answer = w || 'Rien d’urgent chez toi.'; return; }
+      plan.fail = true; return;
+    }
+    if (!verb || !groups.length) { plan.fail = true; return; }
+    groups.forEach((g) => {
+      let ents = g.entries;
+      if (ents.length > 1 && verb === 'finished') ents = ents.filter((e) => haveOf(e.k).length) .slice(0, ents.filter((e) => haveOf(e.k).length).length === 1 ? 1 : 9);
+      if (ents.length > 1 && verb === 'removeFromList') ents = ents.filter((e) => listOf(e.k).length);
+      if (ents.length === 1) plan.actions.push({ type: verb, entry: ents[0] });
+      else if (ents.length > 1 && !plan.ask) plan.ask = askOf(verb, ents);
+      else if (!ents.length) plan.actions.push({ type: verb, entry: g.entries[0] });
+    });
+  });
+  return plan;
+}
+
+// ---------- exécution des actions (les outils de l'agent) ----------
+function snap(b) { return { item: b, before: { state: b.state, level: b.level, days: b.days, why: b.why, place: b.place, col: b.col, wasDead: b.dead || !!b.absorb || b.pop > 0, x: b.x, y: b.y } }; }
+function absorbInto(b) { b.absorb = { t0: performance.now(), w: worldOf(b) }; b.drag = false; }
+function execAction(a, ch) {
+  const e = a.entry, g = e ? AGR[e.g || 'm'] : '', short = e ? shortOf(e) : '';
+  if (a.type === 'finished') {
+    const b = haveOf(e.k)[0];
+    if (!b) return { fail: `je ne vois pas de ${lc(short)} chez toi` };
+    ch.push(snap(b));
+    if (b.staple) { b.state = 'buy'; b.level = 0; b.why = 'Fini le 16/11'; b.jig = 1; return { frag: `${short} fini${g}, de retour sur ta liste` }; }
+    absorbInto(b);
+    return { frag: `${short} fini${g}` };
+  }
+  if (a.type === 'toBuy') {
+    const l = listOf(e.k)[0];
+    if (l) { l.jig = 1; return { frag: `${short} déjà sur ta liste` }; }
+    ch.push({ item: spawnFromAgent(e.k, { state: 'buy', why: TOLD }), created: true });
+    return { frag: `${short} sur ta liste` };
+  }
+  if (a.type === 'have') {
+    const l = listOf(e.k)[0];
+    if (l) { ch.push(snap(l)); l.state = 'have'; l.level = 1; l.why = TOLD; l.days = e.shelf || 999; return { frag: `${short} ${PLACES[e.place].at}, retiré${g} de ta liste` }; }
+    ch.push({ item: spawnFromAgent(e.k, { state: 'have', why: TOLD, level: 1 }), created: true });
+    return { frag: `${short} ${PLACES[e.place].at}` };
+  }
+  if (a.type === 'removeFromList') {
+    const l = listOf(e.k)[0];
+    if (!l) return { fail: `${lc(short)} n’était pas sur ta liste` };
+    ch.push(snap(l)); l.pop = 0.01;
+    return { frag: `${short} retiré${g} de ta liste` };
+  }
+  if (a.type === 'shoppingDone') {
+    const taken = items.filter((b) => alive(b) && b.state === 'taken');
+    if (!taken.length) return { fail: 'ton panier est vide, rien à ranger' };
+    taken.forEach((b) => { ch.push(snap(b)); b.state = 'have'; b.level = 1; b.why = TOLD; b.days = (CAT[b.k] && CAT[b.k].shelf) || 999; });
+    const rest = items.filter((b) => alive(b) && b.state === 'buy').map((b) => lc(b.label));
+    return { frag: `${taken.length} course${taken.length > 1 ? 's rangées' : ' rangée'} chez toi`, extra: rest.length ? `Encore sur ta liste : ${joinFr(rest)}.` : '' };
+  }
+  return null;
+}
+function applyActions(actions, how) {
+  const ch = [], frags = [], fails = [], extras = [];
+  actions.forEach((a) => { const r = execAction(a, ch); if (!r) return; if (r.frag) frags.push(r.frag); if (r.fail) fails.push(r.fail); if (r.extra) extras.push(r.extra); });
+  let msg = frags.length ? cap(frags.map((f, i) => (i ? lc(f) : f)).join(', ')) + '.' : '';
+  if (fails.length) msg += (msg ? ' ' : '') + cap(fails.join(', ')) + '.';
+  if (extras.length) msg += ' ' + extras.join(' ');
+  if (ch.length) { showUndo(ch, lc(frags.join(', ')) || how); log(`goutte ↺ pendant 10 s sur l’épaule de l’agent (${how})`, 'm'); }
+  return { msg: msg.trim(), changed: ch.length > 0 };
+}
+function doUndo(how) {
+  if (!undoLive()) return;
+  const u = U;
+  u.gone = true; // elle se referme sur son centre
+  u.changes.slice().reverse().forEach((c) => {
+    const b = c.item;
+    if (c.created) { if (!b.dead) absorbInto(b); return; }
+    const bf = c.before;
+    const gone = b.dead || !!b.absorb || b.pop > 0;
+    Object.assign(b, { state: bf.state, level: bf.level, days: bf.days, why: bf.why, place: bf.place, col: bf.col });
+    b.look = '';
+    if (gone && !bf.wasDead) {
+      b.dead = false; b.absorb = null; b.pop = 0;
+      if (b.state === 'have' && bf.state === 'have' && b.x < W + 10) { b.x = 195 + (Math.random() - 0.5) * 40; b.y = 812; b.vy = -6; }
+      else { b.x = bf.x; b.y = bf.y; }
+      b.s = 0.3;
+    }
+    b.jig = 1;
+  });
+  agentRipple(u.x, u.y); A.v += 0.1;
+  say(MSG.undone);
+  haptic('undo', 'annulé par la goutte de retour');
+  log(`annulation globale (${how}) : ${u.changes.length} changement${u.changes.length > 1 ? 's' : ''} défait${u.changes.length > 1 ? 's' : ''}`, 'm');
+}
+function addLocal(e, how) {
+  const l = listOf(e.k)[0], short = shortOf(e);
+  let res;
+  if (S.page === 0) {
+    if (l) { res = applyActions([{ type: 'have', entry: e }], how); say(`${short} → ${lc(PLACES[e.place].name)}. Je l’ai retiré de ta liste.`); }
+    else { res = applyActions([{ type: 'have', entry: e }], how); say(`${short} → ${lc(PLACES[e.place].name)}.`); }
+  } else {
+    if (l) { l.jig = 1; say(`${short} : déjà sur ta liste.`); haptic('tick', 'déjà sur la liste'); return; }
+    res = applyActions([{ type: 'toBuy', entry: e }], how);
+    say(`${short} → ${lc(AISLES[e.aisle].name)}.`);
+  }
+  if (res.changed) haptic('tap', 'produit ajouté');
+  log(`pré-filtre : « ${short} », produit connu seul, aucun appel au modèle`, 'm');
+}
+function addUnknown(word) {
+  const key = norm(word), label = cap(word.trim());
+  const c = { name: label, g: 'm', aisle: 'grocery', place: 'cupboard', col: '#E3C07A', shelf: 300 };
+  CAT[key] = CAT[key] || c;
+  const b = spawnFromAgent(key, { state: S.page === 0 ? 'have' : 'buy', why: TOLD, level: 1 });
+  b.staple = false;
+  showUndo([{ item: b, created: true }], `${lc(label)} ajouté`);
+  say(S.page === 0 ? `« ${label} » → placard. Je ne le connaissais pas, c’est noté.` : `« ${label} » → épicerie.`);
+  haptic('tap', 'mot inconnu ajouté');
+  log(`pré-filtre : mot seul inconnu « ${label} », la bulle naît tout de suite (D-086)`, 'm');
+  const done = COMPLETE[key];
+  if (!settings.online) { log('hors ligne : complétion à la synchronisation (D-063)'); return; }
+  if (!done || settings.cutoff) { log('complétion en tâche de fond : pas dans la table de cette maquette'); return; }
+  setTimeout(() => {
+    if (b.dead || b.absorb) return;
+    CAT[key] = Object.assign({}, done, { k: key });
+    Object.assign(b, { place: done.place, aisle: done.aisle, col: done.col, days: done.shelf, label: done.name, short: done.name, look: '' });
+    say(`${done.name} : ${PLACES[done.place].at}, à finir vers le ${ddmm(done.shelf)}.`);
+    log('complétion du produit par l’agent (D-086) : endroit, couleur, conservation', 'm');
+  }, settings.latency + 400);
+}
+
+// ---------- le fil et l'agent ouvert (D-080) ----------
+function openAgent(how) {
+  if (S.thinking || S.leaving || S.listening) return;
+  const tr = S.thread;
+  if (tr && tr.closedAt) {
+    if (performance.now() - tr.closedAt <= MOTION.grace) { tr.closedAt = null; log('fil repris : rouvert dans les 5 s, la question revient', 'm'); }
+    else { S.thread = null; log('nouvel échange : le fil est parti'); }
+  }
+  S.open = true; S.composing = true; S.rowSig = '';
+  // après un échec, toucher l'agent dans les secondes qui suivent rend la phrase (D-093)
+  if (S.failed && performance.now() - S.failed.t < 8000) { setField(S.failed.text); log('phrase rendue dans le champ après l’échec (D-093)', 'm'); }
+  S.failed = null;
+  haptic('open', how || 'saisie ouverte');
+  focusField();
+}
+function closeAgent(why) {
+  if (!S.open && !S.composing) return;
+  S.open = false; S.composing = false; S.rowSig = '';
+  field.blur();
+  const tr = S.thread;
+  if (tr) {
+    tr.closedAt = performance.now();
+    log(`agent fermé (${why}) : fil gardé 5 s`, 'm');
+    clearTimeout(tr.timer);
+    tr.timer = setTimeout(() => { if (S.thread === tr && tr.closedAt) { S.thread = null; S.bandId = '-'; log('fil oublié après 5 s de grâce'); } }, MOTION.grace + 30);
+  }
+}
+function setField(v) { field.value = v; S.rowSig = ''; }
+function focusField() { setTimeout(() => { try { field.focus({ preventScroll: true }); } catch (e) {} }, 40); }
+function submit(raw) {
+  const text = String(raw || '').trim();
+  if (!text) return;
+  const pf = prefilter(text);
+  if (pf.type === 'undo') { setField(''); log('pré-filtre : « annule » pendant la goutte ↺, aucun appel au modèle', 'm'); doUndo('écrit'); return; }
+  if (pf.type === 'answer') { setField(''); log('pré-filtre : réponse à la question en attente, aucun appel au modèle', 'm'); pickOption(pf.option, 'écrite'); return; }
+  if (pf.type === 'product') { setField(''); addLocal(pf.entry, 'pré-filtre'); return; }
+  if (pf.type === 'unknown') { setField(''); addUnknown(pf.word); return; }
+  sendToAgent(text, false);
+}
+function sendToAgent(text, voice) {
+  if (!settings.online) { say(MSG.offline, 6000, true); haptic('refuse', 'phrase refusée, pas de réseau'); A.no = 1; log('hors ligne : phrase refusée en rouge, le texte reste dans le champ (D-084, D-092)', 'm'); return; }
+  if (settings.cutoff) { say(MSG.cutoff, 7000, true); haptic('refuse', 'coupe-circuit'); A.no = 1; log('coupe-circuit : plafond de 10 € atteint, aucun appel, réponse en rouge (D-079, D-092)', 'm'); return; }
+  const tr = S.thread || (S.thread = { phrases: [] });
+  tr.closedAt = null;
+  tr.phrases.push(text);
+  const plan = simulateModel(text, tr);
+  S.thinking = true; S.composing = false; S.listening = false; S.phraseText = text; S.toast = null; S.rowSig = '';
+  setField(''); field.blur(); // le clavier se baisse : on voit la réflexion et l'effet (D-093)
+  haptic('send', 'envoi'); agentRipple(AG.x, A.top + 6); A.v -= 0.12;
+  const lat = settings.latency;
+  if (settings.fail) {
+    log('appel au modèle : réponse invalide, nouvel essai avec l’erreur (D-078)', 'm');
+    pendingCall = setTimeout(() => failCall(text), lat * 2);
+    return;
+  }
+  log(`appel au modèle${voice ? ' (voix)' : ''} : « ${text} »${tr.phrases.length > 1 ? ', avec le fil (' + tr.phrases.length + ' phrases)' : ''}`, 'm');
+  if (plan.long) pendingCall = setTimeout(() => { S.longTask = fr(plan.long); log('première réponse (intention) : longue tâche, le bandeau le dit (D-088)', 'm'); pendingCall = setTimeout(() => finishCall(plan, text), lat * 2.2); }, lat * 0.6);
+  else pendingCall = setTimeout(() => finishCall(plan, text), lat);
+}
+function finishCall(plan, text) {
+  pendingCall = null;
+  S.thinking = false; S.longTask = null;
+  haptic('answer', 'la réponse arrive'); A.v += 0.1;
+  const res = plan.actions.length ? applyActions(plan.actions, 'action de l’agent') : { msg: '', changed: false };
+  log(`réponse : ${plan.actions.map((a) => a.type).join(' + ') || (plan.ask ? 'ask' : plan.answer ? 'answer' : 'non comprise')}`, 'm');
+  if (plan.ask) {
+    S.thread.question = plan.ask;
+    S.open = true; S.composing = false; S.toast = null;
+    if (res.msg) say(res.msg + ' ' + plan.ask.text, 2600);
+    S.thread.question.text = fr(plan.ask.text);
+    log('question : l’agent reste ouvert, gouttes de réponse au-dessus de lui', 'm');
+    return;
+  }
+  if (plan.fail && !res.changed && !plan.answer) {
+    say(MSG.notUnderstood);
+    S.open = true; S.composing = true; setField(text); focusField();
+    log('phrase non comprise : rendue dans le champ, le fil continue');
+    return;
+  }
+  const msg = [res.msg, plan.answer].filter(Boolean).join(' ');
+  if (msg) say(msg, plan.answer && !res.msg ? 6500 : MOTION.toast);
+  S.thread = null;
+  S.open = false; S.composing = false; S.rowSig = '';
+  if (plan.recipe) log('ensuite, dans l’app : portail vers le plat, le tiramisu au centre (maquette des recettes)');
+}
+/** Échec après le nouvel essai, ou erreur serveur : une erreur, en rouge (D-092). */
+function failCall(text) {
+  pendingCall = null;
+  S.thinking = false; S.thread = null; S.open = false; S.composing = false; S.rowSig = '';
+  S.failed = { text, t: performance.now() };
+  say(MSG.failed, 6500, true); haptic('refuse', 'échec après le nouvel essai'); A.no = 1;
+  log('échec après le nouvel essai : rien n’a changé, toucher l’agent rend la phrase', 'm');
+}
+function pickOption(o, how) {
+  const tr = S.thread;
+  if (tr) tr.question = null;
+  const res = applyActions(o.actions, `réponse ${how}`);
+  if (res.msg) say(res.msg);
+  S.thread = null;
+  S.open = false; S.composing = false; S.rowSig = '';
+  field.blur();
+  log(`réponse ${how} : « ${o.label} », le fil se ferme`, 'm');
+}
+
+// ============================================================================
+// Gestes sur la matière (port de CopiloteFrigo, grammaire de docs/04).
+// ============================================================================
+function kScale() { return phone.getBoundingClientRect().width / W || 1; }
+function ripple(x, y) { const r = document.createElement('div'); r.className = 'rip'; r.style.left = x + 'px'; r.style.top = y + 'px'; sheet.appendChild(r); setTimeout(() => r.remove(), 1200); }
+let drag = null, holdT = 0;
+function bindBubble(b) {
+  b.el.addEventListener('pointerdown', (e) => {
+    if (!alive(b)) return;
+    const now = performance.now();
+    drag = { b, sx: e.clientX, sy: e.clientY, bx: b.x, by: b.y, k: kScale(), t: now, moved: false, held: false, pts: [{ x: e.clientX, y: e.clientY, t: now }] };
+    try { b.el.setPointerCapture(e.pointerId); } catch (err) {}
+    clearTimeout(holdT);
+    holdT = setTimeout(() => { if (drag && drag.b === b && !drag.moved) { drag.held = true; holdItem(b); } }, MOTION.holdBubble);
+  });
+  b.el.addEventListener('pointermove', (e) => {
+    if (!drag || drag.b !== b) return;
+    const nx = drag.bx + (e.clientX - drag.sx) / drag.k, ny = drag.by + (e.clientY - drag.sy) / drag.k;
+    drag.pts.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+    if (drag.pts.length > 6) drag.pts.shift();
+    if (!drag.held && (drag.moved || Math.hypot(nx - drag.bx, ny - drag.by) > 8)) { drag.moved = true; clearTimeout(holdT); b.drag = true; b.x = nx; b.y = ny; }
+  });
+  const up = () => {
+    if (!drag || drag.b !== b) return;
+    const d = drag; drag = null; clearTimeout(holdT); b.drag = false;
+    if (d.held) return;
+    if (!d.moved) { tapItem(b); return; }
+    const a = d.pts[0], z = d.pts[d.pts.length - 1], dt = Math.max(1, z.t - a.t);
+    const vx = (z.x - a.x) / dt / d.k, vy = (z.y - a.y) / dt / d.k, speed = Math.hypot(vx, vy);
+    const cx = 195 + worldOf(b) * W;
+    const towardAgent = b.y > H - 110 && Math.abs(b.x - cx) < 150 || (vy > 0.55 && vy > Math.abs(vx) && Math.abs(b.x + vx * ((H - 60 - b.y) / vy) - cx) < 150);
+    if (towardAgent) { toYou(b, d.bx, d.by); return; }
+    if (speed > 0.55) { const f = Math.max(14, speed * 16) / speed; b.thrown = true; b.tt = performance.now(); b.gx = d.bx; b.gy = d.by; b.vx = vx * f; b.vy = vy * f; haptic('throw', 'jeter'); }
+  };
+  b.el.addEventListener('pointerup', up);
+  b.el.addEventListener('pointercancel', up);
+}
+function tapItem(b) {
+  b.jig = 1;
+  if (b.state === 'have') {
+    say(b.staple ? `${b.label} · il en reste ${b.level < 0.25 ? 'presque plus' : 'environ ' + Math.round(b.level * 10) * 10 + ' %'}. ${b.why}.` : `${b.label} · à finir ${dayLabel(b.days)}. ${b.why}.`);
+    haptic('tap', 'toucher : d’où je le sais');
+    return;
+  }
+  if (b.state === 'taken') { b.state = 'buy'; say(`${b.short} : ressorti du panier.`); haptic('tick', 'ressorti du panier'); return; }
+  b.state = 'taken'; ripple(b.x + S.off, b.y); say(`${b.short} : dans le panier.`); haptic('take', 'dans le panier');
+}
+function holdItem(b) {
+  if (b.state === 'have') {
+    const e = CAT[b.k];
+    if (listOf(b.k).length) { say(`${b.short} : déjà sur ta liste.`); return; }
+    const n = spawnFromAgent(b.k, { state: 'buy', why: 'Tu as voulu le racheter' });
+    n.x = b.x; n.y = b.y;
+    b.jig = 1; say(`${b.short} : sur ta liste.`); haptic('confirm', 'maintenir : à racheter');
+    return e;
+  }
+  b.jig = 1; say(`${b.label}. ${b.why}.`); haptic('tick', 'maintenir : pourquoi');
+}
+function toYou(b, gx, gy) {
+  if (b.state === 'have') { absorbInto(b); S.ghost = { b, x: gx, y: gy, t0: performance.now(), prev: snap(b) }; say(`${b.short} : fini.`); haptic('absorb', 'vers toi : fini'); return; }
+  const was = snap(b);
+  b.state = 'have'; b.level = 1; b.days = (CAT[b.k] && CAT[b.k].shelf) || 999; b.why = 'Coché au magasin le 16/11';
+  S.ghost = { b, x: gx, y: gy, t0: performance.now(), prev: was };
+  say(b.days < 900 ? `${b.short} → ${lc(PLACES[b.place].name)}. À finir ${dayLabel(b.days)}.` : `${b.short} → ${lc(PLACES[b.place].name)}.`);
+  haptic('absorb', 'vers toi : acheté et rangé');
+}
+function kill(b, gx, gy) {
+  const was = snap(b);
+  b.thrown = false; b.dead = true;
+  S.ghost = { b, x: gx, y: gy, t0: performance.now(), prev: was };
+  say(b.state === 'have' ? `${b.short} : fini.` : `${b.short} : retiré de la liste.`);
+}
+function revive() {
+  const g = S.ghost;
+  if (!g) return;
+  const b = g.b, bf = g.prev.before;
+  Object.assign(b, { state: bf.state, level: bf.level, days: bf.days, why: bf.why, dead: false, absorb: null, pop: 0, thrown: false, x: g.x, y: g.y, vx: 0, vy: 0, s: 0.3, jig: 1, look: '' });
+  S.ghost = null;
+  ripple(g.x + S.off, g.y); haptic('tap', 'ombre touchée');
+  say(`${b.short} : revenu.`);
+}
+function drawGhost(now) {
+  const g = S.ghost, el = $('ghost');
+  if (g && now - g.t0 > MOTION.ghost) S.ghost = null;
+  if (!S.ghost) { el.style.display = 'none'; return; }
+  el.style.display = 'block';
+  el.style.transform = `translate(${g.x - 29}px,${g.y - 29}px)`;
+  el.style.opacity = (Math.max(0, 1 - (now - g.t0) / MOTION.ghost) * 0.85).toFixed(2);
+  el.setAttribute('aria-label', `Annuler : faire revenir ${g.b.short}`);
+}
+function drawHold(now) {
+  const el = $('ring');
+  const p = drag && !drag.moved && !drag.held ? (now - drag.t - MOTION.holdRingDelay) / (MOTION.holdBubble - MOTION.holdRingDelay) : -1;
+  if (p <= 0) { el.style.display = 'none'; return; }
+  const b = drag.b, d = b.r * 2 + 18;
+  el.style.display = 'block';
+  el.style.width = el.style.height = d + 'px';
+  el.style.transform = `translate(${b.x - d / 2}px,${b.y - d / 2}px)`;
+  el.style.background = `conic-gradient(${th().ink} ${Math.min(360, p * 360)}deg, transparent ${Math.min(360, p * 360)}deg)`;
+}
+$('ghost').addEventListener('click', revive);
+
+// ---------- le vide : pages (gauche-droite), retour (vers le bas) ----------
+let sw = null;
+$('swipe').addEventListener('pointerdown', (e) => { sw = { sx: e.clientX, sy: e.clientY, base: S.off, k: kScale(), mode: '', t: performance.now(), dx: 0, dy: 0 }; try { e.target.setPointerCapture(e.pointerId); } catch (err) {} });
+$('swipe').addEventListener('pointermove', (e) => {
+  if (!sw) return;
+  const dx = (e.clientX - sw.sx) / sw.k, dy = (e.clientY - sw.sy) / sw.k;
+  if (!sw.mode) { if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) sw.mode = 'h'; else if (dy > 12 && dy > Math.abs(dx) * 1.2) sw.mode = 'v'; }
+  sw.dx = dx; sw.dy = dy;
+  if (sw.mode === 'h') { let o = sw.base + dx; if (o > 0) o *= 0.3; if (o < -W) o = -W + (o + W) * 0.3; S.off = o; }
+  if (sw.mode === 'v') S.pull = Math.max(0, dy);
+});
+const swUp = () => {
+  if (!sw) return;
+  const s = sw; sw = null;
+  const dt = Math.max(1, performance.now() - s.t);
+  if (s.mode === 'h') { let w = S.page; if (s.dx < -70 || s.dx / dt < -0.5) w = 1; if (s.dx > 70 || s.dx / dt > 0.5) w = 0; goPage(w); return; }
+  if (s.mode === 'v' && (s.dy > 120 || s.dy / dt > 0.6)) leave();
+};
+$('swipe').addEventListener('pointerup', swUp);
+$('swipe').addEventListener('pointercancel', swUp);
+function goPage(w) { if (w === S.page) return; S.page = w; S.toast = null; S.rowSig = ''; haptic('tick', w ? 'page : au magasin' : 'page : chez toi'); }
+function leave() { if (S.leaving) return; S.leaving = true; haptic('tap', 'retour au plat'); log('retour au plat : hors de cette maquette, la feuille revient'); setTimeout(() => { S.leaving = false; }, 1100); }
+let vd = null;
+$('veil').addEventListener('pointerdown', (e) => { vd = { y: e.clientY, k: kScale() }; });
+$('veil').addEventListener('pointerup', (e) => { if (!vd) return; const dy = (e.clientY - vd.y) / vd.k; vd = null; closeAgent(dy > 40 ? 'glisser vers le bas' : 'toucher le vide'); haptic('tick', 'fermer l’agent'); });
+
+// ---------- l'agent : toucher = écrire, maintenir = parler ----------
+let agentHold = 0, agentDown = false, listenT = 0;
+function toLocal(e) { const r = phone.getBoundingClientRect(), k = r.width / W; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+$('agentHit').addEventListener('pointermove', (e) => { if (agentDown) finger = toLocal(e); });
+$('agentHit').addEventListener('pointerdown', (e) => {
+  agentDown = true; finger = toLocal(e);
+  try { e.target.setPointerCapture(e.pointerId); } catch (err) {}
+  clearTimeout(agentHold);
+  agentHold = setTimeout(startListen, MOTION.holdAgent);
+});
+$('agentHit').addEventListener('pointerup', () => {
+  if (!agentDown) return;
+  agentDown = false; clearTimeout(agentHold);
+  if (S.listening) { stopListen(); return; }
+  if (S.heldConsumed) { S.heldConsumed = false; return; }
+  if (S.thinking) { log('l’agent réfléchit : toucher sans effet'); return; }
+  if (S.composing) { if (field.value.trim()) submit(field.value); else closeAgent('toucher l’agent'); return; }
+  openAgent();
+});
+function startListen() {
+  if (S.thinking) return;
+  // hors ligne, le refus tombe quand le maintien est reconnu (380 ms) : un toucher reste « écrire » (D-095)
+  if (!settings.online) { S.heldConsumed = true; say(MSG.noVoice, 5000, true); haptic('refuse', 'voix refusée, pas de réseau'); A.no = 1; log('voix sans réseau : refus en rouge, l’agent frissonne (D-095, D-092)', 'm'); return; }
+  if (settings.cutoff) { S.heldConsumed = true; say(MSG.cutoff, 7000, true); haptic('refuse', 'coupe-circuit'); A.no = 1; return; }
+  const phrase = VOICE[(S.voiceI = (S.voiceI || 0) + 1) % VOICE.length];
+  S.listening = true; S.open = true; S.composing = false; S.phraseText = ''; S.voice = phrase; field.blur();
+  haptic('listen', 'l’agent écoute');
+  const words = phrase.split(' ');
+  let i = 0;
+  clearInterval(listenT);
+  listenT = setInterval(() => { if (!S.listening || i >= words.length) { clearInterval(listenT); return; } S.phraseText = words.slice(0, ++i).join(' '); S.voiceAt = performance.now(); }, 260);
+}
+function stopListen() { clearInterval(listenT); S.listening = false; finger = null; sendToAgent(S.voice, true); }
+
+// ---------- point de navigation et portail (D-075) ----------
+$('nav').addEventListener('click', () => {
+  const p = $('portal'), pal = palAt(th().hour);
+  p.style.left = '347px'; p.style.top = (TOP + 26) + 'px';
+  p.style.background = `radial-gradient(circle, #FFB547 0%, ${rgb(pal.bot)} 62%)`;
+  p.className = 'on'; haptic('confirm', 'portail');
+  log('portail vers le plat : hors de cette maquette, il se referme');
+  setTimeout(() => { p.className = 'off'; }, 900);
+  setTimeout(() => { p.className = ''; }, 1450);
+});
+
+// ---------- champ et clavier simulé ----------
+field.addEventListener('input', () => { S.rowSig = ''; });
+field.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); submit(field.value); }
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeAgent('retour Android'); }
+});
+window.addEventListener('keydown', (e) => {
+  if (document.activeElement === field || e.target.closest && e.target.closest('#panel')) return;
+  if (e.key === 'Escape') { if (S.open) closeAgent('retour Android'); else leave(); }
+  if (e.key === 'ArrowRight' && !S.open) goPage(1);
+  if (e.key === 'ArrowLeft' && !S.open) goPage(0);
+});
+const KB = [['a', 'z', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'], ['q', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm'], ['⇧', 'w', 'x', 'c', 'v', 'b', 'n', '’', '⌫'], ['?123', ',', '☺', 'FR • EN', '.', '⏎']];
+KB.forEach((r) => {
+  const row = document.createElement('div'); row.className = 'r';
+  r.forEach((k) => {
+    const s = document.createElement('span');
+    s.textContent = k;
+    if (k.length > 1) s.className = k === 'FR • EN' ? 'sp' : 'w';
+    s.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (k === '⌫') setField(field.value.slice(0, -1));
+      else if (k === '⏎') submit(field.value);
+      else if (k === 'FR • EN') setField(field.value + ' ');
+      else if (k.length === 1 && k !== '⇧' && k !== '☺') setField(field.value + k);
+    });
+    row.appendChild(s);
+  });
+  $('kb').appendChild(row);
+});
+
+// ---------- haptique simulée et journal ----------
+let t0 = performance.now();
+function stamp() { return ('+' + ((performance.now() - t0) / 1000).toFixed(1) + ' s').replace('.', ','); }
+function log(text, cls) { const d = document.createElement('div'); d.textContent = stamp() + ' · ' + text; if (cls) d.className = cls; $('log').prepend(d); }
+function haptic(kind, why) {
+  // Vrai vibreur seulement après un premier toucher (règle de Chrome) ; sinon, le journal et la secousse du cadre.
+  try { if (navigator.vibrate && navigator.userActivation && navigator.userActivation.hasBeenActive) navigator.vibrate(HAPTICS[kind]); } catch (e) {}
+  log(`vibre : ${HNAME[kind]} (${why})`, 'h');
+  $('wrap').animate([{ transform: 'translate(0,0)' }, { transform: 'translate(1.5px,0)' }, { transform: 'translate(-1px,0)' }, { transform: 'translate(0,0)' }], { duration: kind === 'stop' ? 220 : 110 });
+}
+function applyTheme() {
+  const T = th();
+  [['--ink', T.ink], ['--sub', T.sub], ['--error', T.error], ['--band', T.band], ['--scrim', T.scrim], ['--accent', T.accent], ['--ripple', T.ripple], ['--shadow', T.shadow], ['--kbbg', T.kbbg], ['--kbkey', T.kbkey], ['--kbink', T.kbink]].forEach(([k, v]) => phone.style.setProperty(k, v));
+  $('clock').textContent = T.clock;
+  items.forEach((b) => { b.look = ''; });
+  S.rowSig = ''; S.bandId = '-';
+}
+
+// ============================================================================
+// Scénarios et panneau de démo.
+// ============================================================================
+let runId = 0;
+function sleep(ms) { const id = runId; return new Promise((res, rej) => setTimeout(() => (id === runId ? res() : rej(new Error('stop'))), ms)); }
+async function type(text) {
+  if (!S.composing) { openAgent('toucher l’agent'); await sleep(500); }
+  for (let i = 0; i < text.length; i++) { setField(field.value + text[i]); await sleep(45 + Math.random() * 40); }
+}
+async function enter() { await sleep(420); if (settings.autoSend) submit(field.value); else log('phrase pré-remplie : appuie sur Entrée'); }
+async function clearField() { await sleep(200); setField(''); }
+function setNet(on) { settings.online = on; $('optNet').checked = on; setOfflineMark(!on); }
+function setCut(on) { settings.cutoff = on; $('optCut').checked = on; }
+const SCENARIOS = [
+  { t: 'Mot seul, local', d: 'D-084 · D-082 · D-093 · D-095', scene: 'noMilk',
+    what: 'Toucher l’agent ouvre la saisie : un champ sans bordure (« Dis-moi… »), les gouttes de suggestion au-dessus. « lait », Entrée : le pré-filtre reconnaît un produit seul, aucun appel au modèle, aucune réflexion ; le clavier reste levé pour enchaîner (D-093). La bulle sort de l’agent et file au placard. La goutte ↺ naît sur l’épaule droite de l’agent ; son compte est figé tant que la saisie est ouverte (le clavier la couvre, D-095), puis elle rétrécit vers son centre en 10 s.',
+    hap: 'Vibre : tic léger à l’ouverture, tape à l’ajout, tic à l’annulation.',
+    todo: 'Ferme la saisie (touche le vide) : la goutte ↺ apparaît sur l’épaule de l’agent. Touche-la pour annuler.',
+    run: async () => { await type('lait'); await enter(); },
+    vars: [['Fermer la saisie', () => closeAgent('toucher le vide')], ['Annuler avec la goutte ↺', () => doUndo('goutte touchée')]] },
+  { t: 'Deux actions dans une phrase', d: 'D-083 · D-088 · D-091 · D-082', scene: 'base',
+    what: '« j’ai fini la crème et rachète du lait » part au modèle. Le clavier se baisse (D-093) et l’agent réfléchit comme dans la maquette 03 (D-091) : souffle plus rapide, foyer qui tournoie, deux tourbillons de lumière, bord qui frissonne ; ta phrase reste en italique au-dessus de lui. Le bandeau se tait : ce n’est pas une recette. Puis la réponse : « Crème finie, lait sur ta liste. », la crème est aspirée par l’agent, une bulle vide de lait part vers le magasin, la goutte ↺ apparaît.',
+    hap: 'Vibre : tic sec à l’envoi, double tic doux à la réponse, tic à l’annulation (table de D-095).',
+    todo: 'Touche la goutte ↺ : les deux actions sont défaites (« Annulé. ») et la goutte se referme sur son centre. Ou rejoue la variante « annule ».',
+    run: async () => { await type('j’ai fini la crème et rachète du lait'); await enter(); },
+    vars: [['Variante : toucher ↺', () => doUndo('goutte touchée')], ['Variante : écrire « annule »', async () => { await type('annule'); await enter(); }]] },
+  { t: 'Question', d: 'D-080 · D-093', scene: 'base',
+    what: '« rachète de la crème » : il existe crème fraîche et crème liquide. Le bandeau pose la question (une réponse normale, pas une erreur), l’agent reste ouvert, les gouttes de réponse pendent au-dessus de lui. En toucher une exécute l’action et ferme le fil. Pendant les 5 s de grâce, la question reste au bandeau, atténuée (D-093).',
+    hap: 'Vibre : double tic doux à la question, prise sur la goutte de réponse.',
+    todo: 'Touche une goutte de réponse. Ou ferme l’agent puis retouche-le : avant 5 s la question revient, après 5 s c’est un nouvel échange. « liquide » écrit est reconnu en local (D-093).',
+    run: async () => { await type('rachète de la crème'); await enter(); },
+    vars: [['Fermer, rouvrir après 2 s', async () => { closeAgent('scénario'); await sleep(2000); openAgent('retoucher l’agent'); }], ['Fermer, rouvrir après 6 s', async () => { closeAgent('scénario'); await sleep(6000); openAgent('retoucher l’agent'); }], ['Répondre en écrivant « liquide »', async () => { await type('liquide'); await enter(); }]] },
+  { t: 'Question sur le stock', d: 'D-083 (answer) · D-097', scene: 'base',
+    what: '« il me reste du riz ? » : réponse au bandeau en Fraunces droit, avec d’où il le sait. Le riz frémit pour qu’on le trouve ; rien ne change, donc pas de goutte de retour. Les dates s’écrivent « à finir samedi » sous une semaine, sinon « vers le 10/12 » (D-097).',
+    hap: 'Vibre : tic sec à l’envoi, double tic doux à la réponse.',
+    todo: 'Essaie aussi « qu’est-ce qui est à finir ? », ou touche une bulle chez toi.',
+    run: async () => { await type('il me reste du riz ?'); await enter(); },
+    vars: [['« qu’est-ce qui est à finir ? »', async () => { await type('qu’est-ce qui est à finir ?'); await enter(); }]] },
+  { t: 'Courses finies, depuis le magasin', d: 'D-083 (shoppingDone) · D-082', scene: 'base', page: 1,
+    what: 'Au magasin, quatre bulles sont dans le panier. « j’ai fini mes courses » : elles partent vers chez toi, à gauche ; ce qui n’a pas été pris reste sur la liste, et le bandeau le dit.',
+    hap: 'Vibre : tic sec à l’envoi, double tic doux à la réponse.',
+    todo: 'Glisse vers la droite pour les voir arriver chez toi. La goutte ↺ les remet dans le panier, depuis n’importe quelle page.',
+    run: async () => { await sleep(300); await type('j’ai fini mes courses'); await enter(); },
+    vars: [['Voir chez toi', () => goPage(0)], ['Annuler avec ↺', () => doUndo('goutte touchée')]] },
+  { t: 'Hors ligne', d: 'D-084 · D-092 · D-095', scene: 'noMilk', net: false,
+    what: 'Réseau coupé : la marque hors ligne (wifi barré rouge) reste à côté du surtitre tant qu’il n’y a pas de réseau (D-092). Une phrase est refusée en rouge et reste dans le champ (rien n’est mis en file). Puis « lait » s’ajoute quand même, et les gouttes de suggestion marchent : le matcher tourne sur le cache. Maintenir l’agent : il frissonne et dit en rouge « Pas de réseau : je ne peux pas t’écouter. » (D-095).',
+    hap: 'Vibre : buzz d’arrêt au refus, tape à l’ajout.',
+    todo: 'Touche la goutte « Œufs ». Ferme la saisie et maintiens l’agent. Rétablis le réseau : la marque part en fondu.',
+    run: async () => { await type('j’ai fini la crème'); await enter(); await sleep(3200); await clearField(); await type('lait'); await enter(); await sleep(1800); await type('œu'); },
+    vars: [['Maintenir l’agent (voix)', () => { closeAgent('scénario'); startListen(); }], ['Rétablir le réseau', () => { setNet(true); log('réseau rétabli : la marque hors ligne part'); }]] },
+  { t: 'Coupe-circuit', d: 'D-079 · D-092', scene: 'base', cut: true,
+    what: 'Le plafond de 10 € du mois est atteint. Une phrase reçoit une réponse chaleureuse et sans jargon, en rouge puisque l’agent ne marche plus : elle dit quand il revient et ce qui marche encore. La phrase reste dans le champ. Le mot seul passe par le pré-filtre, les gestes marchent.',
+    hap: 'Vibre : buzz d’arrêt sur la phrase, tape à l’ajout du mot seul.',
+    todo: 'Jette une bulle, maintiens-en une, touche-la : tout marche sans l’agent IA.',
+    run: async () => { await type('j’ai fini le jambon'); await enter(); await sleep(3400); await clearField(); await type('beurre'); await enter(); },
+    vars: [['Lever le coupe-circuit', () => { setCut(false); log('coupe-circuit levé'); }]] },
+  { t: 'Erreurs en rouge, nuit et lait', d: 'D-092 · D-093', scene: 'base', net: false,
+    what: 'Une erreur se distingue d’une réponse par sa couleur, un rouge réservé au sens « ça ne marche pas » (#FF6B6B la nuit, #C2362F en lait), même Fraunces droit que les réponses. Sont des erreurs : phrase refusée hors ligne, voix sans réseau, coupe-circuit, échec après le nouvel essai, erreur serveur. « Je n’ai pas compris » et une question restent des réponses normales. Ici : hors ligne en nuit, avec la marque wifi barré.',
+    hap: 'Vibre : buzz d’arrêt à chaque erreur.',
+    todo: 'Passe en lait pour voir le rouge et la marque sur fond clair. Puis l’échec du modèle : toucher l’agent dans les 8 s rend la phrase (D-093).',
+    run: async () => { setTheme('night'); await type('rachète des lentilles'); await enter(); },
+    vars: [['Passer en lait', async () => { setTheme('milk'); await clearField(); await type('rachète des lentilles'); await enter(); }], ['Passer en nuit', async () => { setTheme('night'); await clearField(); await type('rachète des lentilles'); await enter(); }], ['Échec du modèle (après le nouvel essai)', async () => { setNet(true); settings.fail = true; $('optFail').checked = true; await clearField(); await type('il faut racheter des lentilles'); await enter(); }], ['« Je n’ai pas compris » (réponse normale)', async () => { setNet(true); settings.fail = false; $('optFail').checked = false; await clearField(); await type('appelle ma sœur'); await enter(); }]] }
+];
+function setTheme(name) { settings.theme = name; document.querySelectorAll('.seg button').forEach((x) => x.classList.toggle('on', x.dataset.th === name)); applyTheme(); log(`thème ${name === 'milk' ? 'lait' : 'nuit'}`); }
+let current = -1;
+function playScenario(i) {
+  runId++;
+  const sc0 = SCENARIOS[i];
+  current = i;
+  t0 = performance.now();
+  $('log').innerHTML = '';
+  setNet(sc0.net !== false); setCut(!!sc0.cut); settings.fail = false; $('optFail').checked = false;
+  resetScene(sc0.scene);
+  S.page = sc0.page || 0; S.off = -S.page * W;
+  renderPanel();
+  log(`scénario ${i + 1} : ${sc0.t}`);
+  setTimeout(() => sc0.run().catch(() => {}), 500);
+}
+function renderPanel() {
+  const box = $('scens');
+  box.innerHTML = '';
+  SCENARIOS.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = i === current ? 'on' : '';
+    b.innerHTML = `${i + 1}. ${s.t}<small>${s.d}</small>`;
+    b.addEventListener('click', () => playScenario(i));
+    box.appendChild(b);
+  });
+  const s = SCENARIOS[current];
+  $('descBody').innerHTML = s ? `<p class="dec">${s.d}</p><p>${s.what}</p><p>${s.hap}</p><p class="todo">À toi : ${s.todo}</p>` : '<p>Choisis un scénario, ou touche l’agent et écris librement : la table connaît les phrases ci-dessous, les autres reçoivent une réponse honnête.</p>';
+  $('vars').innerHTML = '';
+  (s ? s.vars : []).forEach(([label, fn]) => {
+    const b = document.createElement('button');
+    b.className = 'var'; b.textContent = label;
+    b.addEventListener('click', () => { runId++; Promise.resolve(fn()).catch(() => {}); });
+    $('vars').appendChild(b);
+  });
+}
+['lait', 'crème', 'chorizo', 'j’ai fini la crème et rachète du lait', 'rachète de la crème', 'il me reste du riz ?', 'qu’est-ce qui est à finir ?', 'j’ai fini mes courses', 'j’ai fini le jambon', 'j’ai acheté du beurre', 'pas besoin de poireaux finalement', 'il faut racheter des lentilles', 'annule', 'ajoute la recette du tiramisu', 'appelle ma sœur']
+  .forEach((p) => {
+    const c = document.createElement('button');
+    c.className = 'chip'; c.textContent = p;
+    c.addEventListener('click', () => { runId++; if (!S.composing) openAgent('toucher l’agent'); setField(p); focusField(); });
+    $('chips').appendChild(c);
+  });
+$('optNet').addEventListener('change', (e) => { setNet(e.target.checked); log(settings.online ? 'réseau rétabli : la marque hors ligne part' : 'réseau coupé : la marque hors ligne apparaît (D-092)'); });
+$('optFail').addEventListener('change', (e) => { settings.fail = e.target.checked; log(settings.fail ? 'le modèle échouera, même au nouvel essai' : 'le modèle répond de nouveau'); });
+$('optCut').addEventListener('change', (e) => { settings.cutoff = e.target.checked; log(settings.cutoff ? 'coupe-circuit : plafond atteint' : 'coupe-circuit levé'); });
+$('optLat').addEventListener('input', (e) => { settings.latency = +e.target.value; $('latV').textContent = (settings.latency / 1000).toFixed(1).replace('.', ',') + ' s'; });
+$('optKb').addEventListener('change', (e) => { settings.keyboard = e.target.checked; S.rowSig = ''; });
+$('optAuto').addEventListener('change', (e) => { settings.autoSend = e.target.checked; });
+document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => setTheme(b.dataset.th)));
+setInterval(() => {
+  const now = performance.now();
+  const st = S.listening ? 'écoute' : S.thinking ? 'réfléchit' : S.thread && S.thread.question && S.open ? 'question en attente' : S.composing ? 'saisie' : S.open ? 'ouvert' : 'fermé';
+  const tr = S.thread;
+  const fil = !tr ? 'aucun' : tr.closedAt ? `gardé encore ${Math.max(0, (MOTION.grace - (now - tr.closedAt)) / 1000).toFixed(1).replace('.', ',')} s` : `ouvert (${tr.phrases.length} phrase${tr.phrases.length > 1 ? 's' : ''})`;
+  const u = undoLive() ? `${Math.max(0, (UNDO.ms - U.age) / 1000).toFixed(1).replace('.', ',')} s${undoFrozen() ? ' (figée)' : ''}` : 'non';
+  $('statusLine').textContent = `Agent : ${st} · fil : ${fil} · goutte ↺ : ${u} · ${settings.online ? 'en ligne' : 'hors ligne'}${settings.cutoff ? ' · coupe-circuit' : ''}`;
+}, 150);
+
+applyTheme();
+resetScene('base');
+renderPanel();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
