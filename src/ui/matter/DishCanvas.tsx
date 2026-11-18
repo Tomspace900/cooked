@@ -298,33 +298,8 @@ export function DishCanvas({
     drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, dropsAtop);
     canvas.restore();
     drawDropTops(canvas, agentNow, drops, th.agentInk, t);
-    // Le voile (D-093) : le fond se brunit, l'agent et ses gouttes sont redessinés clairs par-dessus.
-    const veil = agentMatter.veil.value;
-    if (veil > 0) {
-      drawVeil(canvas, th.scrim, veil, top, s.height);
-      drawAgentMatter(
-        canvas,
-        agentNow,
-        drops,
-        th.agent.colors,
-        th.agent.positions,
-        th.agentInk,
-        t,
-      );
-      if (agentNow.eddies.length) {
-        canvas.save();
-        canvas.clipRRect(Skia.RRectXY(oval, rx, ry), ClipOp.Intersect, true);
-        const glow = Skia.Paint();
-        glow.setColor(Skia.Color(MATTER.white));
-        glow.setMaskFilter(eddyBlur);
-        agentNow.eddies.forEach((e) => {
-          glow.setAlphaf(e.alpha);
-          canvas.drawCircle(e.x, e.y, e.r, glow);
-        });
-        canvas.restore();
-      }
-    }
-    if (agentNow.eddies.length) {
+    const eddies = () => {
+      if (!agentNow.eddies.length) return;
       canvas.save();
       canvas.clipRRect(Skia.RRectXY(oval, rx, ry), ClipOp.Intersect, true);
       const eddy = Skia.Paint();
@@ -335,7 +310,8 @@ export function DishCanvas({
         canvas.drawCircle(e.x, e.y, e.r, eddy);
       });
       canvas.restore();
-    }
+    };
+    eddies();
 
     // Anneau du maintien autour du noyau.
     const core = s.blobs.find((b) => b.role === "core" && !b.leaving);
@@ -354,8 +330,25 @@ export function DishCanvas({
         .build();
       canvas.drawPath(path, stroke);
     }
-    // Le point de chez toi, puis le portail par-dessus tout (D-057, le même que chez toi vers le plat).
+    // Le point de chez toi (D-057).
     if (seedLook) drawNavSeed(canvas, s.seed, seedLook, t, calm);
+    // Le voile (D-093), comme chez toi : tout se brunit, le point compris ; l'agent et ses gouttes sont redessinés
+    // clairs par-dessus.
+    const veil = agentMatter.veil.value;
+    if (veil > 0) {
+      drawVeil(canvas, th.agentVeil, veil, top, s.height);
+      drawAgentMatter(
+        canvas,
+        agentNow,
+        drops,
+        th.agent.colors,
+        th.agent.positions,
+        th.agentInk,
+        t,
+      );
+      eddies();
+    }
+    // Le portail par-dessus tout (le même que chez toi vers le plat).
     drawNavPortal(canvas, s.seed, seed.color, light.bottom);
     return recorder.finishRecordingAsPicture();
   }, [seed, seedLook, theme, light, aura, calm, width, height, originY]);

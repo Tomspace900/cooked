@@ -7,32 +7,27 @@ import {
   type TypedProduct,
 } from "./matcher";
 
-/** Les gouttes proposées quand rien n'est tapé (maquette CopiloteFrigo, `QUICK`). */
-const QUICK_KEYS = ["toiletPaper", "eggs", "milk", "dishSoap", "butter"];
 const MAX_DROPS = 3;
 
 /** Une goutte de suggestion au-dessus de l'agent ; `listed` : déjà sur la liste (« ✓ »). */
 export type AgentDrop = { product: Product; listed: boolean };
 
 /**
- * Les gouttes de l'agent (handoff/docs/04) : ce qui correspond à la saisie, ou quelques courants s'il n'y a rien
- * de tapé (sans ceux déjà sur la liste). Trois au plus.
+ * Les gouttes de l'agent (handoff/docs/04) : ce qui correspond à la saisie, trois au plus. Rien tant que rien
+ * n'est tapé : on ouvre l'agent pour écrire (Thomas, 2026-11-18).
  */
 export function agentDrops(
   query: string,
   items: readonly ListedItem[],
   catalog: readonly Product[],
 ): AgentDrop[] {
-  const typed = query.trim().length > 0;
-  const products = typed
-    ? matchProducts(query, catalog)
-    : QUICK_KEYS.flatMap((key) => catalog.filter((p) => p.key === key)).filter(
-        (p) => !isAlreadyListed(items, { catalogKey: p.key }),
-      );
-  return products.slice(0, MAX_DROPS).map((product) => ({
-    product,
-    listed: isAlreadyListed(items, { catalogKey: product.key }),
-  }));
+  if (!query.trim()) return [];
+  return matchProducts(query, catalog)
+    .slice(0, MAX_DROPS)
+    .map((product) => ({
+      product,
+      listed: isAlreadyListed(items, { catalogKey: product.key }),
+    }));
 }
 
 /** Ce que devient une entrée à l'agent : ajoutée, mot inconnu rangé en épicerie, ou déjà sur la liste. */

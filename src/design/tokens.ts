@@ -91,6 +91,12 @@ type ThemeColors = {
   /** Dégradé radial de l'agent : couleurs et positions, centre à (50 %, 26 %). */
   agent: { colors: readonly string[]; positions: readonly number[] };
   agentInk: string;
+  /**
+   * Le voile quand l'agent est ouvert (D-093), plus dense que celui des gestes : seuls l'agent et la phrase
+   * restent clairs. `halo` : la lumière douce derrière la phrase en réflexion, pour la lire sur n'importe quel fond.
+   */
+  agentVeil: string;
+  halo: string;
   /** Le rouge « ça ne marche pas » (D-092) : le texte d'une erreur au bandeau et la marque hors ligne. */
   error: string;
   /** Gouttes de suggestion de l'agent : encre sombre sur un produit clair ; `listed` : déjà sur la liste. */
@@ -117,6 +123,8 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
       positions: [0, 0.24, 0.56, 0.88],
     },
     agentInk: "#0A0D2E",
+    agentVeil: "rgba(5,6,14,0.8)",
+    halo: "rgba(5,6,14,0.9)",
     error: "#FF6B6B",
     drop: {
       ink: "#2A1A0C",
@@ -140,6 +148,8 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
       positions: [0, 0.3, 0.66, 0.94],
     },
     agentInk: "#3A2014",
+    agentVeil: "rgba(243,236,226,0.9)",
+    halo: "rgba(250,246,240,0.97)",
     error: "#C2362F",
     drop: {
       ink: "#2A1A0C",

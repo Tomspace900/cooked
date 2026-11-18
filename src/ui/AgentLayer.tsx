@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Keyboard, Pressable, StyleSheet, View } from "react-native";
+import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeOut, withTiming } from "react-native-reanimated";
 import {
   AGENT_DROPS,
@@ -66,6 +66,9 @@ type Props = {
   onDetails: () => void;
   onUndo: () => void;
 };
+
+/** Marge du halo autour de la phrase en réflexion (px du cadre). */
+const HALO_PAD = 22;
 
 /** Les gouttes de réponse : une par réponse proposée, dans la lumière de l'agent. */
 function answerDrops(
@@ -174,25 +177,35 @@ export function AgentLayer({
       ) : null}
 
       {state.mode === "thinking" && state.sentence ? (
-        <Animated.Text
+        // La phrase en réflexion, sur un halo doux : lisible sur le voile, quel que soit ce qu'il y a dessous.
+        <Animated.View
           entering={FadeIn.duration(MOTION.dur.text)}
           exiting={FadeOut.duration(MOTION.dur.text)}
           style={[
             styles.sentence,
             {
-              left: 25 * k,
-              right: 25 * k,
-              top: agentTop - AGENT_DROPS.sentenceAbove * k,
-              fontFamily: FONTS.voiceItalic,
-              fontSize: TYPE.whisper * k,
-              color: th.ink,
-              textShadowColor: th.textShadow.color,
-              textShadowRadius: th.textShadow.radius,
+              left: 12 * k,
+              right: 12 * k,
+              top: agentTop - (AGENT_DROPS.sentenceAbove + HALO_PAD) * k,
+              paddingVertical: HALO_PAD * k,
+              paddingHorizontal: 13 * k,
+              backgroundImage: `radial-gradient(ellipse at center, ${th.halo} 35%, transparent 72%)`,
             },
           ]}
         >
-          {state.sentence}
-        </Animated.Text>
+          <Text
+            style={{
+              textAlign: "center",
+              fontFamily: FONTS.voiceItalic,
+              fontSize: TYPE.whisper * k,
+              color: th.ink,
+              textShadowColor: th.halo,
+              textShadowRadius: th.textShadow.radius,
+            }}
+          >
+            {state.sentence}
+          </Text>
+        </Animated.View>
       ) : null}
 
       {state.mode === "asking" && answers.length ? (
@@ -253,6 +266,6 @@ export function AgentLayer({
 }
 
 const styles = StyleSheet.create({
-  sentence: { position: "absolute", textAlign: "center" },
+  sentence: { position: "absolute" },
   answers: { position: "absolute", justifyContent: "flex-end" },
 });

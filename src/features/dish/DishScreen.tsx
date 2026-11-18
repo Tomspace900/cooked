@@ -67,6 +67,8 @@ import { useDemoRecipes } from "./useDemoRecipes";
 import { useHourScrub } from "./useHourScrub";
 
 const WEEKDAY_LETTERS = 3;
+/** Les noms du plat sous le voile de l'agent : à peine visibles, comme les bulles. */
+const VEILED_TEXT = 0.25;
 
 /**
  * Le plat du moment (Phase 2, sans IA) : le deck calculé sur le vrai frigo (D-048 à D-051), en goo continu
@@ -433,18 +435,54 @@ export function DishScreen({ hour }: { hour?: number }) {
             agentMatter={agentMatter}
           />
           <PortalFade portal={controller.portal}>
-            <DishLabels
-              controller={controller}
-              labels={scene.labels}
-              pitch={core ? { key: core.recipe.key, reason } : null}
-              theme={daylight.theme}
-              calm={calm}
-              scale={scale}
-              originY={originY}
-            />
+            {/* Les noms du plat se brunissent avec le reste quand l'agent est ouvert (D-093). */}
+            <View
+              style={[
+                StyleSheet.absoluteFill,
+                {
+                  opacity: agent.session.mode === "idle" ? 1 : VEILED_TEXT,
+                },
+              ]}
+              pointerEvents="none"
+            >
+              <DishLabels
+                controller={controller}
+                labels={scene.labels}
+                pitch={core ? { key: core.recipe.key, reason } : null}
+                theme={daylight.theme}
+                calm={calm}
+                scale={scale}
+                originY={originY}
+              />
+            </View>
           </PortalFade>
         </View>
       </GestureDetector>
+
+      <PortalFade portal={controller.portal}>
+        <Band
+          theme={daylight.theme}
+          scale={scale}
+          top={originY}
+          eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
+          message={
+            agentLine?.text ??
+            notice?.text ??
+            (agent.session.mode === "idle" ? whisper : null)
+          }
+          emphasis={agentLine !== null || notice !== null}
+          error={agentLine?.error ?? false}
+          offline={agent.online ? null : t("a11y.offline")}
+        />
+      </PortalFade>
+
+      <HourScrubZone
+        scrub={scrub}
+        hour={daylight.hour}
+        locale={locale}
+        scale={scale}
+        originY={originY}
+      />
 
       <AgentLayer
         theme={daylight.theme}
@@ -489,31 +527,6 @@ export function DishScreen({ hour }: { hour?: number }) {
         onKeep={agent.keep}
         onDetails={agent.holdConfirm}
         onUndo={() => void agent.undo()}
-      />
-
-      <PortalFade portal={controller.portal}>
-        <Band
-          theme={daylight.theme}
-          scale={scale}
-          top={originY}
-          eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
-          message={
-            agentLine?.text ??
-            notice?.text ??
-            (agent.session.mode === "idle" ? whisper : null)
-          }
-          emphasis={agentLine !== null || notice !== null}
-          error={agentLine?.error ?? false}
-          offline={agent.online ? null : t("a11y.offline")}
-        />
-      </PortalFade>
-
-      <HourScrubZone
-        scrub={scrub}
-        hour={daylight.hour}
-        locale={locale}
-        scale={scale}
-        originY={originY}
       />
 
       {screenReader ? (

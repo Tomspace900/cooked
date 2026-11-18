@@ -18,12 +18,12 @@ describe("agentDrops", () => {
     ]).toEqual(["Mouchoirs", "Tissues", true]);
   });
 
-  it("offers everyday products when nothing is typed, leaving out those already on the list", () => {
-    expect(agentDrops("", listed, CATALOG).map((d) => d.product.key)).toEqual([
-      "toiletPaper",
-      "eggs",
-      "dishSoap",
-    ]);
+  it("offers nothing until something is typed (Thomas, 2026-11-18)", () => {
+    expect([
+      agentDrops("", listed, CATALOG).length,
+      agentDrops("  ", listed, CATALOG).length,
+      agentDrops("lai", listed, CATALOG)[0]?.product.key,
+    ]).toEqual([0, 0, "milk"]);
   });
 
   it("never offers more than three drops", () => {

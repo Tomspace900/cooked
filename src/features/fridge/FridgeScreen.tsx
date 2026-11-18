@@ -505,8 +505,17 @@ function FieldScreen({
           item ? toFieldItem(item, now, catalog) : null,
         );
       });
+      // Un item né de l'agent entre dans les noms et la palette du champ : sans cela, sa bulle restait sans nom.
+      const born = touched.flatMap(({ item }) =>
+        item && !items.some((i) => i.clientId === item.clientId) ? [item] : [],
+      );
+      if (born.length)
+        setAdded((prev) => [
+          ...prev.filter((i) => !born.some((b) => b.clientId === i.clientId)),
+          ...born,
+        ]);
     },
-    [controller, bubbleKeyOf, catalog],
+    [controller, bubbleKeyOf, catalog, items],
   );
 
   const agent = useAgent({
@@ -706,6 +715,27 @@ function FieldScreen({
         </View>
       </GestureDetector>
 
+      <PortalFade portal={controller.portal}>
+        <Band
+          theme={daylight.theme}
+          scale={scale}
+          top={originY}
+          eyebrow={{
+            text: t(page === 0 ? "fridge.eyebrow" : "store.eyebrow"),
+            page,
+            pages: 2,
+          }}
+          message={
+            agentLine?.text ??
+            toast ??
+            (agent.session.mode === "idle" ? whisper : null)
+          }
+          emphasis={agentLine !== null || toast !== null}
+          error={agentLine?.error ?? false}
+          offline={agent.online ? null : t("a11y.offline")}
+        />
+      </PortalFade>
+
       <AgentLayer
         theme={daylight.theme}
         scale={scale}
@@ -750,27 +780,6 @@ function FieldScreen({
         onDetails={agent.holdConfirm}
         onUndo={() => void agent.undo()}
       />
-
-      <PortalFade portal={controller.portal}>
-        <Band
-          theme={daylight.theme}
-          scale={scale}
-          top={originY}
-          eyebrow={{
-            text: t(page === 0 ? "fridge.eyebrow" : "store.eyebrow"),
-            page,
-            pages: 2,
-          }}
-          message={
-            agentLine?.text ??
-            toast ??
-            (agent.session.mode === "idle" ? whisper : null)
-          }
-          emphasis={agentLine !== null || toast !== null}
-          error={agentLine?.error ?? false}
-          offline={agent.online ? null : t("a11y.offline")}
-        />
-      </PortalFade>
 
       {screenReader ? (
         <NavSeedTarget
