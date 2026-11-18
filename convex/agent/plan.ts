@@ -38,7 +38,14 @@ export type Effect =
   | { kind: "unlisted"; product: string }
   | { kind: "shoppingDone"; count: number }
   | { kind: "dated"; product: string; expiresAt: number | null }
-  | { kind: "notFound"; product: string };
+  | { kind: "notFound"; product: string }
+  /** Un produit corrigé : son endroit chez toi, sa conservation (D-083). */
+  | {
+      kind: "product";
+      product: string;
+      place: string | null;
+      shelfLifeDays: number | null;
+    };
 
 export type PlanContext = {
   now: number;

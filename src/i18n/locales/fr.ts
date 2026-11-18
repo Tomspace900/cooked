@@ -156,7 +156,7 @@ export const fr = {
   "a11y.toFridge": "Aller chez toi",
   "a11y.back": "Revenir au plat",
   "a11y.trouble.resume": "Reprendre",
-  "a11y.dish.agent": "Parler au copilote, bientôt",
+  "a11y.dish.agent": "Écrire à l’agent",
   "a11y.dish.hour": "Heure du plat : {time}. Glisse pour voir un autre moment.",
   "a11y.dish.hourSimulated":
     "Heure simulée : {time}. Elle revient seule à maintenant.",
@@ -263,6 +263,41 @@ export const fr = {
   "product.dishSoap.short": "Vaisselle",
   "product.tiramisuCocoa": "Cacao amer",
   "product.tiramisuCocoa.short": "Cacao",
+  "agent.placeholder": "Dis-moi…",
+  "agent.say.listed": "{short} : sur ta liste.",
+  "agent.say.notFound": "Je ne vois pas de « {short} » chez toi.",
+  "agent.say.notListed": "« {short} » n’est pas sur ta liste.",
+  "agent.say.dated": "{short} : à finir {when}.",
+  "agent.say.placed": "{short} → {place}.",
+  "agent.say.keeps": "{short} : se garde {days} j.",
+  "agent.say.refused": "« {short} » sert dans {recipes} : je le garde.",
+  "agent.say.undone": "Annulé.",
+  "agent.say.kept": "Je garde « {short} ».",
+  "agent.say.keptRecipe": "Je garde la recette « {title} ».",
+  "agent.confirm.product": "Je supprime « {short} » pour de bon ?",
+  "agent.confirm.recipe": "Je supprime la recette « {title} » ?",
+  "agent.confirm.productDetail": "« {short} » ne sert dans aucune recette.",
+  "agent.confirm.recipeDetail": "« {title} » ne sera plus proposée.",
+  "agent.say.deleted": "« {short} » : supprimé.",
+  "agent.say.deletedRecipe": "Recette « {title} » : supprimée.",
+  "agent.error.offline":
+    "Il me faut du réseau pour comprendre une phrase. Un produit seul passe quand même.",
+  "agent.error.offlineDelete":
+    "Il me faut du réseau pour supprimer. La question t’attend.",
+  "agent.error.failed":
+    "Je n’y arrive pas pour l’instant, rien n’a changé. Réessaie dans un moment.",
+  "agent.error.budget":
+    "On a atteint ton budget du mois. Je reviens le 1er {month} ; les produits seuls et tes gestes marchent toujours.",
+  "due.around": "vers le {date}",
+  "a11y.agent.open": "Écrire à l’agent",
+  "a11y.agent.input": "Ce que tu veux dire à l’agent",
+  "a11y.answerDrop": "Répondre : {option}",
+  "a11y.confirmDrop": "{question} Actions : supprimer, garder, détails.",
+  "a11y.action.delete": "supprimer",
+  "a11y.action.keep": "garder",
+  "a11y.action.details": "détails",
+  "a11y.undoDrop": "Annuler la dernière action de l’agent",
+  "a11y.offline": "Hors ligne",
 } as const;
 
 export type MessageKey = keyof typeof fr;

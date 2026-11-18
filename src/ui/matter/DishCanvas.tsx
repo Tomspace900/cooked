@@ -1,6 +1,8 @@
 import {
   BlendMode,
+  BlurStyle,
   Canvas,
+  ClipOp,
   PaintStyle,
   Picture,
   type SkCanvas,
@@ -8,24 +10,31 @@ import {
   TileMode,
   useTypeface,
 } from "@shopify/react-native-skia";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { StyleSheet } from "react-native";
-import { useDerivedValue } from "react-native-reanimated";
+import {
+  useDerivedValue,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from "react-native-reanimated";
 import type { Light } from "@/design/light";
 import {
+  AGENT_THINK,
   DISH,
   FRAME,
   MATTER,
   MOTION,
+  PHYSICS,
   THEMES,
   type ThemeName,
   TYPE,
 } from "@/design/tokens";
 import type { StageBlob } from "@/engine/physics/dishStage";
 import type { DishStageController } from "@/engine/useDishStage";
+import { AGENT, agentPose } from "./agentPose";
 import { hexAlpha, rgba } from "./color";
 import { blobPose } from "./dishPose";
-import { AGENT } from "./drawField";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 
 const outfitMedium = require("../../../assets/fonts/Outfit-Medium.ttf");
@@ -36,6 +45,11 @@ const GOO_ALPHA = [
   1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 22, -10,
 ];
 const TAU = Math.PI * 2;
+const eddyBlur = Skia.MaskFilter.MakeBlur(
+  BlurStyle.Normal,
+  AGENT_THINK.eddyBlur,
+  true,
+);
 
 type Props = {
   controller: DishStageController;
@@ -49,7 +63,13 @@ type Props = {
   width: number;
   height: number;
   originY: number;
+  /** L'agent est ouvert (saisie, question, confirmation) : il se gonfle. */
+  agentOpen: boolean;
+  /** L'agent réfléchit (D-088) : souffle rapide, lumière qui tournoie, tourbillons. */
+  thinking: boolean;
 };
+
+const SWELL_SPRING = { damping: 9, stiffness: 140 } as const;
 
 function loop(clock: number, period: number): number {
   "worklet";
@@ -127,8 +147,22 @@ export function DishCanvas({
   width,
   height,
   originY,
+  agentOpen,
+  thinking,
 }: Props) {
   const { stage, frame, clock } = controller;
+  const think = useSharedValue(0);
+  const react = useSharedValue(0);
+  useEffect(() => {
+    const target = thinking ? 1 : 0;
+    think.value = calm
+      ? target
+      : withTiming(target, { duration: MOTION.dur.agent });
+  }, [thinking, calm, think]);
+  useEffect(() => {
+    const target = agentOpen ? PHYSICS.agent.hover : 0;
+    react.value = calm ? target : withSpring(target, SWELL_SPRING);
+  }, [agentOpen, calm, react]);
   const th = THEMES[theme];
   const scale = width / FRAME.width;
   const top = originY / scale;
@@ -210,24 +244,22 @@ export function DishCanvas({
       canvas.drawCircle(pose.x, pose.y, reach, paint);
     });
 
-    // Agent, dans le même calque goo : les humeurs s'y collent quand elles en approchent.
-    const swell = calm ? 0 : loop(t, MOTION.loops.breathe);
-    const rx = AGENT.rx * (1 + AGENT.swellX * swell);
-    const ry = AGENT.ry * (1 + AGENT.swellY * swell);
-    const by = s.height + AGENT.belowBottom;
-    const focusY = by - ry + ry * 2 * AGENT.focusY;
+    // Agent, dans le même calque goo : les humeurs s'y collent quand elles en approchent. Sa pose est celle du
+    // champ (maquette 03) : souffle, et réflexion.
+    const agentNow = agentPose(t, s.height, think.value, react.value, calm);
+    const { rx, ry, by } = agentNow;
     const agent = Skia.Paint();
     agent.setShader(
       Skia.Shader.MakeRadialGradient(
-        { x: AGENT.x, y: focusY },
+        { x: agentNow.fx, y: agentNow.fy },
         rx * AGENT.reach,
         th.agent.colors.map((c) => Skia.Color(c)),
         [...th.agent.positions],
         TileMode.Clamp,
         Skia.Matrix()
-          .translate(AGENT.x, focusY)
+          .translate(agentNow.fx, agentNow.fy)
           .scale(1, ry / rx)
-          .translate(-AGENT.x, -focusY),
+          .translate(-agentNow.fx, -agentNow.fy),
       ),
     );
     const oval = Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2);
@@ -250,6 +282,18 @@ export function DishCanvas({
     canvas.drawOval(oval, agent);
     drawBlobs(canvas, s.blobs, t, calm, atop);
     canvas.restore();
+    if (agentNow.eddies.length) {
+      canvas.save();
+      canvas.clipRRect(Skia.RRectXY(oval, rx, ry), ClipOp.Intersect, true);
+      const eddy = Skia.Paint();
+      eddy.setColor(Skia.Color(MATTER.white));
+      eddy.setMaskFilter(eddyBlur);
+      agentNow.eddies.forEach((e) => {
+        eddy.setAlphaf(e.alpha);
+        canvas.drawCircle(e.x, e.y, e.r, eddy);
+      });
+      canvas.restore();
+    }
 
     // Anneau du maintien autour du noyau.
     const core = s.blobs.find((b) => b.role === "core" && !b.leaving);

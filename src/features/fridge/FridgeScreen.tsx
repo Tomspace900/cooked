@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import type { Touched } from "@/data/agent";
 import {
   type Item,
   type NewItem,
@@ -18,6 +19,7 @@ import {
   useItemWriter,
 } from "@/data/items";
 import { useProducts } from "@/data/products";
+import { useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
   AISLES,
@@ -35,6 +37,13 @@ import {
   type IdleMode,
   useField,
 } from "@/engine/useField";
+import { quietAgent } from "@/features/agent/agentSession";
+import {
+  agentNames,
+  layerState,
+  useAgentLine,
+} from "@/features/agent/agentView";
+import { useAgent } from "@/features/agent/useAgent";
 import {
   type AgentEntry,
   agentDrops,
@@ -54,8 +63,7 @@ import { homeTraits } from "@/features/fridge/logic/places";
 import { navSeedA11y } from "@/features/nav/navSeedA11y";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
-import { AgentDrops } from "@/ui/AgentDrops";
-import { AgentInput } from "@/ui/AgentInput";
+import { AgentLayer } from "@/ui/AgentLayer";
 import { Band } from "@/ui/Band";
 import {
   type A11yBubble,
@@ -67,7 +75,6 @@ import { NavSeedTarget } from "@/ui/NavSeedTarget";
 import { PortalFade } from "@/ui/PortalFade";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
-import { Veil } from "@/ui/Veil";
 import { bubbleA11yActions } from "./fieldA11y";
 import {
   a11yLabel,
@@ -203,9 +210,7 @@ function FieldScreen({
   /** Bulles de rachat créées par le champ → l'item créé pour elles. */
   const aliases = useRef(new Map<string, string>());
   const ghostRestore = useRef<Restore | null>(null);
-  /** Saisie à l'agent ouverte, ce qui est tapé, et les items ajoutés depuis l'ouverture de l'écran. */
-  const [composing, setComposing] = useState(false);
-  const [query, setQuery] = useState("");
+  /** Les items ajoutés depuis l'ouverture de l'écran. */
   const [added, setAdded] = useState<Item[]>([]);
   const find = useCallback(
     (key: string) => known.current.get(aliases.current.get(key) ?? key),
@@ -231,6 +236,7 @@ function FieldScreen({
   );
 
   const say = useCallback((text: string) => {
+    quietAgent();
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(text);
     toastTimer.current = setTimeout(() => setToast(null), MOTION.dur.toast);
@@ -307,33 +313,11 @@ function FieldScreen({
     onEvents,
     onHoldStart: () => haptic("tick"),
     // Appelées plus tard, après le rendu : les fonctions ci-dessous sont alors définies.
-    onAgentTap: () => openComposer(),
-    onVoidTap: () => closeComposer(),
+    onAgentTap: () => agent.open(),
+    onVoidTap: () => agent.tapOutside(),
     onLeave: goBack,
     onSnapshot: setSnapshot,
   });
-
-  const openComposer = useCallback(() => {
-    if (composing) return;
-    haptic("tap");
-    setToast(null);
-    setComposing(true);
-    controller.setAgentOpen(true);
-  }, [composing, controller]);
-
-  const closeComposer = useCallback(() => {
-    if (!composing) return;
-    Keyboard.dismiss();
-    setComposing(false);
-    setQuery("");
-    controller.setAgentOpen(false);
-  }, [composing, controller]);
-
-  // Clavier rangé (retour Android, geste) : l'agent se referme aussi.
-  useEffect(() => {
-    const sub = Keyboard.addListener("keyboardDidHide", closeComposer);
-    return () => sub.remove();
-  }, [closeComposer]);
 
   /** Ce qui est sur la liste pour les doublons : la liste à jour, plus les ajouts pas encore confirmés. */
   const listed = useMemo(() => {
@@ -350,9 +334,41 @@ function FieldScreen({
     return key;
   }, []);
 
+  /**
+   * Remet un item tel qu'il était avant un ajout local (goutte de retour, D-082) : l'ajout est retiré, ou l'item
+   * repasse sur la liste. La matière le montre comme une action de l'agent.
+   */
+  const restoreItem = useCallback(
+    (before: Item | null, clientId: string) => {
+      const now = Date.now();
+      const current = known.current.get(clientId);
+      if (!before) {
+        writer.update(clientId, { removedAt: now });
+        if (current)
+          known.current.set(clientId, { ...current, removedAt: now });
+        controller.applyFromAgent(bubbleKeyOf(clientId), null);
+        return;
+      }
+      writer.update(clientId, {
+        state: before.state,
+        quantity: before.quantity,
+        expiresAt: before.expiresAt ?? null,
+        why: before.why,
+        source: before.source,
+        removedAt: null,
+      });
+      known.current.set(clientId, before);
+      controller.applyFromAgent(
+        bubbleKeyOf(clientId),
+        toFieldItem(before, now, catalog),
+      );
+    },
+    [writer, controller, bubbleKeyOf, catalog],
+  );
+
   /** Chez toi, l'agent dit « je l'ai » (D-069) : l'item naît chez toi, ou quitte la liste pour chez toi. */
   const addAtHome = useCallback(
-    (entry: AgentEntry) => {
+    (entry: AgentEntry): (() => void) | null => {
       const now = Date.now();
       const onList = listedItemOf(listed, entry.typed);
       const write = toldAtHome(entry.typed, onList, {
@@ -366,6 +382,7 @@ function FieldScreen({
       ).toLowerCase();
       haptic("confirm");
       if (write.kind === "update" && onList) {
+        const before = known.current.get(onList.clientId) ?? onList;
         writer.update(write.clientId, write.patch);
         const stored: Item = {
           ...onList,
@@ -385,9 +402,9 @@ function FieldScreen({
             place,
           }),
         );
-        return;
+        return () => restoreItem(before, stored.clientId);
       }
-      if (write.kind !== "create") return;
+      if (write.kind !== "create") return null;
       const stored: Item = { ...write.item, updatedAt: 0 };
       known.current.set(stored.clientId, stored);
       writer.create(write.item);
@@ -398,18 +415,27 @@ function FieldScreen({
           ? t("say.addedUnknownHome", { text: stored.text ?? "", place })
           : t("say.addedHome", { short: names.short(stored.clientId), place }),
       );
+      return () => restoreItem(null, stored.clientId);
     },
-    [listed, locale, catalog, writer, controller, bubbleKeyOf, say, t, names],
+    [
+      listed,
+      locale,
+      catalog,
+      writer,
+      controller,
+      bubbleKeyOf,
+      say,
+      t,
+      names,
+      restoreItem,
+    ],
   );
 
   /** Au magasin, l'agent ajoute à la liste ; un produit déjà listé ne l'est pas deux fois. */
   const addEntry = useCallback(
-    (entry: AgentEntry | null) => {
-      if (!entry) return;
-      if (page === 0) {
-        addAtHome(entry);
-        return;
-      }
+    (entry: AgentEntry | null): (() => void) | null => {
+      if (!entry) return null;
+      if (page === 0) return addAtHome(entry);
       if (entry.kind === "duplicate") {
         haptic("stop");
         const product = catalog.find((p) => p.key === entry.typed.catalogKey);
@@ -417,7 +443,7 @@ function FieldScreen({
           ? (product.short?.[locale] ?? product.name[locale])
           : (entry.typed.text ?? "");
         say(t("say.alreadyListed", { short }));
-        return;
+        return null;
       }
       const item: NewItem = {
         clientId: newClientId(),
@@ -445,9 +471,80 @@ function FieldScreen({
               aisle: aisleName(locale, item.aisle).toLowerCase(),
             }),
       );
+      return () => restoreItem(null, item.clientId);
     },
-    [names, locale, t, say, writer, controller, page, catalog, addAtHome],
+    [
+      names,
+      locale,
+      t,
+      say,
+      writer,
+      controller,
+      page,
+      catalog,
+      addAtHome,
+      restoreItem,
+    ],
   );
+
+  const recipes = useRecipes();
+  const nameOf = useMemo(
+    () => agentNames(locale, catalog, recipes ?? []),
+    [locale, catalog, recipes],
+  );
+
+  /** Les items que l'agent a touchés : la matière montre ce qui change (D-080). */
+  const showItems = useCallback(
+    (touched: Touched[]) => {
+      const now = Date.now();
+      touched.forEach(({ clientId, item }) => {
+        if (item) known.current.set(clientId, item);
+        controller.applyFromAgent(
+          bubbleKeyOf(clientId),
+          item ? toFieldItem(item, now, catalog) : null,
+        );
+      });
+    },
+    [controller, bubbleKeyOf, catalog],
+  );
+
+  const agent = useAgent({
+    locale,
+    screen: page === 0 ? "home" : "store",
+    centerRecipe: null,
+    catalog,
+    names: nameOf,
+    home: (key) =>
+      homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
+    addLocal: (filtered) =>
+      addEntry(
+        filtered.kind === "product"
+          ? productEntry(filtered.product, listed)
+          : agentEntry(filtered.text, listed, catalog),
+      ),
+    showItems,
+    // Le produit qu'on garde se voit s'il a une bulle sur la page affichée (D-094).
+    visible: (pending) =>
+      pending.kind === "product" &&
+      live.some(
+        (item) =>
+          item.catalogKey === pending.key &&
+          (item.state === "have" ? 0 : 1) === page,
+      ),
+  });
+  const agentLine = useAgentLine(agent.session);
+  const composing = agent.session.mode === "composing";
+  const query = agent.session.draft;
+
+  // L'agent se gonfle tant qu'il est ouvert : saisie, réflexion, question, confirmation.
+  const agentOpen = agent.session.mode !== "idle";
+  useEffect(() => {
+    controller.setAgentOpen(agentOpen);
+  }, [agentOpen, controller]);
+  const agentThinking = agent.session.mode === "thinking";
+  useEffect(() => {
+    controller.setAgentThinking(agentThinking);
+  }, [agentThinking, controller]);
 
   const drops = useMemo(
     () =>
@@ -606,9 +703,49 @@ function FieldScreen({
         </View>
       </GestureDetector>
 
-      {composing ? (
-        <Veil theme={daylight.theme} onPress={closeComposer} />
-      ) : null}
+      <AgentLayer
+        theme={daylight.theme}
+        scale={scale}
+        originY={originY}
+        frameHeight={fieldHeight}
+        calm={calm}
+        state={layerState(agent.session, locale, nameOf, (pending) =>
+          pending.kind === "product"
+            ? {
+                label: nameOf.product(pending.key),
+                color:
+                  catalog.find((p) => p.key === pending.key)?.color ??
+                  th.agent.colors[1]!,
+              }
+            : {
+                label: nameOf.recipe(pending.key),
+                color:
+                  recipes?.find((r) => r.key === pending.key)?.colors.aura ??
+                  th.agent.colors[1]!,
+              },
+        )}
+        suggestions={drops}
+        labels={{
+          placeholder: t("agent.placeholder"),
+          input: t("a11y.agent.input"),
+          undo: t("a11y.undoDrop"),
+          answer: (option) => t("a11y.answerDrop", { option }),
+        }}
+        onOpen={agent.open}
+        onClose={agent.close}
+        onTapOutside={agent.tapOutside}
+        onDraft={agent.setDraft}
+        onSubmit={(text) => void agent.submit(text)}
+        onPickSuggestion={(key) => {
+          const product = catalog.find((p) => p.key === key);
+          if (product) agent.pick(product);
+        }}
+        onAnswer={(option) => void agent.submit(option)}
+        onYes={() => void agent.confirmYes()}
+        onKeep={agent.keep}
+        onDetails={agent.holdConfirm}
+        onUndo={() => void agent.undo()}
+      />
 
       <PortalFade portal={controller.portal}>
         <Band
@@ -620,37 +757,16 @@ function FieldScreen({
             page,
             pages: 2,
           }}
-          message={toast ?? (composing ? null : whisper)}
-          emphasis={toast !== null}
+          message={
+            agentLine?.text ??
+            toast ??
+            (agent.session.mode === "idle" ? whisper : null)
+          }
+          emphasis={agentLine !== null || toast !== null}
+          error={agentLine?.error ?? false}
+          offline={agent.online ? null : t("a11y.offline")}
         />
       </PortalFade>
-
-      {composing ? (
-        <AgentInput
-          theme={daylight.theme}
-          scale={scale}
-          centered
-          placeholder={t("compose.placeholder")}
-          accessibilityLabel={t(
-            page === 0 ? "a11y.compose.inputHome" : "a11y.compose.input",
-          )}
-          value={query}
-          onChangeText={setQuery}
-          onSubmit={(text) => addEntry(agentEntry(text, listed, catalog))}
-          above={
-            <AgentDrops
-              theme={daylight.theme}
-              scale={scale}
-              drops={drops}
-              onPick={(key) => {
-                const product = catalog.find((p) => p.key === key);
-                if (product) addEntry(productEntry(product, listed));
-                setQuery("");
-              }}
-            />
-          }
-        />
-      ) : null}
 
       {screenReader ? (
         <NavSeedTarget
@@ -675,10 +791,8 @@ function FieldScreen({
             },
             {
               key: "agent",
-              label: t(
-                page === 0 ? "a11y.agent.writeHome" : "a11y.agent.write",
-              ),
-              onPress: openComposer,
+              label: t("a11y.agent.open"),
+              onPress: agent.open,
             },
             ...(ghostKey
               ? [

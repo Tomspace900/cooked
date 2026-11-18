@@ -7,6 +7,7 @@ import {
 } from "@/design/tokens";
 import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import {
+  applyFromAgent,
   bringHome,
   createField,
   type Field,
@@ -500,6 +501,36 @@ describe("at home, by place (D-069)", () => {
       field.bubbles[2]!.key,
       field.bubbles[2]!.state,
     ]).toEqual([0, "have", true, 2, "lemons", "have"]);
+  });
+});
+
+describe("what the agent changed (D-080, D-082)", () => {
+  it("moves, changes, dissolves or breathes out bubbles", () => {
+    const field = createField([onions, chicken, { ...chicken, key: "steak" }]);
+    run(field, 60);
+    applyFromAgent(field, "onions", {
+      ...onions,
+      state: "have",
+      quantity: 1,
+      daysLeft: 6,
+    });
+    applyFromAgent(field, "chicken", { ...chicken, daysLeft: 9 });
+    applyFromAgent(field, "steak", null);
+    applyFromAgent(field, "milk", { ...onions, key: "x", aisle: "dairy" });
+    run(field, 60 * 5);
+    expect(
+      field.bubbles.map((b) => [
+        b.key,
+        b.state,
+        b.daysLeft,
+        b.pop > 0 || b.dead,
+      ]),
+    ).toEqual([
+      ["onions", "have", 6, false],
+      ["chicken", "have", 9, false],
+      ["steak", "have", 1, true],
+      ["milk", "buy", 0, false],
+    ]);
   });
 });
 

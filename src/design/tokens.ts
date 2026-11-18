@@ -91,6 +91,8 @@ type ThemeColors = {
   /** Dégradé radial de l'agent : couleurs et positions, centre à (50 %, 26 %). */
   agent: { colors: readonly string[]; positions: readonly number[] };
   agentInk: string;
+  /** Le rouge « ça ne marche pas » (D-092) : le texte d'une erreur au bandeau et la marque hors ligne. */
+  error: string;
   /** Gouttes de suggestion de l'agent : encre sombre sur un produit clair ; `listed` : déjà sur la liste. */
   drop: { ink: string; listed: string };
   accent: string;
@@ -115,6 +117,7 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
       positions: [0, 0.24, 0.56, 0.88],
     },
     agentInk: "#0A0D2E",
+    error: "#FF6B6B",
     drop: {
       ink: "#2A1A0C",
       listed: "rgba(255,255,255,0.18)",
@@ -137,6 +140,7 @@ export const THEMES: Record<ThemeName, ThemeColors> = {
       positions: [0, 0.3, 0.66, 0.94],
     },
     agentInk: "#3A2014",
+    error: "#C2362F",
     drop: {
       ink: "#2A1A0C",
       listed: "rgba(255,255,255,0.18)",
@@ -263,6 +267,20 @@ export const MOTION = {
     toast: 4800,
     ghost: 5200,
     light: 1100,
+    /** La goutte de retour : 10 s pour annuler la dernière action de l'agent (D-082). */
+    undo: 10_000,
+    /** Le fil de l'échange survit 5 s à la fermeture de l'agent (D-080). */
+    threadGrace: 5000,
+    /**
+     * L'app attend la réponse de l'agent un peu plus que le serveur ne se donne (25 s) : elle ne lâche jamais une
+     * phrase que le serveur exécuterait ensuite.
+     */
+    agentWait: 32_000,
+    /** Une goutte de confirmation est inerte juste après sa naissance (D-094). */
+    confirmInert: 450,
+    /** La marque hors ligne : fondu, et le temps qu'une coupure dure avant de se montrer. */
+    offlineFade: 200,
+    offlineAfter: 1500,
   },
   loops: {
     morphMin: 7000,
@@ -411,6 +429,50 @@ export const SHELF_LIFE_DAYS: Record<AisleId, number> = {
   grocery: 300,
   household: 0,
 };
+
+/**
+ * Les gouttes de l'agent (px du cadre 390), d'après les maquettes 01 et 02 de la Phase 3 :
+ * - la goutte de retour (D-082) : sur l'épaule droite de l'agent, à `x`, `gap` au-dessus de son bord ; elle
+ *   rétrécit vers son centre jusqu'à `endScale` en 10 s, puis disparaît ;
+ * - la goutte de confirmation (D-081) : au-dessus de l'agent, reliée à lui par un fil de gluant ; jetée au-delà de
+ *   `throwSpeed` (px/ms) ou tirée au-delà de `throwDistance`, elle supprime ; ramenée sous `backDistance`, elle garde ;
+ * - le signe ↺ et le nom dans la goutte ;
+ * - la phrase en réflexion (D-088), au-dessus de l'agent.
+ */
+export const AGENT_DROPS = {
+  undo: { x: 300, r: 22, gap: 9, endScale: 0.45, glyph: 21 },
+  confirm: {
+    r: 34,
+    above: 150,
+    label: 13,
+    threadWidth: 9,
+    throwSpeed: 0.9,
+    throwDistance: 120,
+    backDistance: 70,
+  },
+  sentenceAbove: 150,
+  offlineMark: 14,
+} as const;
+
+/**
+ * L'agent qui réfléchit (D-088, maquette 03) : son souffle passe de 5,5 s à 1,3 s, son foyer tournoie, deux
+ * tourbillons de lumière tournent en lui. `ease` : part du chemin faite à chaque image de 60 Hz.
+ */
+export const AGENT_THINK = {
+  breathe: 1300,
+  breatheAmp: 0.55,
+  ease: 0.06,
+  swirl: { speed: 0.0048, x: 46, y: 16 },
+  eddies: [
+    { phase: 0, dy: 70, r: 72 },
+    { phase: Math.PI, dy: 84, r: 56 },
+  ],
+  eddyOrbit: { x: 96, y: 22, speed: 0.0042 },
+  eddyAlpha: 0.55,
+  eddyBlur: 18,
+  /** Gonflement pendant la réflexion (le même ressort que la saisie). */
+  swell: 0.42,
+} as const;
 
 /** Seuils métier de la matière. */
 export const FRESHNESS = {
@@ -639,4 +701,20 @@ export const HAPTICS = {
   mutate: [6, 40, 12],
   stop: [30, 40, 30],
   timerDone: [80, 60, 80],
+  /** La table des vibrations de l'agent (D-095). Envoi : tic sec. */
+  send: 10,
+  /** Réponse : double tic doux. */
+  answer: [8, 50, 8],
+  /** La goutte de retour touchée. */
+  undo: 12,
+  /** Écoute : tic franc. */
+  listen: 14,
+  /** Mains libres : double tic. */
+  handsFree: [10, 40, 10],
+  /** Sortie de la bulle : tic sourd. */
+  outside: 6,
+  /** Retour dans la bulle : tic léger. */
+  inside: 4,
+  /** Annulation : trois tics qui s'éteignent. */
+  cancel: [10, 30, 6, 30, 3],
 } as const;

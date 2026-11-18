@@ -16,6 +16,7 @@ import {
 } from "@shopify/react-native-skia";
 import type { Light } from "@/design/light";
 import {
+  AGENT_THINK,
   FIELD_GOO,
   MATTER,
   PHYSICS,
@@ -110,6 +111,8 @@ export type MatterKit = {
   unitCircle: SkPath;
   dash: SkPathEffect;
   orbBlur: SkMaskFilter;
+  /** Flou des tourbillons de lumière de l'agent qui réfléchit (D-088). */
+  eddyBlur: SkMaskFilter;
   bandBlur: SkImageFilter;
   labels: Record<string, LabelLayout>;
   /** Nom d'une petite bulle de placard chez toi (D-069) : une ou deux lignes. */
@@ -409,6 +412,11 @@ export function createMatterKit(input: KitInput): MatterKit {
     unitCircle: Skia.Path.Circle(0, 0, 1),
     dash: Skia.PathEffect.MakeDash([6, 5], 0),
     orbBlur: Skia.MaskFilter.MakeBlur(BlurStyle.Normal, ORB_BLUR, true),
+    eddyBlur: Skia.MaskFilter.MakeBlur(
+      BlurStyle.Normal,
+      AGENT_THINK.eddyBlur,
+      true,
+    ),
     bandBlur: Skia.ImageFilter.MakeBlur(
       BAND_BLUR,
       BAND_BLUR,

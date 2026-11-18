@@ -12,6 +12,7 @@ import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { type AisleId, FRAME, GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
+  applyFromAgent,
   bringHome,
   createField,
   type Field,
@@ -140,6 +141,10 @@ export type FieldController = {
   fromAgent: (item: FieldItem) => void;
   /** L'agent chez toi nomme un produit de la liste : sa bulle (`key`) se range chez toi (D-069). */
   bringHome: (key: string, item: FieldItem) => void;
+  /** Ce que l'agent a changé à un item : la bulle change, part, arrive ou se dissout (D-080, D-082). */
+  applyFromAgent: (key: string, item: FieldItem | null) => void;
+  /** L'agent réfléchit : son souffle s'accélère, sa lumière tournoie (D-088). */
+  setAgentThinking: (thinking: boolean) => void;
   /** L'agent écoute : il reste gonflé tant que la saisie est ouverte. */
   setAgentOpen: (open: boolean) => void;
   leave: () => void;
@@ -609,6 +614,28 @@ export function useField(
     [field, setActive],
   );
 
+  const applyAgentItem = useCallback(
+    (key: string, item: FieldItem | null) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        applyFromAgent(field.value, key, item);
+      });
+    },
+    [field, setActive],
+  );
+
+  const setAgentThinking = useCallback(
+    (thinking: boolean) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        field.value.agent.thinking = thinking;
+      });
+    },
+    [field, setActive],
+  );
+
   const setAgentOpen = useCallback(
     (open: boolean) => {
       setActive(true);
@@ -633,6 +660,8 @@ export function useField(
     leave,
     fromAgent: fromAgentItem,
     bringHome: bringHomeItem,
+    applyFromAgent: applyAgentItem,
+    setAgentThinking,
     setAgentOpen,
     openSeed,
     unlock,

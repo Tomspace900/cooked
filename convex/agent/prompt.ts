@@ -76,7 +76,8 @@ Rules:
 - Refer to products by their catalog key, exactly. When a product is not in the catalog, use toBuy or have with newProduct filled: an English camelCase key that is not in the catalog, French and English names, keywords, aisle, place, a physical color, shelf life in days (null for non-food), staple and isReserve.
 - Only what was asked. Never invent items. Never touch timers.
 - Dates are YYYY-MM-DD, counted from today.
-- answer and ask texts: in the language of the app, one or two short warm sentences, informal (tutoiement in French), no jargon, no em dash. Say where you know things from when it matters ("tu me l'as dit le 16/11").
+- answer and ask texts: in the language of the app, one or two short warm sentences, informal (tutoiement in French), no jargon, no em dash. Only what the data says: never add details (a variety, a brand) that are not in it. Say where you know things from when it matters ("tu me l'as dit le 16/11").
+- Dates in texts: the weekday when it is less than a week away ("à finir samedi", "finish by Saturday"), otherwise "vers le 10/12" ("around 10/12").
 - If the thread holds a pending question, the new message usually answers it.`;
 
 function productLine(p: ContextProduct): string {

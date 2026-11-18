@@ -1,4 +1,5 @@
 import {
+  AGENT_THINK,
   AISLES,
   type AisleId,
   FRAME,
@@ -160,7 +161,15 @@ export type Field = {
    * L'agent comme matière : gonflement (0 = au repos, peut passer sous 0 en rebondissant) et sa vitesse ;
    * `hover` : une bulle tenue le survole ; `open` : il écoute (saisie à l'agent ouverte).
    */
-  agent: { swell: number; velocity: number; hover: boolean; open: boolean };
+  agent: {
+    swell: number;
+    velocity: number;
+    hover: boolean;
+    open: boolean;
+    /** Il réfléchit (D-088) ; `think` monte vers 1 en douceur, et redescend. */
+    thinking: boolean;
+    think: number;
+  };
   leaving: boolean;
   /** Le point du plat en haut à droite ; portail ouvert = plus aucun geste jusqu'au départ de l'écran. */
   seed: NavSeed;
@@ -325,7 +334,14 @@ export function createField(
     pull: 0,
     pullDragging: false,
     height,
-    agent: { swell: 0, velocity: 0, hover: false, open: false },
+    agent: {
+      swell: 0,
+      velocity: 0,
+      hover: false,
+      open: false,
+      thinking: false,
+      think: 0,
+    },
     leaving: false,
     seed: createNavSeed(),
     ghost: null,
@@ -553,6 +569,10 @@ export function stepField(field: Field, dtMs: number): number {
   });
   const agentTarget = approaching ? PHYSICS.agent.hover : 0;
   const br = field.agent;
+  const thinkTarget = br.thinking ? 1 : 0;
+  br.think = field.calm
+    ? thinkTarget
+    : br.think + (thinkTarget - br.think) * Math.min(1, AGENT_THINK.ease * s);
   if (field.calm) {
     br.swell = agentTarget;
     br.velocity = 0;
@@ -766,6 +786,9 @@ export function isSettled(field: Field, energy: number): boolean {
   if (!isNavSeedAtRest(field.seed)) return false;
   if (
     field.agent.hover ||
+    (field.agent.thinking && !field.calm) ||
+    Math.abs(field.agent.think - (field.agent.thinking ? 1 : 0)) >
+      PHYSICS.restEpsilon ||
     Math.abs(field.agent.swell - (field.agent.open ? PHYSICS.agent.hover : 0)) >
       PHYSICS.restEpsilon ||
     Math.abs(field.agent.velocity) > PHYSICS.restEpsilon
@@ -872,6 +895,47 @@ export function bringHome(field: Field, key: string, item: FieldItem): number {
     return i;
   }
   return fromAgent(field, item);
+}
+
+/**
+ * Ce que l'agent a changé à un item, montré sur la matière (D-080) : `item` est la bulle telle qu'elle doit être,
+ * `null` si l'item est enlevé. Une bulle qui change de page (de la liste à chez toi, ou l'inverse) ressort de
+ * l'agent pour rejoindre son tas ; une bulle qui reste sur sa page change sur place ; une bulle enlevée se dissout ;
+ * un item que le champ ne connaissait pas naît de l'agent. Sert aussi à la goutte de retour (D-082).
+ */
+export function applyFromAgent(
+  field: Field,
+  key: string,
+  item: FieldItem | null,
+): number {
+  "worklet";
+  for (let i = 0; i < field.bubbles.length; i++) {
+    const b = field.bubbles[i]!;
+    if (b.key !== key || !isAlive(b)) continue;
+    if (!item) {
+      vanish(b, true);
+      return i;
+    }
+    const moved = (b.state === "have") !== (item.state === "have");
+    b.state = item.state;
+    b.aisle = item.aisle;
+    b.place = item.place;
+    b.color = item.color;
+    b.quantity = item.quantity;
+    b.daysLeft = item.daysLeft;
+    b.shelfDays = item.shelfDays;
+    b.jiggle = 1;
+    if (moved) {
+      b.x = FRAME.width / 2 + field.page * FRAME.width;
+      b.y = field.height - PHYSICS.agent.fromBottom;
+      b.vx = 0;
+      b.vy = 0;
+      b.scale = 0.3;
+      if (!field.calm) field.agent.velocity += PHYSICS.agent.kick;
+    }
+    return i;
+  }
+  return item ? fromAgent(field, { ...item, key }) : -1;
 }
 
 /** Toucher : chez toi, dire d'où il le sait ; au magasin, mettre dans le panier ou l'en ressortir. */

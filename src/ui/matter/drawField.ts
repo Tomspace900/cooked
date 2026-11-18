@@ -22,8 +22,11 @@ import {
   isUrgent,
   takenScale,
 } from "@/engine/physics/field";
+import { AGENT, type AgentPose, agentPose } from "./agentPose";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 import { type BubbleStyle, bubbleStyle, type MatterKit } from "./matterKit";
+
+export { AGENT };
 
 /** Textes déjà traduits, lus par le worklet de dessin (ceux qui varient d'une image à l'autre). */
 export type FieldTexts = {
@@ -98,20 +101,6 @@ const AURA = {
   driftScale: 0.12,
 } as const;
 const AMBIENT = { x: 285, belowBottom: 166, rx: 330, ry: 230 } as const;
-/** Géométrie de l'agent (px du cadre 390), partagée avec `AgentCanvas`. */
-export const AGENT = {
-  x: 195,
-  belowBottom: 61,
-  rx: 220,
-  ry: 140,
-  focusY: 0.26,
-  reach: 1.25,
-  swellX: 0.06,
-  swellY: 0.12,
-  /** Réaction à une bulle (gonflement du champ, D-026) : l'agent s'élargit un peu et monte beaucoup. */
-  reactX: 0.12,
-  reactY: 0.4,
-} as const;
 /** Reflet en haut à gauche d'une bulle (repère unité) : centre, demi-axes, inclinaison. */
 const HIGHLIGHT = {
   x: -0.3,
@@ -590,15 +579,16 @@ function drawHoldRing(canvas: SkCanvas, scene: FieldScene) {
 
 function drawAgent(canvas: SkCanvas, scene: FieldScene) {
   "worklet";
-  const swell = scene.calm
-    ? 0
-    : (loop(scene.clock, MOTION.loops.breathe, 0) + 1) / 2;
-  const react = scene.field.agent.swell;
-  const rx = AGENT.rx * (1 + AGENT.swellX * swell + AGENT.reactX * react);
-  const ry = AGENT.ry * (1 + AGENT.swellY * swell + AGENT.reactY * react);
-  const by = scene.height + AGENT.belowBottom;
-  const focusY = by - ry + ry * 2 * AGENT.focusY;
-  // L'ovale de l'agent, découpé dans le dégradé centré sur son foyer (en haut de l'ovale).
+  const pose = agentPose(
+    scene.clock,
+    scene.height,
+    scene.field.agent.think,
+    scene.field.agent.swell,
+    scene.calm,
+  );
+  const { rx, ry, by } = pose;
+  // L'ovale de l'agent, découpé dans le dégradé centré sur son foyer (en haut de l'ovale, qui tournoie quand il
+  // réfléchit).
   canvas.save();
   canvas.clipRRect(
     Skia.RRectXY(Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2), rx, ry),
@@ -610,14 +600,34 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
     canvas,
     scene.kit,
     scene.kit.shaders.agent,
-    AGENT.x,
-    focusY,
+    pose.fx,
+    pose.fy,
     reach,
     reach * (ry / rx),
     1,
     true,
   );
+  drawEddies(canvas, scene.kit, pose.eddies);
   canvas.restore();
+}
+
+/** Les tourbillons de lumière de l'agent qui réfléchit (D-088, maquette 03) : blancs, flous, dans l'agent. */
+export function drawEddies(
+  canvas: SkCanvas,
+  kit: MatterKit,
+  eddies: AgentPose["eddies"],
+) {
+  "worklet";
+  if (!eddies.length) return;
+  const paint = kit.paints.fill;
+  paint.setColor(Skia.Color(MATTER.white));
+  paint.setMaskFilter(kit.eddyBlur);
+  eddies.forEach((eddy) => {
+    paint.setAlphaf(eddy.alpha);
+    canvas.drawCircle(eddy.x, eddy.y, eddy.r, paint);
+  });
+  paint.setMaskFilter(null);
+  paint.setAlphaf(1);
 }
 
 function drawDishOrb(canvas: SkCanvas, pullProgress: number, kit: MatterKit) {

@@ -3,7 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { newClientId, useItems, useItemWriter } from "@/data/items";
+import {
+  type Item,
+  type NewItem,
+  newClientId,
+  useItems,
+  useItemWriter,
+} from "@/data/items";
 import { useProducts } from "@/data/products";
 import { usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
@@ -11,9 +17,19 @@ import { DESTINATIONS, FRAME, MOTION, THEMES } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
+import { quietAgent } from "@/features/agent/agentSession";
+import {
+  agentNames,
+  layerState,
+  useAgentLine,
+} from "@/features/agent/agentView";
+import { useAgent } from "@/features/agent/useAgent";
+import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
+import { homeTraits } from "@/features/fridge/logic/places";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import type { MessageKey } from "@/i18n/translate";
 import { useLocale } from "@/i18n/useLocale";
+import { AgentLayer } from "@/ui/AgentLayer";
 import { Band } from "@/ui/Band";
 import { DishLabels } from "@/ui/DishLabels";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
@@ -134,10 +150,10 @@ export function DishScreen({ hour }: { hour?: number }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: déclenché par le changement de moment seul.
   useEffect(() => setChosen(null), [daylight.moment]);
 
-  const say = useCallback(
-    (text: string) => setNotice({ text, id: Date.now() }),
-    [],
-  );
+  const say = useCallback((text: string) => {
+    quietAgent();
+    setNotice({ text, id: Date.now() });
+  }, []);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), MOTION.dur.toast);
@@ -181,6 +197,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     catalog,
   };
   const shiverRef = useRef<() => void>(() => undefined);
+  const agentRef = useRef<() => void>(() => undefined);
 
   const onEvents = useCallback(
     (events: DishEvent[]) => {
@@ -254,7 +271,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             return;
           }
           case "agent":
-            tell({ kind: "agent" }, "tap");
+            agentRef.current();
             return;
           case "seedLift":
             haptic("lift");
@@ -277,6 +294,65 @@ export function DishScreen({ hour }: { hour?: number }) {
     onEvents,
   });
   shiverRef.current = controller.shiver;
+
+  const nameOf = useMemo(
+    () => agentNames(locale, catalog, recipes ?? []),
+    [locale, catalog, recipes],
+  );
+  /**
+   * Sur le plat, un produit seul tapé va sur la liste (Thomas, 2026-11-18) : le plat n'a ni maison ni magasin.
+   * Rend de quoi l'annuler (goutte de retour, D-082).
+   */
+  const addToList = useCallback(
+    (text: string): (() => void) | null => {
+      const typed = resolveTyped(text, catalog);
+      if (!typed) return null;
+      const short = typed.catalogKey
+        ? nameOf.product(typed.catalogKey)
+        : (typed.text ?? "");
+      if (isAlreadyListed(items ?? [], typed)) {
+        haptic("stop");
+        say(t("say.alreadyListed", { short }));
+        return null;
+      }
+      const item: NewItem = {
+        clientId: newClientId(),
+        catalogKey: typed.catalogKey,
+        text: typed.text,
+        aisle: typed.aisle,
+        state: "buy",
+        color: typed.color,
+        quantity: 0,
+        isReserve: typed.isReserve,
+        why: t("why.typed"),
+        source: "told",
+      };
+      writer.create(item);
+      haptic("confirm");
+      say(t("agent.say.listed", { short }));
+      return () => writer.update(item.clientId, { removedAt: Date.now() });
+    },
+    [catalog, items, nameOf, say, t, writer],
+  );
+  const agent = useAgent({
+    locale,
+    screen: "dish",
+    centerRecipe: core?.recipe.key ?? null,
+    catalog,
+    names: nameOf,
+    home: (key) =>
+      homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
+    addLocal: (entry) =>
+      addToList(
+        entry.kind === "product" ? entry.product.name[locale] : entry.text,
+      ),
+    // Le plat se recalcule sur les items : il n'a pas de bulle à faire partir ni arriver.
+    showItems: () => undefined,
+    visible: (pending) =>
+      pending.kind === "recipe" && pending.key === core?.recipe.key,
+  });
+  agentRef.current = agent.open;
+  const agentLine = useAgentLine(agent.session);
 
   // De retour sur le plat : le portail se referme, les gestes reprennent.
   // En quittant le plat, l'heure revient tout de suite à maintenant (D-058).
@@ -327,6 +403,8 @@ export function DishScreen({ hour }: { hour?: number }) {
             width={width}
             height={height}
             originY={originY}
+            agentOpen={agent.session.mode !== "idle"}
+            thinking={agent.session.mode === "thinking"}
           />
           <PortalFade portal={controller.portal}>
             <DishLabels
@@ -342,14 +420,61 @@ export function DishScreen({ hour }: { hour?: number }) {
         </View>
       </GestureDetector>
 
+      <AgentLayer
+        theme={daylight.theme}
+        scale={scale}
+        originY={originY}
+        frameHeight={frameHeight}
+        calm={calm}
+        state={layerState(agent.session, locale, nameOf, (pending) =>
+          pending.kind === "product"
+            ? {
+                label: nameOf.product(pending.key),
+                color:
+                  catalog.find((p) => p.key === pending.key)?.color ??
+                  th.agent.colors[1]!,
+              }
+            : {
+                label: nameOf.recipe(pending.key),
+                color:
+                  recipes?.find((r) => r.key === pending.key)?.colors.aura ??
+                  th.agent.colors[1]!,
+              },
+        )}
+        suggestions={[]}
+        labels={{
+          placeholder: t("agent.placeholder"),
+          input: t("a11y.agent.input"),
+          undo: t("a11y.undoDrop"),
+          answer: (option) => t("a11y.answerDrop", { option }),
+        }}
+        onOpen={agent.open}
+        onClose={agent.close}
+        onTapOutside={agent.tapOutside}
+        onDraft={agent.setDraft}
+        onSubmit={(text) => void agent.submit(text)}
+        onPickSuggestion={() => undefined}
+        onAnswer={(option) => void agent.submit(option)}
+        onYes={() => void agent.confirmYes()}
+        onKeep={agent.keep}
+        onDetails={agent.holdConfirm}
+        onUndo={() => void agent.undo()}
+      />
+
       <PortalFade portal={controller.portal}>
         <Band
           theme={daylight.theme}
           scale={scale}
           top={originY}
           eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
-          message={notice?.text ?? whisper}
-          emphasis={notice !== null}
+          message={
+            agentLine?.text ??
+            notice?.text ??
+            (agent.session.mode === "idle" ? whisper : null)
+          }
+          emphasis={agentLine !== null || notice !== null}
+          error={agentLine?.error ?? false}
+          offline={agent.online ? null : t("a11y.offline")}
         />
       </PortalFade>
 

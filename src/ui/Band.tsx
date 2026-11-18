@@ -9,6 +9,7 @@ import {
   type ThemeName,
   TYPE,
 } from "@/design/tokens";
+import { OfflineMark } from "./matter/OfflineMark";
 
 type Props = {
   theme: ThemeName;
@@ -20,6 +21,10 @@ type Props = {
   message: string | null;
   /** Un message d'événement s'affiche droit, la voix d'ambiance en italique. */
   emphasis: boolean;
+  /** Le message est une erreur : il s'écrit en rouge (D-092). */
+  error?: boolean;
+  /** Pas de réseau : la marque hors ligne suit le surtitre (D-092), avec son libellé TalkBack. */
+  offline?: string | null;
 };
 
 const BAND = {
@@ -35,7 +40,16 @@ const BAND = {
 } as const;
 
 /** Bandeau du haut : surtitre, puis le chuchotement qui entre en montant (handoff/docs/03 §4). */
-export function Band({ theme, scale, top, eyebrow, message, emphasis }: Props) {
+export function Band({
+  theme,
+  scale,
+  top,
+  eyebrow,
+  message,
+  emphasis,
+  error = false,
+  offline = null,
+}: Props) {
   const th = THEMES[theme];
   const k = scale;
   return (
@@ -76,6 +90,9 @@ export function Band({ theme, scale, top, eyebrow, message, emphasis }: Props) {
           >
             {eyebrow.text.toUpperCase()}
           </Text>
+          {offline ? (
+            <OfflineMark color={th.error} scale={k} label={offline} />
+          ) : null}
         </View>
       ) : null}
       {message === null ? null : (
@@ -93,7 +110,7 @@ export function Band({ theme, scale, top, eyebrow, message, emphasis }: Props) {
               fontFamily: emphasis ? FONTS.voiceMedium : FONTS.voiceItalic,
               fontSize: BAND.size * k,
               lineHeight: BAND.size * BAND.lineHeight * k,
-              color: th.ink,
+              color: error ? th.error : th.ink,
               textShadowColor: th.textShadow.color,
               textShadowRadius: th.textShadow.radius,
               textShadowOffset: { width: 0, height: th.textShadow.offsetY },

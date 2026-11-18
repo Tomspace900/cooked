@@ -28,7 +28,35 @@ export type Execution = {
   pending: { kind: "product" | "recipe"; key: string }[];
   /** Les suppressions refusées : un produit qu'une recette utilise (D-081). */
   refused: { product: string; recipes: string[] }[];
+  /** Chaque item touché, tel qu'il est après (`null` : enlevé) : la matière le montre (bulle qui part, arrive). */
+  items: Touched[];
 };
+
+export type Touched = { clientId: string; item: PlanItem | null };
+
+/** Les items touchés, relus après les écritures. */
+async function touchedItems(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  changes: readonly Change[],
+): Promise<Touched[]> {
+  return await Promise.all(
+    changes
+      .filter((c) => c.table === "items")
+      .map(async ({ key }) => {
+        const doc = await ctx.db
+          .query("items")
+          .withIndex("by_userId_and_clientId", (q) =>
+            q.eq("userId", userId).eq("clientId", key),
+          )
+          .unique();
+        if (!doc || doc.removedAt !== undefined)
+          return { clientId: key, item: null };
+        const { _id, _creationTime, userId: _user, ...item } = doc;
+        return { clientId: key, item };
+      }),
+  );
+}
 
 const strip = <T extends { _id: unknown; _creationTime: unknown }>(doc: T) => {
   const { _id, _creationTime, ...rest } = doc;
@@ -227,6 +255,13 @@ export const execute = internalMutation({
               ...patch,
               updatedAt: now,
             });
+            effects.push({
+              kind: "product",
+              product: product.key,
+              place: "place" in patch ? (patch.place ?? null) : null,
+              shelfLifeDays:
+                "shelfLifeDays" in patch ? (patch.shelfLifeDays ?? null) : null,
+            });
           }
         }
       }
@@ -265,7 +300,13 @@ export const execute = internalMutation({
             undone: false,
           })
         : null;
-    return { actionId, effects, pending, refused };
+    return {
+      actionId,
+      effects,
+      pending,
+      refused,
+      items: await touchedItems(ctx, userId, log.changes),
+    };
   },
 });
 
@@ -275,7 +316,7 @@ export async function confirmDeletion(
   userId: Id<"users">,
   actionId: Id<"agentActions">,
   deletion: { kind: "product" | "recipe"; key: string },
-): Promise<{ deleted: boolean; recipes: string[] }> {
+): Promise<{ deleted: boolean; recipes: string[]; items: Touched[] }> {
   const action = await ctx.db.get("agentActions", actionId);
   if (!action || action.userId !== userId || action.undone)
     throw new ConvexError("unknownAction");
@@ -284,7 +325,7 @@ export async function confirmDeletion(
       (p) => p.kind === deletion.kind && p.key === deletion.key,
     )
   )
-    return { deleted: false, recipes: [] };
+    return { deleted: false, recipes: [], items: [] };
   const now = Date.now();
   const log = journal(action.changes as Change[]);
   if (deletion.kind === "recipe") {
@@ -295,7 +336,7 @@ export async function confirmDeletion(
     }
   } else {
     const recipes = await recipesUsing(ctx, userId, deletion.key);
-    if (recipes.length) return { deleted: false, recipes };
+    if (recipes.length) return { deleted: false, recipes, items: [] };
     const product = await productByKey(ctx, deletion.key);
     if (product) {
       log.note("products", product.key, strip(product));
@@ -325,7 +366,15 @@ export async function confirmDeletion(
       (p) => !(p.kind === deletion.kind && p.key === deletion.key),
     ),
   });
-  return { deleted: true, recipes: [] };
+  return {
+    deleted: true,
+    recipes: [],
+    items: await touchedItems(
+      ctx,
+      userId,
+      log.changes.filter((c) => !action.changes.some((a) => a.key === c.key)),
+    ),
+  };
 }
 
 /** Garder (D-081, D-094) : la suppression sort de l'attente, définitivement. */
@@ -352,9 +401,10 @@ export async function undoAction(
   ctx: MutationCtx,
   userId: Id<"users">,
   actionId: Id<"agentActions">,
-): Promise<boolean> {
+): Promise<{ undone: boolean; items: Touched[] }> {
   const action = await ctx.db.get("agentActions", actionId);
-  if (!action || action.userId !== userId || action.undone) return false;
+  if (!action || action.userId !== userId || action.undone)
+    return { undone: false, items: [] };
   const now = Date.now();
   // Exception au style : un document à la fois, dans l'ordre du journal.
   for (const change of action.changes as Change[]) {
@@ -378,7 +428,10 @@ export async function undoAction(
       await ctx.db.insert(change.table, step.doc as never);
   }
   await ctx.db.patch("agentActions", action._id, { undone: true, pending: [] });
-  return true;
+  return {
+    undone: true,
+    items: await touchedItems(ctx, userId, action.changes as Change[]),
+  };
 }
 
 export const pendingValidator = v.object({

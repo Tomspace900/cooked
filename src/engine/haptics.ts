@@ -19,6 +19,14 @@ const ANDROID: Record<HapticName, AndroidHaptics> = {
   mutate: AndroidHaptics.Long_Press,
   stop: AndroidHaptics.Reject,
   timerDone: AndroidHaptics.Confirm,
+  send: AndroidHaptics.Keyboard_Tap,
+  answer: AndroidHaptics.Toggle_On,
+  undo: AndroidHaptics.Context_Click,
+  listen: AndroidHaptics.Virtual_Key,
+  handsFree: AndroidHaptics.Toggle_On,
+  outside: AndroidHaptics.Segment_Frequent_Tick,
+  inside: AndroidHaptics.Segment_Tick,
+  cancel: AndroidHaptics.Toggle_Off,
 };
 
 export function haptic(name: HapticName): void {
