@@ -1,9 +1,10 @@
-import type { Product } from "@/data/products";
 import { normalize } from "@/features/fridge/logic/matcher";
 
 /**
- * Le pré-filtre local (D-084, D-093) : ce que l'app comprend seule, sans appeler le modèle. Fonction pure, en
- * français et en anglais. Il lit aussi la transcription du téléphone pour la voix (D-095).
+ * Le pré-filtre local (D-084, D-093) : les quelques mots que l'app comprend seule, sans appeler le modèle. Tout le
+ * reste, même un mot seul, part à l'agent ; hors ligne, rien ne part (Thomas, 2026-11-18) : un produit s'ajoute
+ * alors par une goutte de suggestion. Fonction pure, en français et en anglais. Il lit aussi la transcription du
+ * téléphone pour la voix (D-095).
  */
 export type Prefiltered =
   | { kind: "empty" }
@@ -13,17 +14,12 @@ export type Prefiltered =
   | { kind: "no" }
   /** « annule » : seulement tant que la goutte de retour est là (D-082). */
   | { kind: "undo" }
-  /** Une des réponses proposées par la question en attente, reconnue avant tout produit (D-093). */
+  /** Une des réponses proposées par la question en attente (D-093). */
   | { kind: "answer"; option: string }
-  /** Un produit connu seul : il s'ajoute là où tu es, comme aujourd'hui. */
-  | { kind: "product"; product: Product }
-  /** Un seul mot inconnu, hors des mots-outils : il devient un produit (D-086). */
-  | { kind: "unknownWord"; text: string }
-  /** Tout le reste part au modèle ; hors ligne, la phrase est refusée et reste dans le champ. */
+  /** Tout le reste part au modèle ; hors ligne, il est refusé et reste dans le champ. */
   | { kind: "sentence"; text: string };
 
 export type PrefilterContext = {
-  catalog: readonly Product[];
   /** Une goutte de confirmation attend son geste. */
   confirming: boolean;
   /** La goutte de retour est là. */
@@ -56,7 +52,7 @@ const YES = [
   "go ahead",
   "do it",
   "delete it",
-];
+].map(clean);
 const NO = [
   "non",
   "nan",
@@ -69,7 +65,7 @@ const NO = [
   "nope",
   "keep",
   "keep it",
-];
+].map(clean);
 const UNDO = [
   "annule",
   "annuler",
@@ -81,62 +77,15 @@ const UNDO = [
   "cancel that",
   "never mind",
   "nevermind",
-];
-/** Les mots-outils : tapés seuls, ils ne deviennent jamais un produit (D-093). */
-export const STOP_WORDS = [
-  "merci",
-  "ok",
-  "oui",
-  "non",
-  "salut",
-  "bonjour",
-  "bonsoir",
-  "coucou",
-  "aide",
-  "stop",
-  "annule",
-  "test",
-  "thanks",
-  "thank",
-  "yes",
-  "no",
-  "hello",
-  "hi",
-  "hey",
-  "help",
-  "cancel",
-  "undo",
-];
-
-const forms = (list: readonly string[]) => list.map(clean);
-
-/** Le produit dont un nom ou un mot-clé est exactement le texte ; plusieurs : ambigu, le modèle demandera. */
-function exactProducts(text: string, catalog: readonly Product[]): Product[] {
-  return catalog.filter((product) =>
-    [
-      product.name.fr,
-      product.name.en,
-      product.short?.fr ?? "",
-      product.short?.en ?? "",
-      ...product.keywords.fr,
-      ...product.keywords.en,
-    ].some((word) => word && clean(word) === text),
-  );
-}
+].map(clean);
 
 export function prefilter(input: string, ctx: PrefilterContext): Prefiltered {
   const text = clean(input);
   if (!text) return { kind: "empty" };
-  if (ctx.confirming && forms(YES).includes(text)) return { kind: "yes" };
-  if (ctx.confirming && forms(NO).includes(text)) return { kind: "no" };
-  if (ctx.undoable && forms(UNDO).includes(text)) return { kind: "undo" };
+  if (ctx.confirming && YES.includes(text)) return { kind: "yes" };
+  if (ctx.confirming && NO.includes(text)) return { kind: "no" };
+  if (ctx.undoable && UNDO.includes(text)) return { kind: "undo" };
   const option = ctx.options?.find((o) => clean(o) === text);
   if (option) return { kind: "answer", option };
-  const products = exactProducts(text, ctx.catalog);
-  if (products.length === 1) return { kind: "product", product: products[0]! };
-  if (products.length > 1) return { kind: "sentence", text: input.trim() };
-  const single = !text.includes(" ");
-  if (single && !forms(STOP_WORDS).includes(text))
-    return { kind: "unknownWord", text: input.trim() };
   return { kind: "sentence", text: input.trim() };
 }

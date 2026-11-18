@@ -43,19 +43,14 @@ export type AgentScreen = {
   locale: Locale;
   screen: "dish" | "home" | "store";
   centerRecipe: string | null;
-  catalog: readonly Product[];
   names: AgentNames;
   /** L'endroit d'un produit chez toi, pour dire où il est rangé. */
   home: (product: string) => PlaceId;
   /**
-   * Un produit connu seul ou un mot inconnu, traité en local comme aujourd'hui (D-084) : l'écran l'ajoute là où
-   * l'on est, dit ce qu'il a fait, et rend de quoi l'annuler (la goutte de retour le suit aussi, D-082).
+   * Un produit pris dans une goutte de suggestion, ajouté en local, sans l'agent, en ligne comme hors ligne :
+   * l'écran l'ajoute là où l'on est, dit ce qu'il a fait, et rend de quoi l'annuler (goutte de retour, D-082).
    */
-  addLocal: (
-    entry:
-      | { kind: "product"; product: Product }
-      | { kind: "unknownWord"; text: string },
-  ) => (() => void) | null;
+  addLocal: (product: Product) => (() => void) | null;
   /** Les items que l'agent a touchés : la matière montre ce qui a changé. */
   showItems: (touched: Touched[]) => void;
   /** Ce qu'on garde est-il à l'écran ? Le bandeau se tait alors (D-094). */
@@ -217,15 +212,11 @@ export function useAgent(screen: AgentScreen) {
     else closeAgent();
   }, [keep, closeAgent]);
 
-  /** Un produit seul, tapé ou pris dans une goutte : ajouté en local, la saisie reste ouverte (D-084, D-093). */
+  /** Une goutte de suggestion touchée : le produit s'ajoute en local, la saisie reste ouverte (D-093). */
   const addLocal = useCallback(
-    (
-      entry:
-        | { kind: "product"; product: Product }
-        | { kind: "unknownWord"; text: string },
-    ) => {
+    (product: Product) => {
       if (getSession().mode === "confirming") keep(true, true); // une nouvelle phrase vaut non (D-094)
-      const undoLocal = screen.addLocal(entry);
+      const undoLocal = screen.addLocal(product);
       update((current) => ({
         ...current,
         mode: "composing",
@@ -313,7 +304,6 @@ export function useAgent(screen: AgentScreen) {
     async (input: string) => {
       const s = getSession();
       const filtered = prefilter(input, {
-        catalog: screen.catalog,
         confirming: s.mode === "confirming",
         undoable: s.undo !== null,
         options: s.thread.question?.options ?? null,
@@ -330,22 +320,9 @@ export function useAgent(screen: AgentScreen) {
         case "undo":
           void undo();
           return;
-        case "product":
-        case "unknownWord":
-          // Entrée envoie à l'agent, même un mot seul ; les gouttes de suggestion ajoutent en local (Thomas,
-          // 2026-11-18). Sans réseau, un mot seul s'ajoute encore comme avant (D-084).
-          if (!online) {
-            addLocal(filtered);
-            return;
-          }
-          break;
       }
-      const text =
-        filtered.kind === "answer"
-          ? filtered.option
-          : filtered.kind === "product"
-            ? input.trim()
-            : filtered.text;
+      // Entrée envoie à l'agent, même un mot seul ; sans réseau, rien ne part (Thomas, 2026-11-18).
+      const text = filtered.kind === "answer" ? filtered.option : filtered.text;
       if (!online) {
         haptic("stop");
         update((current) => ({
@@ -377,17 +354,7 @@ export function useAgent(screen: AgentScreen) {
       });
       afterResult(input, result);
     },
-    [
-      screen,
-      online,
-      locale,
-      server,
-      confirmYes,
-      keep,
-      undo,
-      afterResult,
-      addLocal,
-    ],
+    [screen, online, locale, server, confirmYes, keep, undo, afterResult],
   );
 
   // Clavier rangé (retour Android, geste) : la saisie se referme aussi.
@@ -417,7 +384,7 @@ export function useAgent(screen: AgentScreen) {
       close: closeAgent,
       tapOutside,
       submit,
-      pick: (product: Product) => addLocal({ kind: "product", product }),
+      pick: addLocal,
       setDraft,
       confirmYes,
       keep: () => keep(false),

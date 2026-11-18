@@ -342,14 +342,10 @@ export function DishScreen({ hour }: { hour?: number }) {
     locale,
     screen: "dish",
     centerRecipe: core?.recipe.key ?? null,
-    catalog,
     names: nameOf,
     home: (key) =>
       homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
-    addLocal: (entry) =>
-      addToList(
-        entry.kind === "product" ? entry.product.name[locale] : entry.text,
-      ),
+    addLocal: (product) => addToList(product.name[locale]),
     // Le plat se recalcule sur les items : il n'a pas de bulle à faire partir ni arriver.
     showItems: () => undefined,
     visible: (pending) =>

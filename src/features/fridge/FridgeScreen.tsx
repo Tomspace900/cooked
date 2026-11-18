@@ -533,16 +533,10 @@ function FieldScreen({
     locale,
     screen: page === 0 ? "home" : "store",
     centerRecipe: null,
-    catalog,
     names: nameOf,
     home: (key) =>
       homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
-    addLocal: (filtered) =>
-      addEntry(
-        filtered.kind === "product"
-          ? productEntry(filtered.product, listed)
-          : agentEntry(filtered.text, listed, catalog),
-      ),
+    addLocal: (product) => addEntry(productEntry(product, listed)),
     showItems,
     // Le produit qu'on garde se voit s'il a une bulle sur la page affichée (D-094).
     visible: (pending) =>

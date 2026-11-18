@@ -87,7 +87,6 @@ export const fr = {
   "when.weekday.6": "samedi",
 
   "say.have.fresh": "{label} · à finir {when}. {why}.",
-  "say.have.stock": "{label} · en stock. {why}.",
   "say.have.reserve": "{label} · il en reste environ {percent} %. {why}.",
   "say.have.reserveLow": "{label} · il en reste presque plus. {why}.",
   "say.taken": "{short} : dans le panier.",
@@ -281,8 +280,7 @@ export const fr = {
   "agent.confirm.recipeDetail": "« {title} » ne sera plus proposée.",
   "agent.say.deleted": "« {short} » : supprimé.",
   "agent.say.deletedRecipe": "Recette « {title} » : supprimée.",
-  "agent.error.offline":
-    "Il me faut du réseau pour comprendre une phrase. Un produit seul passe quand même.",
+  "agent.error.offline": "Il me faut du réseau pour te comprendre.",
   "agent.error.offlineDelete":
     "Il me faut du réseau pour supprimer. La question t’attend.",
   "agent.error.failed":

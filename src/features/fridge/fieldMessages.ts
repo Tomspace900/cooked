@@ -12,10 +12,14 @@ import {
 /** Logique pure des textes du frigo et du magasin : ce que dit le bandeau selon l'état du champ et les événements. */
 
 const WEEK = 7;
+const PAD = 2;
 const PERCENT = 100;
 const ROUND_TO = 10;
 
-/** Échéance lisible : aujourd'hui, demain, un jour de la semaine, puis « dans N j ». */
+/**
+ * Échéance lisible (D-097) : aujourd'hui, demain, le jour de la semaine sous une semaine (« à finir samedi »),
+ * sinon « vers le 10/12 ». Partout : bandeau, bulles, plat.
+ */
 export function whenLabel(locale: Locale, days: number, today: Date): string {
   if (days <= 0) return translate(locale, "when.today");
   if (days === 1) return translate(locale, "when.tomorrow");
@@ -24,7 +28,11 @@ export function whenLabel(locale: Locale, days: number, today: Date): string {
       locale,
       `when.weekday.${(today.getDay() + days) % WEEK}` as MessageKey,
     );
-  return translate(locale, "when.inDays", { days });
+  const due = new Date(today);
+  due.setDate(due.getDate() + days);
+  const day = String(due.getDate()).padStart(PAD, "0");
+  const month = String(due.getMonth() + 1).padStart(PAD, "0");
+  return translate(locale, "due.around", { date: `${day}/${month}` });
 }
 
 /** Les 7 premières échéances, précalculées pour le worklet de dessin. */
@@ -69,8 +77,9 @@ export function infoText(
       percent: Math.round(b.quantity * ROUND_TO) * ROUND_TO,
     });
   }
-  if (b.daysLeft >= FRESHNESS.stockDays)
-    return translate(locale, "say.have.stock", { label, why });
+  // Sans date (non-alimentaire, réserve) : seulement d'où l'agent le sait ; plus de « en stock » (D-097).
+  if (b.daysLeft >= FRESHNESS.noDateDays)
+    return translate(locale, "say.why", { label, why });
   return translate(locale, "say.have.fresh", {
     label,
     why,

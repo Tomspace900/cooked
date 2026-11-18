@@ -40,12 +40,11 @@ const en = demo("en").names;
 const bubble = (key: string) => snapshot().find((b) => b.key === key)!;
 
 describe("whenLabel", () => {
-  it("says tomorrow, then a weekday, then a number of days", () => {
-    expect([1, 3, 9].map((d) => whenLabel("fr", d, WEDNESDAY))).toEqual([
-      "demain",
-      "samedi",
-      "dans 9 j",
-    ]);
+  it("says tomorrow, then a weekday, then around a date (D-097)", () => {
+    expect([
+      ...[1, 3, 9].map((d) => whenLabel("fr", d, WEDNESDAY)),
+      whenLabel("en", 30, WEDNESDAY),
+    ]).toEqual(["demain", "samedi", "vers le 13/11", "around 04/12"]);
   });
 });
 

@@ -1,6 +1,5 @@
 import type { AskResult } from "@/data/agent";
 import { MOTION } from "@/design/tokens";
-import { CATALOG } from "@/features/fridge/__tests__/catalogFixture";
 import { type Locale, translate } from "@/i18n/translate";
 import {
   AGENT_GESTURES,
@@ -30,7 +29,6 @@ import {
 
 const LOCALES: Locale[] = ["fr", "en"];
 const ctx = {
-  catalog: CATALOG,
   confirming: false,
   undoable: false,
   options: null,
@@ -39,30 +37,13 @@ const kind = (text: string, over: Partial<typeof ctx> = {}) =>
   prefilter(text, { ...ctx, ...over }).kind;
 
 describe("prefilter (D-084, D-093)", () => {
-  it("adds a known product alone, in French and in English", () => {
-    const milk = prefilter("Lait", ctx);
-    const eggs = prefilter("eggs", ctx);
+  it("sends everything to the agent, even a single word (Thomas, 2026-11-18)", () => {
     expect([
-      milk.kind === "product" && milk.product.key,
-      eggs.kind === "product" && eggs.product.key,
-    ]).toEqual(["milk", "eggs"]);
-  });
-
-  it("sends a sentence, two words or an ambiguous word to the model", () => {
-    expect([
+      kind("lait"),
+      kind("chorizo"),
       kind("j'ai fini la crème"),
-      kind("poulet fermier"),
       kind("il me reste du riz ?"),
-    ]).toEqual(["sentence", "sentence", "sentence"]);
-  });
-
-  it("turns a single unknown word into a product, but never a stop word", () => {
-    expect([kind("tofu"), kind("merci"), kind("Thanks!"), kind("ok")]).toEqual([
-      "unknownWord",
-      "sentence",
-      "sentence",
-      "sentence",
-    ]);
+    ]).toEqual(["sentence", "sentence", "sentence", "sentence"]);
   });
 
   it("understands yes and no only while a confirmation waits", () => {
@@ -85,7 +66,7 @@ describe("prefilter (D-084, D-093)", () => {
     ]).toEqual(["sentence", "undo", "undo", "undo"]);
   });
 
-  it("recognizes an offered answer before any product", () => {
+  it("recognizes an offered answer", () => {
     const answer = prefilter("liquide", {
       ...ctx,
       options: ["Liquide", "Épaisse"],

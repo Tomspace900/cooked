@@ -86,7 +86,6 @@ export const en: Record<MessageKey, string> = {
   "when.weekday.6": "Saturday",
 
   "say.have.fresh": "{label} · finish by {when}. {why}.",
-  "say.have.stock": "{label} · in stock. {why}.",
   "say.have.reserve": "{label} · about {percent}% left. {why}.",
   "say.have.reserveLow": "{label} · almost none left. {why}.",
   "say.taken": "{short}: in the cart.",
@@ -278,8 +277,7 @@ export const en: Record<MessageKey, string> = {
   "agent.confirm.recipeDetail": "“{title}” won’t be suggested anymore.",
   "agent.say.deleted": "“{short}”: deleted.",
   "agent.say.deletedRecipe": "Recipe “{title}”: deleted.",
-  "agent.error.offline":
-    "I need a connection to understand a sentence. A single product still works.",
+  "agent.error.offline": "I need a connection to understand you.",
   "agent.error.offlineDelete":
     "I need a connection to delete. The question is waiting for you.",
   "agent.error.failed":

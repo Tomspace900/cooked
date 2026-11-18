@@ -301,7 +301,7 @@ export function itemWritesFor(
           {
             kind: "patch",
             clientId: item.clientId,
-            patch: { expiresAt, why: told, source: "told" },
+            patch: { expiresAt, expiryTold: true, why: told, source: "told" },
           },
         ],
         effect: { kind: "dated", product: action.product, expiresAt },
@@ -310,6 +310,23 @@ export function itemWritesFor(
     default:
       return { writes: [], effect: null };
   }
+}
+
+/**
+ * L'échéance d'un item quand la conservation de son produit change (un endroit corrigé, une durée dite, D-097) :
+ * recalculée depuis son rangement, retrouvé à partir de l'ancienne échéance. Une date dite garde la priorité ;
+ * `null` : rien ne change.
+ */
+export function reexpire(
+  item: Pick<PlanItem, "expiresAt" | "expiryTold" | "state">,
+  oldDays: number,
+  newDays: number,
+): number | undefined | null {
+  if (item.state !== "have" || item.expiryTold || oldDays === newDays)
+    return null;
+  if (item.expiresAt === undefined || oldDays <= 0) return null;
+  const stowedAt = item.expiresAt - oldDays * DAY_MS;
+  return newDays > 0 ? stowedAt + newDays * DAY_MS : undefined;
 }
 
 /** L'état des items après des écritures : l'action suivante d'une phrase le voit. */

@@ -199,8 +199,10 @@ export default defineSchema({
     /** 0..1 : taille de la bulle (frais) ou niveau (réserve). */
     quantity: v.number(),
     isReserve: v.boolean(),
-    /** ms epoch, estimée au rangement avec la durée du rayon (D-031) ; l'IA la corrigera en Phase 4. */
+    /** ms epoch, estimée au rangement avec la conservation du produit, sinon du rayon (D-031, D-089). */
     expiresAt: v.optional(v.number()),
+    /** La date a été dite (« ouvert depuis hier », D-097) : un produit corrigé ne la recalcule pas. */
+    expiryTold: v.optional(v.boolean()),
     /** Phrase écrite une fois, dans la langue du moment (D-033). */
     why: v.string(),
     source,

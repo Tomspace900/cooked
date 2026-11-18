@@ -1,4 +1,5 @@
 import { ConvexError, v } from "convex/values";
+import { shelfDaysOf } from "../../src/features/fridge/logic/shelfLife";
 import { validateProduct } from "../../src/features/fridge/logic/validateProduct";
 import type { Doc, Id } from "../_generated/dataModel";
 import { internalMutation, type MutationCtx } from "../_generated/server";
@@ -9,6 +10,7 @@ import {
   type ItemWrite,
   itemWritesFor,
   type PlanItem,
+  reexpire,
   type Table,
   undoStep,
 } from "./plan";
@@ -287,6 +289,46 @@ export const execute = internalMutation({
                 "shelfLifeDays" in patch ? (patch.shelfLifeDays ?? null) : null,
               name: "name" in patch ? (patch.name ?? null) : null,
             });
+            // Sa conservation a changé : l'échéance de ses items chez toi suit, sauf une date dite (D-097).
+            const oldDays = shelfDaysOf(product.aisle, product);
+            const newDays = shelfDaysOf(
+              "aisle" in patch && patch.aisle ? patch.aisle : product.aisle,
+              {
+                shelfLifeDays:
+                  "shelfLifeDays" in patch
+                    ? patch.shelfLifeDays
+                    : product.shelfLifeDays,
+              },
+            );
+            const items = (await itemsOf(ctx, userId)).filter(
+              (item) =>
+                item.catalogKey === product.key && item.removedAt === undefined,
+            );
+            const redated = items.flatMap((item) => {
+              const expiresAt = reexpire(item, oldDays, newDays);
+              return expiresAt === null
+                ? []
+                : [{ clientId: item.clientId, expiresAt }];
+            });
+            await writeItems(
+              ctx,
+              userId,
+              items,
+              redated.map(({ clientId, expiresAt }) => ({
+                kind: "patch" as const,
+                clientId,
+                patch: { expiresAt: expiresAt ?? null },
+              })),
+              now,
+              log.note,
+            );
+            const first = redated[0];
+            if (first)
+              effects.push({
+                kind: "dated",
+                product: product.key,
+                expiresAt: first.expiresAt ?? null,
+              });
           }
         }
       }

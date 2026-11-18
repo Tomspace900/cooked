@@ -7,6 +7,7 @@ import {
   type PlanItem,
   type PlanProduct,
   pendingOf,
+  reexpire,
   undoStep,
 } from "../plan";
 import type { AgentAction } from "../schemas";
@@ -312,5 +313,23 @@ describe("renaming a product (D-083)", () => {
         .short,
       renamed(oat, none),
     ]).toEqual([{ fr: "Avoine", en: "Oat milk" }, {}]);
+  });
+});
+
+describe("a product's shelf life changes (D-097)", () => {
+  const stowed = NOW - 2 * DAY;
+  const chorizo = { state: "have" as const, expiresAt: stowed + 300 * DAY };
+
+  it("dates the item again from when it was put away", () => {
+    expect(reexpire(chorizo, 300, 21)).toBe(stowed + 21 * DAY);
+  });
+
+  it("keeps a date said by Thomas, and changes nothing without a new shelf life", () => {
+    expect([
+      reexpire({ ...chorizo, expiryTold: true }, 300, 21),
+      reexpire(chorizo, 21, 21),
+      reexpire({ ...chorizo, state: "buy" }, 300, 21),
+      reexpire(chorizo, 300, 0),
+    ]).toEqual([null, null, null, undefined]);
   });
 });
