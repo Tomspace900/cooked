@@ -507,6 +507,8 @@ export function useAgent(screen: AgentScreen) {
   const sending = useRef(false);
   /** Le texte tapé avant d'écouter : il revient si l'écoute est annulée (D-095). */
   const draftBefore = useRef<string | null>(null);
+  /** L'écoute repart sur un autre service : la fin de la première, ratée, ne termine pas celle-ci. */
+  const restarting = useRef(false);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
   const voiceRef = useRef<(event: VoiceEvent) => void>(() => undefined);
 
@@ -534,6 +536,7 @@ export function useAgent(screen: AgentScreen) {
     draftBefore.current = s.mode === "composing" ? s.draft : null;
     Keyboard.dismiss();
     listeningHere.current = true;
+    restarting.current = false;
     words.current = "";
     sending.current = false;
     voiceDevice.start(locale);
@@ -624,13 +627,21 @@ export function useAgent(screen: AgentScreen) {
       // Après une annulation, le micro envoie encore quelques niveaux : l'agent au repos n'ondule pas.
       const mode = getSession().mode;
       if (
-        listeningHere.current &&
-        !sending.current &&
-        (mode === "listening" || mode === "handsFree")
+        !listeningHere.current ||
+        sending.current ||
+        (mode !== "listening" && mode !== "handsFree")
       )
-        setVoiceLevel(level);
+        return;
+      setVoiceLevel(level);
+      // On parle : la voix compte comme entendue sans attendre les mots, qui peuvent arriver en retard.
+      if (level >= VOICE.speaking) voice({ kind: "voice", at: Date.now() });
     },
     onAudio: (uri) => {
+      if (restarting.current) {
+        restarting.current = false;
+        if (uri) voiceDevice.drop(uri);
+        return;
+      }
       if (!listeningHere.current) return;
       listeningHere.current = false;
       if (!sending.current || !uri) {
@@ -652,7 +663,8 @@ export function useAgent(screen: AgentScreen) {
       if (!listeningHere.current || code === "aborted") return;
       // La reconnaissance du Pixel refuse (langue absente, service indisponible) avant le moindre mot : on
       // repart aussitôt sur le service habituel, sans que l'écoute ne s'interrompe.
-      if (!words.current && voiceDevice.fallBack()) {
+      if (!words.current && voiceDevice.fallBack(locale)) {
+        restarting.current = true;
         voiceDevice.start(locale);
         return;
       }

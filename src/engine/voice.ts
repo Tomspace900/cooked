@@ -56,10 +56,17 @@ export const voiceDevice = {
         : {}),
     });
   },
-  /** La reconnaissance du Pixel a refusé : le service habituel, pour la suite. Vrai si elle était utilisée. */
-  fallBack(): boolean {
+  /**
+   * La reconnaissance du Pixel a refusé (le pack de la langue n'est pas encore là) : le service habituel pour la
+   * suite de ce lancement, et le pack se télécharge en arrière-plan pour les suivants. Vrai si elle était utilisée.
+   */
+  fallBack(locale: "fr" | "en"): boolean {
     const was = onDevice();
     pixelRefused = true;
+    if (was)
+      ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({
+        locale: locale === "fr" ? "fr-FR" : "en-US",
+      }).catch(() => undefined);
     return was;
   },
   /** Fin de l'écoute : la transcription finale, puis le fichier audio (`audioend`). */

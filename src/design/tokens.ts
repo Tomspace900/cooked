@@ -495,8 +495,8 @@ export const AGENT_THINK = {
 export const VOICE = {
   /** Un maintien est reconnu : en deçà, c'est un toucher (écrire). */
   holdMs: 380,
-  /** Tenu 1 s depuis l'appui (en comptant seulement le temps dans la bulle) : mains libres. */
-  handsFreeMs: 1000,
+  /** Tenu 2 s depuis l'appui (en comptant seulement le temps dans la bulle) : mains libres (Thomas, 2026-11-18). */
+  handsFreeMs: 2000,
   /** En mains libres, relâcher après ce silence envoie tout de suite. */
   releaseSilenceMs: 550,
   /** En mains libres, doigt levé : ce silence termine la phrase. */
@@ -508,6 +508,8 @@ export const VOICE = {
   /** Le niveau (dB, Android, de -2 à 10) : en dessous, le silence ; au-dessus de `loud`, l'onde est pleine. */
   quiet: 0,
   loud: 8,
+  /** Au-dessus de ce niveau, on parle : la phrase sera envoyée, même avant que les mots s'affichent. */
+  speaking: 4,
   /** L'onde du bord de l'agent pendant qu'on parle (maquette 03), en px du cadre. */
   wave: 8.5,
   /** Cadence de la machine d'états. */
