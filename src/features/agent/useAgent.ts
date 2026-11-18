@@ -621,7 +621,14 @@ export function useAgent(screen: AgentScreen) {
       if (text) voice({ kind: "voice", at: Date.now() });
     },
     onLevel: (level) => {
-      if (listeningHere.current && !sending.current) setVoiceLevel(level);
+      // Après une annulation, le micro envoie encore quelques niveaux : l'agent au repos n'ondule pas.
+      const mode = getSession().mode;
+      if (
+        listeningHere.current &&
+        !sending.current &&
+        (mode === "listening" || mode === "handsFree")
+      )
+        setVoiceLevel(level);
     },
     onAudio: (uri) => {
       if (!listeningHere.current) return;

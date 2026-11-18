@@ -729,6 +729,9 @@ export const DISH = {
 } as const;
 
 /** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */
+/** L'écart entre deux impacts d'un motif de l'agent (double tic, trois tics). */
+export const HAPTIC_STEP_MS = 90;
+
 export const HAPTICS = {
   tick: 6,
   tap: 8,

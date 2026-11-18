@@ -1,5 +1,10 @@
-import { AndroidHaptics, performAndroidHapticsAsync } from "expo-haptics";
-import type { HAPTICS } from "@/design/tokens";
+import {
+  AndroidHaptics,
+  ImpactFeedbackStyle,
+  impactAsync,
+  performAndroidHapticsAsync,
+} from "expo-haptics";
+import { HAPTIC_STEP_MS, type HAPTICS } from "@/design/tokens";
 
 export type HapticName = keyof typeof HAPTICS;
 
@@ -29,6 +34,35 @@ const ANDROID: Record<HapticName, AndroidHaptics> = {
   cancel: AndroidHaptics.Toggle_Off,
 };
 
+/**
+ * L'agent et la dictée vibrent plus fort (Thomas, 2026-11-18 : trop discrets, surtout le passage en mains libres) :
+ * des impacts du vibreur, plutôt que les retours système que le réglage « retour au toucher » atténue. Chaque
+ * motif suit la table de D-095 (tic franc, double tic, trois tics qui s'éteignent…).
+ */
+const AGENT_PATTERNS: Partial<Record<HapticName, ImpactFeedbackStyle[]>> = {
+  listen: [ImpactFeedbackStyle.Heavy],
+  handsFree: [ImpactFeedbackStyle.Heavy, ImpactFeedbackStyle.Heavy],
+  outside: [ImpactFeedbackStyle.Medium],
+  inside: [ImpactFeedbackStyle.Light],
+  cancel: [
+    ImpactFeedbackStyle.Heavy,
+    ImpactFeedbackStyle.Medium,
+    ImpactFeedbackStyle.Light,
+  ],
+  send: [ImpactFeedbackStyle.Rigid],
+  answer: [ImpactFeedbackStyle.Medium, ImpactFeedbackStyle.Medium],
+  undo: [ImpactFeedbackStyle.Heavy],
+};
+
 export function haptic(name: HapticName): void {
-  performAndroidHapticsAsync(ANDROID[name]).catch(() => undefined);
+  const pattern = AGENT_PATTERNS[name];
+  if (!pattern) {
+    performAndroidHapticsAsync(ANDROID[name]).catch(() => undefined);
+    return;
+  }
+  pattern.forEach((style, i) => {
+    setTimeout(() => {
+      impactAsync(style).catch(() => undefined);
+    }, i * HAPTIC_STEP_MS);
+  });
 }
