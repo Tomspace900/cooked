@@ -7,7 +7,7 @@ import {
   type SkPaint,
   TileMode,
 } from "@shopify/react-native-skia";
-import { AGENT_DROPS, FRAME, MATTER } from "@/design/tokens";
+import { AGENT_DROPS, FRAME, MATTER, VOICE } from "@/design/tokens";
 import { AGENT, type AgentPose } from "./agentPose";
 import { mixRgb, parseHex, rgba, shade } from "./color";
 
@@ -43,6 +43,62 @@ const gooFilter = Skia.ImageFilter.MakeColorFilter(
   Skia.ImageFilter.MakeBlur(GOO.blur, GOO.blur, TileMode.Decal, null),
 );
 const shineBlur = Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 1, true);
+
+const WAVE_STEPS = 72;
+/** En dessous, l'onde ne se voit pas : l'ovale simple suffit. */
+const VOL_MIN = 0.02;
+
+/**
+ * Le contour de l'agent qui ondule avec la voix (maquette 03, `contour`) : le haut de l'ovale porte deux ondes qui
+ * glissent, d'autant plus fortes qu'on parle fort ; le bas descend sous l'écran.
+ */
+export function agentOutline(pose: AgentPose) {
+  "worklet";
+  const b = Skia.PathBuilder.Make();
+  Array.from({ length: WAVE_STEPS + 1 }).forEach((_, i) => {
+    const t = Math.PI + (Math.PI * i) / WAVE_STEPS;
+    const c = Math.cos(t);
+    const s = Math.sin(t);
+    const up = Math.max(0, -s);
+    const d =
+      pose.vol *
+      VOICE.wave *
+      up ** 1.3 *
+      (0.55 * Math.sin(t * 9 + pose.clock * 0.0075) +
+        0.45 * Math.sin(t * 17 - pose.clock * 0.013));
+    const nx = c * pose.ry;
+    const ny = s * pose.rx;
+    const nl = Math.hypot(nx, ny) || 1;
+    const x = AGENT.x + pose.rx * c + (nx / nl) * d;
+    const y = pose.by + pose.ry * s + (ny / nl) * d;
+    if (i === 0) b.moveTo(x, y);
+    else b.lineTo(x, y);
+  });
+  b.lineTo(AGENT.x + pose.rx, pose.by + pose.ry);
+  b.lineTo(AGENT.x - pose.rx, pose.by + pose.ry);
+  b.close();
+  return b.build();
+}
+
+/** L'agent : son ovale, ou son contour qui ondule quand on lui parle. */
+export function drawAgentBody(
+  canvas: SkCanvas,
+  pose: AgentPose,
+  paint: SkPaint,
+) {
+  "worklet";
+  if (pose.vol > VOL_MIN) canvas.drawPath(agentOutline(pose), paint);
+  else
+    canvas.drawOval(
+      Skia.XYWHRect(
+        AGENT.x - pose.rx,
+        pose.by - pose.ry,
+        pose.rx * 2,
+        pose.ry * 2,
+      ),
+      paint,
+    );
+}
 
 /** Le haut du bord de l'agent à l'abscisse `x`, pour sa pose du moment. */
 export function edgeY(pose: AgentPose, x: number): number {
@@ -136,15 +192,7 @@ function drawShapes(
 ) {
   "worklet";
   paint.setShader(agentShader(pose, colors, positions));
-  canvas.drawOval(
-    Skia.XYWHRect(
-      AGENT.x - pose.rx,
-      pose.by - pose.ry,
-      pose.rx * 2,
-      pose.ry * 2,
-    ),
-    paint,
-  );
+  drawAgentBody(canvas, pose, paint);
   drawDropShapes(canvas, pose, drops, colors, clock, paint);
 }
 

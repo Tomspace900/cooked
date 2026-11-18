@@ -5,6 +5,19 @@ import {
 } from "expo-speech-recognition";
 import { useRef } from "react";
 
+/** La reconnaissance sur l'appareil des Pixel (Android System Intelligence). */
+const PIXEL_SERVICE = "com.google.android.as";
+let pixelRefused = false;
+
+function onDevice(): boolean {
+  return (
+    !pixelRefused &&
+    ExpoSpeechRecognitionModule.getSpeechRecognitionServices().includes(
+      PIXEL_SERVICE,
+    )
+  );
+}
+
 /**
  * Le micro du téléphone (D-087) : la reconnaissance d'Android affiche les mots partiels, en même temps elle
  * enregistre l'audio brut, qui part au modèle. La transcription du téléphone ne sert jamais d'entrée au modèle,
@@ -23,7 +36,11 @@ export const voiceDevice = {
     return (await ExpoSpeechRecognitionModule.requestPermissionsAsync())
       .granted;
   },
-  /** `fr-FR` ou `en-US` selon la langue de Cooked (D-087). */
+  /**
+   * `fr-FR` ou `en-US` selon la langue de Cooked (D-087). Sur un Pixel, la reconnaissance sur l'appareil
+   * (Android System Intelligence, celle de la saisie vocale de Gboard), avec la ponctuation ; si elle refuse,
+   * `fallBack()` revient au service habituel.
+   */
   start(locale: "fr" | "en") {
     ExpoSpeechRecognitionModule.start({
       lang: locale === "fr" ? "fr-FR" : "en-US",
@@ -31,7 +48,19 @@ export const voiceDevice = {
       continuous: true,
       recordingOptions: { persist: true },
       volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
+      ...(onDevice()
+        ? {
+            androidRecognitionServicePackage: PIXEL_SERVICE,
+            addsPunctuation: true,
+          }
+        : {}),
     });
+  },
+  /** La reconnaissance du Pixel a refusé : le service habituel, pour la suite. Vrai si elle était utilisée. */
+  fallBack(): boolean {
+    const was = onDevice();
+    pixelRefused = true;
+    return was;
   },
   /** Fin de l'écoute : la transcription finale, puis le fichier audio (`audioend`). */
   stop() {

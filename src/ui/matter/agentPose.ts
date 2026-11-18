@@ -25,6 +25,9 @@ export type AgentPose = {
   fx: number;
   fy: number;
   eddies: { x: number; y: number; r: number; alpha: number }[];
+  /** La voix pendant l'écoute (0..1) : le bord ondule (`agentOutline`). */
+  vol: number;
+  clock: number;
 };
 
 /**
@@ -38,6 +41,8 @@ export function agentPose(
   think: number,
   react: number,
   calm: boolean,
+  /** Le niveau de la voix pendant l'écoute (0..1, maquette 03). */
+  vol = 0,
 ): AgentPose {
   "worklet";
   const rest = calm
@@ -66,5 +71,5 @@ export function agentPose(
           alpha: AGENT_THINK.eddyAlpha * think,
         }))
       : [];
-  return { rx, ry, by, fx, fy, eddies };
+  return { rx, ry, by, fx, fy, eddies, vol: calm ? 0 : vol, clock };
 }

@@ -293,6 +293,8 @@ export const MOTION = {
     /** La marque hors ligne : fondu, et le temps qu'une coupure dure avant de se montrer. */
     offlineFade: 200,
     offlineAfter: 1500,
+    /** Le niveau de la voix suit la parole en douceur (le bord de l'agent qui ondule, D-091). */
+    voiceLevel: 140,
   },
   loops: {
     morphMin: 7000,
@@ -503,8 +505,11 @@ export const VOICE = {
   cancelMargin: 44,
   /** Au-delà, une phrase est trop longue pour être envoyée d'un coup. */
   maxMs: 60_000,
-  /** Le niveau (dB, Android) au-dessus duquel on parle. */
-  voiceLevel: 2,
+  /** Le niveau (dB, Android, de -2 à 10) : en dessous, le silence ; au-dessus de `loud`, l'onde est pleine. */
+  quiet: 0,
+  loud: 8,
+  /** L'onde du bord de l'agent pendant qu'on parle (maquette 03), en px du cadre. */
+  wave: 8.5,
   /** Cadence de la machine d'états. */
   tickMs: 50,
 } as const;

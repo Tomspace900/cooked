@@ -2,7 +2,8 @@ import { VOICE } from "@/design/tokens";
 
 /**
  * Le geste de la voix sur l'agent (D-087, D-095), en machine d'états pure, testée en Jest :
- * - toucher = écrire ; maintenir (380 ms) = écouter ; relâcher avant 1 s envoie ;
+ * - l'écoute part dès l'appui (Thomas, 2026-11-18 : les 380 ms d'attente se sentaient) ; relâché avant 380 ms sans
+ *   rien dire, c'est un toucher : l'écoute s'efface et l'écriture s'ouvre ; relâcher avant 1 s envoie ;
  * - tenu 1 s (le temps hors de la bulle ne compte pas) = mains libres : on peut relâcher, il écoute jusqu'au
  *   silence (1,3 s, doigt levé) ou jusqu'à ce qu'on touche la bulle ; relâcher après 0,55 s de silence envoie ;
  * - annuler : doigt posé, sortir de la bulle et relâcher ; en mains libres, toucher en dehors ;
@@ -16,6 +17,7 @@ export type VoiceState =
   | { kind: "refused" }
   | {
       kind: "listening";
+      downAt: number;
       /** Le temps passé dans la bulle depuis l'appui, jusqu'à `since`. */
       insideMs: number;
       since: number;
@@ -43,6 +45,8 @@ export type VoiceEvent =
 /** Ce que l'écran fait de chaque pas. */
 export type VoiceEffect =
   | "write"
+  /** L'écoute s'efface sans bruit (un toucher bref). */
+  | "drop"
   | "listen"
   | "refuse"
   | "handsFree"
@@ -70,26 +74,26 @@ export function voiceStep(
 ): Step {
   switch (state.kind) {
     case "idle":
-      if (event.kind === "down" && event.inside)
-        return stay({ kind: "pressing", downAt: event.at });
-      return stay(state);
+      if (event.kind !== "down" || !event.inside) return stay(state);
+      // Hors ligne, on attend de savoir si c'est un toucher (écrire) ou un maintien (refusé).
+      if (!online) return stay({ kind: "pressing", downAt: event.at });
+      return {
+        state: {
+          kind: "listening",
+          downAt: event.at,
+          insideMs: 0,
+          since: event.at,
+          inside: true,
+          heard: false,
+          voiceAt: event.at,
+        },
+        effects: ["listen"],
+      };
 
     case "pressing":
       if (event.kind === "up") return { state: VOICE_IDLE, effects: ["write"] };
-      if (event.kind === "tick" && event.at - state.downAt >= VOICE.holdMs) {
-        if (!online) return { state: { kind: "refused" }, effects: ["refuse"] };
-        return {
-          state: {
-            kind: "listening",
-            insideMs: event.at - state.downAt,
-            since: event.at,
-            inside: true,
-            heard: false,
-            voiceAt: event.at,
-          },
-          effects: ["listen"],
-        };
-      }
+      if (event.kind === "tick" && event.at - state.downAt >= VOICE.holdMs)
+        return { state: { kind: "refused" }, effects: ["refuse"] };
       return stay(state);
 
     case "refused":
@@ -105,10 +109,13 @@ export function voiceStep(
           state: { ...state, insideMs, since: event.at, inside: event.inside },
           effects: [event.inside ? "inside" : "outside"],
         };
-      if (event.kind === "up")
+      if (event.kind === "up") {
+        if (!state.heard && event.at - state.downAt < VOICE.holdMs)
+          return { state: VOICE_IDLE, effects: ["drop", "write"] };
         return state.inside
           ? finish(state.heard)
           : { state: VOICE_IDLE, effects: ["cancel"] };
+      }
       if (
         event.kind === "tick" &&
         state.inside &&

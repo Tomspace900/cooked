@@ -33,6 +33,7 @@ import {
 import type { StageBlob } from "@/engine/physics/dishStage";
 import type { DishStageController } from "@/engine/useDishStage";
 import {
+  drawAgentBody,
   drawAgentMatter,
   drawDropShapes,
   drawDropTops,
@@ -43,6 +44,7 @@ import { hexAlpha, rgba } from "./color";
 import { blobPose } from "./dishPose";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 import { type AgentMatter, readDrops } from "./useAgentMatter";
+import { voiceLevel } from "./voiceLevel";
 
 const outfitMedium = require("../../../assets/fonts/Outfit-Medium.ttf");
 
@@ -256,7 +258,14 @@ export function DishCanvas({
 
     // Agent, dans le même calque goo : les humeurs s'y collent quand elles en approchent. Sa pose est celle du
     // champ (maquette 03) : souffle, et réflexion.
-    const agentNow = agentPose(t, s.height, think.value, react.value, calm);
+    const agentNow = agentPose(
+      t,
+      s.height,
+      think.value,
+      react.value,
+      calm,
+      voiceLevel.value,
+    );
     const { rx, ry, by } = agentNow;
     const agent = Skia.Paint();
     agent.setShader(
@@ -284,14 +293,14 @@ export function DishCanvas({
     canvas.saveLayer();
     const drops = readDrops(agentMatter);
     canvas.saveLayer(goo);
-    canvas.drawOval(oval, agent);
+    drawAgentBody(canvas, agentNow, agent);
     drawBlobs(canvas, s.blobs, t, calm, paint);
     drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, Skia.Paint());
     canvas.restore();
     const atop = Skia.Paint();
     atop.setBlendMode(BlendMode.SrcATop);
     agent.setBlendMode(BlendMode.SrcATop);
-    canvas.drawOval(oval, agent);
+    drawAgentBody(canvas, agentNow, agent);
     drawBlobs(canvas, s.blobs, t, calm, atop);
     const dropsAtop = Skia.Paint();
     dropsAtop.setBlendMode(BlendMode.SrcATop);

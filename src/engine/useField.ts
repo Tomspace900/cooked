@@ -145,6 +145,8 @@ export type FieldController = {
   applyFromAgent: (key: string, item: FieldItem | null) => void;
   /** L'agent réfléchit : son souffle s'accélère, sa lumière tournoie (D-088). */
   setAgentThinking: (thinking: boolean) => void;
+  /** L'agent écoute : son bord ondule avec la voix, le champ reste éveillé (D-087). */
+  setAgentListening: (listening: boolean) => void;
   /** L'agent écoute : il reste gonflé tant que la saisie est ouverte. */
   setAgentOpen: (open: boolean) => void;
   leave: () => void;
@@ -636,6 +638,17 @@ export function useField(
     [field, setActive],
   );
 
+  const setAgentListening = useCallback(
+    (listening: boolean) => {
+      setActive(true);
+      scheduleOnUI(() => {
+        "worklet";
+        field.value.agent.listening = listening;
+      });
+    },
+    [field, setActive],
+  );
+
   const setAgentOpen = useCallback(
     (open: boolean) => {
       setActive(true);
@@ -662,6 +675,7 @@ export function useField(
     bringHome: bringHomeItem,
     applyFromAgent: applyAgentItem,
     setAgentThinking,
+    setAgentListening,
     setAgentOpen,
     openSeed,
     unlock,

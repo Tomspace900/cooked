@@ -564,6 +564,11 @@ function FieldScreen({
   useEffect(() => {
     if (showRecipe) openSeed();
   }, [showRecipe, openSeed]);
+  const agentListening =
+    agent.session.mode === "listening" || agent.session.mode === "handsFree";
+  useEffect(() => {
+    controller.setAgentListening(agentListening);
+  }, [agentListening, controller]);
   const agentThinking = agent.session.mode === "thinking";
   useEffect(() => {
     controller.setAgentThinking(agentThinking);

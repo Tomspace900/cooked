@@ -9,6 +9,7 @@ import { drawField, type FieldFonts, type FieldTexts } from "./drawField";
 import type { NavSeedLook } from "./drawNavSeed";
 import { createMatterKit } from "./matterKit";
 import { type AgentMatter, readDrops } from "./useAgentMatter";
+import { voiceLevel } from "./voiceLevel";
 
 const outfitSemiBold = require("../../../assets/fonts/Outfit-SemiBold.ttf");
 const outfitBold = require("../../../assets/fonts/Outfit-Bold.ttf");
@@ -140,6 +141,7 @@ export function FieldCanvas({
         goo,
         drops: readDrops(agentMatter),
         veil: agentMatter.veil.value,
+        vol: voiceLevel.value,
       });
     }
     return recorder.finishRecordingAsPicture();

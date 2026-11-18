@@ -36,11 +36,14 @@ const move = (at: number, inside: boolean): VoiceEvent => ({
 const voice = (at: number): VoiceEvent => ({ kind: "voice", at });
 
 describe("voice gesture on the agent (D-087, D-095)", () => {
-  it("writes on a touch", () => {
-    expect(play([down(0), tick(100), up(200)]).effects).toEqual(["write"]);
+  it("listens at once, and a short touch writes instead (Thomas, 2026-11-18)", () => {
+    expect([
+      play([down(0)]).effects,
+      play([down(0), tick(100), up(200)]).effects,
+    ]).toEqual([["listen"], ["listen", "drop", "write"]]);
   });
 
-  it("listens once the hold is recognized, and sends on a release before 1 s", () => {
+  it("sends on a release before 1 s", () => {
     expect(
       play([down(0), tick(VOICE.holdMs), voice(500), up(800)]).effects,
     ).toEqual(["listen", "send"]);
@@ -118,7 +121,7 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
     ]);
   });
 
-  it("refuses offline as soon as the hold is recognized, a touch still writes", () => {
+  it("refuses offline once the hold is recognized, a touch still writes", () => {
     expect([
       play([down(0), tick(VOICE.holdMs), up(900)], false).effects,
       play([down(0), up(150)], false).effects,

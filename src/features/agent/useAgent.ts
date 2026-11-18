@@ -15,6 +15,7 @@ import { haptic } from "@/engine/haptics";
 import { useVoiceEvents, voiceDevice } from "@/engine/voice";
 import { recipeLine } from "@/features/dish/logic/recipeFacts";
 import { type Locale, translate } from "@/i18n/translate";
+import { setVoiceLevel } from "@/ui/matter/voiceLevel";
 import {
   type AgentNames,
   type BandLine,
@@ -527,6 +528,8 @@ export function useAgent(screen: AgentScreen) {
       say(errorLine(locale, "noMic", Date.now()));
       return;
     }
+    // Le doigt s'est déjà levé (un toucher, pendant la demande de permission) : rien à écouter.
+    if (voiceState.current.kind === "idle") return;
     const s = getSession();
     draftBefore.current = s.mode === "composing" ? s.draft : null;
     Keyboard.dismiss();
@@ -561,6 +564,13 @@ export function useAgent(screen: AgentScreen) {
       }
       step.effects.forEach((effect) => {
         switch (effect) {
+          case "drop":
+            // Un toucher bref : l'écoute partie à l'appui s'efface, sans vibration ni texte.
+            listeningHere.current = false;
+            sending.current = false;
+            voiceDevice.abort();
+            stopListening("draft");
+            return;
           case "write":
             open();
             return;
@@ -583,6 +593,7 @@ export function useAgent(screen: AgentScreen) {
             return;
           case "send":
             haptic("send");
+            setVoiceLevel(null);
             sending.current = true;
             voiceDevice.stop();
             update((s) => ({ ...s, mode: "thinking" }));
@@ -609,7 +620,9 @@ export function useAgent(screen: AgentScreen) {
       update((s) => ({ ...s, sentence: text }));
       if (text) voice({ kind: "voice", at: Date.now() });
     },
-    onLevel: () => undefined,
+    onLevel: (level) => {
+      if (listeningHere.current && !sending.current) setVoiceLevel(level);
+    },
     onAudio: (uri) => {
       if (!listeningHere.current) return;
       listeningHere.current = false;
@@ -630,6 +643,12 @@ export function useAgent(screen: AgentScreen) {
     },
     onError: (code) => {
       if (!listeningHere.current || code === "aborted") return;
+      // La reconnaissance du Pixel refuse (langue absente, service indisponible) avant le moindre mot : on
+      // repart aussitôt sur le service habituel, sans que l'écoute ne s'interrompe.
+      if (!words.current && voiceDevice.fallBack()) {
+        voiceDevice.start(locale);
+        return;
+      }
       listeningHere.current = false;
       voiceState.current = VOICE_IDLE;
       if (code === "no-speech") {

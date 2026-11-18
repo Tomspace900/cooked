@@ -169,6 +169,8 @@ export type Field = {
     /** Il réfléchit (D-088) ; `think` monte vers 1 en douceur, et redescend. */
     thinking: boolean;
     think: number;
+    /** Il écoute (D-087) : son bord ondule avec la voix, le champ ne se met pas en pause. */
+    listening: boolean;
   };
   leaving: boolean;
   /** Le point du plat en haut à droite ; portail ouvert = plus aucun geste jusqu'au départ de l'écran. */
@@ -341,6 +343,7 @@ export function createField(
       open: false,
       thinking: false,
       think: 0,
+      listening: false,
     },
     leaving: false,
     seed: createNavSeed(),
@@ -787,6 +790,7 @@ export function isSettled(field: Field, energy: number): boolean {
   if (
     field.agent.hover ||
     (field.agent.thinking && !field.calm) ||
+    (field.agent.listening && !field.calm) ||
     Math.abs(field.agent.think - (field.agent.thinking ? 1 : 0)) >
       PHYSICS.restEpsilon ||
     Math.abs(field.agent.swell - (field.agent.open ? PHYSICS.agent.hover : 0)) >

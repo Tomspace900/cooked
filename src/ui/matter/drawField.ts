@@ -25,6 +25,7 @@ import {
 } from "@/engine/physics/field";
 import {
   type AgentDropsFrame,
+  agentOutline,
   drawAgentMatter,
   drawVeil,
   hasDrops,
@@ -84,6 +85,8 @@ export type FieldScene = {
   drops: AgentDropsFrame;
   /** Le voile du fond quand l'agent est ouvert (0..1, D-093) : l'agent reste clair par-dessus. */
   veil: number;
+  /** Le niveau de la voix pendant l'écoute (0..1) : le bord de l'agent ondule. */
+  vol: number;
 };
 
 const TAU = Math.PI * 2;
@@ -615,6 +618,7 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
     scene.field.agent.think,
     scene.field.agent.swell,
     scene.calm,
+    scene.vol,
   );
   const { rx, ry, by } = pose;
   if (hasDrops(scene.drops)) {
@@ -646,11 +650,18 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
   // L'ovale de l'agent, découpé dans le dégradé centré sur son foyer (en haut de l'ovale, qui tournoie quand il
   // réfléchit).
   canvas.save();
-  canvas.clipRRect(
-    Skia.RRectXY(Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2), rx, ry),
-    ClipOp.Intersect,
-    true,
-  );
+  // Quand on lui parle, son bord ondule avec la voix (maquette 03).
+  if (pose.vol > 0) canvas.clipPath(agentOutline(pose), ClipOp.Intersect, true);
+  else
+    canvas.clipRRect(
+      Skia.RRectXY(
+        Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2),
+        rx,
+        ry,
+      ),
+      ClipOp.Intersect,
+      true,
+    );
   const reach = rx * AGENT.reach;
   unitDisc(
     canvas,
