@@ -6,6 +6,7 @@ import {
   internalMutation,
   internalQuery,
   type MutationCtx,
+  type QueryCtx,
 } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
 import {
@@ -80,6 +81,21 @@ function journal(already: readonly Change[] = []) {
     },
   };
 }
+
+/** Une demande déjà écrite : la même, reçue deux fois, n'écrit qu'une fois. */
+async function doneRequest(ctx: QueryCtx, requestId: string) {
+  return await ctx.db
+    .query("agentActions")
+    .withIndex("by_requestId", (q) => q.eq("requestId", requestId))
+    .first();
+}
+
+/** Une demande déjà écrite (pour l'action, avant d'appeler le modèle). */
+export const requestDone = internalQuery({
+  args: { requestId: v.string() },
+  handler: async (ctx, { requestId }) =>
+    (await doneRequest(ctx, requestId)) !== null,
+});
 
 async function itemsOf(ctx: MutationCtx, userId: Id<"users">) {
   return await ctx.db
@@ -234,8 +250,21 @@ export const execute = internalMutation({
     locale: v.union(v.literal("fr"), v.literal("en")),
     /** Validées par zod dans l'action `agent:ask` (D-078). */
     actions: v.array(v.any()),
+    requestId: v.string(),
   },
-  handler: async (ctx, { userId, locale, actions }): Promise<Execution> => {
+  handler: async (
+    ctx,
+    { userId, locale, actions, requestId },
+  ): Promise<Execution> => {
+    const done = await doneRequest(ctx, requestId);
+    if (done)
+      return {
+        actionId: done._id,
+        effects: [],
+        pending: [],
+        refused: [],
+        items: [],
+      };
     const now = Date.now();
     const log = journal();
     const effects: Effect[] = [];
@@ -369,6 +398,7 @@ export const execute = internalMutation({
             changes: log.changes,
             pending,
             undone: false,
+            requestId,
           })
         : null;
     return {
@@ -522,15 +552,23 @@ export const saveRecipe = internalMutation({
     /** Validés par zod et `validateRecipe` dans l'action `agent:recipe` (D-078). */
     recipe: v.any(),
     newProducts: v.array(v.any()),
+    requestId: v.string(),
   },
   handler: async (
     ctx,
-    { userId, kind, recipe, newProducts },
+    { userId, kind, recipe, newProducts, requestId },
   ): Promise<{
     actionId: Id<"agentActions">;
     key: string;
     added: string[];
   }> => {
+    const done = await doneRequest(ctx, requestId);
+    if (done)
+      return {
+        actionId: done._id,
+        key: done.changes.find((c) => c.table === "recipes")?.key ?? "",
+        added: [],
+      };
     const now = Date.now();
     const log = journal();
     let added: string[] = [];
@@ -588,6 +626,7 @@ export const saveRecipe = internalMutation({
       changes: log.changes,
       pending: [],
       undone: false,
+      requestId,
     });
     return { actionId, key: fields.key, added };
   },

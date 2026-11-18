@@ -292,5 +292,12 @@ export default defineSchema({
       }),
     ),
     undone: v.boolean(),
-  }).index("by_userId", ["userId"]),
+    /**
+     * L'identifiant de la demande, créé sur le téléphone : la même demande reçue deux fois n'écrit qu'une fois
+     * (un tiramisu corrigé deux fois revenait aux boudoirs).
+     */
+    requestId: v.optional(v.string()),
+  })
+    .index("by_userId", ["userId"])
+    .index("by_requestId", ["requestId"]),
 });

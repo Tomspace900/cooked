@@ -22,6 +22,8 @@ export type Pending = Execution["pending"][number];
 
 /** Ce que l'app envoie avec une phrase (D-078). */
 export type AskArgs = {
+  /** Créé ici : la même phrase reçue deux fois par le serveur ne s'exécute qu'une fois. */
+  requestId: string;
   text: string | null;
   audio: { data: string; mimeType: string } | null;
   locale: "fr" | "en";
@@ -117,6 +119,7 @@ export function useAgentServer() {
         request: string;
         key: string | null;
         locale: "fr" | "en";
+        requestId: string;
       }): Promise<RecipeResult> =>
         within(recipeAction(args), MOTION.dur.recipeWait).catch(
           (): RecipeResult => ({ ok: false, reason: "server" }),

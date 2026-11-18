@@ -8,6 +8,7 @@ import {
   useAgentServer,
   useOnline,
 } from "@/data/agent";
+import { newClientId } from "@/data/items";
 import type { Product } from "@/data/products";
 import { MOTION, type PlaceId } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
@@ -242,6 +243,7 @@ export function useAgent(screen: AgentScreen) {
       text: string,
       task: Extract<AgentAction, { type: "writeRecipe" | "editRecipe" }>,
       result: Extract<AskResult, { ok: true }>,
+      requestId: string,
     ) => {
       screen.showItems(result.items);
       const now = Date.now();
@@ -267,8 +269,15 @@ export function useAgent(screen: AgentScreen) {
               request: `${task.title}. ${task.request}`,
               key: null,
               locale,
+              requestId,
             }
-          : { kind: "edit", request: task.change, key: task.recipe, locale },
+          : {
+              kind: "edit",
+              request: task.change,
+              key: task.recipe,
+              locale,
+              requestId,
+            },
       );
       const done = Date.now();
       if (!written.ok) {
@@ -314,7 +323,7 @@ export function useAgent(screen: AgentScreen) {
   );
 
   const afterResult = useCallback(
-    (text: string, result: AskResult) => {
+    (text: string, result: AskResult, requestId: string) => {
       const now = Date.now();
       if (!result.ok) {
         haptic("stop");
@@ -331,7 +340,7 @@ export function useAgent(screen: AgentScreen) {
         (a) => a.type === "writeRecipe" || a.type === "editRecipe",
       );
       if (recipeTask) {
-        void writeRecipe(text, recipeTask, result);
+        void writeRecipe(text, recipeTask, result, `${requestId}:recipe`);
         return;
       }
       haptic("answer");
@@ -434,7 +443,9 @@ export function useAgent(screen: AgentScreen) {
         band: null,
         thread: said(current.thread, text),
       }));
+      const requestId = newClientId();
       const result = await server.ask({
+        requestId,
         text,
         audio: null,
         locale,
@@ -442,7 +453,7 @@ export function useAgent(screen: AgentScreen) {
         centerRecipe: screen.centerRecipe,
         thread,
       });
-      afterResult(input, result);
+      afterResult(input, result, requestId);
     },
     [screen, online, locale, server, confirmYes, keep, undo, afterResult],
   );

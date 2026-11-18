@@ -78,10 +78,18 @@ export const ask = action({
     screen: v.union(v.literal("dish"), v.literal("home"), v.literal("store")),
     centerRecipe: v.union(v.string(), v.null()),
     thread: v.union(thread, v.null()),
+    /** Créé sur le téléphone : la même phrase reçue deux fois ne s'exécute qu'une fois. */
+    requestId: v.string(),
   },
   handler: async (ctx, args): Promise<AskResult> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("signedOut");
+    if (
+      await ctx.runQuery(internal.agent.tools.requestDone, {
+        requestId: args.requestId,
+      })
+    )
+      return { ok: false, reason: "failed" };
     const message = args.audio
       ? { audio: args.audio.data, mimeType: args.audio.mimeType }
       : args.text?.trim()
@@ -150,7 +158,12 @@ export const ask = action({
       if (!reply) return { ok: false, reason: "failed" };
       const execution: Execution = await ctx.runMutation(
         internal.agent.tools.execute,
-        { userId, locale: args.locale, actions: reply.actions },
+        {
+          userId,
+          locale: args.locale,
+          actions: reply.actions,
+          requestId: args.requestId,
+        },
       );
       return { ok: true, actions: reply.actions, ...execution };
     } catch (error) {
@@ -208,10 +221,18 @@ export const recipe = action({
     /** La recette à corriger. */
     key: v.union(v.string(), v.null()),
     locale: v.union(v.literal("fr"), v.literal("en")),
+    /** Créé sur le téléphone : la même recette demandée deux fois ne s'écrit qu'une fois. */
+    requestId: v.string(),
   },
   handler: async (ctx, args): Promise<RecipeResult> => {
     const userId = await getAuthUserId(ctx);
     if (!userId) throw new ConvexError("signedOut");
+    if (
+      await ctx.runQuery(internal.agent.tools.requestDone, {
+        requestId: args.requestId,
+      })
+    )
+      return { ok: false, reason: "failed" };
     const now = Date.now();
     const spent = await ctx.runQuery(internal.agent.calls.spentThisMonth, {
       at: now,
@@ -289,6 +310,7 @@ export const recipe = action({
         kind: args.kind,
         recipe: fields,
         newProducts: draft.newProducts,
+        requestId: args.requestId,
       });
       return {
         ok: true,

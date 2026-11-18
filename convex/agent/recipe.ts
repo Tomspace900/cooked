@@ -42,7 +42,11 @@ export const recipeSchema = z.object({
       .enum(["fr", "en"])
       .describe("The language of the request: every text is in it"),
     title: z.string(),
-    short: z.string().describe("A few words that make you want it"),
+    short: z
+      .string()
+      .describe(
+        "The name on small bubbles: one or two words, usually the dish's name (Tiramisu, Quiche)",
+      ),
     moments: z.array(moment).describe("When it is best served"),
     moods: z.array(mood),
     meals: z.number().describe("How many meals, or portions for a dessert"),
@@ -134,5 +138,6 @@ Rules:
 - Ingredients: catalog keys exactly. Each one once, at least one main. Salt, oil and spices are not main. When an ingredient is missing from the catalog, add it to newProducts (an English camelCase key that is not in the catalog, French and English names, keywords, aisle, place, a physical color, shelf life, staple, isReserve) and use its key.
 - Steps refer to ingredients by key in their ingredients list.
 - meals: how many meals it makes (a dish), or how many portions (notADish true: a dessert, a snack).
-- colors: a warm, appetizing core like a plate seen from above, in the dish's real colors: two or three radial layers, stops ordered from 0 to 1, colors #rrggbb.
+- colors: a warm, appetizing core like a plate seen from above, in the dish's real colors: two or three radial layers, stops ordered from 0 to 1, every color exactly #rrggbb (six hex digits, no alpha, no name).
+- When changing a recipe, copy every field that the change does not touch exactly as it is, colors included.
 - No em dash anywhere.`;
