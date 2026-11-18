@@ -321,9 +321,18 @@ function FieldScreen({
   });
 
   /** Ce qui est sur la liste pour les doublons : la liste à jour, plus les ajouts pas encore confirmés. */
+  /** Les items que Convex a déjà rendus : un ajout confirmé ne compte plus que par la liste à jour. */
+  const confirmed = useRef(new Set<string>());
+  live.forEach((item) => {
+    confirmed.current.add(item.clientId);
+  });
   const listed = useMemo(() => {
-    const ids = new Set(live.map((item) => item.clientId));
-    return [...live, ...added.filter((item) => !ids.has(item.clientId))];
+    // Un ajout de l'écran ne compte que tant que Convex ne l'a pas confirmé : retiré ensuite (jeté, enlevé par
+    // l'agent, annulé), il ne restait pas « déjà sur ta liste ».
+    const pending = added.filter(
+      (item) => !confirmed.current.has(item.clientId),
+    );
+    return [...live, ...pending];
   }, [live, added]);
 
   /** La bulle du champ d'un item : sa clé, ou celle de la bulle de rachat créée pour lui. */
@@ -768,7 +777,6 @@ function FieldScreen({
           answer: (option) => t("a11y.answerDrop", { option }),
         }}
         onOpen={agent.open}
-        onClose={agent.close}
         onTapOutside={agent.tapOutside}
         onDraft={agent.setDraft}
         onSubmit={(text) => void agent.submit(text)}

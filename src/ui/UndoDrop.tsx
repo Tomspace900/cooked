@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Pressable } from "react-native";
+import { View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import {
   cancelAnimation,
   Easing,
@@ -86,19 +87,28 @@ export function UndoDrop({
   const cy =
     originY + (agentEdgeY(UNDO.x, frameHeight) - UNDO.r - UNDO.gap) * scale;
 
+  // Un geste de la même famille que la toile : la touche s'arrête ici, ni le champ ni le fond de l'agent ne la
+  // reçoivent aussi.
+  const tap = Gesture.Tap().runOnJS(true).onEnd(onPress);
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      style={{
-        position: "absolute",
-        left: cx - hit / 2,
-        top: cy - hit / 2,
-        width: hit,
-        height: hit,
-        borderRadius: hit / 2,
-      }}
-    />
+    <GestureDetector gesture={tap}>
+      <View
+        collapsable={false}
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        accessibilityActions={[{ name: "activate", label }]}
+        onAccessibilityAction={onPress}
+        style={{
+          position: "absolute",
+          left: cx - hit / 2,
+          top: cy - hit / 2,
+          width: hit,
+          height: hit,
+          borderRadius: hit / 2,
+        }}
+      />
+    </GestureDetector>
   );
 }

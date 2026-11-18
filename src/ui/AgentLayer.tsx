@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { Keyboard, Pressable, StyleSheet, Text, View } from "react-native";
+import { Keyboard, StyleSheet, Text, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeOut, withTiming } from "react-native-reanimated";
 import {
   AGENT_DROPS,
@@ -55,7 +56,6 @@ type Props = {
     answer: (option: string) => string;
   };
   onOpen: () => void;
-  onClose: () => void;
   onTapOutside: () => void;
   onDraft: (text: string) => void;
   onSubmit: (text: string) => void;
@@ -102,7 +102,6 @@ export function AgentLayer({
   suggestions,
   labels,
   onOpen,
-  onClose,
   onTapOutside,
   onDraft,
   onSubmit,
@@ -132,31 +131,28 @@ export function AgentLayer({
       Keyboard.dismiss();
   }, [state.mode]);
 
-  const waiting = state.mode === "asking" || state.mode === "confirming";
+  /**
+   * Le fond derrière l'agent ouvert (D-093) : une seule zone, dans le même système de gestes que les toiles, qui
+   * arrête toutes les touches de la matière dessous (portail, heure, bulles). Toucher l'agent : `onOpen` ;
+   * ailleurs : `onTapOutside`. La session décide selon le mode (saisie, réflexion, question, confirmation).
+   */
+  const backdrop = Gesture.Tap()
+    .runOnJS(true)
+    .onEnd((e) => {
+      if (e.absoluteY > agentTop) onOpen();
+      else onTapOutside();
+    });
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {state.mode === "composing" || state.mode === "thinking" ? (
-        // Toucher le voile ferme la saisie ; pendant la réflexion, il ne fait rien (pas d'interruption, D-093).
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          importantForAccessibility="no"
-          onPress={(e) => {
-            if (state.mode === "composing" && e.nativeEvent.pageY <= agentTop)
-              onClose();
-          }}
-        />
-      ) : null}
-
-      {waiting ? (
-        // Toucher en dehors, ou toucher l'agent (D-081, D-094) : la couche sait où est l'agent.
-        <Pressable
-          style={StyleSheet.absoluteFill}
-          importantForAccessibility="no"
-          onPress={(e) =>
-            e.nativeEvent.pageY > agentTop ? onOpen() : onTapOutside()
-          }
-        />
+      {state.mode !== "idle" ? (
+        <GestureDetector gesture={backdrop}>
+          <View
+            collapsable={false}
+            style={StyleSheet.absoluteFill}
+            importantForAccessibility="no"
+          />
+        </GestureDetector>
       ) : null}
 
       {state.mode === "composing" ? (

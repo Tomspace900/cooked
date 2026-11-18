@@ -99,8 +99,6 @@ export type DishStage = {
   height: number;
   /** Mouvement réduit : les ressorts arrivent sans osciller. */
   calm: boolean;
-  /** L'agent est ouvert : le plat derrière le voile ne répond plus (D-093). */
-  agentOpen: boolean;
 };
 
 const FADE_PER_FRAME = 0.08;
@@ -126,7 +124,6 @@ export function createStage(height: number): DishStage {
     seed: createNavSeed(),
     height,
     calm: false,
-    agentOpen: false,
   };
 }
 
@@ -319,7 +316,7 @@ export function beginTouch(
   p.moved = false;
   p.held = false;
   p.key = "";
-  if (stage.seed.open || stage.agentOpen) {
+  if (stage.seed.open) {
     p.mode = "none";
     return;
   }
