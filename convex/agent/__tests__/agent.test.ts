@@ -298,6 +298,7 @@ describe("context of a call (D-078)", () => {
             title: "Quiche lorraine",
             oven: true,
             dessert: false,
+            ingredients: ["pastry*", "eggs*"],
           },
         ],
         items: [{ product: "cream", state: "have", expiresOn: "2026-11-20" }],

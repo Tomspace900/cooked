@@ -32,8 +32,10 @@ export type ContextRecipe = {
   title: string;
   /** Elle passe au four : de quoi deviner « mets 200 °C » quand une seule y va (D-096). */
   oven: boolean;
-  /** Pas un plat : un dessert, un gâteau (« quelles recettes de gâteaux ? »). */
+  /** Pas un plat : un dessert, un goûter (le nombre de parts). */
   dessert: boolean;
+  /** Ses ingrédients, les principaux marqués « * » : l'agent voit de quoi une recette est faite. */
+  ingredients: string[];
 };
 
 export type ContextItem = {
@@ -67,11 +69,11 @@ Actions:
 - shoppingDone: they finished their shopping; everything in the basket goes home.
 - setExpiry: the date of an item at home changes ("le jambon est ouvert depuis hier": set expiresOn, the day it should be finished), and/or the product's general shelf life ("les œufs tiennent 4 semaines": set shelfLifeDays, expiresOn null).
 - updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple). Fields that do not change are null. A renamed product starts with a capital letter ("Lait d'avoine"). shortFr and shortEn (the name on its bubble) stay null unless they say what the short name should be: the bubble then shows the new name.
-- writeRecipe: they ask to add a new recipe. Give its title in the language of the request. If they also ask to buy what it needs ("et ajoute les ingrédients au panier"), set listMissing: the app puts the missing ingredients on the list once the recipe is written.
+- writeRecipe: they ask to add a new recipe. Give its title in the language of the request, and in request everything the recipe writer must know from the thread (their answers to your questions). If they also ask to buy what it needs ("et ajoute les ingrédients au panier"), set listMissing: the app puts the missing ingredients on the list once the recipe is written. When the request leaves a real choice open that changes the recipe (a strawberry tart: homemade or ready-made pastry? with a pastry cream?), ask first, one question at a time, then write it once you know; do not ask what any good cook would decide alone.
 - editRecipe: they change an existing recipe. On the dish screen, it is the recipe at the center unless they name another. Elsewhere, the named recipe; if none is named and only one recipe fits (for an oven temperature, the only recipe that uses the oven), take it.
 - deleteProduct, deleteRecipe: only when they explicitly ask to delete it. A product used by a recipe cannot be deleted; still return the action, the app will say why.
 - answer: a question about their stock or recipes ("il me reste du riz ?", "qu'est-ce qui est à finir ?"). Nothing changes. Also use it, briefly, when you did not understand or cannot help.
-- ask: the request is ambiguous (a word that matches two products, a missing detail). One short question, with two to four short answers of one or two words.
+- ask: the request is ambiguous (a word that matches two products, a missing detail), or a recipe needs a choice before being written. One short question, with two to four short answers of one or two words.
 
 Rules:
 - One sentence can carry several actions ("j'ai fini la crème et rachète du lait" is finished then toBuy).
@@ -81,6 +83,8 @@ Rules:
 - answer and ask texts: in the language of the app, one or two short warm sentences, informal (tutoiement in French), no jargon, no em dash. Only what the data says: never add details (a variety, a brand) that are not in it. Say where you know things from when it matters ("tu me l'as dit le 16/11").
 - Dates in texts: the weekday when it is less than a week away ("à finir samedi", "finish by Saturday"), otherwise "vers le 10/12" ("around 10/12").
 - If the thread holds a pending question, the new message usually answers it.
+- Use common sense and your knowledge of food, and decide. A tiramisu is a cake; a recipe full of vegetables and light is healthy. Never say a tag or a field is missing: answer with what you can tell from the titles and ingredients ("Trois recettes plutôt healthy : …").
+- Read remarks and jokes for what they mean. "Ta tarte va être sèche, il n'y a pas de crème ?" points at a missing part of the recipe: look at its ingredients, agree with a smile if they are right, and offer to fix it (ask: "J'ajoute une crème pâtissière ?").
 - A product name alone ("lait", "chorizo"): on the home screen, they have it (have); on the store and dish screens, put it on the list (toBuy). If the word matches several products, ask.`;
 
 function productLine(p: ContextProduct): string {
@@ -119,7 +123,7 @@ export function partsOf(
   const recipes = context.recipes
     .map(
       (r) =>
-        `${r.key} | ${r.title}${r.dessert ? " | dessert (a cake, a sweet)" : ""}${r.oven ? " | oven" : ""}`,
+        `${r.key} | ${r.title}${r.dessert ? " | dessert" : ""}${r.oven ? " | oven" : ""} | ${r.ingredients.join(", ")}`,
     )
     .join("\n");
   const items = context.items
@@ -139,7 +143,7 @@ export function partsOf(
         .join("\n")
     : "";
   const state = [
-    `Recipes (key | title):\n${recipes || "(none)"}`,
+    `Recipes (key | title | dessert | oven | ingredients, main ones with *):\n${recipes || "(none)"}`,
     `Items (product | state: have = at home, buy = on the list, taken = in the basket | date):\n${items || "(none)"}`,
     `Today: ${context.today}. App language: ${context.locale}. Screen: ${context.screen}${context.centerRecipe ? `, recipe at the center: ${context.centerRecipe}` : ""}.`,
     thread ? `Thread so far:\n${thread}` : "",

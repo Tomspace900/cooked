@@ -132,6 +132,7 @@ export function recipeOf(draft: RecipeDraft): RecipeFields {
 export const RECIPE_INSTRUCTIONS = `You write recipes for Cooked, a kitchen copilot app for one person. Return the whole recipe as JSON following the schema, never prose.
 
 Rules:
+- Write the real, complete recipe a good home cook would make, every essential part included (a strawberry tart has its pastry, a cream and the strawberries; a tiramisu its cream, coffee and biscuits). Follow the choices given in the request.
 - Every text (title, short, steps, lanes, heat, timer tags) is in the language of the request (locale), even if the app is in another language.
 - Steps are what to do, in order, short and concrete, with quantities only in the ingredients. plannedStartSec starts at 0 and never goes back; workSec is the active work; timerSec is how long something cooks, rests or cools on its own (0 if nothing), with a short timerTag then ("riz", "frigo"), empty otherwise. A long rest in the fridge is a step with its timer.
 - visual: pot, rice (rice cooker bowl), pan, cooker (rice cooker), oven, board, bowl, plate, mixer (electric whisk).
