@@ -14,9 +14,10 @@ export type AgentMatter = {
     x: SharedValue<number>;
     y: SharedValue<number>;
     s: SharedValue<number>;
-    broken: SharedValue<number>;
     color: SharedValue<string>;
   };
+  /** Le voile du fond, de 0 à 1 (D-093). */
+  veil: SharedValue<number>;
 };
 
 export function useAgentMatter(): AgentMatter {
@@ -24,11 +25,11 @@ export function useAgentMatter(): AgentMatter {
   const x = useSharedValue(0);
   const y = useSharedValue(0);
   const s = useSharedValue(0);
-  const broken = useSharedValue(0);
+  const veil = useSharedValue(0);
   const color = useSharedValue<string>(MATTER.white);
   return useMemo(
-    () => ({ undo, confirm: { x, y, s, broken, color } }),
-    [undo, x, y, s, broken, color],
+    () => ({ undo, confirm: { x, y, s, color }, veil }),
+    [undo, x, y, s, color, veil],
   );
 }
 
@@ -44,7 +45,6 @@ export function readDrops(matter: AgentMatter): AgentDropsFrame {
             x: c.x.value,
             y: c.y.value,
             s: c.s.value,
-            broken: c.broken.value,
             color: c.color.value,
           }
         : null,

@@ -7,7 +7,7 @@ import {
   type SkPaint,
   TileMode,
 } from "@shopify/react-native-skia";
-import { AGENT_DROPS, MATTER } from "@/design/tokens";
+import { AGENT_DROPS, FRAME, MATTER } from "@/design/tokens";
 import { AGENT, type AgentPose } from "./agentPose";
 import { mixRgb, parseHex, rgba, shade } from "./color";
 
@@ -22,8 +22,6 @@ export type AgentDropsFrame = {
     y: number;
     /** Taille (0 = absente) ; elle naît petite, éclate un peu en partant. */
     s: number;
-    /** Le fil casse de 0 à 1 ; chaque moitié se résorbe vers son bout. */
-    broken: number;
     color: string;
   } | null;
 };
@@ -33,9 +31,8 @@ const GOO = {
   blur: 8,
   alpha: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 22, -9],
 };
-/** Le fil : des perles que le gluant fond en un cou liquide (maquette 02). */
-const BEADS = { step: 8, max: 24, mid: 9.5, end: 10.5, min: 5.2, thin: 26 };
 const UNDO = AGENT_DROPS.undo;
+const FRAME_WIDTH = FRAME.width;
 const CONFIRM = AGENT_DROPS.confirm;
 /** Le signe ↺ dessiné en trait (sans police) : un arc et sa pointe, en fraction du rayon. */
 const GLYPH = { r: 0.42, width: 0.13, sweep: 290, start: -60, head: 0.22 };
@@ -102,8 +99,9 @@ function dropShader(x: number, y: number, r: number, a: string, b: string) {
 }
 
 /**
- * Les gouttes dans le gluant : la goutte de retour, le fil en perles, la goutte de confirmation. Le plat les
- * dessine dans son propre calque gluant, avec ses gouttes à lui.
+ * Les gouttes dans le gluant : la goutte de retour, et la goutte de confirmation qui flotte au-dessus de l'agent,
+ * sans fil (Thomas, 2026-11-18) ; ramenée vers lui, le gluant les fond. Le plat les dessine dans son propre calque
+ * gluant, avec ses gouttes à lui.
  */
 export function drawDropShapes(
   canvas: SkCanvas,
@@ -122,36 +120,6 @@ export function drawDropShapes(
   }
   const d = drops.confirm;
   if (!d || d.s <= 0) return;
-  // Le fil : de l'agent au bas de la goutte, une courbe de perles plus fines au milieu.
-  const ax = AGENT.x + Math.max(-60, Math.min(60, (d.x - AGENT.x) * 0.25));
-  const ay = edgeY(pose, ax) + 8;
-  const ex = d.x;
-  const ey = d.y + CONFIRM.r * d.s * 0.72;
-  const dist = Math.hypot(ex - ax, ey - ay);
-  const f1 = 1 - d.broken;
-  const n =
-    ey < ay && f1 > 0
-      ? Math.max(2, Math.min(BEADS.max, Math.round(dist / BEADS.step)))
-      : 0;
-  const cx = (ax + ex) / 2;
-  const cy = (ay + ey) / 2;
-  const from = parseHex(colors[1]!);
-  const to = parseHex(d.color);
-  const rMid = Math.max(
-    BEADS.min,
-    Math.min(BEADS.mid, BEADS.mid - dist / BEADS.thin),
-  );
-  paint.setShader(null);
-  Array.from({ length: n }).forEach((_, i) => {
-    let t = n === 1 ? 0.5 : i / (n - 1);
-    if (f1 < 1) t = t < 0.5 ? t * f1 : 1 - (1 - t) * f1;
-    const u = 1 - t;
-    const x = u * u * ax + 2 * u * t * cx + t * t * ex;
-    const y = u * u * ay + 2 * u * t * cy + t * t * ey;
-    const r = rMid + (BEADS.end - rMid) * (2 * t - 1) ** 2;
-    paint.setColor(Skia.Color(rgba(mixRgb(from, to, t), 1)));
-    canvas.drawCircle(x, y, r, paint);
-  });
   const r = CONFIRM.r * d.s;
   paint.setShader(dropShader(d.x, d.y, r, d.color, shade(d.color, 0.25, 1)));
   canvas.drawCircle(d.x, d.y, r, paint);
@@ -178,35 +146,6 @@ function drawShapes(
     paint,
   );
   drawDropShapes(canvas, pose, drops, colors, clock, paint);
-}
-
-/**
- * L'agent et ses gouttes dans un même gluant (maquettes 01 et 02, D-091) : flou puis seuil, redessinés nets par
- * dessus (`atop`). La goutte de retour y fait un pont avec l'épaule de l'agent ; le fil de la goutte de
- * confirmation est un cou liquide. Puis les reflets et le signe ↺, au-dessus du gluant.
- */
-export function drawAgentMatter(
-  canvas: SkCanvas,
-  pose: AgentPose,
-  drops: AgentDropsFrame,
-  colors: readonly string[],
-  positions: readonly number[],
-  ink: string,
-  clock: number,
-) {
-  "worklet";
-  const paint = Skia.Paint();
-  paint.setAntiAlias(true);
-  const goo = Skia.Paint();
-  goo.setImageFilter(gooFilter);
-  canvas.saveLayer();
-  canvas.saveLayer(goo);
-  drawShapes(canvas, pose, drops, colors, positions, clock, paint);
-  canvas.restore();
-  paint.setBlendMode(BlendMode.SrcATop);
-  drawShapes(canvas, pose, drops, colors, positions, clock, paint);
-  canvas.restore();
-  drawDropTops(canvas, pose, drops, ink, clock);
 }
 
 /** Au-dessus du gluant : les reflets des gouttes et le signe ↺. */
@@ -275,6 +214,54 @@ export function drawDropTops(
     );
     canvas.restore();
   }
+}
+
+/**
+ * L'agent et ses gouttes dans un même gluant (maquette 01, D-091) : flou puis seuil, redessinés nets par dessus
+ * (`atop`). La goutte de retour y fait un pont avec l'épaule de l'agent. Puis les reflets et le signe ↺, au-dessus
+ * du gluant.
+ */
+export function drawAgentMatter(
+  canvas: SkCanvas,
+  pose: AgentPose,
+  drops: AgentDropsFrame,
+  colors: readonly string[],
+  positions: readonly number[],
+  ink: string,
+  clock: number,
+) {
+  "worklet";
+  const paint = Skia.Paint();
+  paint.setAntiAlias(true);
+  const goo = Skia.Paint();
+  goo.setImageFilter(gooFilter);
+  canvas.saveLayer();
+  canvas.saveLayer(goo);
+  drawShapes(canvas, pose, drops, colors, positions, clock, paint);
+  canvas.restore();
+  paint.setBlendMode(BlendMode.SrcATop);
+  drawShapes(canvas, pose, drops, colors, positions, clock, paint);
+  canvas.restore();
+  drawDropTops(canvas, pose, drops, ink, clock);
+}
+
+/**
+ * Le voile (D-093) : pendant la saisie, la réflexion, une question ou une confirmation, le fond se brunit ; seuls
+ * l'agent, ses gouttes et la phrase restent clairs (l'agent est redessiné par-dessus).
+ */
+export function drawVeil(
+  canvas: SkCanvas,
+  color: string,
+  amount: number,
+  top: number,
+  height: number,
+) {
+  "worklet";
+  if (amount <= 0) return;
+  const paint = Skia.Paint();
+  paint.setColor(Skia.Color(color));
+  paint.setAlphaf(paint.getAlphaf() * Math.min(1, amount));
+  canvas.drawRect(Skia.XYWHRect(0, -top, FRAME_WIDTH, height + top * 2), paint);
 }
 
 /** Des gouttes à dessiner ? Sinon l'agent reste dans son dessin simple, sans calque gluant (moins de chauffe). */

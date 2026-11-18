@@ -139,6 +139,7 @@ export function FieldCanvas({
         seed: seedLook,
         goo,
         drops: readDrops(agentMatter),
+        veil: agentMatter.veil.value,
       });
     }
     return recorder.finishRecordingAsPicture();

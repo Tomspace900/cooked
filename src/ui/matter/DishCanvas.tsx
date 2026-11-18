@@ -32,7 +32,12 @@ import {
 } from "@/design/tokens";
 import type { StageBlob } from "@/engine/physics/dishStage";
 import type { DishStageController } from "@/engine/useDishStage";
-import { drawDropShapes, drawDropTops } from "./agentMatter";
+import {
+  drawAgentMatter,
+  drawDropShapes,
+  drawDropTops,
+  drawVeil,
+} from "./agentMatter";
 import { AGENT, agentPose } from "./agentPose";
 import { hexAlpha, rgba } from "./color";
 import { blobPose } from "./dishPose";
@@ -293,6 +298,32 @@ export function DishCanvas({
     drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, dropsAtop);
     canvas.restore();
     drawDropTops(canvas, agentNow, drops, th.agentInk, t);
+    // Le voile (D-093) : le fond se brunit, l'agent et ses gouttes sont redessinés clairs par-dessus.
+    const veil = agentMatter.veil.value;
+    if (veil > 0) {
+      drawVeil(canvas, th.scrim, veil, top, s.height);
+      drawAgentMatter(
+        canvas,
+        agentNow,
+        drops,
+        th.agent.colors,
+        th.agent.positions,
+        th.agentInk,
+        t,
+      );
+      if (agentNow.eddies.length) {
+        canvas.save();
+        canvas.clipRRect(Skia.RRectXY(oval, rx, ry), ClipOp.Intersect, true);
+        const glow = Skia.Paint();
+        glow.setColor(Skia.Color(MATTER.white));
+        glow.setMaskFilter(eddyBlur);
+        agentNow.eddies.forEach((e) => {
+          glow.setAlphaf(e.alpha);
+          canvas.drawCircle(e.x, e.y, e.r, glow);
+        });
+        canvas.restore();
+      }
+    }
     if (agentNow.eddies.length) {
       canvas.save();
       canvas.clipRRect(Skia.RRectXY(oval, rx, ry), ClipOp.Intersect, true);

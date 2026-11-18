@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Keyboard, Pressable, StyleSheet, View } from "react-native";
-import Animated, { FadeIn, FadeOut } from "react-native-reanimated";
+import Animated, { FadeIn, FadeOut, withTiming } from "react-native-reanimated";
 import {
   AGENT_DROPS,
   FONTS,
@@ -15,7 +15,6 @@ import { AgentInput } from "./AgentInput";
 import { ConfirmDrop } from "./ConfirmDrop";
 import type { AgentMatter } from "./matter/useAgentMatter";
 import { agentEdgeY, UndoDrop } from "./UndoDrop";
-import { Veil } from "./Veil";
 
 /** Ce que la couche montre de l'agent ; le mode et les gouttes viennent de sa session (`features/agent`). */
 export type AgentLayerState = {
@@ -116,6 +115,14 @@ export function AgentLayer({
   const answers = answerDrops(state.options, theme, labels.answer);
   const agentTop = originY + agentEdgeY(195, frameHeight) * k;
 
+  // Le fond se brunit tant que l'agent est ouvert ; la toile le dessine sous l'agent (D-093).
+  useEffect(() => {
+    const target = state.mode === "idle" ? 0 : 1;
+    matter.veil.value = calm
+      ? target
+      : withTiming(target, { duration: MOTION.dur.text });
+  }, [state.mode, calm, matter]);
+
   // Une phrase part au modèle : le clavier se baisse, pour voir la réflexion et l'effet (D-093).
   useEffect(() => {
     if (state.mode === "thinking" || state.mode === "asking")
@@ -126,8 +133,13 @@ export function AgentLayer({
 
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
-      {state.mode === "composing" ? (
-        <Veil theme={theme} onPress={onClose} />
+      {state.mode === "composing" || state.mode === "thinking" ? (
+        // Toucher le voile ferme la saisie ; pendant la réflexion, il ne fait rien (pas d'interruption, D-093).
+        <Pressable
+          style={StyleSheet.absoluteFill}
+          importantForAccessibility="no"
+          onPress={state.mode === "composing" ? onClose : undefined}
+        />
       ) : null}
 
       {waiting ? (
@@ -212,6 +224,7 @@ export function AgentLayer({
           frameHeight={frameHeight}
           originY={originY}
           matter={matter}
+          calm={calm}
           label={state.confirm.label}
           color={state.confirm.color}
           bornAt={state.confirm.bornAt}

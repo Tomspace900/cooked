@@ -2,9 +2,12 @@ import { useEffect } from "react";
 import { Text } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
+  useSharedValue,
   withDecay,
+  withRepeat,
   withSequence,
   withSpring,
   withTiming,
@@ -28,6 +31,7 @@ type Props = {
   frameHeight: number;
   originY: number;
   matter: AgentMatter;
+  calm: boolean;
   /** Ce que la goutte supprimera : son nom et sa couleur (celle du produit, ou l'aura du plat). */
   label: string;
   color: string;
@@ -49,12 +53,14 @@ const BORN_EASE = Easing.out(Easing.back(1.6));
 const BURST = 1.3;
 /** Une goutte jetée file avec sa vitesse, freinée comme une bulle lancée. */
 const FLY_DECELERATION = 0.985;
+/** Elle flotte doucement à sa place, comme les gouttes du plat. */
+const FLOAT = { height: 3, half: { duration: MOTION.loops.seed / 2 } } as const;
 
 /**
- * La goutte de confirmation (D-081 revu, D-094, maquette 02) : dessinée avec son fil de perles dans le gluant de
- * l'agent par la toile de l'écran ; ce composant en tient la position (`matter.confirm`), la zone tactile et le
- * nom. Toucher ou jeter = supprimer (le fil casse) ; maintenir = dire ce qu'elle fera ; la ramener sur l'agent =
- * garder. Toucher en dehors ou toucher l'agent se lit dans `AgentLayer`.
+ * La goutte de confirmation (D-081 revu, D-094) : une bulle qui flotte au-dessus de l'agent, sans fil (Thomas,
+ * 2026-11-18), dessinée dans son gluant par la toile de l'écran ; ce composant en tient la position
+ * (`matter.confirm`), la zone tactile et le nom. Toucher ou jeter = supprimer ; maintenir = dire ce qu'elle fera ;
+ * la ramener sur l'agent = garder. Toucher en dehors ou toucher l'agent se lit dans `AgentLayer`.
  */
 export function ConfirmDrop({
   theme,
@@ -62,6 +68,7 @@ export function ConfirmDrop({
   frameHeight,
   originY,
   matter,
+  calm,
   label,
   color,
   bornAt,
@@ -72,29 +79,43 @@ export function ConfirmDrop({
 }: Props) {
   const th = THEMES[theme];
   const k = scale;
-  const { x, y, s, broken } = matter.confirm;
+  const { x, y, s } = matter.confirm;
+  /** Une fois lâchée par un geste (jetée, éclatée, ramenée), elle ne rentre plus seule dans l'agent. */
+  const gone = useSharedValue(0);
   const top = agentEdgeY(AGENT.x, frameHeight);
   const homeY = top - DROP.above;
 
-  // Elle sort de l'agent, tenue par son fil, et monte à sa place.
+  // Elle sort de l'agent et monte flotter à sa place, comme une bulle (sans fil, Thomas, 2026-11-18).
   useEffect(() => {
     matter.confirm.color.value = color;
-    broken.value = 0;
+    gone.value = 0;
     x.value = AGENT.x;
     y.value = top + 12;
     s.value = 0.25;
     const born = { duration: MOTION.dur.agent / 2, easing: BORN_EASE };
-    y.value = withTiming(homeY, born);
-    s.value = withTiming(1, born);
+    y.value = calm
+      ? homeY
+      : withSequence(
+          withTiming(homeY, born),
+          withRepeat(
+            withSequence(
+              withTiming(homeY - FLOAT.height, FLOAT.half),
+              withTiming(homeY + FLOAT.height, FLOAT.half),
+            ),
+            -1,
+            true,
+          ),
+        );
+    s.value = calm ? 1 : withTiming(1, born);
     return () => {
       // Gardée sans geste (toucher dehors, l'agent, fermer) : elle rentre dans l'agent.
-      if (broken.value === 0) {
+      if (gone.value === 0) {
         x.value = withTiming(AGENT.x, { duration: MOTION.dur.text });
         y.value = withTiming(top + 30, { duration: MOTION.dur.text });
       }
       s.value = withTiming(0, { duration: MOTION.dur.text });
     };
-  }, [matter, color, top, homeY, x, y, s, broken]);
+  }, [matter, color, top, homeY, x, y, s, gone, calm]);
 
   const inert = () => Date.now() - bornAt < MOTION.dur.confirmInert;
 
@@ -102,7 +123,7 @@ export function ConfirmDrop({
     .runOnJS(true)
     .onEnd(() => {
       if (inert()) return;
-      broken.value = withTiming(1, { duration: MOTION.dur.text / 2 });
+      gone.value = 1;
       s.value = withSequence(
         withTiming(BURST, { duration: MOTION.dur.text / 2 }),
         withTiming(0, { duration: MOTION.dur.text / 2 }),
@@ -116,6 +137,9 @@ export function ConfirmDrop({
       if (!inert()) onDetails();
     });
   const pan = Gesture.Pan()
+    .onStart(() => {
+      cancelAnimation(y);
+    })
     .onUpdate((e) => {
       x.value = AGENT.x + e.translationX / k;
       y.value = homeY + e.translationY / k;
@@ -131,7 +155,7 @@ export function ConfirmDrop({
         return;
       }
       if (speed > DROP.throwSpeed || dist > DROP.throwDistance) {
-        broken.value = withTiming(1, { duration: MOTION.dur.text / 2 });
+        gone.value = 1;
         x.value = withDecay({
           velocity: e.velocityX / k,
           deceleration: FLY_DECELERATION,

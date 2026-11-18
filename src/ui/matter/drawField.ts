@@ -23,7 +23,12 @@ import {
   isUrgent,
   takenScale,
 } from "@/engine/physics/field";
-import { type AgentDropsFrame, drawAgentMatter, hasDrops } from "./agentMatter";
+import {
+  type AgentDropsFrame,
+  drawAgentMatter,
+  drawVeil,
+  hasDrops,
+} from "./agentMatter";
 import { AGENT, type AgentPose, agentPose } from "./agentPose";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 import { type BubbleStyle, bubbleStyle, type MatterKit } from "./matterKit";
@@ -77,6 +82,8 @@ export type FieldScene = {
   goo: boolean;
   /** Les gouttes de l'agent (retour, confirmation), dessinées dans son gluant. */
   drops: AgentDropsFrame;
+  /** Le voile du fond quand l'agent est ouvert (0..1, D-093) : l'agent reste clair par-dessus. */
+  veil: number;
 };
 
 const TAU = Math.PI * 2;
@@ -792,6 +799,13 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
   drawBand(canvas, scene);
   if (scene.seed)
     drawNavSeed(canvas, field.seed, scene.seed, scene.clock, scene.calm);
+  drawVeil(
+    canvas,
+    THEMES[scene.theme].scrim,
+    scene.veil,
+    scene.top,
+    scene.height,
+  );
   drawAgent(canvas, scene);
   if (lifted.length) {
     canvas.save();
