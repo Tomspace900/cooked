@@ -347,6 +347,8 @@ function FieldScreen({
         writer.update(clientId, { removedAt: now });
         if (current)
           known.current.set(clientId, { ...current, removedAt: now });
+        // Il quitte aussi les ajouts de l'écran : sinon il restait « déjà sur ta liste ».
+        setAdded((prev) => prev.filter((item) => item.clientId !== clientId));
         controller.applyFromAgent(bubbleKeyOf(clientId), null);
         return;
       }

@@ -92,6 +92,11 @@ export const actionSchema = z.discriminatedUnion("type", [
     shelfLifeDays: z.number().nullable(),
     nameFr: z.string().nullable(),
     nameEn: z.string().nullable(),
+    shortFr: z
+      .string()
+      .nullable()
+      .describe("Short name on its bubble when the name changes and is long"),
+    shortEn: z.string().nullable(),
     staple: z.boolean().nullable(),
   }),
   z.object({

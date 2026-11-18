@@ -386,7 +386,9 @@ export function useField(
       p.downAt = Date.now();
       p.samples = [{ x, y, t: p.downAt }];
       p.baseOffset = f.offset;
-      if (f.seed.open) {
+      // Portail ouvert, ou agent ouvert : la matière derrière le voile ne répond plus (D-093) ; la couche de
+      // l'agent lit les touches (dehors, l'agent).
+      if (f.seed.open || f.agent.open) {
         p.mode = "none";
         return;
       }

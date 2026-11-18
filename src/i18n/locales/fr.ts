@@ -271,6 +271,7 @@ export const fr = {
   "agent.say.placed": "{short} → {place}.",
   "agent.say.keeps": "{short} : se garde {days} j.",
   "agent.say.refused": "« {short} » sert dans {recipes} : je le garde.",
+  "agent.say.renamed": "Renommé : {name}.",
   "agent.say.undone": "Annulé.",
   "agent.say.kept": "Je garde « {short} ».",
   "agent.say.keptRecipe": "Je garde la recette « {title} ».",

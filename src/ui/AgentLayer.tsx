@@ -141,7 +141,10 @@ export function AgentLayer({
         <Pressable
           style={StyleSheet.absoluteFill}
           importantForAccessibility="no"
-          onPress={state.mode === "composing" ? onClose : undefined}
+          onPress={(e) => {
+            if (state.mode === "composing" && e.nativeEvent.pageY <= agentTop)
+              onClose();
+          }}
         />
       ) : null}
 

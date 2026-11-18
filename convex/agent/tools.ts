@@ -132,6 +132,37 @@ export function productFromDraft(
   };
 }
 
+/**
+ * Un produit renommé (D-083) : son nom, et le nom court de sa bulle. Un nom court ancien ne survit pas à un
+ * renommage : sans nom court donné, la bulle prend le nouveau nom (« Avoine » restait sur le lait d'avoine).
+ */
+export function renamed(
+  product: Pick<Doc<"products">, "name" | "short">,
+  change: {
+    nameFr: string | null;
+    nameEn: string | null;
+    shortFr: string | null;
+    shortEn: string | null;
+  },
+): Partial<Pick<Doc<"products">, "name" | "short">> {
+  const touched =
+    change.nameFr !== null ||
+    change.nameEn !== null ||
+    change.shortFr !== null ||
+    change.shortEn !== null;
+  if (!touched) return {};
+  const name = {
+    fr: change.nameFr ?? product.name.fr,
+    en: change.nameEn ?? product.name.en,
+  };
+  const shortOf = (locale: "fr" | "en") =>
+    (locale === "fr" ? change.shortFr : change.shortEn) ??
+    ((locale === "fr" ? change.nameFr : change.nameEn) !== null
+      ? name[locale]
+      : (product.short?.[locale] ?? name[locale]));
+  return { name, short: { fr: shortOf("fr"), en: shortOf("en") } };
+}
+
 /** Les problèmes d'une réponse, au-delà du schéma : de quoi demander au modèle un nouvel essai (D-078). */
 export function draftProblems(actions: readonly AgentAction[]): string[] {
   return actions.flatMap((action) => {
@@ -240,14 +271,7 @@ export const execute = internalMutation({
                     ? {}
                     : { shelfLifeDays: action.shelfLifeDays }),
                   ...(action.staple === null ? {} : { staple: action.staple }),
-                  ...(action.nameFr === null && action.nameEn === null
-                    ? {}
-                    : {
-                        name: {
-                          fr: action.nameFr ?? product.name.fr,
-                          en: action.nameEn ?? product.name.en,
-                        },
-                      }),
+                  ...renamed(product, action),
                 };
           if (Object.keys(patch).length) {
             log.note("products", product.key, strip(product));
@@ -261,6 +285,7 @@ export const execute = internalMutation({
               place: "place" in patch ? (patch.place ?? null) : null,
               shelfLifeDays:
                 "shelfLifeDays" in patch ? (patch.shelfLifeDays ?? null) : null,
+              name: "name" in patch ? (patch.name ?? null) : null,
             });
           }
         }

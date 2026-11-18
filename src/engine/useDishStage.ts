@@ -55,6 +55,8 @@ export type DishStageController = {
   openSeed: () => void;
   /** De retour sur le plat : les gestes reprennent. */
   unlock: () => void;
+  /** L'agent est ouvert : le plat derrière le voile ne répond plus (D-093). */
+  setAgentOpen: (open: boolean) => void;
 };
 
 const SETTLE_GRACE_MS = 1000;
@@ -229,6 +231,16 @@ export function useDishStage(
     });
   }, [stage, wake]);
 
+  const setAgentOpen = useCallback(
+    (open: boolean) => {
+      scheduleOnUI(() => {
+        "worklet";
+        stage.value.agentOpen = open;
+      });
+    },
+    [stage],
+  );
+
   return {
     stage,
     frame,
@@ -240,5 +252,6 @@ export function useDishStage(
     absorb,
     openSeed,
     unlock,
+    setAgentOpen,
   };
 }

@@ -10,7 +10,7 @@ import {
   undoStep,
 } from "../plan";
 import type { AgentAction } from "../schemas";
-import { draftProblems, productFromDraft } from "../tools";
+import { draftProblems, productFromDraft, renamed } from "../tools";
 
 // Mercredi 18 novembre 2026, midi à Paris.
 const NOW = Date.UTC(2026, 10, 18, 11);
@@ -289,5 +289,28 @@ describe("undo (D-082)", () => {
       { op: "insert", doc: { ...before, updatedAt: NOW } },
       { op: "insert", doc: { key: "kiwi", updatedAt: NOW } },
     ]);
+  });
+});
+
+describe("renaming a product (D-083)", () => {
+  const oat = {
+    name: { fr: "Lait d'avoine", en: "Oat milk" },
+    short: { fr: "Avoine", en: "Oat milk" },
+  };
+  const none = { nameFr: null, nameEn: null, shortFr: null, shortEn: null };
+
+  it("gives the bubble the new name when no short name comes with it", () => {
+    expect(renamed(oat, { ...none, nameFr: "Boisson d'avoine" })).toEqual({
+      name: { fr: "Boisson d'avoine", en: "Oat milk" },
+      short: { fr: "Boisson d'avoine", en: "Oat milk" },
+    });
+  });
+
+  it("keeps a short name given with the new name, and changes nothing otherwise", () => {
+    expect([
+      renamed(oat, { ...none, nameFr: "Lait d'avoine bio", shortFr: "Avoine" })
+        .short,
+      renamed(oat, none),
+    ]).toEqual([{ fr: "Avoine", en: "Oat milk" }, {}]);
   });
 });

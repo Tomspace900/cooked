@@ -45,6 +45,8 @@ export type Effect =
       product: string;
       place: string | null;
       shelfLifeDays: number | null;
+      /** Renommé : son nouveau nom, dans les deux langues. */
+      name: { fr: string; en: string } | null;
     };
 
 export type PlanContext = {

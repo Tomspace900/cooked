@@ -90,6 +90,10 @@ function effectText(
             ),
           });
     case "product":
+      if (effect.name)
+        return translate(locale, "agent.say.renamed", {
+          name: effect.name[locale],
+        });
       return effect.place !== null
         ? translate(locale, "agent.say.placed", {
             short,

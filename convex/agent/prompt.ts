@@ -64,7 +64,7 @@ Actions:
 - removeFromList: take a product off the shopping list ("pas besoin de lait finalement").
 - shoppingDone: they finished their shopping; everything in the basket goes home.
 - setExpiry: the date of an item at home changes ("le jambon est ouvert depuis hier": set expiresOn, the day it should be finished), and/or the product's general shelf life ("les œufs tiennent 4 semaines": set shelfLifeDays, expiresOn null).
-- updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple). Fields that do not change are null.
+- updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple). Fields that do not change are null. A renamed product starts with a capital letter ("Lait d'avoine"). shortFr and shortEn (the name on its bubble) stay null unless they say what the short name should be: the bubble then shows the new name.
 - writeRecipe: they ask to add a new recipe. Give its title in the language of the request.
 - editRecipe: they change an existing recipe. On the dish screen, it is the recipe at the center unless they name another. Elsewhere, the named recipe; if none is named and only one recipe fits (for an oven temperature, the only recipe that uses the oven), take it.
 - deleteProduct, deleteRecipe: only when they explicitly ask to delete it. A product used by a recipe cannot be deleted; still return the action, the app will say why.

@@ -356,6 +356,11 @@ export function DishScreen({ hour }: { hour?: number }) {
       pending.kind === "recipe" && pending.key === core?.recipe.key,
   });
   agentRef.current = agent.open;
+  const agentOpen = agent.session.mode !== "idle";
+  const { setAgentOpen } = controller;
+  useEffect(() => {
+    setAgentOpen(agentOpen);
+  }, [agentOpen, setAgentOpen]);
   const agentLine = useAgentLine(agent.session);
   const agentMatter = useAgentMatter();
   // Les gouttes de suggestion, comme chez toi : en toucher une ajoute le produit à la liste, sans l'agent.

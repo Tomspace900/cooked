@@ -268,6 +268,7 @@ export const en: Record<MessageKey, string> = {
   "agent.say.placed": "{short} → {place}.",
   "agent.say.keeps": "{short}: keeps {days} d.",
   "agent.say.refused": "“{short}” is used in {recipes}: I’m keeping it.",
+  "agent.say.renamed": "Renamed: {name}.",
   "agent.say.undone": "Undone.",
   "agent.say.kept": "I’m keeping “{short}”.",
   "agent.say.keptRecipe": "I’m keeping the recipe “{title}”.",
