@@ -2,7 +2,11 @@ import { ConvexError, v } from "convex/values";
 import { shelfDaysOf } from "../../src/features/fridge/logic/shelfLife";
 import { validateProduct } from "../../src/features/fridge/logic/validateProduct";
 import type { Doc, Id } from "../_generated/dataModel";
-import { internalMutation, type MutationCtx } from "../_generated/server";
+import {
+  internalMutation,
+  internalQuery,
+  type MutationCtx,
+} from "../_generated/server";
 import { MAX_ROWS } from "../demo";
 import {
   type Change,
@@ -504,4 +508,112 @@ export async function undoAction(
 export const pendingValidator = v.object({
   kind: pendingKind,
   key: v.string(),
+});
+
+/**
+ * Enregistre une recette écrite ou corrigée par l'agent (D-085), avec les produits qui lui manquaient, dans le
+ * journal de la goutte de retour (D-082). Écrire : une clé neuve (suffixée si elle existe déjà) ; corriger : la
+ * recette de même clé est remplacée, sa date de cuisine gardée.
+ */
+export const saveRecipe = internalMutation({
+  args: {
+    userId: v.id("users"),
+    kind: v.union(v.literal("write"), v.literal("edit")),
+    /** Validés par zod et `validateRecipe` dans l'action `agent:recipe` (D-078). */
+    recipe: v.any(),
+    newProducts: v.array(v.any()),
+  },
+  handler: async (
+    ctx,
+    { userId, kind, recipe, newProducts },
+  ): Promise<{
+    actionId: Id<"agentActions">;
+    key: string;
+    added: string[];
+  }> => {
+    const now = Date.now();
+    const log = journal();
+    let added: string[] = [];
+    await Promise.all(
+      (newProducts as ProductDraft[]).map(async (draft) => {
+        if (await productByKey(ctx, draft.key)) return;
+        log.note("products", draft.key, null);
+        await ctx.db.insert("products", {
+          ...productFromDraft(draft),
+          updatedAt: now,
+        });
+      }),
+    );
+    const fields = recipe as Omit<
+      Doc<"recipes">,
+      "_id" | "_creationTime" | "userId" | "lastCookedAt" | "updatedAt"
+    >;
+    const existing = await recipeByKey(ctx, userId, fields.key);
+    if (kind === "edit" && existing) {
+      // Les ingrédients secondaires ajoutés : le plat les montre en goutte un moment (D-096).
+      added = fields.ingredients
+        .filter(
+          (i) =>
+            !i.main &&
+            !existing.ingredients.some(
+              (old) => old.catalogKey === i.catalogKey,
+            ),
+        )
+        .map((i) => i.catalogKey);
+      log.note("recipes", existing.key, strip(existing));
+      await ctx.db.replace("recipes", existing._id, {
+        ...fields,
+        userId,
+        ...(existing.lastCookedAt === undefined
+          ? {}
+          : { lastCookedAt: existing.lastCookedAt }),
+        updatedAt: now,
+      });
+    } else {
+      let key = fields.key;
+      let n = 2;
+      while (await recipeByKey(ctx, userId, key)) key = `${fields.key}${n++}`;
+      log.note("recipes", key, null);
+      await ctx.db.insert("recipes", {
+        ...fields,
+        key,
+        userId,
+        updatedAt: now,
+      });
+      fields.key = key;
+    }
+    const actionId = await ctx.db.insert("agentActions", {
+      userId,
+      at: now,
+      changes: log.changes,
+      pending: [],
+      undone: false,
+    });
+    return { actionId, key: fields.key, added };
+  },
+});
+
+/** La recette à corriger et les clés connues, pour l'écriture d'une recette. */
+export const recipeContext = internalQuery({
+  args: { userId: v.id("users"), key: v.union(v.string(), v.null()) },
+  handler: async (ctx, { userId, key }) => {
+    const recipe = key
+      ? await ctx.db
+          .query("recipes")
+          .withIndex("by_userId_and_key", (q) =>
+            q.eq("userId", userId).eq("key", key),
+          )
+          .unique()
+      : null;
+    if (!recipe) return { recipe: null };
+    const {
+      _id,
+      _creationTime,
+      userId: _u,
+      lastCookedAt,
+      updatedAt,
+      ...fields
+    } = recipe;
+    return { recipe: fields };
+  },
 });

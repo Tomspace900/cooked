@@ -14,6 +14,7 @@ import type * as agent_cost from "../agent/cost.js";
 import type * as agent_gemini from "../agent/gemini.js";
 import type * as agent_plan from "../agent/plan.js";
 import type * as agent_prompt from "../agent/prompt.js";
+import type * as agent_recipe from "../agent/recipe.js";
 import type * as agent_retry from "../agent/retry.js";
 import type * as agent_schemas from "../agent/schemas.js";
 import type * as agent_tools from "../agent/tools.js";
@@ -39,6 +40,7 @@ declare const fullApi: ApiFromModules<{
   "agent/gemini": typeof agent_gemini;
   "agent/plan": typeof agent_plan;
   "agent/prompt": typeof agent_prompt;
+  "agent/recipe": typeof agent_recipe;
   "agent/retry": typeof agent_retry;
   "agent/schemas": typeof agent_schemas;
   "agent/tools": typeof agent_tools;

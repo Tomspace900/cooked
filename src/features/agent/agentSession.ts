@@ -59,6 +59,13 @@ export type AgentSession = {
   thread: Thread;
   undo: UndoDrop | null;
   confirm: Confirmation | null;
+  /**
+   * Une recette que l'agent vient d'écrire ou de corriger : le portail ramène au plat, qui la met au centre
+   * (D-085), puis l'efface.
+   */
+  showRecipe: string | null;
+  /** Les ingrédients secondaires qu'une correction vient d'ajouter, montrés en goutte 10 s (D-096). */
+  addedIngredients: { recipe: string; keys: string[]; until: number } | null;
 };
 
 const INITIAL: AgentSession = {
@@ -69,6 +76,8 @@ const INITIAL: AgentSession = {
   thread: EMPTY_THREAD,
   undo: null,
   confirm: null,
+  showRecipe: null,
+  addedIngredients: null,
 };
 
 let session: AgentSession = INITIAL;
@@ -148,4 +157,9 @@ export function freshUndo(target: UndoTarget): UndoDrop {
 /** Un geste parle au bandeau : la dernière ligne de l'agent s'efface (une chose à la fois, D-073). */
 export function quietAgent() {
   if (session.band) update((s) => ({ ...s, band: null }));
+}
+
+/** Le plat a mis la recette au centre : la demande s'efface. */
+export function recipeShown() {
+  if (session.showRecipe) update((s) => ({ ...s, showRecipe: null }));
 }

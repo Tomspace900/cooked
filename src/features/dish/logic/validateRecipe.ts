@@ -1,4 +1,13 @@
-import type { RecipeInput } from "@/data/recipes";
+import type { Doc } from "../../../../convex/_generated/dataModel";
+
+/**
+ * Exception d'architecture : importé par l'agent dans Convex (écriture de recettes, D-085), ce module n'importe
+ * que des types, par chemin relatif (le bundler de Convex ne connaît pas l'alias `@/`).
+ */
+type RecipeInput = Omit<
+  Doc<"recipes">,
+  "_id" | "_creationTime" | "userId" | "lastCookedAt" | "updatedAt"
+>;
 
 /**
  * Validation d'une recette avant import (D-052, D-054, D-064), au-delà des types que Convex vérifie déjà : ce
@@ -20,6 +29,7 @@ const VISUALS = [
   "board",
   "bowl",
   "plate",
+  "mixer",
 ];
 const MAX_MEALS = 12;
 const EM_DASH = "—";

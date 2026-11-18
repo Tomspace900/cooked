@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { Keyboard } from "react-native";
 import {
+  type AgentAction,
   type AskResult,
   type Pending,
   type Touched,
@@ -8,9 +9,10 @@ import {
   useOnline,
 } from "@/data/agent";
 import type { Product } from "@/data/products";
-import type { PlaceId } from "@/design/tokens";
+import { MOTION, type PlaceId } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
-import type { Locale } from "@/i18n/translate";
+import { recipeLine } from "@/features/dish/logic/recipeFacts";
+import { type Locale, translate } from "@/i18n/translate";
 import {
   type AgentNames,
   type BandLine,
@@ -230,6 +232,87 @@ export function useAgent(screen: AgentScreen) {
     [screen, keep],
   );
 
+  /**
+   * Le second temps d'une recette (D-085, D-088) : l'agent continue de réfléchir ; pour une recette à écrire, le
+   * bandeau dit laquelle (une correction se tait, D-093). Puis la recette dite au bandeau, la goutte de retour, et
+   * le plat qui la montre au centre.
+   */
+  const writeRecipe = useCallback(
+    async (
+      text: string,
+      task: Extract<AgentAction, { type: "writeRecipe" | "editRecipe" }>,
+      result: Extract<AskResult, { ok: true }>,
+    ) => {
+      screen.showItems(result.items);
+      const now = Date.now();
+      update((s) => ({
+        ...s,
+        band:
+          task.type === "writeRecipe"
+            ? said_(
+                {
+                  text: translate(locale, "agent.say.writing", {
+                    title: task.title,
+                  }),
+                  error: false,
+                },
+                now,
+              )
+            : null,
+      }));
+      const written = await server.recipe(
+        task.type === "writeRecipe"
+          ? {
+              kind: "write",
+              request: `${task.title}. ${task.request}`,
+              key: null,
+              locale,
+            }
+          : { kind: "edit", request: task.change, key: task.recipe, locale },
+      );
+      const done = Date.now();
+      if (!written.ok) {
+        haptic("stop");
+        update((s) => ({
+          ...s,
+          mode: "composing",
+          sentence: null,
+          draft: text, // la demande revient dans le champ (D-093)
+          band: said_(
+            errorLine(
+              locale,
+              written.reason === "budget" ? "budget" : "failed",
+              done,
+            ),
+            done,
+          ),
+        }));
+        return;
+      }
+      haptic("answer");
+      update((s) => ({
+        ...s,
+        mode: "idle",
+        sentence: null,
+        thread: EMPTY_THREAD,
+        band: said_(
+          { text: recipeLine(locale, written.recipe), error: false },
+          done,
+        ),
+        undo: freshUndo({ kind: "server", actionId: written.actionId }),
+        showRecipe: written.recipe.key,
+        addedIngredients: written.added.length
+          ? {
+              recipe: written.recipe.key,
+              keys: written.added,
+              until: done + MOTION.dur.undo,
+            }
+          : null,
+      }));
+    },
+    [screen, server, locale],
+  );
+
   const afterResult = useCallback(
     (text: string, result: AskResult) => {
       const now = Date.now();
@@ -242,6 +325,13 @@ export function useAgent(screen: AgentScreen) {
           draft: text, // la phrase refusée revient dans le champ (D-093)
           band: said_(resultLine(locale, result, names, screen.home, now), now),
         }));
+        return;
+      }
+      const recipeTask = result.actions.find(
+        (a) => a.type === "writeRecipe" || a.type === "editRecipe",
+      );
+      if (recipeTask) {
+        void writeRecipe(text, recipeTask, result);
         return;
       }
       haptic("answer");
@@ -297,7 +387,7 @@ export function useAgent(screen: AgentScreen) {
         };
       });
     },
-    [locale, names, screen],
+    [locale, names, screen, writeRecipe],
   );
 
   const submit = useCallback(

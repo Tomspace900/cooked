@@ -3,13 +3,20 @@ import { useMemo, useSyncExternalStore } from "react";
 import { MOTION } from "@/design/tokens";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { AskResult } from "../../convex/agent";
+import type { AskResult, RecipeResult } from "../../convex/agent";
 import type { Effect } from "../../convex/agent/plan";
 import type { AgentAction } from "../../convex/agent/schemas";
 import type { Execution, Touched } from "../../convex/agent/tools";
 import { convex } from "./client";
 
-export type { AgentAction, AskResult, Effect, Execution, Touched };
+export type {
+  AgentAction,
+  AskResult,
+  Effect,
+  Execution,
+  RecipeResult,
+  Touched,
+};
 export type AgentActionId = Id<"agentActions">;
 export type Pending = Execution["pending"][number];
 
@@ -95,6 +102,7 @@ function within<T>(promise: Promise<T>, ms: number): Promise<T> {
 /** Les appels de l'agent : comprendre une phrase, confirmer ou garder une suppression, annuler (D-078 à D-082). */
 export function useAgentServer() {
   const askAction = useAction(api.agent.ask);
+  const recipeAction = useAction(api.agent.recipe);
   const confirm = useMutation(api.agent.confirm);
   const keep = useMutation(api.agent.keep);
   const undo = useMutation(api.agent.undo);
@@ -104,12 +112,21 @@ export function useAgentServer() {
         within(askAction(args), MOTION.dur.agentWait).catch(
           (): AskResult => ({ ok: false, reason: "server" }),
         ),
+      recipe: (args: {
+        kind: "write" | "edit";
+        request: string;
+        key: string | null;
+        locale: "fr" | "en";
+      }): Promise<RecipeResult> =>
+        within(recipeAction(args), MOTION.dur.recipeWait).catch(
+          (): RecipeResult => ({ ok: false, reason: "server" }),
+        ),
       confirm: (actionId: AgentActionId, deletion: Pending) =>
         confirm({ actionId, deletion }),
       keep: (actionId: AgentActionId, deletion: Pending) =>
         keep({ actionId, deletion }),
       undo: (actionId: AgentActionId) => undo({ actionId }),
     }),
-    [askAction, confirm, keep, undo],
+    [askAction, recipeAction, confirm, keep, undo],
   );
 }

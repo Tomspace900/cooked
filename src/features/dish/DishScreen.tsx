@@ -17,7 +17,11 @@ import { DESTINATIONS, FRAME, MOTION, THEMES } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
-import { quietAgent } from "@/features/agent/agentSession";
+import {
+  quietAgent,
+  recipeShown,
+  useAgentSession,
+} from "@/features/agent/agentSession";
 import {
   agentNames,
   layerState,
@@ -119,9 +123,29 @@ export function DishScreen({ hour }: { hour?: number }) {
     [ranked, dealt, chosen, pushed],
   );
   const core = deck[0] ?? null;
+  // Les ingrédients qu'une correction de l'agent vient d'ajouter pendent d'abord au plat, 10 s (D-096).
+  const fresh = useAgentSession().addedIngredients;
+  const [freshTick, setFreshTick] = useState(0);
+  const coreKey = core?.recipe.key;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: relu quand les 10 s passent (freshTick).
+  const freshKeys = useMemo(
+    () =>
+      fresh && coreKey === fresh.recipe && Date.now() < fresh.until
+        ? fresh.keys
+        : [],
+    [fresh, coreKey, freshTick],
+  );
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = setTimeout(
+      () => setFreshTick((n) => n + 1),
+      Math.max(0, fresh.until - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [fresh]);
   const drops = useMemo(
-    () => (core ? hangingDrops(core, items ?? [], now) : []),
-    [core, items, now],
+    () => (core ? hangingDrops(core, items ?? [], now, freshKeys) : []),
+    [core, items, now, freshKeys],
   );
   const moods = useMemo(() => moodChoices(ranked, pushed), [ranked, pushed]);
   const scene = useMemo(
@@ -352,6 +376,14 @@ export function DishScreen({ hour }: { hour?: number }) {
       pending.kind === "recipe" && pending.key === core?.recipe.key,
   });
   agentRef.current = agent.open;
+  // Une recette que l'agent vient d'écrire ou de corriger arrive au centre du plat, dès qu'elle est là (D-085).
+  const showRecipe = agent.session.showRecipe;
+  useEffect(() => {
+    if (!showRecipe) return;
+    if (!ranked.some((fit) => fit.recipe.key === showRecipe)) return;
+    setChosen([showRecipe]);
+    recipeShown();
+  }, [showRecipe, ranked]);
   const agentLine = useAgentLine(agent.session);
   const agentMatter = useAgentMatter();
   // Les gouttes de suggestion, comme chez toi : en toucher une ajoute le produit à la liste, sans l'agent.

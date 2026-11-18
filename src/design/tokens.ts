@@ -286,6 +286,8 @@ export const MOTION = {
      * phrase que le serveur exécuterait ensuite.
      */
     agentWait: 32_000,
+    /** Écrire une recette : le serveur se donne 55 s, l'app attend un peu plus (D-085). */
+    recipeWait: 62_000,
     /** Une goutte de confirmation est inerte juste après sa naissance (D-094). */
     confirmInert: 450,
     /** La marque hors ligne : fondu, et le temps qu'une coupure dure avant de se montrer. */

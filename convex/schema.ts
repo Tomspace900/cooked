@@ -110,6 +110,8 @@ export const visual = v.union(
   v.literal("board"),
   v.literal("bowl"),
   v.literal("plate"),
+  /** Le batteur (D-096) : un équipement qui ne va pas de soi, dit au bandeau. */
+  v.literal("mixer"),
 );
 
 /**
@@ -127,6 +129,8 @@ export const recipeFields = {
   moods: v.array(mood),
   /** Le nombre de repas pour lequel la recette est écrite (D-064) : une quiche, c'est 2 ou 3 repas. */
   meals: v.number(),
+  /** Pas un plat (un dessert, un goûter) : « 4 parts » plutôt que « 4 repas » (D-096). Absent : un plat. */
+  notADish: v.optional(v.boolean()),
   /**
    * Les ingrédients, chacun un produit, avec sa quantité pour `meals` repas (sans quantité : « un peu », le sel).
    * `main` : un ingrédient principal ; ce qui manque au frigo se calcule à partir d'eux (D-048).

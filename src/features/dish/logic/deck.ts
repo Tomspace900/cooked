@@ -235,6 +235,8 @@ export function hangingDrops(
   fit: DishFit,
   items: readonly Item[],
   now: number,
+  /** Des ingrédients secondaires qu'une correction vient d'ajouter : montrés d'abord, un moment (D-096). */
+  added: readonly string[] = [],
 ): HangingDrop[] {
   const presentDrop = (item: Item): HangingDrop => ({
     kind: "present",
@@ -260,7 +262,30 @@ export function hangingDrops(
           (item.state === "buy" || item.state === "taken"),
       ) ?? null,
   }));
-  return [...orange, ...missing, ...calm].slice(0, MAX_DROPS);
+  const fresh: HangingDrop[] = added.map((key) => {
+    const item = items.find(
+      (i) => i.catalogKey === key && isLive(i) && i.state === "have",
+    );
+    if (item) return presentDrop(item);
+    return {
+      kind: "missing",
+      catalogKey: key,
+      listed:
+        items.find(
+          (i) =>
+            i.catalogKey === key &&
+            isLive(i) &&
+            (i.state === "buy" || i.state === "taken"),
+        ) ?? null,
+    };
+  });
+  const shown = new Set(added);
+  return [
+    ...fresh,
+    ...[...orange, ...missing, ...calm].filter(
+      (drop) => !shown.has(drop.catalogKey),
+    ),
+  ].slice(0, MAX_DROPS);
 }
 
 /** Les produits toujours au placard (D-064), qui ne manquent jamais. */

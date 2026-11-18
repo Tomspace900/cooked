@@ -101,6 +101,14 @@ export function systemOf(products: readonly ContextProduct[]): string {
   return `${INSTRUCTIONS}\n\nCatalog (key | French / English | keywords | aisle | home place | staple | shelf life):\n${products.map(productLine).join("\n")}`;
 }
 
+/** Les consignes d'écriture d'une recette (D-085) et le catalogue : la partie stable du second appel. */
+export function recipeSystemOf(
+  instructions: string,
+  products: readonly ContextProduct[],
+): string {
+  return `${instructions}\n\nCatalog (key | French / English | keywords | aisle | home place | staple | shelf life):\n${products.map(productLine).join("\n")}`;
+}
+
 /** Ce qui change d'un appel à l'autre, puis la phrase (texte ou audio). */
 export function partsOf(
   context: AgentContext,

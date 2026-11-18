@@ -557,6 +557,12 @@ function FieldScreen({
   useEffect(() => {
     controller.setAgentOpen(agentOpen);
   }, [agentOpen, controller]);
+  // Une recette écrite ou corrigée par l'agent : le portail part du point et ramène au plat (D-085, D-096).
+  const showRecipe = agent.session.showRecipe;
+  const { openSeed } = controller;
+  useEffect(() => {
+    if (showRecipe) openSeed();
+  }, [showRecipe, openSeed]);
   const agentThinking = agent.session.mode === "thinking";
   useEffect(() => {
     controller.setAgentThinking(agentThinking);

@@ -1,10 +1,18 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
+import { validateRecipe } from "../src/features/dish/logic/validateRecipe";
 import { internal } from "./_generated/api";
+import type { Id } from "./_generated/dataModel";
 import { action, mutation } from "./_generated/server";
 import { budgetOf, isCutOff } from "./agent/cost";
 import { ModelError, structured } from "./agent/gemini";
-import { partsOf, systemOf, todayOf } from "./agent/prompt";
+import { partsOf, recipeSystemOf, systemOf, todayOf } from "./agent/prompt";
+import {
+  RECIPE_INSTRUCTIONS,
+  type RecipeFields,
+  recipeOf,
+  recipeSchema,
+} from "./agent/recipe";
 import { askWithRetry } from "./agent/retry";
 import { type AgentAction, modelSchema, replySchema } from "./agent/schemas";
 import {
@@ -35,6 +43,8 @@ const thread = v.object({
  * l'échec. L'app attend un peu plus longtemps, pour ne jamais lâcher une phrase que le serveur exécuterait ensuite.
  */
 const REPLY_DEADLINE_MS = 25_000;
+/** Écrire une recette prend plus longtemps : le bandeau dit ce que l'agent fait pendant ce temps (D-088). */
+const RECIPE_DEADLINE_MS = 55_000;
 
 /** Ce que l'app reçoit : les actions comprises, ou pourquoi il n'y en a pas (D-092 : ces refus sont des erreurs). */
 export type AskResult =
@@ -171,4 +181,124 @@ export const undo = mutation({
   args: { actionId: v.id("agentActions") },
   handler: async (ctx, { actionId }) =>
     undoAction(ctx, await requireUser(ctx), actionId),
+});
+
+/** Ce que l'app reçoit d'une recette écrite ou corrigée. */
+export type RecipeResult =
+  | {
+      ok: true;
+      actionId: Id<"agentActions">;
+      recipe: RecipeFields;
+      /** Les ingrédients secondaires qu'une correction a ajoutés. */
+      added: string[];
+    }
+  | { ok: false; reason: "budget" | "failed" | "server" };
+
+/**
+ * Le second appel d'une recette (D-085) : après l'intention (`ask` rend `writeRecipe` ou `editRecipe` et le titre
+ * que le bandeau dit), le modèle écrit la recette entière au format D-064. Garde-fous : zod, `validateRecipe` et
+ * `validateProduct` pour les produits qui manquaient, un seul nouvel essai. Puis la recette et ses produits sont
+ * enregistrés dans le journal de la goutte de retour.
+ */
+export const recipe = action({
+  args: {
+    kind: v.union(v.literal("write"), v.literal("edit")),
+    /** Ce qui a été demandé : la recette à écrire, ou la correction. */
+    request: v.string(),
+    /** La recette à corriger. */
+    key: v.union(v.string(), v.null()),
+    locale: v.union(v.literal("fr"), v.literal("en")),
+  },
+  handler: async (ctx, args): Promise<RecipeResult> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("signedOut");
+    const now = Date.now();
+    const spent = await ctx.runQuery(internal.agent.calls.spentThisMonth, {
+      at: now,
+    });
+    if (isCutOff(spent, budgetOf(process.env.AGENT_BUDGET_EUR)))
+      return { ok: false, reason: "budget" };
+    const model = process.env.AGENT_MODEL;
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!model || !apiKey) return { ok: false, reason: "server" };
+
+    const data = await ctx.runQuery(internal.agent.calls.context, { userId });
+    const current = await ctx.runQuery(internal.agent.tools.recipeContext, {
+      userId,
+      key: args.kind === "edit" ? args.key : null,
+    });
+    if (args.kind === "edit" && !current.recipe)
+      return { ok: false, reason: "failed" };
+    const known = new Set(data.products.map((p) => p.key));
+    const text =
+      args.kind === "write"
+        ? `Write this recipe: ${args.request}\nApp language: ${args.locale}.`
+        : `Change this recipe: ${args.request}\nKeep its key, its language and everything that is not asked. The recipe:\n${JSON.stringify(current.recipe)}`;
+    try {
+      const draft = await askWithRetry(
+        structured({ model, apiKey, thinking: "low" }),
+        {
+          system: recipeSystemOf(RECIPE_INSTRUCTIONS, data.products),
+          parts: [{ type: "text", text }],
+          schema: modelSchema(recipeSchema),
+          deadlineAt: now + RECIPE_DEADLINE_MS,
+        },
+        recipeSchema,
+        (value) => {
+          const fields = recipeOf(value);
+          const keys = new Set([
+            ...known,
+            ...value.newProducts.map((p) => p.key),
+          ]);
+          return [
+            ...validateRecipe(fields, keys),
+            ...value.newProducts.flatMap((p) =>
+              draftProblems([{ type: "have", product: p.key, newProduct: p }]),
+            ),
+            ...(args.kind === "edit" && fields.key !== args.key
+              ? [`key must stay ${args.key}`]
+              : []),
+          ];
+        },
+        async ({ result, value, error }) => {
+          await ctx.runMutation(internal.agent.calls.record, {
+            userId,
+            model,
+            purpose: "recipe",
+            intent: value ? args.kind : "",
+            usage: result?.usage ?? {
+              inputTokens: 0,
+              cachedTokens: 0,
+              audioTokens: 0,
+              outputTokens: 0,
+              thoughtTokens: 0,
+            },
+            latencyMs: result?.latencyMs ?? 0,
+            error,
+          });
+        },
+      );
+      if (!draft) return { ok: false, reason: "failed" };
+      const fields = recipeOf(draft);
+      const saved: {
+        actionId: Id<"agentActions">;
+        key: string;
+        added: string[];
+      } = await ctx.runMutation(internal.agent.tools.saveRecipe, {
+        userId,
+        kind: args.kind,
+        recipe: fields,
+        newProducts: draft.newProducts,
+      });
+      return {
+        ok: true,
+        actionId: saved.actionId,
+        recipe: { ...fields, key: saved.key },
+        added: saved.added,
+      };
+    } catch (error) {
+      if (error instanceof ModelError) return { ok: false, reason: "server" };
+      throw error;
+    }
+  },
 });
