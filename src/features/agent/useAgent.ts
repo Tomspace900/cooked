@@ -43,6 +43,7 @@ import {
   said,
 } from "./logic/thread";
 import {
+  audioHeard,
   VOICE_IDLE,
   type VoiceEvent,
   type VoiceState,
@@ -611,7 +612,6 @@ export function useAgent(screen: AgentScreen) {
             update((s) => ({ ...s, mode: "thinking" }));
             return;
           case "cancel":
-          case "silentCancel":
             // Annulée, ou rien d'entendu : rien ne part, le bandeau se tait (D-095).
             haptic("cancel");
             mic.owner = null;
@@ -649,13 +649,24 @@ export function useAgent(screen: AgentScreen) {
     },
     onAudio: (uri) => {
       const mine = mic.owner === micId.current;
-      if (mine && mic.sending && uri) {
+      if (mine && mic.sending) {
         mic.owner = null;
         mic.sending = false;
+        if (!uri) {
+          stopListening("idle");
+          return;
+        }
         const transcript = words.current;
         draftBefore.current = null;
         void voiceDevice.take(uri).then(
-          (data) => submit(transcript, { data, mimeType: "audio/wav" }),
+          (data) => {
+            // Rien d'entendu dans l'enregistrement : rien ne part, aucun appel (D-095).
+            if (!audioHeard(data, atob)) {
+              stopListening("idle");
+              return;
+            }
+            void submit(transcript, { data, mimeType: "audio/wav" });
+          },
           () => {
             say(errorLine(locale, "failed", Date.now()));
             stopListening("idle");
@@ -671,7 +682,10 @@ export function useAgent(screen: AgentScreen) {
       }
     },
     onError: (code) => {
-      if (mic.owner !== micId.current || code === "aborted") return;
+      // Pendant l'envoi, c'est le fichier audio qui décide : la reconnaissance du téléphone, en retard, peut ne
+      // rien avoir compris d'une phrase courte (« no-speech ») que le modèle, lui, entendra.
+      if (mic.owner !== micId.current || code === "aborted" || mic.sending)
+        return;
       mic.owner = null;
       mic.sending = false;
       voiceState.current = VOICE_IDLE;

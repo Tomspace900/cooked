@@ -57,19 +57,19 @@ export type VoiceEffect =
   | "outside"
   | "inside"
   | "send"
-  | "cancel"
-  | "silentCancel";
+  | "cancel";
 
 export const VOICE_IDLE: VoiceState = { kind: "idle" };
 
 type Step = { state: VoiceState; effects: VoiceEffect[] };
 const stay = (state: VoiceState): Step => ({ state, effects: [] });
 
-/** La fin d'une écoute : envoyer ce qui a été dit, ou rien si rien n'a été entendu. */
-const finish = (heard: boolean): Step => ({
-  state: VOICE_IDLE,
-  effects: [heard ? "send" : "silentCancel"],
-});
+/**
+ * La fin d'une écoute : l'enregistrement part. Les mots et les niveaux du téléphone arrivent souvent trop tard
+ * pour savoir si l'on a parlé ; c'est le fichier audio lui-même qui le dit (`audioHeard`) : rien d'entendu, rien
+ * ne part (D-095).
+ */
+const finish = (): Step => ({ state: VOICE_IDLE, effects: ["send"] });
 
 export function voiceStep(
   state: VoiceState,
@@ -118,7 +118,7 @@ export function voiceStep(
         if (!state.heard && event.at - state.downAt < VOICE.holdMs)
           return { state: VOICE_IDLE, effects: ["drop", "write"] };
         return state.inside
-          ? finish(state.heard)
+          ? finish()
           : { state: VOICE_IDLE, effects: ["cancel"] };
       }
       if (
@@ -162,20 +162,65 @@ export function voiceStep(
         if (!state.fingerDown) return stay(state);
         if (!state.inside) return { state: VOICE_IDLE, effects: ["cancel"] };
         if (state.heard && event.at - state.voiceAt >= VOICE.releaseSilenceMs)
-          return finish(true);
+          return finish();
         return stay({ ...state, fingerDown: false, upAt: event.at });
       }
       // Doigt levé : toucher la bulle envoie, toucher en dehors annule.
       if (event.kind === "down" && !state.fingerDown)
         return event.inside
-          ? finish(state.heard)
+          ? finish()
           : { state: VOICE_IDLE, effects: ["cancel"] };
       if (event.kind === "tick" && !state.fingerDown && state.upAt !== null) {
         const quietSince = Math.max(state.voiceAt, state.upAt);
-        if (event.at - quietSince >= VOICE.endSilenceMs)
-          return finish(state.heard);
+        if (event.at - quietSince >= VOICE.endSilenceMs) return finish();
       }
       return stay(state);
     }
   }
+}
+
+/** Un morceau de 100 ms à 16 kHz. */
+const FRAME_SAMPLES = 1600;
+/** Le niveau (RMS, sur 32 768) au-dessus duquel un morceau contient de la voix : le silence d'une pièce est sous 50, une voix à un mètre du Pixel vers 300 (mesuré le 2026-11-19). */
+const SPEECH_RMS = 200;
+/** Au moins ce nombre de morceaux parlés : un claquement ne compte pas. */
+const SPEECH_FRAMES = 3;
+const WAV_HEADER = 44;
+
+/**
+ * Le niveau (RMS) de chaque morceau de 100 ms d'un enregistrement WAV (PCM 16 bits, mono, 16 kHz). `decode`
+ * transforme le base64 en octets (`atob` sur le téléphone).
+ */
+export function audioLevels(
+  base64: string,
+  decode: (data: string) => string,
+): number[] {
+  const bytes = decode(base64);
+  const samples = Math.floor((bytes.length - WAV_HEADER) / 2);
+  const frames = Math.floor(samples / FRAME_SAMPLES);
+  const sample = (i: number) => {
+    const at = WAV_HEADER + i * 2;
+    const value = bytes.charCodeAt(at) | (bytes.charCodeAt(at + 1) << 8);
+    return value >= 0x8000 ? value - 0x10000 : value;
+  };
+  // Exception au style : une boucle `for` sur les échantillons, des centaines de milliers pour une phrase.
+  return Array.from({ length: frames }, (_, f) => {
+    let sum = 0;
+    for (let i = 0; i < FRAME_SAMPLES; i += 4) {
+      const v = sample(f * FRAME_SAMPLES + i);
+      sum += v * v;
+    }
+    return Math.sqrt(sum / (FRAME_SAMPLES / 4));
+  });
+}
+
+/** L'enregistrement contient-il de la voix ? Fonction pure, testée en Jest. */
+export function audioHeard(
+  base64: string,
+  decode: (data: string) => string,
+): boolean {
+  return (
+    audioLevels(base64, decode).filter((level) => level > SPEECH_RMS).length >=
+    SPEECH_FRAMES
+  );
 }

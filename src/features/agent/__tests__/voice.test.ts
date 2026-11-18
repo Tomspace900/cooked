@@ -1,5 +1,6 @@
 import { VOICE } from "@/design/tokens";
 import {
+  audioHeard,
   VOICE_IDLE,
   type VoiceEffect,
   type VoiceEvent,
@@ -114,12 +115,34 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
     ]);
   });
 
-  it("sends nothing when nothing was heard", () => {
+  it("sends the recording after a hold, even before any word shows up", () => {
     expect(play([down(0), tick(VOICE.holdMs), up(800)]).effects).toEqual([
       "listen",
       "held",
-      "silentCancel",
+      "send",
     ]);
+  });
+
+  it("finds a voice in the recording, not in silence or a click (D-095)", () => {
+    const wav = (amplitude: (i: number) => number, seconds: number) => {
+      const samples = 16000 * seconds;
+      const bytes = Array.from({ length: 44 + samples * 2 }, () => 0);
+      Array.from({ length: samples }).forEach((_, i) => {
+        const v = Math.round(amplitude(i)) & 0xffff;
+        bytes[44 + i * 2] = v & 0xff;
+        bytes[45 + i * 2] = v >> 8;
+      });
+      return String.fromCharCode(...bytes);
+    };
+    const same = (data: string) => data;
+    const speech = wav((i) => 4000 * Math.sin(i / 5), 1);
+    const quiet = wav((i) => 150 * Math.sin(i / 3), 1);
+    const click = wav((i) => (i < 1600 ? 8000 * Math.sin(i / 5) : 50), 1);
+    expect([
+      audioHeard(speech, same),
+      audioHeard(quiet, same),
+      audioHeard(click, same),
+    ]).toEqual([true, false, false]);
   });
 
   it("refuses offline once the hold is recognized, a touch still writes", () => {

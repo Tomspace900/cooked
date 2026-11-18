@@ -5,29 +5,6 @@ import {
 } from "expo-speech-recognition";
 import { useRef } from "react";
 
-/** La reconnaissance sur l'appareil des Pixel (Android System Intelligence, celle de la saisie vocale de Gboard). */
-const PIXEL_SERVICE = "com.google.android.as";
-/** Les langues dont le pack est installé pour elle, relues à chaque écoute pour la suivante. */
-let pixelLocales: string[] = [];
-
-function checkPixel() {
-  if (
-    !ExpoSpeechRecognitionModule.getSpeechRecognitionServices().includes(
-      PIXEL_SERVICE,
-    )
-  )
-    return;
-  ExpoSpeechRecognitionModule.getSupportedLocales({
-    androidRecognitionServicePackage: PIXEL_SERVICE,
-  }).then(
-    (found) => {
-      pixelLocales = found.installedLocales;
-    },
-    () => undefined,
-  );
-}
-checkPixel();
-
 /**
  * Le micro du téléphone (D-087) : la reconnaissance d'Android affiche les mots partiels, en même temps elle
  * enregistre l'audio brut, qui part au modèle. La transcription du téléphone ne sert jamais d'entrée au modèle,
@@ -47,22 +24,13 @@ export const voiceDevice = {
       .granted;
   },
   /**
-   * `fr-FR` ou `en-US` selon la langue de Cooked (D-087). La reconnaissance sur l'appareil du Pixel, plus fidèle,
-   * seulement quand le pack de la langue y est installé : sans lui, elle échouait au premier essai et sa reprise
-   * coupait l'écoute (2026-11-18). Sinon, le service de Google du téléphone.
+   * `fr-FR` ou `en-US` selon la langue de Cooked (D-087), par le service de Google du téléphone. La reconnaissance
+   * sur l'appareil du Pixel (Android System Intelligence) a été essayée le 2026-11-18 puis retirée : sans pack de
+   * langue elle échoue, et avec lui elle refuse l'audio que le module lui fait passer pour l'enregistrer.
    */
   start(locale: "fr" | "en") {
-    const lang = locale === "fr" ? "fr-FR" : "en-US";
-    const onDevice = pixelLocales.includes(lang);
-    checkPixel();
     ExpoSpeechRecognitionModule.start({
-      lang,
-      ...(onDevice
-        ? {
-            androidRecognitionServicePackage: PIXEL_SERVICE,
-            addsPunctuation: true,
-          }
-        : {}),
+      lang: locale === "fr" ? "fr-FR" : "en-US",
       interimResults: true,
       continuous: true,
       recordingOptions: { persist: true },
