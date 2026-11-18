@@ -228,4 +228,63 @@ export default defineSchema({
   })
     .index("by_userId", ["userId"])
     .index("by_userId_and_key", ["userId", "key"]),
+
+  /**
+   * Chaque appel au modèle (D-079) : jetons, coût, latence, réussite. Le mois en cours s'additionne avant chaque
+   * appel (coupe-circuit) ; la latence relevée ici est la mesure réelle rapportée au bilan.
+   */
+  agentCalls: defineTable({
+    userId: v.id("users"),
+    at: v.number(),
+    /** « 2026-11 », à l'heure de Paris. */
+    month: v.string(),
+    model: v.string(),
+    /** Ce que l'appel préparait : la phrase (`reply`), une recette, la complétion d'un produit. */
+    purpose: v.union(
+      v.literal("reply"),
+      v.literal("recipe"),
+      v.literal("product"),
+    ),
+    /** Les types d'actions rendus (« finished,toBuy »), vide si l'appel a échoué. */
+    intent: v.string(),
+    inputTokens: v.number(),
+    cachedTokens: v.number(),
+    audioTokens: v.number(),
+    outputTokens: v.number(),
+    thoughtTokens: v.number(),
+    costEur: v.number(),
+    latencyMs: v.number(),
+    ok: v.boolean(),
+    /** Pourquoi la réponse a été refusée : schéma, règle métier, troncature, fournisseur. */
+    error: v.optional(v.string()),
+  }).index("by_month", ["month"]),
+
+  /**
+   * Le journal des actions de l'agent (D-082) : l'état d'avant de chaque document touché par une phrase, pour que
+   * la goutte de retour défasse toute la phrase, y compris un item purgé, un produit ou une recette supprimés.
+   */
+  agentActions: defineTable({
+    userId: v.id("users"),
+    at: v.number(),
+    /** Le document tel qu'il était avant la phrase (`null` : il n'existait pas), repéré par sa clé. */
+    changes: v.array(
+      v.object({
+        table: v.union(
+          v.literal("items"),
+          v.literal("products"),
+          v.literal("recipes"),
+        ),
+        key: v.string(),
+        before: v.union(v.any(), v.null()),
+      }),
+    ),
+    /** Les suppressions qui attendent leur goutte de confirmation, dans l'ordre (D-081). */
+    pending: v.array(
+      v.object({
+        kind: v.union(v.literal("product"), v.literal("recipe")),
+        key: v.string(),
+      }),
+    ),
+    undone: v.boolean(),
+  }).index("by_userId", ["userId"]),
 });

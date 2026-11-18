@@ -26,7 +26,8 @@
               "convex/server": "Convex is only allowed in src/data/ and convex/ (D-012).",
               "convex/values": "Convex is only allowed in src/data/ and convex/ (D-012).",
               "@convex-dev/auth/react": "Convex is only allowed in src/data/ and convex/ (D-012).",
-              "@convex-dev/auth/server": "Convex is only allowed in src/data/ and convex/ (D-012)."
+              "@convex-dev/auth/server": "Convex is only allowed in src/data/ and convex/ (D-012).",
+              "zod": "zod is only allowed in convex/agent/ (D-078)."
             }
           }
         }
@@ -47,7 +48,8 @@
                   "convex/server": "Convex is only allowed in src/data/ and convex/ (D-012).",
                   "convex/values": "Convex is only allowed in src/data/ and convex/ (D-012).",
                   "@convex-dev/auth/react": "Convex is only allowed in src/data/ and convex/ (D-012).",
-                  "@convex-dev/auth/server": "Convex is only allowed in src/data/ and convex/ (D-012)."
+                  "@convex-dev/auth/server": "Convex is only allowed in src/data/ and convex/ (D-012).",
+                  "zod": "zod is only allowed in convex/agent/ (D-078)."
                 }
               }
             }
@@ -57,6 +59,25 @@
     },
     {
       "includes": ["src/data/**", "convex/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "react-native-reanimated": "Reanimated is only allowed in src/ui/ and src/engine/ (D-012).",
+                  "@shopify/react-native-skia": "Skia is only allowed in src/ui/ and src/engine/ (D-012).",
+                  "zod": "zod is only allowed in convex/agent/ (D-078)."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["convex/agent/**"],
       "linter": {
         "rules": {
           "style": {
@@ -85,7 +106,8 @@
                   "react": "The physics integrator is pure: no React (handoff/docs/02).",
                   "react-native": "The physics integrator is pure: no React Native (handoff/docs/02).",
                   "react-native-reanimated": "The physics integrator is pure: it runs as a worklet but imports nothing.",
-                  "@shopify/react-native-skia": "The physics integrator is pure: no Skia."
+                  "@shopify/react-native-skia": "The physics integrator is pure: no Skia.",
+                  "zod": "zod is only allowed in convex/agent/ (D-078)."
                 }
               }
             }

@@ -1,0 +1,174 @@
+import { z } from "zod";
+
+/**
+ * Ce que l'agent peut répondre (D-078, D-083) : un seul schéma zod par appel, qui donne à la fois le JSON Schema
+ * envoyé au modèle (`modelSchema`) et la validation de sa réponse (`safeParse`).
+ *
+ * Règles pour que Gemini accepte le schéma : toutes les clés sont requises (`.nullable()`, jamais `.optional()`),
+ * `z.discriminatedUnion("type", …)` plutôt que `z.union()`, et aucun `.min()`, `.max()` ni `.regex()` : ces
+ * contrôles restent dans les fonctions pures (`validateProduct`, `validateRecipe`).
+ */
+
+/** Mêmes clés que `aisle` dans convex/schema.ts (D-030). */
+export const aisleSchema = z.enum([
+  "produce",
+  "dairy",
+  "meat",
+  "grocery",
+  "household",
+]);
+
+/** Mêmes clés que `place` dans convex/schema.ts (D-069). */
+export const placeSchema = z.enum([
+  "fridge",
+  "cupboard",
+  "spices",
+  "basket",
+  "household",
+]);
+
+/** Un produit absent du catalogue, complété par l'agent (D-086) : noms, mots-clés, rayon, endroit, conservation. */
+export const productDraftSchema = z.object({
+  key: z.string().describe("English camelCase key, e.g. greenBeans"),
+  nameFr: z.string(),
+  nameEn: z.string(),
+  keywordsFr: z.array(z.string()).describe("Other French words for it"),
+  keywordsEn: z.array(z.string()).describe("Other English words for it"),
+  aisle: aisleSchema,
+  place: placeSchema.describe("Where it lives at home"),
+  color: z.string().describe("Its physical color, #rrggbb"),
+  shelfLifeDays: z
+    .number()
+    .nullable()
+    .describe("Days it keeps once bought; null for non-food"),
+  staple: z
+    .boolean()
+    .describe("Always in the cupboard (oil, salt, spices): never missing"),
+  isReserve: z
+    .boolean()
+    .describe("A stock that runs low rather than expiring (rice, pasta)"),
+});
+export type ProductDraft = z.infer<typeof productDraftSchema>;
+
+const product = z.string().describe("Catalog key of a known product");
+
+/** Les actions de la première version (D-083), types en anglais (D-010). */
+export const actionSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("finished"), product }),
+  z.object({
+    type: z.literal("toBuy"),
+    product,
+    newProduct: productDraftSchema
+      .nullable()
+      .describe("Only when the product is not in the catalog"),
+  }),
+  z.object({
+    type: z.literal("have"),
+    product,
+    newProduct: productDraftSchema
+      .nullable()
+      .describe("Only when the product is not in the catalog"),
+  }),
+  z.object({ type: z.literal("removeFromList"), product }),
+  z.object({ type: z.literal("shoppingDone") }),
+  z.object({
+    type: z.literal("setExpiry"),
+    product,
+    expiresOn: z
+      .string()
+      .nullable()
+      .describe("New date of the item at home, YYYY-MM-DD"),
+    shelfLifeDays: z
+      .number()
+      .nullable()
+      .describe("When the sentence holds for the product in general"),
+  }),
+  z.object({
+    type: z.literal("updateProduct"),
+    product,
+    aisle: aisleSchema.nullable(),
+    place: placeSchema.nullable(),
+    color: z.string().nullable(),
+    shelfLifeDays: z.number().nullable(),
+    nameFr: z.string().nullable(),
+    nameEn: z.string().nullable(),
+    staple: z.boolean().nullable(),
+  }),
+  z.object({
+    type: z.literal("writeRecipe"),
+    title: z.string().describe("Title, in the language of the request"),
+    request: z.string().describe("What was asked, for the recipe writer"),
+  }),
+  z.object({
+    type: z.literal("editRecipe"),
+    recipe: z.string().describe("Key of the recipe to change"),
+    change: z.string().describe("The change asked, for the recipe writer"),
+  }),
+  z.object({ type: z.literal("deleteProduct"), product }),
+  z.object({
+    type: z.literal("deleteRecipe"),
+    recipe: z.string().describe("Key of the recipe"),
+  }),
+  z.object({
+    type: z.literal("answer"),
+    text: z.string().describe("A short warm answer, nothing changes"),
+  }),
+  z.object({
+    type: z.literal("ask"),
+    question: z.string(),
+    options: z
+      .array(z.string())
+      .describe("Two to four short answers, one or two words each"),
+  }),
+]);
+export type AgentAction = z.infer<typeof actionSchema>;
+export type ActionType = AgentAction["type"];
+
+/** La réponse du premier appel : une phrase peut porter plusieurs actions (D-078). */
+export const replySchema = z.object({ actions: z.array(actionSchema) });
+export type AgentReply = z.infer<typeof replySchema>;
+
+type Json = unknown;
+
+/**
+ * Le JSON Schema que Gemini accepte (sous-ensemble vérifié sur ai.google.dev le 2026-11-18) : zod écrit `oneOf`
+ * et `const`, que Gemini ne liste pas ; ils deviennent `anyOf` et `enum`, et `$schema` part.
+ */
+export function modelSchema(schema: z.ZodType): Record<string, Json> {
+  const adapt = (node: Json): Json => {
+    if (Array.isArray(node)) return node.map(adapt);
+    if (!node || typeof node !== "object") return node;
+    return Object.fromEntries(
+      Object.entries(node).flatMap(([key, value]): [string, Json][] => {
+        if (key === "$schema") return [];
+        if (key === "oneOf") return [["anyOf", adapt(value)]];
+        if (key === "const") return [["enum", [value]]];
+        return [[key, adapt(value)]];
+      }),
+    );
+  };
+  return adapt(z.toJSONSchema(schema)) as Record<string, Json>;
+}
+
+/** Valide une réponse du modèle : le texte JSON, puis le schéma. Rend l'erreur, en anglais, à renvoyer au modèle. */
+export function parseReply<T>(
+  schema: z.ZodType<T>,
+  text: string | null,
+): { ok: true; value: T } | { ok: false; error: string } {
+  if (!text) return { ok: false, error: "empty answer" };
+  let json: Json;
+  try {
+    json = JSON.parse(text);
+  } catch {
+    return { ok: false, error: "the answer is not complete JSON" };
+  }
+  const parsed = schema.safeParse(json);
+  if (parsed.success) return { ok: true, value: parsed.data };
+  return {
+    ok: false,
+    error: parsed.error.issues
+      .slice(0, 5)
+      .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+      .join("; "),
+  };
+}

@@ -1,5 +1,5 @@
-import type { Product } from "@/data/products";
-import { AISLES } from "@/design/tokens";
+import type { Doc } from "../../../../convex/_generated/dataModel";
+import { AISLES } from "../../../design/tokens";
 
 /**
  * Validation d'un produit avant import (D-063), au-delà des types que Convex vérifie : garde-fou de ce que la
@@ -10,7 +10,14 @@ const KEY = /^[a-z][a-zA-Z0-9]*$/;
 const COLOR = /^#[0-9a-fA-F]{6}$/;
 const EM_DASH = "—";
 
-export type ProductInput = Omit<Product, "updatedAt">;
+/**
+ * Exception d'architecture : importé par les outils de l'agent dans Convex, ce module n'importe que des valeurs
+ * pures, par chemin relatif (le bundler de Convex ne connaît pas l'alias `@/`).
+ */
+export type ProductInput = Omit<
+  Doc<"products">,
+  "_id" | "_creationTime" | "updatedAt"
+>;
 
 export function validateProduct(product: ProductInput): string[] {
   const texts = [

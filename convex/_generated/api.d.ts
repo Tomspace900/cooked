@@ -8,6 +8,15 @@
  * @module
  */
 
+import type * as agent from "../agent.js";
+import type * as agent_calls from "../agent/calls.js";
+import type * as agent_cost from "../agent/cost.js";
+import type * as agent_gemini from "../agent/gemini.js";
+import type * as agent_plan from "../agent/plan.js";
+import type * as agent_prompt from "../agent/prompt.js";
+import type * as agent_retry from "../agent/retry.js";
+import type * as agent_schemas from "../agent/schemas.js";
+import type * as agent_tools from "../agent/tools.js";
 import type * as auth from "../auth.js";
 import type * as demo from "../demo.js";
 import type * as http from "../http.js";
@@ -24,6 +33,15 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  agent: typeof agent;
+  "agent/calls": typeof agent_calls;
+  "agent/cost": typeof agent_cost;
+  "agent/gemini": typeof agent_gemini;
+  "agent/plan": typeof agent_plan;
+  "agent/prompt": typeof agent_prompt;
+  "agent/retry": typeof agent_retry;
+  "agent/schemas": typeof agent_schemas;
+  "agent/tools": typeof agent_tools;
   auth: typeof auth;
   demo: typeof demo;
   http: typeof http;

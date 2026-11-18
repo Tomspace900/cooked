@@ -1,0 +1,155 @@
+import type { Part } from "./gemini";
+
+/**
+ * Les consignes du modèle et le contexte de chaque appel (D-078). La partie stable (consignes, produits) vient en
+ * tête, dans `system`, pour profiter du cache implicite de Gemini ; ce qui change (recettes, items, écran, fil,
+ * phrase) suit dans l'entrée. Les consignes sont en anglais (le code l'est, D-010) ; le modèle répond dans la
+ * langue de l'app.
+ */
+
+export type Screen = "dish" | "home" | "store";
+export type Locale = "fr" | "en";
+
+/** Le fil de l'échange (D-080) : il vit sur le téléphone et repart avec chaque appel. */
+export type Thread = {
+  turns: { by: "you" | "agent"; text: string }[];
+  /** La question de l'agent qui attend une réponse, et ses réponses proposées. */
+  question: { text: string; options: string[] } | null;
+};
+
+export type ContextProduct = {
+  key: string;
+  name: { fr: string; en: string };
+  keywords: { fr: string[]; en: string[] };
+  aisle: string;
+  place: string;
+  staple?: boolean;
+  shelfLifeDays?: number;
+};
+
+export type ContextRecipe = {
+  key: string;
+  title: string;
+  /** Elle passe au four : de quoi deviner « mets 200 °C » quand une seule y va (D-096). */
+  oven: boolean;
+};
+
+export type ContextItem = {
+  /** La clé du produit, ou le texte tapé pour un mot pas encore devenu produit. */
+  product: string;
+  state: "have" | "buy" | "taken";
+  /** Échéance, AAAA-MM-JJ. */
+  expiresOn: string | null;
+};
+
+export type AgentContext = {
+  locale: Locale;
+  /** Aujourd'hui, à Paris : AAAA-MM-JJ et jour de la semaine. */
+  today: string;
+  screen: Screen;
+  /** Le plat au centre, sur l'écran du plat. */
+  centerRecipe: string | null;
+  products: ContextProduct[];
+  recipes: ContextRecipe[];
+  items: ContextItem[];
+  thread: Thread | null;
+};
+
+const INSTRUCTIONS = `You are the agent of Cooked, a kitchen copilot app for one person. You turn what they say or type into actions on their data, returned as JSON following the schema. Never write prose outside the JSON.
+
+Actions:
+- finished: an item at home is used up ("j'ai fini la crème").
+- toBuy: put a product on the shopping list ("il faut racheter des lentilles", "mets du lait").
+- have: they bought it or have it at home ("j'ai acheté du jambon", "j'ai des œufs").
+- removeFromList: take a product off the shopping list ("pas besoin de lait finalement").
+- shoppingDone: they finished their shopping; everything in the basket goes home.
+- setExpiry: the date of an item at home changes ("le jambon est ouvert depuis hier": set expiresOn, the day it should be finished), and/or the product's general shelf life ("les œufs tiennent 4 semaines": set shelfLifeDays, expiresOn null).
+- updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple). Fields that do not change are null.
+- writeRecipe: they ask to add a new recipe. Give its title in the language of the request.
+- editRecipe: they change an existing recipe. On the dish screen, it is the recipe at the center unless they name another. Elsewhere, the named recipe; if none is named and only one recipe fits (for an oven temperature, the only recipe that uses the oven), take it.
+- deleteProduct, deleteRecipe: only when they explicitly ask to delete it. A product used by a recipe cannot be deleted; still return the action, the app will say why.
+- answer: a question about their stock or recipes ("il me reste du riz ?", "qu'est-ce qui est à finir ?"). Nothing changes. Also use it, briefly, when you did not understand or cannot help.
+- ask: the request is ambiguous (a word that matches two products, a missing detail). One short question, with two to four short answers of one or two words.
+
+Rules:
+- One sentence can carry several actions ("j'ai fini la crème et rachète du lait" is finished then toBuy).
+- Refer to products by their catalog key, exactly. When a product is not in the catalog, use toBuy or have with newProduct filled: an English camelCase key that is not in the catalog, French and English names, keywords, aisle, place, a physical color, shelf life in days (null for non-food), staple and isReserve.
+- Only what was asked. Never invent items. Never touch timers.
+- Dates are YYYY-MM-DD, counted from today.
+- answer and ask texts: in the language of the app, one or two short warm sentences, informal (tutoiement in French), no jargon, no em dash. Say where you know things from when it matters ("tu me l'as dit le 16/11").
+- If the thread holds a pending question, the new message usually answers it.`;
+
+function productLine(p: ContextProduct): string {
+  const words = [...p.keywords.fr, ...p.keywords.en].join(", ");
+  return [
+    p.key,
+    `${p.name.fr} / ${p.name.en}`,
+    words ? `(${words})` : "",
+    p.aisle,
+    `home: ${p.place}`,
+    p.staple ? "staple" : "",
+    p.shelfLifeDays ? `keeps ${p.shelfLifeDays} d` : "",
+  ]
+    .filter(Boolean)
+    .join(" | ");
+}
+
+/** Les consignes et le catalogue : la partie stable de chaque appel. */
+export function systemOf(products: readonly ContextProduct[]): string {
+  return `${INSTRUCTIONS}\n\nCatalog (key | French / English | keywords | aisle | home place | staple | shelf life):\n${products.map(productLine).join("\n")}`;
+}
+
+/** Ce qui change d'un appel à l'autre, puis la phrase (texte ou audio). */
+export function partsOf(
+  context: AgentContext,
+  message: { text: string } | { audio: string; mimeType: string },
+): Part[] {
+  const recipes = context.recipes
+    .map((r) => `${r.key} | ${r.title}${r.oven ? " | oven" : ""}`)
+    .join("\n");
+  const items = context.items
+    .map(
+      (i) =>
+        `${i.product} | ${i.state}${i.expiresOn ? ` | until ${i.expiresOn}` : ""}`,
+    )
+    .join("\n");
+  const thread = context.thread
+    ? [
+        ...context.thread.turns.map((t) => `${t.by}: ${t.text}`),
+        context.thread.question
+          ? `pending question: ${context.thread.question.text} (answers: ${context.thread.question.options.join(", ")})`
+          : "",
+      ]
+        .filter(Boolean)
+        .join("\n")
+    : "";
+  const state = [
+    `Recipes (key | title):\n${recipes || "(none)"}`,
+    `Items (product | state: have = at home, buy = on the list, taken = in the basket | date):\n${items || "(none)"}`,
+    `Today: ${context.today}. App language: ${context.locale}. Screen: ${context.screen}${context.centerRecipe ? `, recipe at the center: ${context.centerRecipe}` : ""}.`,
+    thread ? `Thread so far:\n${thread}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  return "text" in message
+    ? [{ type: "text", text: `${state}\n\nMessage: ${message.text}` }]
+    : [
+        { type: "text", text: `${state}\n\nMessage: the audio that follows.` },
+        { type: "audio", data: message.audio, mime_type: message.mimeType },
+      ];
+}
+
+/** Aujourd'hui à Paris, pour les dates relatives (« ouvert depuis hier ») : « 2026-11-18 (Wednesday) ». */
+export function todayOf(at: number): string {
+  const date = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Paris",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date(at));
+  const weekday = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Paris",
+    weekday: "long",
+  }).format(new Date(at));
+  return `${date} (${weekday})`;
+}

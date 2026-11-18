@@ -1,0 +1,387 @@
+import { ConvexError, v } from "convex/values";
+import { validateProduct } from "../../src/features/fridge/logic/validateProduct";
+import type { Doc, Id } from "../_generated/dataModel";
+import { internalMutation, type MutationCtx } from "../_generated/server";
+import { MAX_ROWS } from "../demo";
+import {
+  type Change,
+  type Effect,
+  type ItemWrite,
+  itemWritesFor,
+  type PlanItem,
+  type Table,
+  undoStep,
+} from "./plan";
+import type { AgentAction, ProductDraft } from "./schemas";
+
+/**
+ * Les outils de l'agent (D-062, D-081) : des mutations internes qui appliquent les actions validées, notent l'état
+ * d'avant de chaque document dans `agentActions` (D-082), et mettent les suppressions en attente de leur goutte de
+ * confirmation. Aucun outil ne touche à un minuteur (D-062).
+ */
+
+/** Ce que l'app reçoit d'une phrase exécutée. */
+export type Execution = {
+  actionId: Id<"agentActions"> | null;
+  effects: Effect[];
+  /** Les suppressions qui attendent leur goutte, dans l'ordre (D-081). */
+  pending: { kind: "product" | "recipe"; key: string }[];
+  /** Les suppressions refusées : un produit qu'une recette utilise (D-081). */
+  refused: { product: string; recipes: string[] }[];
+};
+
+const strip = <T extends { _id: unknown; _creationTime: unknown }>(doc: T) => {
+  const { _id, _creationTime, ...rest } = doc;
+  return rest;
+};
+
+/** Le journal d'une phrase : l'état d'avant d'un document n'est pris qu'à sa première écriture. */
+function journal(already: readonly Change[] = []) {
+  const changes: Change[] = [...already];
+  return {
+    changes,
+    note(table: Table, key: string, before: unknown) {
+      if (changes.some((c) => c.table === table && c.key === key)) return;
+      changes.push({ table, key, before });
+    },
+  };
+}
+
+async function itemsOf(ctx: MutationCtx, userId: Id<"users">) {
+  return await ctx.db
+    .query("items")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .take(MAX_ROWS);
+}
+
+async function productByKey(ctx: MutationCtx, key: string) {
+  return await ctx.db
+    .query("products")
+    .withIndex("by_key", (q) => q.eq("key", key))
+    .unique();
+}
+
+async function recipeByKey(ctx: MutationCtx, userId: Id<"users">, key: string) {
+  return await ctx.db
+    .query("recipes")
+    .withIndex("by_userId_and_key", (q) =>
+      q.eq("userId", userId).eq("key", key),
+    )
+    .unique();
+}
+
+/** Les recettes du compte qui utilisent un produit : il ne se supprime pas (D-081). */
+async function recipesUsing(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  key: string,
+): Promise<string[]> {
+  const recipes = await ctx.db
+    .query("recipes")
+    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .take(MAX_ROWS);
+  return recipes
+    .filter((r) => r.ingredients.some((i) => i.catalogKey === key))
+    .map((r) => r.title);
+}
+
+/** Un produit que l'agent a complété (D-086) : `validateProduct` en garde-fou, une clé qui n'existe pas encore. */
+export function productFromDraft(
+  draft: ProductDraft,
+): Omit<Doc<"products">, "_id" | "_creationTime" | "updatedAt"> {
+  return {
+    key: draft.key,
+    aisle: draft.aisle,
+    place: draft.place,
+    color: draft.color,
+    name: { fr: draft.nameFr, en: draft.nameEn },
+    keywords: { fr: draft.keywordsFr, en: draft.keywordsEn },
+    ...(draft.isReserve ? { isReserve: true } : {}),
+    ...(draft.staple ? { staple: true } : {}),
+    ...(draft.shelfLifeDays === null
+      ? {}
+      : { shelfLifeDays: draft.shelfLifeDays }),
+  };
+}
+
+/** Les problèmes d'une réponse, au-delà du schéma : de quoi demander au modèle un nouvel essai (D-078). */
+export function draftProblems(actions: readonly AgentAction[]): string[] {
+  return actions.flatMap((action) => {
+    if (
+      (action.type !== "toBuy" && action.type !== "have") ||
+      !action.newProduct
+    )
+      return [];
+    const draft = action.newProduct;
+    return [
+      ...(action.product === draft.key
+        ? []
+        : [`product must be newProduct.key (${draft.key})`]),
+      ...validateProduct(productFromDraft(draft)).map(
+        (problem) => `newProduct ${draft.key}: ${problem}`,
+      ),
+    ];
+  });
+}
+
+async function writeItems(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  items: readonly Doc<"items">[],
+  writes: readonly ItemWrite[],
+  now: number,
+  note: (table: Table, key: string, before: unknown) => void,
+) {
+  await Promise.all(
+    writes.map(async (w) => {
+      if (w.kind === "create") {
+        note("items", w.item.clientId, null);
+        await ctx.db.insert("items", { ...w.item, userId, updatedAt: now });
+        return;
+      }
+      const item = items.find((i) => i.clientId === w.clientId);
+      if (!item) return;
+      note("items", item.clientId, strip(item));
+      const { expiresAt, removedAt, ...rest } = w.patch;
+      await ctx.db.patch("items", item._id, {
+        ...rest,
+        ...(expiresAt === undefined
+          ? {}
+          : { expiresAt: expiresAt ?? undefined }),
+        ...(removedAt === undefined
+          ? {}
+          : { removedAt: removedAt ?? undefined }),
+        updatedAt: now,
+      });
+    }),
+  );
+}
+
+const pendingKind = v.union(v.literal("product"), v.literal("recipe"));
+
+/**
+ * Exécute les actions d'une phrase, dans l'ordre : produits nouveaux ou corrigés, items, puis les suppressions
+ * mises en attente. Les réponses (`answer`, `ask`) et les recettes (étape 5) ne passent pas par ici.
+ */
+export const execute = internalMutation({
+  args: {
+    userId: v.id("users"),
+    locale: v.union(v.literal("fr"), v.literal("en")),
+    /** Validées par zod dans l'action `agent:ask` (D-078). */
+    actions: v.array(v.any()),
+  },
+  handler: async (ctx, { userId, locale, actions }): Promise<Execution> => {
+    const now = Date.now();
+    const log = journal();
+    const effects: Effect[] = [];
+    const pending: Execution["pending"] = [];
+    const refused: Execution["refused"] = [];
+    let ids = 0;
+    const newId = () => `agent-${now.toString(36)}-${ids++}`;
+
+    // Exception au style (`forEach`) : les actions s'appliquent l'une après l'autre, chacune voit l'état laissé
+    // par la précédente (« j'ai fini la crème et rachète-en »).
+    for (const action of actions as AgentAction[]) {
+      // Un produit inconnu arrive complété dans l'action (D-097) : il naît avant son item.
+      if (
+        (action.type === "toBuy" || action.type === "have") &&
+        action.newProduct
+      ) {
+        const existing = await productByKey(ctx, action.newProduct.key);
+        if (!existing) {
+          log.note("products", action.newProduct.key, null);
+          await ctx.db.insert("products", {
+            ...productFromDraft(action.newProduct),
+            updatedAt: now,
+          });
+        }
+      }
+      if (action.type === "updateProduct" || action.type === "setExpiry") {
+        const product = await productByKey(ctx, action.product);
+        if (product) {
+          const patch =
+            action.type === "setExpiry"
+              ? action.shelfLifeDays === null
+                ? {}
+                : { shelfLifeDays: action.shelfLifeDays }
+              : {
+                  ...(action.aisle === null ? {} : { aisle: action.aisle }),
+                  ...(action.place === null ? {} : { place: action.place }),
+                  ...(action.color === null ? {} : { color: action.color }),
+                  ...(action.shelfLifeDays === null
+                    ? {}
+                    : { shelfLifeDays: action.shelfLifeDays }),
+                  ...(action.staple === null ? {} : { staple: action.staple }),
+                  ...(action.nameFr === null && action.nameEn === null
+                    ? {}
+                    : {
+                        name: {
+                          fr: action.nameFr ?? product.name.fr,
+                          en: action.nameEn ?? product.name.en,
+                        },
+                      }),
+                };
+          if (Object.keys(patch).length) {
+            log.note("products", product.key, strip(product));
+            await ctx.db.patch("products", product._id, {
+              ...patch,
+              updatedAt: now,
+            });
+          }
+        }
+      }
+      if (action.type === "deleteProduct") {
+        const recipes = await recipesUsing(ctx, userId, action.product);
+        if (recipes.length) refused.push({ product: action.product, recipes });
+        else if (await productByKey(ctx, action.product))
+          pending.push({ kind: "product", key: action.product });
+      }
+      if (
+        action.type === "deleteRecipe" &&
+        (await recipeByKey(ctx, userId, action.recipe))
+      )
+        pending.push({ kind: "recipe", key: action.recipe });
+
+      const items = await itemsOf(ctx, userId);
+      const products = await ctx.db.query("products").take(MAX_ROWS * 4);
+      const planned = itemWritesFor(action, {
+        now,
+        locale,
+        items: items as PlanItem[],
+        products,
+        newId,
+      });
+      await writeItems(ctx, userId, items, planned.writes, now, log.note);
+      if (planned.effect) effects.push(planned.effect);
+    }
+
+    const actionId =
+      log.changes.length || pending.length
+        ? await ctx.db.insert("agentActions", {
+            userId,
+            at: now,
+            changes: log.changes,
+            pending,
+            undone: false,
+          })
+        : null;
+    return { actionId, effects, pending, refused };
+  },
+});
+
+/** Supprime ce qu'une goutte de confirmation a accepté (D-081), dans le même journal que la phrase (D-094). */
+export async function confirmDeletion(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  actionId: Id<"agentActions">,
+  deletion: { kind: "product" | "recipe"; key: string },
+): Promise<{ deleted: boolean; recipes: string[] }> {
+  const action = await ctx.db.get("agentActions", actionId);
+  if (!action || action.userId !== userId || action.undone)
+    throw new ConvexError("unknownAction");
+  if (
+    !action.pending.some(
+      (p) => p.kind === deletion.kind && p.key === deletion.key,
+    )
+  )
+    return { deleted: false, recipes: [] };
+  const now = Date.now();
+  const log = journal(action.changes as Change[]);
+  if (deletion.kind === "recipe") {
+    const recipe = await recipeByKey(ctx, userId, deletion.key);
+    if (recipe) {
+      log.note("recipes", recipe.key, strip(recipe));
+      await ctx.db.delete("recipes", recipe._id);
+    }
+  } else {
+    const recipes = await recipesUsing(ctx, userId, deletion.key);
+    if (recipes.length) return { deleted: false, recipes };
+    const product = await productByKey(ctx, deletion.key);
+    if (product) {
+      log.note("products", product.key, strip(product));
+      await ctx.db.delete("products", product._id);
+    }
+    // Ses bulles partent avec lui : elles reviennent si on annule.
+    const items = (await itemsOf(ctx, userId)).filter(
+      (item) =>
+        item.catalogKey === deletion.key && item.removedAt === undefined,
+    );
+    await writeItems(
+      ctx,
+      userId,
+      items,
+      items.map((item) => ({
+        kind: "patch" as const,
+        clientId: item.clientId,
+        patch: { removedAt: now },
+      })),
+      now,
+      log.note,
+    );
+  }
+  await ctx.db.patch("agentActions", action._id, {
+    changes: log.changes,
+    pending: action.pending.filter(
+      (p) => !(p.kind === deletion.kind && p.key === deletion.key),
+    ),
+  });
+  return { deleted: true, recipes: [] };
+}
+
+/** Garder (D-081, D-094) : la suppression sort de l'attente, définitivement. */
+export async function keepDeletion(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  actionId: Id<"agentActions">,
+  deletion: { kind: "product" | "recipe"; key: string },
+) {
+  const action = await ctx.db.get("agentActions", actionId);
+  if (!action || action.userId !== userId) return;
+  await ctx.db.patch("agentActions", action._id, {
+    pending: action.pending.filter(
+      (p) => !(p.kind === deletion.kind && p.key === deletion.key),
+    ),
+  });
+}
+
+/**
+ * La goutte de retour (D-082) : remet chaque document touché par la phrase tel qu'il était, y compris un item
+ * purgé (recréé avec son `clientId`), un produit ou une recette supprimés ; retire ce que la phrase a créé.
+ */
+export async function undoAction(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  actionId: Id<"agentActions">,
+): Promise<boolean> {
+  const action = await ctx.db.get("agentActions", actionId);
+  if (!action || action.userId !== userId || action.undone) return false;
+  const now = Date.now();
+  // Exception au style : un document à la fois, dans l'ordre du journal.
+  for (const change of action.changes as Change[]) {
+    const current =
+      change.table === "items"
+        ? await ctx.db
+            .query("items")
+            .withIndex("by_userId_and_clientId", (q) =>
+              q.eq("userId", userId).eq("clientId", change.key),
+            )
+            .unique()
+        : change.table === "products"
+          ? await productByKey(ctx, change.key)
+          : await recipeByKey(ctx, userId, change.key);
+    const step = undoStep(change, current !== null, now);
+    if (step.op === "delete" && current)
+      await ctx.db.delete(change.table, current._id);
+    if (step.op === "replace" && current)
+      await ctx.db.replace(change.table, current._id, step.doc as never);
+    if (step.op === "insert")
+      await ctx.db.insert(change.table, step.doc as never);
+  }
+  await ctx.db.patch("agentActions", action._id, { undone: true, pending: [] });
+  return true;
+}
+
+export const pendingValidator = v.object({
+  kind: pendingKind,
+  key: v.string(),
+});

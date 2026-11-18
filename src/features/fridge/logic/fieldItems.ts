@@ -1,13 +1,16 @@
 import type { Item, ItemPatch, NewItem } from "@/data/items";
 import type { Product } from "@/data/products";
-import { type AisleId, FRESHNESS, SHELF_LIFE_DAYS } from "@/design/tokens";
+import { FRESHNESS } from "@/design/tokens";
 import type { FieldItem } from "@/engine/physics/field";
 import type { FieldNotice } from "@/engine/useField";
 import { type Locale, translate } from "@/i18n/translate";
 import { productName, type TypedProduct } from "./matcher";
+import { DAY_MS, expiresAfterStow, shelfDaysOf } from "./shelfLife";
+
+export { DAY_MS, expiresAfterStow, shelfDaysOf };
+
 import { homeTraits } from "./places";
 
-export const DAY_MS = 24 * 60 * 60 * 1000;
 const PAD = 2;
 
 /** Date courte des phrases « coché au magasin le 31/10 » : jour/mois, dans les deux langues (comme la démo). */
@@ -130,27 +133,6 @@ function restoreOf(item: Item): Restore {
       removedAt: null,
     },
   };
-}
-
-/**
- * Jours de conservation d'un produit rangé : les siens s'il en a (`shelfLifeDays`, complété par l'agent, D-089),
- * sinon ceux de son rayon (D-031). 0 : pas de date (le non-alimentaire).
- */
-export function shelfDaysOf(
-  aisle: AisleId,
-  product: Pick<Product, "shelfLifeDays"> | undefined,
-): number {
-  return product?.shelfLifeDays ?? SHELF_LIFE_DAYS[aisle];
-}
-
-/** Échéance d'un produit rangé maintenant (D-031, D-089) ; aucune sans durée de conservation. */
-export function expiresAfterStow(
-  aisle: AisleId,
-  now: number,
-  product?: Pick<Product, "shelfLifeDays">,
-): number | undefined {
-  const days = shelfDaysOf(aisle, product);
-  return days > 0 ? now + days * DAY_MS : undefined;
 }
 
 function productOf(
