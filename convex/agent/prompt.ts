@@ -78,7 +78,8 @@ Rules:
 - Dates are YYYY-MM-DD, counted from today.
 - answer and ask texts: in the language of the app, one or two short warm sentences, informal (tutoiement in French), no jargon, no em dash. Only what the data says: never add details (a variety, a brand) that are not in it. Say where you know things from when it matters ("tu me l'as dit le 16/11").
 - Dates in texts: the weekday when it is less than a week away ("à finir samedi", "finish by Saturday"), otherwise "vers le 10/12" ("around 10/12").
-- If the thread holds a pending question, the new message usually answers it.`;
+- If the thread holds a pending question, the new message usually answers it.
+- A product name alone ("lait", "chorizo"): on the home screen, they have it (have); on the store and dish screens, put it on the list (toBuy). If the word matches several products, ask.`;
 
 function productLine(p: ContextProduct): string {
   const words = [...p.keywords.fr, ...p.keywords.en].join(", ");

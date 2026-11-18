@@ -13,6 +13,7 @@ import {
 import { AgentDrops, type Drop } from "./AgentDrops";
 import { AgentInput } from "./AgentInput";
 import { ConfirmDrop } from "./ConfirmDrop";
+import type { AgentMatter } from "./matter/useAgentMatter";
 import { agentEdgeY, UndoDrop } from "./UndoDrop";
 import { Veil } from "./Veil";
 
@@ -43,6 +44,8 @@ type Props = {
   /** Hauteur de l'écran sous la barre d'état, en px du cadre 390. */
   frameHeight: number;
   calm: boolean;
+  /** Les gouttes partagées avec la toile, qui les dessine dans le gluant de l'agent. */
+  matter: AgentMatter;
   state: AgentLayerState;
   /** Les gouttes de suggestion pendant la saisie (produits), au-dessus du champ. */
   suggestions: Drop[];
@@ -92,6 +95,7 @@ export function AgentLayer({
   originY,
   frameHeight,
   calm,
+  matter,
   state,
   suggestions,
   labels,
@@ -207,6 +211,7 @@ export function AgentLayer({
           scale={k}
           frameHeight={frameHeight}
           originY={originY}
+          matter={matter}
           label={state.confirm.label}
           color={state.confirm.color}
           bornAt={state.confirm.bornAt}
@@ -219,13 +224,13 @@ export function AgentLayer({
 
       {state.undo ? (
         <UndoDrop
-          theme={theme}
           scale={k}
           frameHeight={frameHeight}
           originY={originY}
           left={state.undo.left}
           frozen={state.undo.frozen}
           calm={calm}
+          matter={matter}
           label={labels.undo}
           onPress={onUndo}
         />

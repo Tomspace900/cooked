@@ -332,10 +332,20 @@ export function useAgent(screen: AgentScreen) {
           return;
         case "product":
         case "unknownWord":
-          addLocal(filtered);
-          return;
+          // Entrée envoie à l'agent, même un mot seul ; les gouttes de suggestion ajoutent en local (Thomas,
+          // 2026-11-18). Sans réseau, un mot seul s'ajoute encore comme avant (D-084).
+          if (!online) {
+            addLocal(filtered);
+            return;
+          }
+          break;
       }
-      const text = filtered.kind === "answer" ? filtered.option : filtered.text;
+      const text =
+        filtered.kind === "answer"
+          ? filtered.option
+          : filtered.kind === "product"
+            ? input.trim()
+            : filtered.text;
       if (!online) {
         haptic("stop");
         update((current) => ({

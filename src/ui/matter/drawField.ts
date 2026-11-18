@@ -13,6 +13,7 @@ import {
   MATTER,
   MOTION,
   PHYSICS,
+  THEMES,
   type ThemeName,
   TYPE,
 } from "@/design/tokens";
@@ -22,6 +23,7 @@ import {
   isUrgent,
   takenScale,
 } from "@/engine/physics/field";
+import { type AgentDropsFrame, drawAgentMatter, hasDrops } from "./agentMatter";
 import { AGENT, type AgentPose, agentPose } from "./agentPose";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
 import { type BubbleStyle, bubbleStyle, type MatterKit } from "./matterKit";
@@ -73,6 +75,8 @@ export type FieldScene = {
   seed: NavSeedLook | null;
   /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
   goo: boolean;
+  /** Les gouttes de l'agent (retour, confirmation), dessinées dans son gluant. */
+  drops: AgentDropsFrame;
 };
 
 const TAU = Math.PI * 2;
@@ -577,6 +581,25 @@ function drawHoldRing(canvas: SkCanvas, scene: FieldScene) {
   canvas.drawPath(path, paint);
 }
 
+/** Les tourbillons de lumière de l'agent qui réfléchit (D-088, maquette 03) : blancs, flous, dans l'agent. */
+export function drawEddies(
+  canvas: SkCanvas,
+  kit: MatterKit,
+  eddies: AgentPose["eddies"],
+) {
+  "worklet";
+  if (!eddies.length) return;
+  const paint = kit.paints.fill;
+  paint.setColor(Skia.Color(MATTER.white));
+  paint.setMaskFilter(kit.eddyBlur);
+  eddies.forEach((eddy) => {
+    paint.setAlphaf(eddy.alpha);
+    canvas.drawCircle(eddy.x, eddy.y, eddy.r, paint);
+  });
+  paint.setMaskFilter(null);
+  paint.setAlphaf(1);
+}
+
 function drawAgent(canvas: SkCanvas, scene: FieldScene) {
   "worklet";
   const pose = agentPose(
@@ -587,6 +610,32 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
     scene.calm,
   );
   const { rx, ry, by } = pose;
+  if (hasDrops(scene.drops)) {
+    // Des gouttes : l'agent passe dans un calque gluant avec elles (maquettes 01 et 02).
+    const th = THEMES[scene.theme];
+    drawAgentMatter(
+      canvas,
+      pose,
+      scene.drops,
+      th.agent.colors,
+      th.agent.positions,
+      th.agentInk,
+      scene.clock,
+    );
+    canvas.save();
+    canvas.clipRRect(
+      Skia.RRectXY(
+        Skia.XYWHRect(AGENT.x - rx, by - ry, rx * 2, ry * 2),
+        rx,
+        ry,
+      ),
+      ClipOp.Intersect,
+      true,
+    );
+    drawEddies(canvas, scene.kit, pose.eddies);
+    canvas.restore();
+    return;
+  }
   // L'ovale de l'agent, découpé dans le dégradé centré sur son foyer (en haut de l'ovale, qui tournoie quand il
   // réfléchit).
   canvas.save();
@@ -609,25 +658,6 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
   );
   drawEddies(canvas, scene.kit, pose.eddies);
   canvas.restore();
-}
-
-/** Les tourbillons de lumière de l'agent qui réfléchit (D-088, maquette 03) : blancs, flous, dans l'agent. */
-export function drawEddies(
-  canvas: SkCanvas,
-  kit: MatterKit,
-  eddies: AgentPose["eddies"],
-) {
-  "worklet";
-  if (!eddies.length) return;
-  const paint = kit.paints.fill;
-  paint.setColor(Skia.Color(MATTER.white));
-  paint.setMaskFilter(kit.eddyBlur);
-  eddies.forEach((eddy) => {
-    paint.setAlphaf(eddy.alpha);
-    canvas.drawCircle(eddy.x, eddy.y, eddy.r, paint);
-  });
-  paint.setMaskFilter(null);
-  paint.setAlphaf(1);
 }
 
 function drawDishOrb(canvas: SkCanvas, pullProgress: number, kit: MatterKit) {

@@ -71,6 +71,7 @@ import {
   BubbleA11yLayer,
 } from "@/ui/BubbleA11yLayer";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
+import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { NavSeedTarget } from "@/ui/NavSeedTarget";
 import { PortalFade } from "@/ui/PortalFade";
 import { useDaylight } from "@/ui/useDaylight";
@@ -533,6 +534,7 @@ function FieldScreen({
       ),
   });
   const agentLine = useAgentLine(agent.session);
+  const agentMatter = useAgentMatter();
   const composing = agent.session.mode === "composing";
   const query = agent.session.draft;
 
@@ -697,6 +699,7 @@ function FieldScreen({
             bandHeight={BAND_HEIGHT}
             bandBlur={options.bandBlur}
             goo={options.goo}
+            agentMatter={agentMatter}
             seed={seed}
             palette={palette}
           />
@@ -709,6 +712,7 @@ function FieldScreen({
         originY={originY}
         frameHeight={fieldHeight}
         calm={calm}
+        matter={agentMatter}
         state={layerState(agent.session, locale, nameOf, (pending) =>
           pending.kind === "product"
             ? {

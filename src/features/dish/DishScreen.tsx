@@ -24,6 +24,7 @@ import {
   useAgentLine,
 } from "@/features/agent/agentView";
 import { useAgent } from "@/features/agent/useAgent";
+import { agentDrops } from "@/features/fridge/logic/agentEntry";
 import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
@@ -33,6 +34,7 @@ import { AgentLayer } from "@/ui/AgentLayer";
 import { Band } from "@/ui/Band";
 import { DishLabels } from "@/ui/DishLabels";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
+import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { PortalFade } from "@/ui/PortalFade";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
@@ -353,6 +355,29 @@ export function DishScreen({ hour }: { hour?: number }) {
   });
   agentRef.current = agent.open;
   const agentLine = useAgentLine(agent.session);
+  const agentMatter = useAgentMatter();
+  // Les gouttes de suggestion, comme chez toi : en toucher une ajoute le produit à la liste, sans l'agent.
+  const draft = agent.session.draft;
+  const composing = agent.session.mode === "composing";
+  const suggestions = useMemo(
+    () =>
+      composing
+        ? agentDrops(draft, items ?? [], catalog).map(({ product, listed }) => {
+            const label = product.short?.[locale] ?? product.name[locale];
+            return {
+              key: product.key,
+              label,
+              color: product.color,
+              listed,
+              accessibilityLabel: t(
+                listed ? "a11y.drop.listed" : "a11y.drop.add",
+                { label },
+              ),
+            };
+          })
+        : [],
+    [composing, draft, items, catalog, locale, t],
+  );
 
   // De retour sur le plat : le portail se referme, les gestes reprennent.
   // En quittant le plat, l'heure revient tout de suite à maintenant (D-058).
@@ -405,6 +430,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             originY={originY}
             agentOpen={agent.session.mode !== "idle"}
             thinking={agent.session.mode === "thinking"}
+            agentMatter={agentMatter}
           />
           <PortalFade portal={controller.portal}>
             <DishLabels
@@ -426,6 +452,7 @@ export function DishScreen({ hour }: { hour?: number }) {
         originY={originY}
         frameHeight={frameHeight}
         calm={calm}
+        matter={agentMatter}
         state={layerState(agent.session, locale, nameOf, (pending) =>
           pending.kind === "product"
             ? {
@@ -441,7 +468,7 @@ export function DishScreen({ hour }: { hour?: number }) {
                   th.agent.colors[1]!,
               },
         )}
-        suggestions={[]}
+        suggestions={suggestions}
         labels={{
           placeholder: t("agent.placeholder"),
           input: t("a11y.agent.input"),
@@ -453,7 +480,10 @@ export function DishScreen({ hour }: { hour?: number }) {
         onTapOutside={agent.tapOutside}
         onDraft={agent.setDraft}
         onSubmit={(text) => void agent.submit(text)}
-        onPickSuggestion={() => undefined}
+        onPickSuggestion={(key) => {
+          const product = catalog.find((p) => p.key === key);
+          if (product) agent.pick(product);
+        }}
         onAnswer={(option) => void agent.submit(option)}
         onYes={() => void agent.confirmYes()}
         onKeep={agent.keep}

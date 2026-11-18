@@ -32,10 +32,12 @@ import {
 } from "@/design/tokens";
 import type { StageBlob } from "@/engine/physics/dishStage";
 import type { DishStageController } from "@/engine/useDishStage";
+import { drawDropShapes, drawDropTops } from "./agentMatter";
 import { AGENT, agentPose } from "./agentPose";
 import { hexAlpha, rgba } from "./color";
 import { blobPose } from "./dishPose";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
+import { type AgentMatter, readDrops } from "./useAgentMatter";
 
 const outfitMedium = require("../../../assets/fonts/Outfit-Medium.ttf");
 
@@ -67,6 +69,8 @@ type Props = {
   agentOpen: boolean;
   /** L'agent réfléchit (D-088) : souffle rapide, lumière qui tournoie, tourbillons. */
   thinking: boolean;
+  /** Les gouttes de l'agent, dessinées dans son gluant (D-081, D-082). */
+  agentMatter: AgentMatter;
 };
 
 const SWELL_SPRING = { damping: 9, stiffness: 140 } as const;
@@ -149,6 +153,7 @@ export function DishCanvas({
   originY,
   agentOpen,
   thinking,
+  agentMatter,
 }: Props) {
   const { stage, frame, clock } = controller;
   const think = useSharedValue(0);
@@ -272,16 +277,22 @@ export function DishCanvas({
       ),
     );
     canvas.saveLayer();
+    const drops = readDrops(agentMatter);
     canvas.saveLayer(goo);
     canvas.drawOval(oval, agent);
     drawBlobs(canvas, s.blobs, t, calm, paint);
+    drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, Skia.Paint());
     canvas.restore();
     const atop = Skia.Paint();
     atop.setBlendMode(BlendMode.SrcATop);
     agent.setBlendMode(BlendMode.SrcATop);
     canvas.drawOval(oval, agent);
     drawBlobs(canvas, s.blobs, t, calm, atop);
+    const dropsAtop = Skia.Paint();
+    dropsAtop.setBlendMode(BlendMode.SrcATop);
+    drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, dropsAtop);
     canvas.restore();
+    drawDropTops(canvas, agentNow, drops, th.agentInk, t);
     if (agentNow.eddies.length) {
       canvas.save();
       canvas.clipRRect(Skia.RRectXY(oval, rx, ry), ClipOp.Intersect, true);

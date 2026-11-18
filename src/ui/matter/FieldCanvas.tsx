@@ -8,6 +8,7 @@ import type { FieldController } from "@/engine/useField";
 import { drawField, type FieldFonts, type FieldTexts } from "./drawField";
 import type { NavSeedLook } from "./drawNavSeed";
 import { createMatterKit } from "./matterKit";
+import { type AgentMatter, readDrops } from "./useAgentMatter";
 
 const outfitSemiBold = require("../../../assets/fonts/Outfit-SemiBold.ttf");
 const outfitBold = require("../../../assets/fonts/Outfit-Bold.ttf");
@@ -31,6 +32,8 @@ type Props = {
   palette: readonly string[];
   /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
   goo: boolean;
+  /** Les gouttes de l'agent, dessinées dans son gluant (D-081, D-082). */
+  agentMatter: AgentMatter;
 };
 
 /** Toile Skia du champ : un seul enregistrement (Picture) par image, rejoué par le GPU. */
@@ -48,6 +51,7 @@ export function FieldCanvas({
   seed,
   palette,
   goo,
+  agentMatter,
 }: Props) {
   const semiBold = useTypeface(outfitSemiBold);
   const bold = useTypeface(outfitBold);
@@ -134,6 +138,7 @@ export function FieldCanvas({
         bandBlur,
         seed: seedLook,
         goo,
+        drops: readDrops(agentMatter),
       });
     }
     return recorder.finishRecordingAsPicture();

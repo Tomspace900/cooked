@@ -1,12 +1,13 @@
-import { Text, View } from "react-native";
+import { useEffect } from "react";
+import { Text } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  Easing,
   useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
+  withDecay,
+  withSequence,
   withSpring,
   withTiming,
-  ZoomIn,
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import {
@@ -17,8 +18,8 @@ import {
   THEMES,
   type ThemeName,
 } from "@/design/tokens";
-import { ConfirmThread } from "./matter/ConfirmThread";
-import { DropMatter } from "./matter/DropMatter";
+import { AGENT } from "./matter/agentPose";
+import type { AgentMatter } from "./matter/useAgentMatter";
 import { agentEdgeY } from "./UndoDrop";
 
 type Props = {
@@ -26,6 +27,7 @@ type Props = {
   scale: number;
   frameHeight: number;
   originY: number;
+  matter: AgentMatter;
   /** Ce que la goutte supprimera : son nom et sa couleur (celle du produit, ou l'aura du plat). */
   label: string;
   color: string;
@@ -42,18 +44,24 @@ type Props = {
 
 const DROP = AGENT_DROPS.confirm;
 const BACK = { damping: 14, stiffness: 180 } as const;
-const AWAY = 900;
+const BORN_EASE = Easing.out(Easing.back(1.6));
+/** Éclatement d'un toucher : la goutte grossit un peu en partant. */
+const BURST = 1.3;
+/** Une goutte jetée file avec sa vitesse, freinée comme une bulle lancée. */
+const FLY_DECELERATION = 0.985;
 
 /**
- * La goutte de confirmation (D-081 revu, D-094) : elle sort de l'agent, reliée à lui par un fil de gluant.
- * Toucher ou jeter = supprimer (le fil casse) ; maintenir = dire ce qu'elle fera ; ramener sur l'agent = garder.
- * Toucher en dehors ou toucher l'agent se lit au-dessus (`AgentLayer`).
+ * La goutte de confirmation (D-081 revu, D-094, maquette 02) : dessinée avec son fil de perles dans le gluant de
+ * l'agent par la toile de l'écran ; ce composant en tient la position (`matter.confirm`), la zone tactile et le
+ * nom. Toucher ou jeter = supprimer (le fil casse) ; maintenir = dire ce qu'elle fera ; la ramener sur l'agent =
+ * garder. Toucher en dehors ou toucher l'agent se lit dans `AgentLayer`.
  */
 export function ConfirmDrop({
   theme,
   scale,
   frameHeight,
   originY,
+  matter,
   label,
   color,
   bornAt,
@@ -64,34 +72,41 @@ export function ConfirmDrop({
 }: Props) {
   const th = THEMES[theme];
   const k = scale;
-  const top = agentEdgeY(195, frameHeight);
-  const home = { x: 195 * k, y: originY + (top - DROP.above) * k };
-  const from = { x: 195 * k, y: originY + (top + 4) * k };
-  const dx = useSharedValue(0);
-  const dy = useSharedValue(0);
-  const broken = useSharedValue(0);
-  const cx = useDerivedValue(() => home.x + dx.value);
-  const cy = useDerivedValue(() => home.y + dy.value);
-  const box = (DROP.r + 8) * 2 * k;
-  const inert = () => Date.now() - bornAt < MOTION.dur.confirmInert;
+  const { x, y, s, broken } = matter.confirm;
+  const top = agentEdgeY(AGENT.x, frameHeight);
+  const homeY = top - DROP.above;
 
-  const fly = (vx: number, vy: number) => {
-    "worklet";
-    const speed = Math.hypot(vx, vy) || 1;
-    broken.value = withTiming(1, { duration: MOTION.dur.text });
-    dx.value = withTiming(dx.value + (vx / speed) * AWAY, {
-      duration: MOTION.dur.text,
-    });
-    dy.value = withTiming(dy.value + (vy / speed) * AWAY, {
-      duration: MOTION.dur.text,
-    });
-  };
+  // Elle sort de l'agent, tenue par son fil, et monte à sa place.
+  useEffect(() => {
+    matter.confirm.color.value = color;
+    broken.value = 0;
+    x.value = AGENT.x;
+    y.value = top + 12;
+    s.value = 0.25;
+    const born = { duration: MOTION.dur.agent / 2, easing: BORN_EASE };
+    y.value = withTiming(homeY, born);
+    s.value = withTiming(1, born);
+    return () => {
+      // Gardée sans geste (toucher dehors, l'agent, fermer) : elle rentre dans l'agent.
+      if (broken.value === 0) {
+        x.value = withTiming(AGENT.x, { duration: MOTION.dur.text });
+        y.value = withTiming(top + 30, { duration: MOTION.dur.text });
+      }
+      s.value = withTiming(0, { duration: MOTION.dur.text });
+    };
+  }, [matter, color, top, homeY, x, y, s, broken]);
+
+  const inert = () => Date.now() - bornAt < MOTION.dur.confirmInert;
 
   const tap = Gesture.Tap()
     .runOnJS(true)
     .onEnd(() => {
       if (inert()) return;
-      broken.value = withTiming(1, { duration: MOTION.dur.text });
+      broken.value = withTiming(1, { duration: MOTION.dur.text / 2 });
+      s.value = withSequence(
+        withTiming(BURST, { duration: MOTION.dur.text / 2 }),
+        withTiming(0, { duration: MOTION.dur.text / 2 }),
+      );
       onYes();
     });
   const hold = Gesture.LongPress()
@@ -102,93 +117,85 @@ export function ConfirmDrop({
     });
   const pan = Gesture.Pan()
     .onUpdate((e) => {
-      dx.value = e.translationX;
-      dy.value = e.translationY;
+      x.value = AGENT.x + e.translationX / k;
+      y.value = homeY + e.translationY / k;
     })
     .onEnd((e) => {
-      const vx = e.velocityX / 1000;
-      const vy = e.velocityY / 1000;
+      const vx = e.velocityX / 1000 / k;
+      const vy = e.velocityY / 1000 / k;
       const speed = Math.hypot(vx, vy);
-      const dist = Math.hypot(e.translationX, e.translationY);
-      // Ramenée sur l'agent : on garde ; jetée ou tirée loin ailleurs : on supprime.
-      if (e.translationY > DROP.backDistance * k && vy >= 0) {
-        dx.value = withTiming(0, { duration: MOTION.dur.text });
-        dy.value = withTiming((DROP.above - DROP.r) * k, {
-          duration: MOTION.dur.text,
-        });
+      const dist = Math.hypot(e.translationX, e.translationY) / k;
+      // Ramenée sur l'agent : on garde ; jetée ou tirée loin ailleurs : le fil casse, on supprime.
+      if (e.translationY / k > DROP.backDistance && vy >= 0) {
         scheduleOnRN(onKeep);
         return;
       }
-      if (speed > DROP.throwSpeed || dist > DROP.throwDistance * k) {
-        fly(e.velocityX || e.translationX, e.velocityY || e.translationY);
+      if (speed > DROP.throwSpeed || dist > DROP.throwDistance) {
+        broken.value = withTiming(1, { duration: MOTION.dur.text / 2 });
+        x.value = withDecay({
+          velocity: e.velocityX / k,
+          deceleration: FLY_DECELERATION,
+        });
+        y.value = withDecay({
+          velocity: e.velocityY / k,
+          deceleration: FLY_DECELERATION,
+        });
+        s.value = withTiming(0, { duration: MOTION.dur.agent });
         scheduleOnRN(onYes);
         return;
       }
-      dx.value = withSpring(0, BACK);
-      dy.value = withSpring(0, BACK);
+      x.value = withSpring(AGENT.x, BACK);
+      y.value = withSpring(homeY, BACK);
     });
 
+  const box = Math.max(GESTURES.minTouchDp, (DROP.r + 8) * 2 * k);
   const style = useAnimatedStyle(() => ({
-    transform: [{ translateX: dx.value }, { translateY: dy.value }],
+    opacity: Math.min(1, s.value),
+    transform: [
+      { translateX: x.value * k - box / 2 },
+      { translateY: originY + y.value * k - box / 2 },
+    ],
   }));
-  const grow = useSharedValue(1);
 
   return (
-    <View style={{ position: "absolute", inset: 0 }} pointerEvents="box-none">
-      <ConfirmThread
-        from={from}
-        to={{ x: cx, y: cy }}
-        width={DROP.threadWidth * k}
-        color={th.agent.colors[2]!}
-        broken={broken}
-      />
-      <GestureDetector gesture={Gesture.Exclusive(pan, hold, tap)}>
-        <Animated.View
-          entering={ZoomIn.springify()}
-          accessible
-          accessibilityRole="button"
-          accessibilityLabel={accessibility.label}
-          accessibilityActions={accessibility.actions}
-          onAccessibilityAction={(e) => {
-            if (e.nativeEvent.actionName === "delete") onYes();
-            if (e.nativeEvent.actionName === "keep") onKeep();
-            if (e.nativeEvent.actionName === "details") onDetails();
-            if (e.nativeEvent.actionName === "activate") onYes();
+    <GestureDetector gesture={Gesture.Exclusive(pan, hold, tap)}>
+      <Animated.View
+        accessible
+        accessibilityRole="button"
+        accessibilityLabel={accessibility.label}
+        accessibilityActions={accessibility.actions}
+        onAccessibilityAction={(e) => {
+          const name = e.nativeEvent.actionName;
+          if (name === "delete" || name === "activate") onYes();
+          if (name === "keep") onKeep();
+          if (name === "details") onDetails();
+        }}
+        style={[
+          {
+            position: "absolute",
+            left: 0,
+            top: 0,
+            width: box,
+            height: box,
+            alignItems: "center",
+            justifyContent: "center",
+          },
+          style,
+        ]}
+      >
+        <Text
+          numberOfLines={2}
+          style={{
+            width: box * 0.9,
+            textAlign: "center",
+            fontFamily: FONTS.uiSemiBold,
+            fontSize: DROP.label * k,
+            color: th.drop.ink,
           }}
-          style={[
-            {
-              position: "absolute",
-              left: home.x - box / 2,
-              top: home.y - box / 2,
-              width: Math.max(box, GESTURES.minTouchDp),
-              height: Math.max(box, GESTURES.minTouchDp),
-              alignItems: "center",
-              justifyContent: "center",
-            },
-            style,
-          ]}
         >
-          <DropMatter
-            size={box}
-            radius={DROP.r * k}
-            colors={[color, th.agent.colors[2]!]}
-            grow={grow}
-          />
-          <Text
-            numberOfLines={2}
-            style={{
-              position: "absolute",
-              width: box * 0.9,
-              textAlign: "center",
-              fontFamily: FONTS.uiSemiBold,
-              fontSize: DROP.label * k,
-              color: th.drop.ink,
-            }}
-          >
-            {label}
-          </Text>
-        </Animated.View>
-      </GestureDetector>
-    </View>
+          {label}
+        </Text>
+      </Animated.View>
+    </GestureDetector>
   );
 }

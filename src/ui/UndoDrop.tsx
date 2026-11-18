@@ -1,27 +1,17 @@
 import { useEffect } from "react";
-import { Pressable, Text } from "react-native";
-import Animated, {
+import { Pressable } from "react-native";
+import {
   cancelAnimation,
   Easing,
-  useSharedValue,
   withSequence,
   withSpring,
   withTiming,
-  ZoomOut,
 } from "react-native-reanimated";
-import {
-  AGENT_DROPS,
-  FONTS,
-  GESTURES,
-  MOTION,
-  THEMES,
-  type ThemeName,
-} from "@/design/tokens";
-import { DropMatter } from "./matter/DropMatter";
-import { AGENT } from "./matter/drawField";
+import { AGENT_DROPS, GESTURES, MOTION } from "@/design/tokens";
+import { AGENT } from "./matter/agentPose";
+import type { AgentMatter } from "./matter/useAgentMatter";
 
 type Props = {
-  theme: ThemeName;
   scale: number;
   /** Hauteur de l'écran, en px du cadre 390 sous la barre d'état : l'agent est en bas. */
   frameHeight: number;
@@ -30,6 +20,7 @@ type Props = {
   left: number;
   frozen: boolean;
   calm: boolean;
+  matter: AgentMatter;
   label: string;
   onPress: () => void;
 };
@@ -50,31 +41,30 @@ export function agentEdgeY(x: number, frameHeight: number): number {
 }
 
 /**
- * La goutte de retour (D-082, maquette 01) : bleue de la lumière de l'agent, sur son épaule droite, sur tous les
- * écrans. La toucher annule la dernière action de l'agent ; en 10 s elle rétrécit vers son centre, puis s'en va.
- * Ses 10 s se figent pendant la saisie, l'écoute et la réflexion.
+ * La goutte de retour (D-082, maquette 01) : dessinée dans le gluant de l'agent, sur son épaule droite, par la
+ * toile de l'écran ; ce composant en tient la taille (`matter.undo`) et la zone tactile de 48 dp. La toucher
+ * annule la dernière action de l'agent ; en 10 s elle rétrécit vers son centre, puis s'en va. Ses 10 s se figent
+ * pendant la saisie, l'écoute et la réflexion.
  */
 export function UndoDrop({
-  theme,
   scale,
   frameHeight,
   originY,
   left,
   frozen,
   calm,
+  matter,
   label,
   onPress,
 }: Props) {
-  const th = THEMES[theme];
-  const grow = useSharedValue(calm ? 1 : 0);
-  const end = UNDO.endScale;
+  const grow = matter.undo;
 
   useEffect(() => {
     if (frozen) {
       cancelAnimation(grow);
       return;
     }
-    // Le rétrécissement va du plein à `endScale` sur les 10 s ; à la naissance, la goutte gonfle d'abord.
+    const end = UNDO.endScale;
     const shrink = withTiming(end, { duration: left, easing: Easing.linear });
     const now = 1 - (1 - end) * (1 - left / MOTION.dur.undo);
     grow.value =
@@ -83,53 +73,32 @@ export function UndoDrop({
         : shrink;
   }, [frozen, left, calm, grow]);
 
-  const hit = Math.max(GESTURES.minTouchDp, UNDO.r * 2 * scale);
-  const box = (UNDO.r + 6) * 2 * scale;
+  // Partie : elle rentre dans l'agent.
+  useEffect(
+    () => () => {
+      grow.value = withTiming(0, { duration: MOTION.dur.text });
+    },
+    [grow],
+  );
+
+  const hit = Math.max(GESTURES.minTouchDp, (UNDO.r + UNDO.gap) * 2 * scale);
   const cx = UNDO.x * scale;
   const cy =
     originY + (agentEdgeY(UNDO.x, frameHeight) - UNDO.r - UNDO.gap) * scale;
 
   return (
-    <Animated.View
-      exiting={ZoomOut.duration(MOTION.dur.text)}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
       style={{
         position: "absolute",
-        left: cx - box / 2,
-        top: cy - box / 2,
-        width: box,
-        height: box,
+        left: cx - hit / 2,
+        top: cy - hit / 2,
+        width: hit,
+        height: hit,
+        borderRadius: hit / 2,
       }}
-    >
-      <DropMatter
-        size={box}
-        radius={UNDO.r * scale}
-        colors={[th.agent.colors[1]!, th.agent.colors[2]!]}
-        grow={grow}
-      />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        onPress={onPress}
-        hitSlop={(hit - box) / 2}
-        style={{
-          position: "absolute",
-          inset: 0,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Animated.View style={{ transform: [{ scale: grow }] }}>
-          <Text
-            style={{
-              fontFamily: FONTS.uiBold,
-              fontSize: UNDO.glyph * scale,
-              color: th.agentInk,
-            }}
-          >
-            ↺
-          </Text>
-        </Animated.View>
-      </Pressable>
-    </Animated.View>
+    />
   );
 }
