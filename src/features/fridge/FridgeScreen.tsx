@@ -277,7 +277,7 @@ function FieldScreen({
         if (notice.kind === "revived") setGhostKey(null);
         const result = writesFor(
           notice,
-          { locale, now: Date.now(), find, newId: newClientId },
+          { locale, now: Date.now(), find, newId: newClientId, catalog },
           ghostRestore.current,
         );
         result.writes.forEach((w) => {
@@ -294,7 +294,7 @@ function FieldScreen({
         if (text) say(text);
       });
     },
-    [locale, today, say, find, names, writer, goBack],
+    [locale, today, say, find, names, writer, goBack, catalog],
   );
 
   const controller = useField(fieldItems, {

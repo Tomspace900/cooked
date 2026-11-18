@@ -50,11 +50,8 @@ export const productFields = {
   /** Identifiant stable, en anglais (camelCase) : la `catalogKey` des items et des recettes. */
   key: v.string(),
   aisle,
-  /**
-   * Où il vit chez toi (D-069) : un seul endroit par produit, que l'agent corrige. Facultatif pour les produits
-   * d'avant D-069 : l'app retombe sur l'endroit par défaut de son rayon, et `products:seed` le complète.
-   */
-  place: v.optional(place),
+  /** Où il vit chez toi (D-069) : un seul endroit par produit, que l'agent corrige. Obligatoire depuis D-089. */
+  place,
   /** Couleur physique du produit (une bulle, une goutte). */
   color: v.string(),
   name: bilingual,
@@ -66,7 +63,7 @@ export const productFields = {
   isReserve: v.optional(v.boolean()),
   /** Toujours au placard (huile, sel, épices, D-064) : jamais compté comme manquant. */
   staple: v.optional(v.boolean()),
-  /** Conservation en jours, si elle diffère de celle du rayon. */
+  /** Conservation en jours, si elle diffère de celle du rayon : elle donne l'échéance d'un item rangé (D-089). */
   shelfLifeDays: v.optional(v.number()),
 };
 const productObject = v.object(productFields);

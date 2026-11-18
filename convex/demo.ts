@@ -1,4 +1,4 @@
-import { ConvexError } from "convex/values";
+import { ConvexError, v } from "convex/values";
 import { internalMutation, query } from "./_generated/server";
 
 /** Un compte, quelques dizaines d'items et une centaine de recettes : tout tient dans une lecture. */
@@ -17,14 +17,17 @@ export const available = query({
 
 /**
  * Pour rejouer la démo sur `dev` : vide les items et les recettes ; l'app relancée rejoue les deux dans la langue
- * du téléphone. `pnpm demo:reset`. Refusé sur `prod`.
+ * du téléphone. `pnpm demo:reset`. Avec `itemsOnly` (`pnpm demo:reset '{"itemsOnly":true}'`), les recettes
+ * restent : seuls les items de la démo sont rejoués. Refusé sur `prod`.
  */
 export const reset = internalMutation({
-  args: {},
-  handler: async (ctx) => {
+  args: { itemsOnly: v.optional(v.boolean()) },
+  handler: async (ctx, { itemsOnly }) => {
     if (!demoAllowed()) throw new ConvexError("demoUnavailable");
     const items = await ctx.db.query("items").take(MAX_ROWS);
-    const recipes = await ctx.db.query("recipes").take(MAX_ROWS);
+    const recipes = itemsOnly
+      ? []
+      : await ctx.db.query("recipes").take(MAX_ROWS);
     await Promise.all([
       ...items.map((item) => ctx.db.delete("items", item._id)),
       ...recipes.map((recipe) => ctx.db.delete("recipes", recipe._id)),

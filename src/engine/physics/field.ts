@@ -48,6 +48,8 @@ export type FieldItem = {
   color: string;
   quantity: number;
   daysLeft: number;
+  /** Jours restants une fois rangée : la conservation de son produit (D-089) ; sans elle, celle de son rayon. */
+  shelfDays?: number;
   isReserve: boolean;
 };
 
@@ -457,12 +459,15 @@ export function stowDays(aisle: AisleId): number {
   return days > 0 ? days : FRESHNESS.noDateDays;
 }
 
-/** Une course achetée se range chez toi, à l'endroit de son produit (D-069), avec la durée de son rayon. */
+/**
+ * Une course achetée se range chez toi, à l'endroit de son produit (D-069), avec la conservation de son produit
+ * (D-089), sinon celle de son rayon.
+ */
 function stowBubble(b: Bubble): void {
   "worklet";
   b.state = "have";
   b.quantity = FULL;
-  b.daysLeft = stowDays(b.aisle);
+  b.daysLeft = b.shelfDays ?? stowDays(b.aisle);
 }
 
 /** L'agent reçoit une bulle : il rebondit, et son onde bouscule les bulles proches. */
@@ -912,6 +917,7 @@ export function rebuyBubble(field: Field, index: number): number {
       color: b.color,
       quantity: 0,
       daysLeft: 0,
+      shelfDays: b.shelfDays,
       isReserve: b.isReserve,
     },
     b.x,

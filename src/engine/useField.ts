@@ -258,6 +258,7 @@ export function useField(
               color: b.color,
               quantity: b.quantity,
               daysLeft: b.daysLeft,
+              shelfDays: b.shelfDays,
               isReserve: b.isReserve,
             }
           : null;

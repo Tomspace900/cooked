@@ -51,8 +51,7 @@ export const keys = internalQuery({
 
 /**
  * Amorce le catalogue (`pnpm products:seed`, et le build `preview` après le déploiement de `prod`) : n'ajoute que
- * les clés absentes ; un produit complété par l'agent n'est jamais écrasé. Complète aussi l'endroit (D-069) des
- * produits qui n'en ont pas : celui du catalogue de départ, sinon celui de leur rayon.
+ * les clés absentes ; un produit complété par l'agent n'est jamais écrasé.
  */
 export const seed = internalMutation({
   args: {},
@@ -69,23 +68,7 @@ export const seed = internalMutation({
         return 1;
       }),
     );
-    const unplaced = (await ctx.db.query("products").take(MAX_PRODUCTS)).filter(
-      (p) => p.place === undefined,
-    );
-    await Promise.all(
-      unplaced.map((p) =>
-        ctx.db.patch("products", p._id, {
-          place:
-            SEED_PRODUCTS.find((s) => s.key === p.key)?.place ??
-            DEFAULT_PLACE[p.aisle],
-          updatedAt: now,
-        }),
-      ),
-    );
-    return {
-      added: added.reduce((a: number, b: number) => a + b, 0),
-      placed: unplaced.length,
-    };
+    return { added: added.reduce((a: number, b: number) => a + b, 0) };
   },
 });
 

@@ -203,6 +203,13 @@ describe("bringing a bubble to you, towards the agent (D-026 to D-029)", () => {
     ]);
   });
 
+  it("puts a bought item away with its product's own shelf life (D-089)", () => {
+    const field = createField([{ ...onions, shelfDays: 30 }], 1);
+    run(field, 120);
+    dropOnAgent(field, 0);
+    expect(field.bubbles[0]!.daysLeft).toBe(30);
+  });
+
   it("puts a bought household item away at home, without a date (D-069)", () => {
     const field = createField([laundry], 1);
     run(field, 120);

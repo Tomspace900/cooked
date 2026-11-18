@@ -4,6 +4,7 @@
 #   scripts/bench/measure-heat.sh [minutes] [paramètres du frigo]
 #   scripts/bench/measure-heat.sh 10 "loops=on&blur=0"
 #   scripts/bench/measure-heat.sh 10 "scene=dish&hour=19.75"   # écran du plat (Phase 2), gestes du plat
+#   PORTAL=1 scripts/bench/measure-heat.sh 10                    # chez toi, plus un aller-retour au plat par le portail
 #
 # Le script lit la température batterie et l'état thermique, remet à zéro les compteurs d'images, ouvre
 # le frigo, joue des gestes réalistes (pages, toucher, jeter, tirer) pendant N minutes, puis relit tout.
@@ -82,6 +83,10 @@ while [ "$(date +%s)" -lt "$END" ]; do
     swipe 60 520 320 520 180; sleep 2     # retour au frigo : rangement
     swipe 292 560 360 380 90; sleep 2     # jeter une bulle du placard
     swipe 100 566 120 600 900; sleep 1.5  # glisser lentement (déposer)
+    if [ "${PORTAL:-0}" = "1" ]; then
+      dtap 347 26; sleep 3                # toucher le point : portail vers le plat (D-075)
+      dtap 347 26; sleep 3                # et retour chez toi par le même point
+    fi
   else
     # Gestes du plat, sans écriture vers Convex (pas de goutte touchée) ni départ vers le frigo.
     dtap 195 330; sleep 1.2                       # toucher le noyau : il frémit
@@ -119,7 +124,7 @@ S1=$(thermal_status)
 {
   echo "# Mesure de chauffe : $STAMP"
   echo
-  echo "- Paramètres : \`$PARAMS\`, $MINUTES min, $CYCLES cycles de gestes"
+  echo "- Paramètres : \`$PARAMS\`, portail ${PORTAL:-0}, $MINUTES min, $CYCLES cycles de gestes"
   echo "- Écran : $SIZE, densité $DENSITY"
   echo "- Température batterie : $T0 °C → $T1 °C"
   echo "- État thermique : $S0 → $S1"

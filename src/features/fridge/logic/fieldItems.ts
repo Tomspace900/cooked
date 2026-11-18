@@ -39,8 +39,16 @@ export function toFieldItem(
     color: item.color,
     quantity: item.quantity,
     daysLeft: daysLeftOf(item, now),
+    shelfDays: stowDaysOf(
+      shelfDaysOf(item.aisle, productOf(item.catalogKey, catalog)),
+    ),
     isReserve: item.isReserve,
   };
+}
+
+/** Jours restants d'une bulle rangée (le champ ne lit pas le catalogue) : sans date, loin de toute urgence. */
+export function stowDaysOf(shelfDays: number): number {
+  return shelfDays > 0 ? shelfDays : FRESHNESS.noDateDays;
 }
 
 /** Clé d'une bulle sans son suffixe de rachat (« -re12 ») : la bulle d'origine. */
@@ -94,6 +102,8 @@ export type WriteContext = {
   /** Item d'une bulle (sa clé, ou l'item créé pour un rachat). */
   find: (key: string) => Item | undefined;
   newId: () => string;
+  /** Les produits : leur conservation donne l'échéance d'une course rangée (D-089). */
+  catalog: readonly Product[];
 };
 
 /** Ce que l'ombre remet si on la touche : l'item tel qu'il était avant le geste. */
@@ -122,13 +132,32 @@ function restoreOf(item: Item): Restore {
   };
 }
 
-/** Échéance par défaut d'un rayon (D-031) ; aucune pour le non-alimentaire (durée 0). */
+/**
+ * Jours de conservation d'un produit rangé : les siens s'il en a (`shelfLifeDays`, complété par l'agent, D-089),
+ * sinon ceux de son rayon (D-031). 0 : pas de date (le non-alimentaire).
+ */
+export function shelfDaysOf(
+  aisle: AisleId,
+  product: Pick<Product, "shelfLifeDays"> | undefined,
+): number {
+  return product?.shelfLifeDays ?? SHELF_LIFE_DAYS[aisle];
+}
+
+/** Échéance d'un produit rangé maintenant (D-031, D-089) ; aucune sans durée de conservation. */
 export function expiresAfterStow(
   aisle: AisleId,
   now: number,
+  product?: Pick<Product, "shelfLifeDays">,
 ): number | undefined {
-  const days = SHELF_LIFE_DAYS[aisle];
+  const days = shelfDaysOf(aisle, product);
   return days > 0 ? now + days * DAY_MS : undefined;
+}
+
+function productOf(
+  catalogKey: string | undefined,
+  catalog: readonly Product[],
+): Product | undefined {
+  return catalogKey ? catalog.find((p) => p.key === catalogKey) : undefined;
 }
 
 /**
@@ -150,7 +179,10 @@ export function toldAtHome(
       patch: {
         state: "have",
         quantity: 1,
-        expiresAt: expiresAfterStow(listed.aisle, ctx.now) ?? null,
+        expiresAt:
+          expiresAfterStow(listed.aisle, ctx.now, {
+            shelfLifeDays: typed.shelfLifeDays,
+          }) ?? null,
         why,
         source: "told",
       },
@@ -166,7 +198,9 @@ export function toldAtHome(
       color: typed.color,
       quantity: 1,
       isReserve: typed.isReserve,
-      expiresAt: expiresAfterStow(typed.aisle, ctx.now),
+      expiresAt: expiresAfterStow(typed.aisle, ctx.now, {
+        shelfLifeDays: typed.shelfLifeDays,
+      }),
       why,
       source: "told",
     },
@@ -257,7 +291,12 @@ export function writesFor(
             ? update({
                 state: "have",
                 quantity: 1,
-                expiresAt: expiresAfterStow(item.aisle, ctx.now) ?? null,
+                expiresAt:
+                  expiresAfterStow(
+                    item.aisle,
+                    ctx.now,
+                    productOf(item.catalogKey, ctx.catalog),
+                  ) ?? null,
                 why: translate(ctx.locale, "why.shopping", { date }),
                 source: "shopping",
               })

@@ -7,7 +7,9 @@ import { buildDemoItems } from "../demoSeed";
 import {
   DAY_MS,
   daysLeftOf,
+  expiresAfterStow,
   itemNames,
+  shelfDaysOf,
   shortDate,
   toFieldItem,
   toldAtHome,
@@ -56,6 +58,7 @@ const ctx: WriteContext = {
   now: NOW,
   find: (key) => ITEMS.get(key),
   newId: () => "c-new",
+  catalog: CATALOG,
 };
 
 /** Un événement du champ sur la bulle d'un item, après le geste. */
@@ -319,5 +322,73 @@ describe("toFieldItem at home (D-069)", () => {
       ["cupboard", false],
       ["cupboard", false],
     ]);
+  });
+});
+
+describe("shelf life of a stowed product (D-089)", () => {
+  it("uses the product's own shelf life, else its aisle's", () => {
+    expect([
+      shelfDaysOf("meat", { shelfLifeDays: 21 }),
+      shelfDaysOf("meat", { shelfLifeDays: undefined }),
+      shelfDaysOf("produce", undefined),
+      shelfDaysOf("household", undefined),
+    ]).toEqual([21, SHELF_LIFE_DAYS.meat, SHELF_LIFE_DAYS.produce, 0]);
+  });
+
+  it("dates a stowed product from its shelf life, and gives no date without one", () => {
+    expect([
+      expiresAfterStow("meat", NOW, { shelfLifeDays: 21 }),
+      expiresAfterStow("meat", NOW),
+      expiresAfterStow("household", NOW),
+    ]).toEqual([
+      NOW + 21 * DAY_MS,
+      NOW + SHELF_LIFE_DAYS.meat * DAY_MS,
+      undefined,
+    ]);
+  });
+
+  it("dates a product told at home from its own shelf life", () => {
+    const write = toldAtHome(
+      {
+        catalogKey: "chorizo",
+        aisle: "meat",
+        color: "#B5452E",
+        isReserve: false,
+        shelfLifeDays: 21,
+      },
+      undefined,
+      ctx,
+    );
+    expect(write.kind === "create" && write.item.expiresAt).toBe(
+      NOW + 21 * DAY_MS,
+    );
+  });
+
+  it("dates a bought product from the catalog's shelf life", () => {
+    const bought = writesFor(
+      notice("bought", onions, { state: "have" }),
+      {
+        ...ctx,
+        catalog: CATALOG.map((p) =>
+          p.key === "onions" ? { ...p, shelfLifeDays: 30 } : p,
+        ),
+      },
+      null,
+    );
+    const write = bought.writes[0];
+    expect(write?.kind === "update" && write.patch.expiresAt).toBe(
+      NOW + 30 * DAY_MS,
+    );
+  });
+
+  it("gives a field bubble the days it gets once stowed", () => {
+    const withShelf = CATALOG.map((p) =>
+      p.key === "onions" ? { ...p, shelfLifeDays: 30 } : p,
+    );
+    expect([
+      toFieldItem(onions, NOW, withShelf).shelfDays,
+      toFieldItem(onions, NOW, CATALOG).shelfDays,
+      toFieldItem(laundry, NOW, CATALOG).shelfDays,
+    ]).toEqual([30, SHELF_LIFE_DAYS.produce, 999]);
   });
 });

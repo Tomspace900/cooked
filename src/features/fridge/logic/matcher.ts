@@ -76,6 +76,8 @@ export type TypedProduct = {
   aisle: AisleId;
   color: string;
   isReserve: boolean;
+  /** La conservation du produit connu (D-089) ; un mot inconnu n'en a pas encore. */
+  shelfLifeDays?: number;
 };
 
 const UNKNOWN_AISLE: AisleId = "grocery";
@@ -94,6 +96,7 @@ export function resolveTyped(
       aisle: best.aisle,
       color: best.color,
       isReserve: best.isReserve ?? false,
+      shelfLifeDays: best.shelfLifeDays,
     };
   const aisle = AISLES.find((a) => a.id === UNKNOWN_AISLE)!;
   return {
