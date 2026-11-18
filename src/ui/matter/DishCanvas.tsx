@@ -264,7 +264,7 @@ export function DishCanvas({
       think.value,
       react.value,
       calm,
-      voiceLevel.value,
+      voiceLevel.value * agentMatter.listen.value,
     );
     const { rx, ry, by } = agentNow;
     const agent = Skia.Paint();

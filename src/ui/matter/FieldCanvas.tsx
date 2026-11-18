@@ -141,7 +141,7 @@ export function FieldCanvas({
         goo,
         drops: readDrops(agentMatter),
         veil: agentMatter.veil.value,
-        vol: voiceLevel.value,
+        vol: voiceLevel.value * agentMatter.listen.value,
       });
     }
     return recorder.finishRecordingAsPicture();

@@ -46,7 +46,7 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
   it("sends on a release before 1 s", () => {
     expect(
       play([down(0), tick(VOICE.holdMs), voice(500), up(800)]).effects,
-    ).toEqual(["listen", "send"]);
+    ).toEqual(["listen", "held", "send"]);
   });
 
   it("goes hands-free after 1 s, then ends on the silence once the finger is up", () => {
@@ -63,7 +63,7 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
     ]);
     expect([state.kind, effects]).toEqual([
       "idle",
-      ["listen", "handsFree", "send"],
+      ["listen", "held", "handsFree", "send"],
     ]);
   });
 
@@ -76,7 +76,7 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
         tick(VOICE.handsFreeMs),
         up(500 + VOICE.releaseSilenceMs),
       ]).effects,
-    ).toEqual(["listen", "handsFree", "send"]);
+    ).toEqual(["listen", "held", "handsFree", "send"]);
   });
 
   it("does not count the time outside the bubble towards hands-free", () => {
@@ -93,7 +93,7 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
     expect(
       play([down(0), tick(VOICE.holdMs), voice(450), move(500, false), up(700)])
         .effects,
-    ).toEqual(["listen", "outside", "cancel"]);
+    ).toEqual(["listen", "held", "outside", "cancel"]);
   });
 
   it("cancels hands-free on a touch outside, sends on a touch of the bubble", () => {
@@ -109,14 +109,15 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
       play([...handsFree, down(1300, false)]).effects,
       play([...handsFree, down(1300, true)]).effects,
     ]).toEqual([
-      ["listen", "handsFree", "cancel"],
-      ["listen", "handsFree", "send"],
+      ["listen", "held", "handsFree", "cancel"],
+      ["listen", "held", "handsFree", "send"],
     ]);
   });
 
   it("sends nothing when nothing was heard", () => {
     expect(play([down(0), tick(VOICE.holdMs), up(800)]).effects).toEqual([
       "listen",
+      "held",
       "silentCancel",
     ]);
   });

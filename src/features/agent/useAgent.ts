@@ -49,6 +49,17 @@ import {
   voiceStep,
 } from "./logic/voice";
 
+/**
+ * Qui tient le micro : le plat et chez toi peuvent être montés tous les deux, ils reçoivent les mêmes événements.
+ * `sending` : l'écoute est finie, on attend son fichier audio pour l'envoyer.
+ *
+ * Exception d'architecture : un état au niveau du module, comme la session de l'agent.
+ */
+const mic: { owner: symbol | null; sending: boolean } = {
+  owner: null,
+  sending: false,
+};
+
 /** Ce qu'un écran prête à l'agent : où l'on est, et comment montrer ce qui change. */
 export type AgentScreen = {
   locale: Locale;
@@ -501,14 +512,11 @@ export function useAgent(screen: AgentScreen) {
 
   // La voix (D-087, D-095) : la machine d'états du geste, le micro, l'audio envoyé.
   const voiceState = useRef<VoiceState>(VOICE_IDLE);
-  /** Cet écran tient le micro : les événements du micro ne concernent que lui. */
-  const listeningHere = useRef(false);
+  /** Cet écran, pour savoir si c'est lui qui tient le micro (`mic.owner`). */
+  const micId = useRef(Symbol("agent"));
   const words = useRef("");
-  const sending = useRef(false);
   /** Le texte tapé avant d'écouter : il revient si l'écoute est annulée (D-095). */
   const draftBefore = useRef<string | null>(null);
-  /** L'écoute repart sur un autre service : la fin de la première, ratée, ne termine pas celle-ci. */
-  const restarting = useRef(false);
   const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
   const voiceRef = useRef<(event: VoiceEvent) => void>(() => undefined);
 
@@ -535,12 +543,10 @@ export function useAgent(screen: AgentScreen) {
     const s = getSession();
     draftBefore.current = s.mode === "composing" ? s.draft : null;
     Keyboard.dismiss();
-    listeningHere.current = true;
-    restarting.current = false;
+    mic.owner = micId.current;
+    mic.sending = false;
     words.current = "";
-    sending.current = false;
     voiceDevice.start(locale);
-    haptic("listen");
     update((current) => ({
       ...current,
       mode: "listening",
@@ -569,8 +575,8 @@ export function useAgent(screen: AgentScreen) {
         switch (effect) {
           case "drop":
             // Un toucher bref : l'écoute partie à l'appui s'efface, sans vibration ni texte.
-            listeningHere.current = false;
-            sending.current = false;
+            mic.owner = null;
+            mic.sending = false;
             voiceDevice.abort();
             stopListening("draft");
             return;
@@ -579,6 +585,9 @@ export function useAgent(screen: AgentScreen) {
             return;
           case "listen":
             void startListening();
+            return;
+          case "held":
+            haptic("listen");
             return;
           case "refuse":
             haptic("stop");
@@ -597,7 +606,7 @@ export function useAgent(screen: AgentScreen) {
           case "send":
             haptic("send");
             setVoiceLevel(null);
-            sending.current = true;
+            mic.sending = true;
             voiceDevice.stop();
             update((s) => ({ ...s, mode: "thinking" }));
             return;
@@ -605,7 +614,8 @@ export function useAgent(screen: AgentScreen) {
           case "silentCancel":
             // Annulée, ou rien d'entendu : rien ne part, le bandeau se tait (D-095).
             haptic("cancel");
-            sending.current = false;
+            mic.owner = null;
+            mic.sending = false;
             voiceDevice.abort();
             stopListening("draft");
             return;
@@ -618,57 +628,52 @@ export function useAgent(screen: AgentScreen) {
 
   useVoiceEvents({
     onWords: (text) => {
-      if (!listeningHere.current || sending.current) return;
+      if (mic.owner !== micId.current || mic.sending) return;
       words.current = text;
       update((s) => ({ ...s, sentence: text }));
       if (text) voice({ kind: "voice", at: Date.now() });
     },
     onLevel: (level) => {
-      // Après une annulation, le micro envoie encore quelques niveaux : l'agent au repos n'ondule pas.
+      if (mic.sending) return;
+      // Le micro parle alors que personne n'écoute (un arrêt reçu trop tôt, une erreur en retard) : il s'arrête.
+      // L'agent au repos n'ondule jamais.
       const mode = getSession().mode;
-      if (
-        !listeningHere.current ||
-        sending.current ||
-        (mode !== "listening" && mode !== "handsFree")
-      )
+      if (mode !== "listening" && mode !== "handsFree") {
+        if (mic.owner === null) voiceDevice.abort();
         return;
+      }
+      if (mic.owner !== micId.current) return;
       setVoiceLevel(level);
       // On parle : la voix compte comme entendue sans attendre les mots, qui peuvent arriver en retard.
       if (level >= VOICE.speaking) voice({ kind: "voice", at: Date.now() });
     },
     onAudio: (uri) => {
-      if (restarting.current) {
-        restarting.current = false;
-        if (uri) voiceDevice.drop(uri);
+      const mine = mic.owner === micId.current;
+      if (mine && mic.sending && uri) {
+        mic.owner = null;
+        mic.sending = false;
+        const transcript = words.current;
+        draftBefore.current = null;
+        void voiceDevice.take(uri).then(
+          (data) => submit(transcript, { data, mimeType: "audio/wav" }),
+          () => {
+            say(errorLine(locale, "failed", Date.now()));
+            stopListening("idle");
+          },
+        );
         return;
       }
-      if (!listeningHere.current) return;
-      listeningHere.current = false;
-      if (!sending.current || !uri) {
+      // Une écoute annulée : son fichier part sans être lu (une seule fois, par l'écran qui l'avait).
+      if (mine || mic.owner === null) {
+        if (mine) mic.owner = null;
+        mic.sending = false;
         if (uri) voiceDevice.drop(uri);
-        return;
       }
-      sending.current = false;
-      const transcript = words.current;
-      draftBefore.current = null;
-      void voiceDevice.take(uri).then(
-        (data) => submit(transcript, { data, mimeType: "audio/wav" }),
-        () => {
-          say(errorLine(locale, "failed", Date.now()));
-          stopListening("idle");
-        },
-      );
     },
     onError: (code) => {
-      if (!listeningHere.current || code === "aborted") return;
-      // La reconnaissance du Pixel refuse (langue absente, service indisponible) avant le moindre mot : on
-      // repart aussitôt sur le service habituel, sans que l'écoute ne s'interrompe.
-      if (!words.current && voiceDevice.fallBack(locale)) {
-        restarting.current = true;
-        voiceDevice.start(locale);
-        return;
-      }
-      listeningHere.current = false;
+      if (mic.owner !== micId.current || code === "aborted") return;
+      mic.owner = null;
+      mic.sending = false;
       voiceState.current = VOICE_IDLE;
       if (code === "no-speech") {
         stopListening("draft");

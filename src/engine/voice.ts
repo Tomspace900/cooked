@@ -5,18 +5,28 @@ import {
 } from "expo-speech-recognition";
 import { useRef } from "react";
 
-/** La reconnaissance sur l'appareil des Pixel (Android System Intelligence). */
+/** La reconnaissance sur l'appareil des Pixel (Android System Intelligence, celle de la saisie vocale de Gboard). */
 const PIXEL_SERVICE = "com.google.android.as";
-let pixelRefused = false;
+/** Les langues dont le pack est installé pour elle, relues à chaque écoute pour la suivante. */
+let pixelLocales: string[] = [];
 
-function onDevice(): boolean {
-  return (
-    !pixelRefused &&
-    ExpoSpeechRecognitionModule.getSpeechRecognitionServices().includes(
+function checkPixel() {
+  if (
+    !ExpoSpeechRecognitionModule.getSpeechRecognitionServices().includes(
       PIXEL_SERVICE,
     )
+  )
+    return;
+  ExpoSpeechRecognitionModule.getSupportedLocales({
+    androidRecognitionServicePackage: PIXEL_SERVICE,
+  }).then(
+    (found) => {
+      pixelLocales = found.installedLocales;
+    },
+    () => undefined,
   );
 }
+checkPixel();
 
 /**
  * Le micro du téléphone (D-087) : la reconnaissance d'Android affiche les mots partiels, en même temps elle
@@ -37,37 +47,27 @@ export const voiceDevice = {
       .granted;
   },
   /**
-   * `fr-FR` ou `en-US` selon la langue de Cooked (D-087). Sur un Pixel, la reconnaissance sur l'appareil
-   * (Android System Intelligence, celle de la saisie vocale de Gboard), avec la ponctuation ; si elle refuse,
-   * `fallBack()` revient au service habituel.
+   * `fr-FR` ou `en-US` selon la langue de Cooked (D-087). La reconnaissance sur l'appareil du Pixel, plus fidèle,
+   * seulement quand le pack de la langue y est installé : sans lui, elle échouait au premier essai et sa reprise
+   * coupait l'écoute (2026-11-18). Sinon, le service de Google du téléphone.
    */
   start(locale: "fr" | "en") {
+    const lang = locale === "fr" ? "fr-FR" : "en-US";
+    const onDevice = pixelLocales.includes(lang);
+    checkPixel();
     ExpoSpeechRecognitionModule.start({
-      lang: locale === "fr" ? "fr-FR" : "en-US",
-      interimResults: true,
-      continuous: true,
-      recordingOptions: { persist: true },
-      volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
-      ...(onDevice()
+      lang,
+      ...(onDevice
         ? {
             androidRecognitionServicePackage: PIXEL_SERVICE,
             addsPunctuation: true,
           }
         : {}),
+      interimResults: true,
+      continuous: true,
+      recordingOptions: { persist: true },
+      volumeChangeEventOptions: { enabled: true, intervalMillis: 100 },
     });
-  },
-  /**
-   * La reconnaissance du Pixel a refusé (le pack de la langue n'est pas encore là) : le service habituel pour la
-   * suite de ce lancement, et le pack se télécharge en arrière-plan pour les suivants. Vrai si elle était utilisée.
-   */
-  fallBack(locale: "fr" | "en"): boolean {
-    const was = onDevice();
-    pixelRefused = true;
-    if (was)
-      ExpoSpeechRecognitionModule.androidTriggerOfflineModelDownload({
-        locale: locale === "fr" ? "fr-FR" : "en-US",
-      }).catch(() => undefined);
-    return was;
   },
   /** Fin de l'écoute : la transcription finale, puis le fichier audio (`audioend`). */
   stop() {

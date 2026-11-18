@@ -144,6 +144,12 @@ export function AgentLayer({
   const answers = answerDrops(state.options, theme, labels.answer);
   const agentTop = originY + agentEdgeY(195, frameHeight) * k;
 
+  // Seule l'écoute fait onduler l'agent : un niveau du micro arrivé après ne compte pas.
+  useEffect(() => {
+    matter.listen.value =
+      state.mode === "listening" || state.mode === "handsFree" ? 1 : 0;
+  }, [state.mode, matter]);
+
   // Le fond se brunit tant que l'agent est ouvert ; la toile le dessine sous l'agent (D-093).
   useEffect(() => {
     const target = state.mode === "idle" ? 0 : 1;

@@ -18,6 +18,8 @@ export type AgentMatter = {
   };
   /** Le voile du fond, de 0 à 1 (D-093). */
   veil: SharedValue<number>;
+  /** 1 pendant l'écoute : seul ce moment laisse la voix faire onduler l'agent. */
+  listen: SharedValue<number>;
 };
 
 export function useAgentMatter(): AgentMatter {
@@ -26,10 +28,11 @@ export function useAgentMatter(): AgentMatter {
   const y = useSharedValue(0);
   const s = useSharedValue(0);
   const veil = useSharedValue(0);
+  const listen = useSharedValue(0);
   const color = useSharedValue<string>(MATTER.white);
   return useMemo(
-    () => ({ undo, confirm: { x, y, s, color }, veil }),
-    [undo, x, y, s, color, veil],
+    () => ({ undo, confirm: { x, y, s, color }, veil, listen }),
+    [undo, x, y, s, color, veil, listen],
   );
 }
 

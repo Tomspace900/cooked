@@ -18,6 +18,8 @@ export type VoiceState =
   | {
       kind: "listening";
       downAt: number;
+      /** Le maintien est reconnu (sa vibration est partie). */
+      held: boolean;
       /** Le temps passé dans la bulle depuis l'appui, jusqu'à `since`. */
       insideMs: number;
       since: number;
@@ -45,6 +47,8 @@ export type VoiceEvent =
 /** Ce que l'écran fait de chaque pas. */
 export type VoiceEffect =
   | "write"
+  /** Le maintien est reconnu : la vibration d'écoute (l'écoute, elle, est partie à l'appui). */
+  | "held"
   /** L'écoute s'efface sans bruit (un toucher bref). */
   | "drop"
   | "listen"
@@ -81,6 +85,7 @@ export function voiceStep(
         state: {
           kind: "listening",
           downAt: event.at,
+          held: false,
           insideMs: 0,
           since: event.at,
           inside: true,
@@ -116,6 +121,12 @@ export function voiceStep(
           ? finish(state.heard)
           : { state: VOICE_IDLE, effects: ["cancel"] };
       }
+      if (
+        event.kind === "tick" &&
+        !state.held &&
+        event.at - state.downAt >= VOICE.holdMs
+      )
+        return { state: { ...state, held: true }, effects: ["held"] };
       if (
         event.kind === "tick" &&
         state.inside &&
