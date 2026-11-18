@@ -19,6 +19,8 @@ export type AgentNames = {
 
 export type AgentError =
   | "offline"
+  | "noVoice"
+  | "noMic"
   | "offlineDelete"
   | "budget"
   | "failed"
@@ -40,13 +42,17 @@ export function errorLine(
   const text =
     error === "offline"
       ? translate(locale, "agent.error.offline")
-      : error === "offlineDelete"
-        ? translate(locale, "agent.error.offlineDelete")
-        : error === "budget"
-          ? translate(locale, "agent.error.budget", {
-              month: nextMonth(locale, now),
-            })
-          : translate(locale, "agent.error.failed");
+      : error === "noVoice"
+        ? translate(locale, "agent.error.noVoice")
+        : error === "noMic"
+          ? translate(locale, "agent.error.noMic")
+          : error === "offlineDelete"
+            ? translate(locale, "agent.error.offlineDelete")
+            : error === "budget"
+              ? translate(locale, "agent.error.budget", {
+                  month: nextMonth(locale, now),
+                })
+              : translate(locale, "agent.error.failed");
   return { text, error: true };
 }
 

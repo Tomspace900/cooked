@@ -486,6 +486,29 @@ export const AGENT_THINK = {
   swell: 0.42,
 } as const;
 
+/**
+ * La voix (D-087, D-095) : maintenir l'agent écoute, tenu 1 s il passe en mains libres. Durées en ms, frontière en
+ * px du cadre ; le silence de fin de parole et la frontière sont à régler sur le Pixel.
+ */
+export const VOICE = {
+  /** Un maintien est reconnu : en deçà, c'est un toucher (écrire). */
+  holdMs: 380,
+  /** Tenu 1 s depuis l'appui (en comptant seulement le temps dans la bulle) : mains libres. */
+  handsFreeMs: 1000,
+  /** En mains libres, relâcher après ce silence envoie tout de suite. */
+  releaseSilenceMs: 550,
+  /** En mains libres, doigt levé : ce silence termine la phrase. */
+  endSilenceMs: 1300,
+  /** La frontière d'annulation : l'agent au début de l'écoute, plus cette marge. */
+  cancelMargin: 44,
+  /** Au-delà, une phrase est trop longue pour être envoyée d'un coup. */
+  maxMs: 60_000,
+  /** Le niveau (dB, Android) au-dessus duquel on parle. */
+  voiceLevel: 2,
+  /** Cadence de la machine d'états. */
+  tickMs: 50,
+} as const;
+
 /** Seuils métier de la matière. */
 export const FRESHNESS = {
   urgentDays: 2,

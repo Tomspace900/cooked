@@ -293,6 +293,8 @@ export const en: Record<MessageKey, string> = {
   "agent.say.deleted": "“{short}”: deleted.",
   "agent.say.deletedRecipe": "Recipe “{title}”: deleted.",
   "agent.error.offline": "I need a connection to understand you.",
+  "agent.error.noVoice": "No connection: I can’t listen to you.",
+  "agent.error.noMic": "Without the microphone, I can’t listen to you.",
   "agent.error.offlineDelete":
     "I need a connection to delete. The question is waiting for you.",
   "agent.error.failed":
@@ -304,6 +306,7 @@ export const en: Record<MessageKey, string> = {
   "a11y.agent.input": "What you want to tell the agent",
   "a11y.answerDrop": "Answer: {option}",
   "a11y.confirmDrop": "{question} Actions: delete, keep, details.",
+  "a11y.action.talk": "talk",
   "a11y.action.delete": "delete",
   "a11y.action.keep": "keep",
   "a11y.action.details": "details",

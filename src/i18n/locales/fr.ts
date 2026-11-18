@@ -296,6 +296,8 @@ export const fr = {
   "agent.say.deleted": "« {short} » : supprimé.",
   "agent.say.deletedRecipe": "Recette « {title} » : supprimée.",
   "agent.error.offline": "Il me faut du réseau pour te comprendre.",
+  "agent.error.noVoice": "Pas de réseau : je ne peux pas t’écouter.",
+  "agent.error.noMic": "Sans le micro, je ne peux pas t’écouter.",
   "agent.error.offlineDelete":
     "Il me faut du réseau pour supprimer. La question t’attend.",
   "agent.error.failed":
@@ -307,6 +309,7 @@ export const fr = {
   "a11y.agent.input": "Ce que tu veux dire à l’agent",
   "a11y.answerDrop": "Répondre : {option}",
   "a11y.confirmDrop": "{question} Actions : supprimer, garder, détails.",
+  "a11y.action.talk": "parler",
   "a11y.action.delete": "supprimer",
   "a11y.action.keep": "garder",
   "a11y.action.details": "détails",

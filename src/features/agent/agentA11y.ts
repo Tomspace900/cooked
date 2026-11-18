@@ -5,8 +5,8 @@ import { type Locale, translate } from "@/i18n/translate";
  * TalkBack. Vérifié par test : chaque geste a son action, chaque libellé existe en fr et en.
  */
 export const AGENT_GESTURES = {
-  /** Toucher l'agent = écrire (D-087) ; maintenir = parler, ajouté avec la voix. */
-  agent: { touch: "activate" },
+  /** Toucher l'agent = écrire ; maintenir = parler (D-087). */
+  agent: { touch: "activate", hold: "talk" },
   /** Toucher une goutte de réponse = répondre (D-080). */
   answerDrop: { touch: "activate" },
   /** Toucher ou jeter = supprimer ; toucher dehors ou l'agent = garder ; maintenir = dire ce qu'elle fera (D-081). */
@@ -21,7 +21,12 @@ export const AGENT_GESTURES = {
   undoDrop: { touch: "activate" },
 } as const;
 
-export type AgentA11yAction = "activate" | "delete" | "keep" | "details";
+export type AgentA11yAction =
+  | "activate"
+  | "talk"
+  | "delete"
+  | "keep"
+  | "details";
 
 export type AgentA11yElement = {
   label: string;
@@ -30,7 +35,13 @@ export type AgentA11yElement = {
 
 export function agentA11y(locale: Locale): AgentA11yElement {
   const label = translate(locale, "a11y.agent.open");
-  return { label, actions: [{ name: "activate", label }] };
+  return {
+    label,
+    actions: [
+      { name: "activate", label },
+      { name: "talk", label: translate(locale, "a11y.action.talk") },
+    ],
+  };
 }
 
 export function answerDropA11y(

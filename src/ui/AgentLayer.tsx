@@ -10,16 +10,25 @@ import {
   THEMES,
   type ThemeName,
   TYPE,
+  VOICE,
 } from "@/design/tokens";
 import { AgentDrops, type Drop } from "./AgentDrops";
 import { AgentInput } from "./AgentInput";
 import { ConfirmDrop } from "./ConfirmDrop";
+import { AGENT } from "./matter/agentPose";
 import type { AgentMatter } from "./matter/useAgentMatter";
 import { agentEdgeY, UndoDrop } from "./UndoDrop";
 
 /** Ce que la couche montre de l'agent ; le mode et les gouttes viennent de sa session (`features/agent`). */
 export type AgentLayerState = {
-  mode: "idle" | "composing" | "thinking" | "asking" | "confirming";
+  mode:
+    | "idle"
+    | "composing"
+    | "thinking"
+    | "asking"
+    | "confirming"
+    | "listening"
+    | "handsFree";
   draft: string;
   sentence: string | null;
   /** Les réponses proposées par la question en attente (gouttes de réponse, D-080). */
@@ -54,6 +63,9 @@ type Props = {
     input: string;
     undo: string;
     answer: (option: string) => string;
+    /** L'agent pour TalkBack : écrire (et parler, D-087). */
+    agent: string;
+    agentActions: { name: string; label: string }[];
   };
   onOpen: () => void;
   onTapOutside: () => void;
@@ -65,7 +77,20 @@ type Props = {
   onKeep: () => void;
   onDetails: () => void;
   onUndo: () => void;
+  /**
+   * Les touches qui commencent sur l'agent (D-087) : toucher = écrire, maintenir = parler. `inside` : le doigt est
+   * dans la bulle (l'agent au début de l'écoute, plus la marge d'annulation).
+   */
+  /** TalkBack « parler » : l'écoute démarre en mains libres. */
+  onTalk: () => void;
+  onVoice: (event: {
+    kind: "down" | "move" | "up";
+    at: number;
+    inside: boolean;
+  }) => void;
 };
+
+const AGENT_X = AGENT.x;
 
 /** Marge du halo autour de la phrase en réflexion (px du cadre). */
 const HALO_PAD = 22;
@@ -111,6 +136,8 @@ export function AgentLayer({
   onKeep,
   onDetails,
   onUndo,
+  onTalk,
+  onVoice,
 }: Props) {
   const th = THEMES[theme];
   const k = scale;
@@ -143,6 +170,43 @@ export function AgentLayer({
       else onTapOutside();
     });
 
+  // L'agent, en bas : la zone où une touche commence (au moins 48 dp), et la bulle d'annulation, plus large (D-095).
+  const zone = {
+    left: (AGENT_X - GESTURES.agentHalfWidth) * k,
+    right: (AGENT_X + GESTURES.agentHalfWidth) * k,
+    top: agentTop,
+  };
+  const margin = VOICE.cancelMargin * k;
+  const inBubble = (x: number, y: number) =>
+    x >= zone.left - margin &&
+    x <= zone.right + margin &&
+    y >= zone.top - margin;
+  const agentTouch = Gesture.Manual()
+    .runOnJS(true)
+    .onTouchesDown((e, manager) => {
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+      manager.begin();
+      onVoice({ kind: "down", at: Date.now(), inside: true });
+    })
+    .onTouchesMove((e) => {
+      const touch = e.changedTouches[0];
+      if (!touch) return;
+      onVoice({
+        kind: "move",
+        at: Date.now(),
+        inside: inBubble(touch.absoluteX, touch.absoluteY),
+      });
+    })
+    .onTouchesUp((_, manager) => {
+      onVoice({ kind: "up", at: Date.now(), inside: true });
+      manager.end();
+    })
+    .onTouchesCancelled((_, manager) => {
+      onVoice({ kind: "up", at: Date.now(), inside: false });
+      manager.end();
+    });
+
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {state.mode !== "idle" ? (
@@ -154,6 +218,28 @@ export function AgentLayer({
           />
         </GestureDetector>
       ) : null}
+
+      {/* La zone de l'agent : au-dessus du fond et de la matière, une touche qui commence ici est à lui. */}
+      <GestureDetector gesture={agentTouch}>
+        <View
+          collapsable={false}
+          accessible
+          accessibilityRole="button"
+          accessibilityLabel={labels.agent}
+          accessibilityActions={labels.agentActions}
+          onAccessibilityAction={(e) => {
+            if (e.nativeEvent.actionName === "activate") onOpen();
+            if (e.nativeEvent.actionName === "talk") onTalk();
+          }}
+          style={{
+            position: "absolute",
+            left: zone.left,
+            width: zone.right - zone.left,
+            top: zone.top,
+            bottom: 0,
+          }}
+        />
+      </GestureDetector>
 
       {state.mode === "composing" ? (
         <AgentInput
@@ -175,7 +261,10 @@ export function AgentLayer({
         />
       ) : null}
 
-      {state.mode === "thinking" && state.sentence ? (
+      {(state.mode === "thinking" ||
+        state.mode === "listening" ||
+        state.mode === "handsFree") &&
+      state.sentence ? (
         // La phrase en réflexion, sur un halo doux : lisible sur le voile, quel que soit ce qu'il y a dessous.
         <Animated.View
           entering={FadeIn.duration(MOTION.dur.text)}

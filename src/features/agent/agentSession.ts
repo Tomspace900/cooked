@@ -18,14 +18,16 @@ import { EMPTY_THREAD, type Thread } from "./logic/thread";
  * - `thinking` : une phrase est partie au modèle ;
  * - `asking` : une question attend, avec ses gouttes de réponse ;
  * - `confirming` : une goutte de confirmation attend son geste.
- * L'écoute et les mains libres s'ajoutent avec la voix (D-087).
+ * - `listening` : maintenir l'agent l'écoute ; `handsFree` : tenu 1 s, il écoute seul (D-087).
  */
 export type AgentMode =
   | "idle"
   | "composing"
   | "thinking"
   | "asking"
-  | "confirming";
+  | "confirming"
+  | "listening"
+  | "handsFree";
 
 /** Ce que la goutte de retour défait : une phrase exécutée par l'agent, ou un ajout traité en local (D-082). */
 export type UndoTarget =
@@ -87,7 +89,12 @@ let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Les 10 s de la goutte de retour se figent pendant la saisie, l'écoute et la réflexion (D-095). */
 function frozen(mode: AgentMode): boolean {
-  return mode === "composing" || mode === "thinking";
+  return (
+    mode === "composing" ||
+    mode === "thinking" ||
+    mode === "listening" ||
+    mode === "handsFree"
+  );
 }
 
 /** Le temps qu'il reste à la goutte de retour. */

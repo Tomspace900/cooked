@@ -37,6 +37,7 @@ import {
   type IdleMode,
   useField,
 } from "@/engine/useField";
+import { agentA11y } from "@/features/agent/agentA11y";
 import { quietAgent } from "@/features/agent/agentSession";
 import {
   agentNames,
@@ -775,6 +776,8 @@ function FieldScreen({
           input: t("a11y.agent.input"),
           undo: t("a11y.undoDrop"),
           answer: (option) => t("a11y.answerDrop", { option }),
+          agent: agentA11y(locale).label,
+          agentActions: agentA11y(locale).actions,
         }}
         onOpen={agent.open}
         onTapOutside={agent.tapOutside}
@@ -789,6 +792,8 @@ function FieldScreen({
         onKeep={agent.keep}
         onDetails={agent.holdConfirm}
         onUndo={() => void agent.undo()}
+        onTalk={agent.talk}
+        onVoice={agent.voice}
       />
 
       {screenReader ? (

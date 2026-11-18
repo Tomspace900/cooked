@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Keyboard } from "react-native";
 import {
   type AgentAction,
@@ -10,8 +10,9 @@ import {
 } from "@/data/agent";
 import { newClientId } from "@/data/items";
 import type { Product } from "@/data/products";
-import { MOTION, type PlaceId } from "@/design/tokens";
+import { MOTION, type PlaceId, VOICE } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
+import { useVoiceEvents, voiceDevice } from "@/engine/voice";
 import { recipeLine } from "@/features/dish/logic/recipeFacts";
 import { type Locale, translate } from "@/i18n/translate";
 import {
@@ -40,6 +41,12 @@ import {
   reopen,
   said,
 } from "./logic/thread";
+import {
+  VOICE_IDLE,
+  type VoiceEvent,
+  type VoiceState,
+  voiceStep,
+} from "./logic/voice";
 
 /** Ce qu'un écran prête à l'agent : où l'on est, et comment montrer ce qui change. */
 export type AgentScreen = {
@@ -220,7 +227,10 @@ export function useAgent(screen: AgentScreen) {
 
   /** Toucher en dehors : pendant une confirmation, garder celle-ci et passer à la suivante (Thomas, 2026-11-18). */
   const tapOutside = useCallback(() => {
-    if (getSession().mode === "confirming") keep(false);
+    const mode = getSession().mode;
+    if (mode === "confirming") keep(false);
+    else if (mode === "handsFree" || mode === "listening")
+      voiceRef.current({ kind: "down", at: Date.now(), inside: false });
     else closeAgent();
   }, [keep, closeAgent]);
 
@@ -417,13 +427,16 @@ export function useAgent(screen: AgentScreen) {
   );
 
   const submit = useCallback(
-    async (input: string) => {
+    async (input: string, audio?: { data: string; mimeType: string }) => {
       const s = getSession();
       const filtered = prefilter(input, {
         confirming: s.mode === "confirming",
         undoable: s.undo !== null,
         options: s.thread.question?.options ?? null,
       });
+      // Dit à voix haute, « oui » ou « annule » se comprend sans l'agent : l'écoute se referme d'abord.
+      if (audio && filtered.kind !== "sentence" && filtered.kind !== "answer")
+        update((current) => ({ ...current, mode: "idle", sentence: null }));
       switch (filtered.kind) {
         case "empty":
           return;
@@ -437,14 +450,16 @@ export function useAgent(screen: AgentScreen) {
           void undo();
           return;
       }
-      // Entrée envoie à l'agent, même un mot seul ; sans réseau, rien ne part (Thomas, 2026-11-18).
+      // Entrée envoie à l'agent, même un mot seul ; sans réseau, rien ne part (Thomas, 2026-11-18). Une phrase
+      // dite part en audio : sa transcription ne sert qu'à l'affichage, au pré-filtre et au fil (D-087).
       const text = filtered.kind === "answer" ? filtered.option : filtered.text;
+      const spoken = filtered.kind === "answer" ? undefined : audio;
       if (!online) {
         haptic("stop");
         update((current) => ({
           ...current,
           mode: "composing",
-          draft: input,
+          draft: spoken ? "" : input,
           band: said_(errorLine(locale, "offline", Date.now()), Date.now()),
         }));
         return;
@@ -463,14 +478,14 @@ export function useAgent(screen: AgentScreen) {
       const requestId = newClientId();
       const result = await server.ask({
         requestId,
-        text,
-        audio: null,
+        text: spoken ? null : text,
+        audio: spoken ?? null,
         locale,
         screen: screen.screen,
         centerRecipe: screen.centerRecipe,
         thread,
       });
-      afterResult(input, result, requestId);
+      afterResult(spoken ? "" : input, result, requestId);
     },
     [screen, online, locale, server, confirmYes, keep, undo, afterResult],
   );
@@ -482,6 +497,172 @@ export function useAgent(screen: AgentScreen) {
     });
     return () => sub.remove();
   }, [closeAgent]);
+
+  // La voix (D-087, D-095) : la machine d'états du geste, le micro, l'audio envoyé.
+  const voiceState = useRef<VoiceState>(VOICE_IDLE);
+  /** Cet écran tient le micro : les événements du micro ne concernent que lui. */
+  const listeningHere = useRef(false);
+  const words = useRef("");
+  const sending = useRef(false);
+  /** Le texte tapé avant d'écouter : il revient si l'écoute est annulée (D-095). */
+  const draftBefore = useRef<string | null>(null);
+  const ticker = useRef<ReturnType<typeof setInterval> | null>(null);
+  const voiceRef = useRef<(event: VoiceEvent) => void>(() => undefined);
+
+  const stopListening = useCallback((back: "idle" | "draft") => {
+    update((s) => ({
+      ...s,
+      mode:
+        back === "draft" && draftBefore.current !== null ? "composing" : "idle",
+      draft: back === "draft" ? (draftBefore.current ?? "") : s.draft,
+      sentence: null,
+    }));
+    draftBefore.current = null;
+  }, []);
+
+  const startListening = useCallback(async () => {
+    if (!voiceDevice.supported() || !(await voiceDevice.allowed())) {
+      voiceState.current = VOICE_IDLE;
+      haptic("stop");
+      say(errorLine(locale, "noMic", Date.now()));
+      return;
+    }
+    const s = getSession();
+    draftBefore.current = s.mode === "composing" ? s.draft : null;
+    Keyboard.dismiss();
+    listeningHere.current = true;
+    words.current = "";
+    sending.current = false;
+    voiceDevice.start(locale);
+    haptic("listen");
+    update((current) => ({
+      ...current,
+      mode: "listening",
+      sentence: "",
+      band: null,
+      thread: reopen(current.thread, Date.now()),
+    }));
+  }, [locale, say]);
+
+  const voice = useCallback(
+    (event: VoiceEvent) => {
+      const step = voiceStep(voiceState.current, event, online);
+      voiceState.current = step.state;
+      const active =
+        step.state.kind !== "idle" && step.state.kind !== "refused";
+      if (active && !ticker.current)
+        ticker.current = setInterval(
+          () => voiceRef.current({ kind: "tick", at: Date.now() }),
+          VOICE.tickMs,
+        );
+      if (!active && ticker.current) {
+        clearInterval(ticker.current);
+        ticker.current = null;
+      }
+      step.effects.forEach((effect) => {
+        switch (effect) {
+          case "write":
+            open();
+            return;
+          case "listen":
+            void startListening();
+            return;
+          case "refuse":
+            haptic("stop");
+            say(errorLine(locale, "noVoice", Date.now()));
+            return;
+          case "handsFree":
+            haptic("handsFree");
+            update((s) => ({ ...s, mode: "handsFree" }));
+            return;
+          case "outside":
+            haptic("outside");
+            return;
+          case "inside":
+            haptic("inside");
+            return;
+          case "send":
+            haptic("send");
+            sending.current = true;
+            voiceDevice.stop();
+            update((s) => ({ ...s, mode: "thinking" }));
+            return;
+          case "cancel":
+          case "silentCancel":
+            // Annulée, ou rien d'entendu : rien ne part, le bandeau se tait (D-095).
+            haptic("cancel");
+            sending.current = false;
+            voiceDevice.abort();
+            stopListening("draft");
+            return;
+        }
+      });
+    },
+    [online, open, startListening, locale, say, stopListening],
+  );
+  voiceRef.current = voice;
+
+  useVoiceEvents({
+    onWords: (text) => {
+      if (!listeningHere.current || sending.current) return;
+      words.current = text;
+      update((s) => ({ ...s, sentence: text }));
+      if (text) voice({ kind: "voice", at: Date.now() });
+    },
+    onLevel: () => undefined,
+    onAudio: (uri) => {
+      if (!listeningHere.current) return;
+      listeningHere.current = false;
+      if (!sending.current || !uri) {
+        if (uri) voiceDevice.drop(uri);
+        return;
+      }
+      sending.current = false;
+      const transcript = words.current;
+      draftBefore.current = null;
+      void voiceDevice.take(uri).then(
+        (data) => submit(transcript, { data, mimeType: "audio/wav" }),
+        () => {
+          say(errorLine(locale, "failed", Date.now()));
+          stopListening("idle");
+        },
+      );
+    },
+    onError: (code) => {
+      if (!listeningHere.current || code === "aborted") return;
+      listeningHere.current = false;
+      voiceState.current = VOICE_IDLE;
+      if (code === "no-speech") {
+        stopListening("draft");
+        return;
+      }
+      haptic("stop");
+      say(errorLine(locale, "failed", Date.now()));
+      stopListening("draft");
+    },
+  });
+
+  /** TalkBack « parler » : l'écoute démarre en mains libres, jusqu'au silence (D-059, D-087). */
+  const talk = useCallback(() => {
+    if (!online) {
+      haptic("stop");
+      say(errorLine(locale, "noVoice", Date.now()));
+      return;
+    }
+    const now = Date.now();
+    voiceState.current = {
+      kind: "handsFree",
+      fingerDown: false,
+      inside: true,
+      heard: false,
+      voiceAt: now,
+      upAt: now,
+    };
+    voice({ kind: "tick", at: now });
+    void startListening().then(() =>
+      update((s) => (s.mode === "listening" ? { ...s, mode: "handsFree" } : s)),
+    );
+  }, [online, locale, say, voice, startListening]);
 
   const setDraft = useCallback((draft: string) => {
     update((s) => ({ ...s, draft }));
@@ -508,8 +689,15 @@ export function useAgent(screen: AgentScreen) {
       keep: () => keep(false),
       holdConfirm,
       undo,
+      voice: (event: {
+        kind: "down" | "move" | "up";
+        at: number;
+        inside: boolean;
+      }) => voiceRef.current(event),
+      talk,
     }),
     [
+      talk,
       addLocal,
       session,
       online,

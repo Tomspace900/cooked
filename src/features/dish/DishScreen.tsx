@@ -17,6 +17,7 @@ import { DESTINATIONS, FRAME, MOTION, THEMES } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
+import { agentA11y } from "@/features/agent/agentA11y";
 import {
   quietAgent,
   recipeShown,
@@ -540,6 +541,8 @@ export function DishScreen({ hour }: { hour?: number }) {
           input: t("a11y.agent.input"),
           undo: t("a11y.undoDrop"),
           answer: (option) => t("a11y.answerDrop", { option }),
+          agent: agentA11y(locale).label,
+          agentActions: agentA11y(locale).actions,
         }}
         onOpen={agent.open}
         onTapOutside={agent.tapOutside}
@@ -554,6 +557,8 @@ export function DishScreen({ hour }: { hour?: number }) {
         onKeep={agent.keep}
         onDetails={agent.holdConfirm}
         onUndo={() => void agent.undo()}
+        onTalk={agent.talk}
+        onVoice={agent.voice}
       />
 
       {screenReader ? (
