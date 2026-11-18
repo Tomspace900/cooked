@@ -284,6 +284,8 @@ export const fr = {
   "recipe.portions": "{count} parts",
   "recipe.line": "{title} : {duration}.",
   "agent.say.writing": "J’écris {title}.",
+  "agent.say.listedOne": "1 ingrédient sur ta liste.",
+  "agent.say.listedMany": "{count} ingrédients sur ta liste.",
   "agent.say.undone": "Annulé.",
   "agent.say.kept": "Je garde « {short} ».",
   "agent.say.keptRecipe": "Je garde la recette « {title} ».",

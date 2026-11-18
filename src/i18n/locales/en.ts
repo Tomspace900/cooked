@@ -281,6 +281,8 @@ export const en: Record<MessageKey, string> = {
   "recipe.portions": "{count} portions",
   "recipe.line": "{title}: {duration}.",
   "agent.say.writing": "Writing {title}.",
+  "agent.say.listedOne": "1 ingredient on your list.",
+  "agent.say.listedMany": "{count} ingredients on your list.",
   "agent.say.undone": "Undone.",
   "agent.say.kept": "I’m keeping “{short}”.",
   "agent.say.keptRecipe": "I’m keeping the recipe “{title}”.",

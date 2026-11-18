@@ -81,6 +81,7 @@ export const context = internalQuery({
         key: r.key,
         title: r.title,
         oven: r.steps.some((step) => step.visual === "oven"),
+        dessert: r.notADish === true,
       })),
       items: items
         .filter((item) => item.removedAt === undefined)

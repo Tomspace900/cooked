@@ -86,11 +86,11 @@ describe("thread (D-080)", () => {
     options: ["Liquide", "Épaisse"],
   });
 
-  it("goes on when reopened within 5 s, starts over after", () => {
+  it("goes on when reopened within 10 s, starts over after", () => {
     const closed = close(open, T0);
     expect([
-      reopen(closed, T0 + 4000).question?.text,
-      reopen(closed, T0 + 6000),
+      reopen(closed, T0 + 9000).question?.text,
+      reopen(closed, T0 + 11_000),
     ]).toEqual(["Laquelle ?", EMPTY_THREAD]);
   });
 

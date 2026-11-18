@@ -103,11 +103,17 @@ export const actionSchema = z.discriminatedUnion("type", [
     type: z.literal("writeRecipe"),
     title: z.string().describe("Title, in the language of the request"),
     request: z.string().describe("What was asked, for the recipe writer"),
+    listMissing: z
+      .boolean()
+      .describe("They also asked to put its ingredients on the shopping list"),
   }),
   z.object({
     type: z.literal("editRecipe"),
     recipe: z.string().describe("Key of the recipe to change"),
     change: z.string().describe("The change asked, for the recipe writer"),
+    listMissing: z
+      .boolean()
+      .describe("They also asked to put its ingredients on the shopping list"),
   }),
   z.object({ type: z.literal("deleteProduct"), product }),
   z.object({

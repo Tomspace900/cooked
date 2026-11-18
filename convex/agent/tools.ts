@@ -1,6 +1,7 @@
 import { ConvexError, v } from "convex/values";
 import { shelfDaysOf } from "../../src/features/fridge/logic/shelfLife";
 import { validateProduct } from "../../src/features/fridge/logic/validateProduct";
+import { translate } from "../../src/i18n/translate";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   internalMutation,
@@ -553,14 +554,18 @@ export const saveRecipe = internalMutation({
     recipe: v.any(),
     newProducts: v.array(v.any()),
     requestId: v.string(),
+    /** Mettre aussi sur la liste ce qui manque chez toi (« et ajoute les ingrédients au panier »). */
+    listMissing: v.boolean(),
+    locale: v.union(v.literal("fr"), v.literal("en")),
   },
   handler: async (
     ctx,
-    { userId, kind, recipe, newProducts, requestId },
+    { userId, kind, recipe, newProducts, requestId, listMissing, locale },
   ): Promise<{
     actionId: Id<"agentActions">;
     key: string;
     added: string[];
+    listed: string[];
   }> => {
     const done = await doneRequest(ctx, requestId);
     if (done)
@@ -568,6 +573,7 @@ export const saveRecipe = internalMutation({
         actionId: done._id,
         key: done.changes.find((c) => c.table === "recipes")?.key ?? "",
         added: [],
+        listed: [],
       };
     const now = Date.now();
     const log = journal();
@@ -620,6 +626,11 @@ export const saveRecipe = internalMutation({
       });
       fields.key = key;
     }
+    // Ce qui manque chez toi part sur la liste, dans la même action (une seule annulation, D-082) : ni les
+    // placards toujours là, ni ce qui est déjà chez toi ou sur la liste.
+    const listed = listMissing
+      ? await listIngredients(ctx, userId, fields, locale, now, log.note)
+      : [];
     const actionId = await ctx.db.insert("agentActions", {
       userId,
       at: now,
@@ -628,9 +639,48 @@ export const saveRecipe = internalMutation({
       undone: false,
       requestId,
     });
-    return { actionId, key: fields.key, added };
+    return { actionId, key: fields.key, added, listed };
   },
 });
+
+async function listIngredients(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  recipe: { key: string; title: string; ingredients: { catalogKey: string }[] },
+  locale: "fr" | "en",
+  now: number,
+  note: (table: Table, key: string, before: unknown) => void,
+): Promise<string[]> {
+  const items = (await itemsOf(ctx, userId)).filter(
+    (item) => item.removedAt === undefined,
+  );
+  const why = translate(locale, "why.recipe", { recipe: recipe.title });
+  const writes = (
+    await Promise.all(
+      recipe.ingredients.map(async ({ catalogKey }, i) => {
+        const product = await productByKey(ctx, catalogKey);
+        if (!product || product.staple) return null;
+        if (items.some((item) => item.catalogKey === catalogKey)) return null;
+        return {
+          kind: "create" as const,
+          item: {
+            clientId: `agent-${now.toString(36)}-r${i}`,
+            catalogKey,
+            aisle: product.aisle,
+            state: "buy" as const,
+            color: product.color,
+            quantity: 0,
+            isReserve: product.isReserve ?? false,
+            why,
+            source: "recipe" as const,
+          },
+        };
+      }),
+    )
+  ).filter((write) => write !== null);
+  await writeItems(ctx, userId, items, writes, now, note);
+  return writes.map((write) => write.item.catalogKey);
+}
 
 /** La recette à corriger et les clés connues, pour l'écriture d'une recette. */
 export const recipeContext = internalQuery({

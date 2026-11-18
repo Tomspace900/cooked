@@ -55,7 +55,8 @@ export type AgentSession = {
   /** La phrase en réflexion, en italique au-dessus de l'agent (D-088). */
   sentence: string | null;
   /** La ligne de l'agent au bandeau, et son heure. */
-  band: (BandLine & { at: number }) | null;
+  /** `sticky` : reste tant que l'agent est ouvert (le rappel du fil qui continue). */
+  band: (BandLine & { at: number; sticky?: boolean }) | null;
   thread: Thread;
   undo: UndoDrop | null;
   confirm: Confirmation | null;

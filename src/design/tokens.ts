@@ -279,8 +279,8 @@ export const MOTION = {
     light: 1100,
     /** La goutte de retour : 10 s pour annuler la dernière action de l'agent (D-082). */
     undo: 10_000,
-    /** Le fil de l'échange survit 5 s à la fermeture de l'agent (D-080). */
-    threadGrace: 5000,
+    /** Le fil de l'échange survit 10 s à la réponse ou à la fermeture de l'agent (D-080, Thomas 2026-11-18). */
+    threadGrace: 10_000,
     /**
      * L'app attend la réponse de l'agent un peu plus que le serveur ne se donne (25 s) : elle ne lâche jamais une
      * phrase que le serveur exécuterait ensuite.

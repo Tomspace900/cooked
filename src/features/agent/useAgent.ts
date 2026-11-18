@@ -84,7 +84,7 @@ export function useAgent(screen: AgentScreen) {
       confirm: null,
       // Une seule annulation défait toute la phrase, suppressions comprises (D-094).
       undo: actionId ? freshUndo({ kind: "server", actionId }) : s.undo,
-      thread: EMPTY_THREAD,
+      thread: close(s.thread, Date.now()),
     };
   }, []);
 
@@ -187,11 +187,20 @@ export function useAgent(screen: AgentScreen) {
     }
     if (s.mode === "composing" || s.mode === "thinking") return;
     haptic("tap");
-    update((current) => ({
-      ...current,
-      mode: "composing",
-      thread: reopen(current.thread, Date.now()),
-    }));
+    update((current) => {
+      const now = Date.now();
+      const thread = reopen(current.thread, now);
+      // Le fil continue : la dernière réponse de l'agent revient au bandeau, pour le savoir (Thomas, 2026-11-18).
+      const last = [...thread.turns].reverse().find((t) => t.by === "agent");
+      return {
+        ...current,
+        mode: "composing",
+        thread,
+        band: last
+          ? { text: last.text, error: false, at: now, sticky: true }
+          : current.band,
+      };
+    });
   }, [keep]);
 
   const closeAgent = useCallback(() => {
@@ -270,6 +279,7 @@ export function useAgent(screen: AgentScreen) {
               key: null,
               locale,
               requestId,
+              listMissing: task.listMissing,
             }
           : {
               kind: "edit",
@@ -277,6 +287,7 @@ export function useAgent(screen: AgentScreen) {
               key: task.recipe,
               locale,
               requestId,
+              listMissing: task.listMissing,
             },
       );
       const done = Date.now();
@@ -299,15 +310,23 @@ export function useAgent(screen: AgentScreen) {
         return;
       }
       haptic("answer");
+      const count = written.listed.length;
+      const line = [
+        recipeLine(locale, written.recipe),
+        count === 0
+          ? ""
+          : count === 1
+            ? translate(locale, "agent.say.listedOne")
+            : translate(locale, "agent.say.listedMany", { count }),
+      ]
+        .filter(Boolean)
+        .join(" ");
       update((s) => ({
         ...s,
         mode: "idle",
         sentence: null,
-        thread: EMPTY_THREAD,
-        band: said_(
-          { text: recipeLine(locale, written.recipe), error: false },
-          done,
-        ),
+        thread: close(answered(s.thread, line, null), done),
+        band: said_({ text: line, error: false }, done),
         undo: freshUndo({ kind: "server", actionId: written.actionId }),
         showRecipe: written.recipe.key,
         addedIngredients: written.added.length
@@ -382,17 +401,15 @@ export function useAgent(screen: AgentScreen) {
               options: question.options,
             }),
           };
-        // Une instruction exécutée ferme le fil ; une simple réponse le laisse vivre ses 5 s (D-080).
+        // Le fil vit encore 10 s après la réponse, instruction exécutée comprise : « et ajoute-en au panier »
+        // se comprend (Thomas, 2026-11-18, change D-080).
         return {
           ...s,
           mode: "idle",
           sentence: null,
           band: line,
           undo: undoDrop,
-          thread:
-            changed || answer?.type !== "answer"
-              ? EMPTY_THREAD
-              : close(answered(s.thread, answer.text, null), now),
+          thread: close(answered(s.thread, line.text, null), now),
         };
       });
     },

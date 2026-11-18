@@ -293,7 +293,12 @@ describe("context of a call (D-078)", () => {
         centerRecipe: "quicheLorraine",
         products: [],
         recipes: [
-          { key: "quicheLorraine", title: "Quiche lorraine", oven: true },
+          {
+            key: "quicheLorraine",
+            title: "Quiche lorraine",
+            oven: true,
+            dessert: false,
+          },
         ],
         items: [{ product: "cream", state: "have", expiresOn: "2026-11-20" }],
         thread: {

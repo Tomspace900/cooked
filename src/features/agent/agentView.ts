@@ -23,7 +23,10 @@ export function lineDuration(line: BandLine): number {
 export function useAgentLine(session: AgentSession): BandLine | null {
   const [, setTick] = useState(0);
   const band = session.band;
-  const waiting = session.mode === "asking" || session.mode === "confirming";
+  const waiting =
+    session.mode === "asking" ||
+    session.mode === "confirming" ||
+    (session.mode === "composing" && band?.sticky === true);
   const expiresIn = band ? band.at + lineDuration(band) - Date.now() : 0;
   useEffect(() => {
     if (!band || waiting || expiresIn <= 0) return;

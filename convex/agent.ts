@@ -204,6 +204,8 @@ export type RecipeResult =
       recipe: RecipeFields;
       /** Les ingrédients secondaires qu'une correction a ajoutés. */
       added: string[];
+      /** Les ingrédients mis sur la liste. */
+      listed: string[];
     }
   | { ok: false; reason: "budget" | "failed" | "server" };
 
@@ -223,6 +225,8 @@ export const recipe = action({
     locale: v.union(v.literal("fr"), v.literal("en")),
     /** Créé sur le téléphone : la même recette demandée deux fois ne s'écrit qu'une fois. */
     requestId: v.string(),
+    /** Mettre aussi sur la liste ce qui manque chez toi. */
+    listMissing: v.boolean(),
   },
   handler: async (ctx, args): Promise<RecipeResult> => {
     const userId = await getAuthUserId(ctx);
@@ -305,18 +309,22 @@ export const recipe = action({
         actionId: Id<"agentActions">;
         key: string;
         added: string[];
+        listed: string[];
       } = await ctx.runMutation(internal.agent.tools.saveRecipe, {
         userId,
         kind: args.kind,
         recipe: fields,
         newProducts: draft.newProducts,
         requestId: args.requestId,
+        listMissing: args.listMissing,
+        locale: args.locale,
       });
       return {
         ok: true,
         actionId: saved.actionId,
         recipe: { ...fields, key: saved.key },
         added: saved.added,
+        listed: saved.listed,
       };
     } catch (error) {
       if (error instanceof ModelError) return { ok: false, reason: "server" };
