@@ -1,7 +1,7 @@
 # Bilan de la session de réalisation : Phase 3 (l'agent)
 
 Sessions du 2026-11-18 au 2026-11-19 avec Thomas, sur le plan de `docs/bilans/phase-3-decision.md` (étapes 0 à 7, D-077 à D-097).
-Ce bilan ne modifie ni `docs/decisions.md` ni `docs/roadmap.md` : l'orchestrateur les met à jour à partir d'ici, en numérotant les décisions prises en route à partir de D-098.
+Ce bilan ne modifie ni `docs/decisions.md` ni `docs/roadmap.md` : l'orchestrateur les met à jour à partir d'ici, en numérotant les décisions prises en route à partir de D-105 (D-098 à D-104 sont prises par la chauffe et le plat, le 2026-11-19 et le 2026-11-20).
 
 ## Ce qui est livré
 
@@ -111,7 +111,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 - **Idempotence** : chaque demande porte un `requestId` (index `agentActions.by_requestId`) ; une correction de recette s'était faite deux fois, la seconde défaisant la première.
 - **Mesure de chauffe** : `AGENT=1` dans `measure-heat.sh`, une question écrite par cycle.
 
-## Décisions prises en route (pour D-098 et suivantes)
+## Décisions prises en route (pour D-105 et suivantes)
 
 | Date et heure     | Décision                                                                                                                                                                                                                                                                        | Mots de Thomas                                                                                                                                                  |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
