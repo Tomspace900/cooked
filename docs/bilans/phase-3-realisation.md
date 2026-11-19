@@ -13,31 +13,31 @@ Ce bilan ne modifie ni `docs/decisions.md` ni `docs/roadmap.md` : l'orchestrateu
 | 4   | Produit inconnu                          | `170697a`                                                        | Jest (dates « samedi » ou « vers le 10/12 », recalcul d'échéance) ; Pixel : « chorizo », mot seul envoyé à l'agent, rien ne part hors ligne.                                                                                                                                      |
 | 5   | Recettes                                 | `dfbb342`, `eb46dbc`, `8903453`, `3071fad`                       | Sur `dev` et le Pixel (Thomas) : tiramisu écrit (13 s), quiche corrigée (« four à 200 °C »), ingrédients manquants listés, interview avant une recette large (tarte aux fraises), une demande n'écrit qu'une fois.                                                                |
 | 6   | La voix                                  | `a51d25f`, `76729ed`, `b09d48e`, `c8cb66f`, `5a37236`, `92762bc` | Jest (machine d'états du geste, détection de voix dans le WAV) ; Pixel par adb avec une voix du Mac : maintien court envoyé et répondu, toucher bref = écrire, glissé dehors = rien, mains libres jusqu'au silence ; Thomas le 2026-11-19 au matin : « tout a l'air de marcher ». |
-| 7   | Fin de phase                             | ce bilan, `measure-heat.sh` (`AGENT=1`)                          | Chauffe de fin de phase à mesurer (téléphone pris) ; checklist ci-dessous.                                                                                                                                                                                                        |
+| 7   | Fin de phase                             | ce bilan, `measure-heat.sh` (`AGENT=1`)                          | Chauffe mesurée avec et sans l'agent (voir plus bas) ; checklist ci-dessous.                                                                                                                                                                                                      |
 
 Qualité à chaque commit : Biome, `tsc` (app et Convex), Jest (248 tests au dernier commit), `check:design-system`.
 
 ### Sur le Pixel 11 Pro, en fin de phase
 
-- **Cooked dev** (`fr.thomasgendron.cooked.dev`, `dev`) : release locale (D-090), dernière installée avec des journaux de mise au point de la voix (`92762bc` moins le nettoyage) ; la release propre de `92762bc` est compilée, à installer avec la mesure de chauffe.
+- **Cooked dev** (`fr.thomasgendron.cooked.dev`, `dev`) : release locale (D-090) de `92762bc`, installée le 2026-11-19 avant les mesures de chauffe.
 - **Cooked** (`prod`) : inchangé pendant la phase (aucun `convex deploy` ni import sur `prod`).
 
 ## Mesures de chauffe
 
 Pixel 11 Pro, release locale de Cooked dev, débranché, 10 min de gestes continus (`scripts/bench/measure-heat.sh`, `docs/bench/`).
 
-| Mesure                                                    | Température batterie  | État thermique | Couche Skia                                         | Interface React Native |
-| --------------------------------------------------------- | --------------------- | -------------- | --------------------------------------------------- | ---------------------- |
-| Référence D-040 (frigo, gluant)                           | 27,2 → 32,2 °C (+5,0) | 0 → 0          | 120 Hz, 0 perdue                                    |                        |
-| Étape 0 : Chez toi + portail (`PORTAL=1`, 26 cycles)      | 24,0 → 32,4 °C (+8,4) | 0 → 0          | 120 Hz, 22 perdues sur 72 152 (changements d'écran) | 0,76 % saccadées       |
-| Témoin sans portail                                       | à mesurer             |                |                                                     |                        |
-| Étape 7 : Chez toi + portail + agent (`PORTAL=1 AGENT=1`) | à mesurer             |                |                                                     |                        |
+| Mesure                                                             | Température batterie  | État thermique | Couche Skia                                         | Interface React Native |
+| ------------------------------------------------------------------ | --------------------- | -------------- | --------------------------------------------------- | ---------------------- |
+| Référence D-040 (frigo, gluant)                                    | 27,2 → 32,2 °C (+5,0) | 0 → 0          | 120 Hz, 0 perdue                                    |                        |
+| Étape 0 : Chez toi + portail (`PORTAL=1`, 26 cycles)               | 24,0 → 32,4 °C (+8,4) | 0 → 0          | 120 Hz, 22 perdues sur 72 152 (changements d'écran) | 0,76 % saccadées       |
+| Témoin, Chez toi seul (2026-11-19 11:16, 36 cycles)                | 28,1 → 37,8 °C (+9,7) | 0 → 1          | 125 img/s, 0 perdue sur 73 409                      | 1,31 % saccadées       |
+| Étape 7 : Chez toi + portail + agent (2026-11-19 10:44, 19 cycles) | 27,9 → 37,3 °C (+9,4) | 0 → 0          | 125 img/s, 11 perdues sur 73 455                    | 1,54 % saccadées       |
 
-L'étape 0 dépasse la référence de 3,4 °C, mais elle part d'un téléphone à 24 °C et fait un aller-retour par le portail à chaque cycle, ce que la référence ne faisait pas. Le témoin sans portail dira si l'écart vient du portail ou de Chez toi ; Thomas l'a reporté (« Mesure plus tard »).
+**Lecture.** L'agent n'ajoute pas de chauffe mesurable : le même matin, au même départ (28 °C), Chez toi avec le portail et une question à l'agent par cycle monte de 9,4 °C, Chez toi seul de 9,7 °C (avec plus de gestes par cycle, faute de temps passé à attendre l'agent). Mais Chez toi dépasse la référence de D-040 d'environ 4,5 °C, et le témoin atteint l'état thermique 1 (léger) : la régression est dans l'écran Chez toi lui-même, d'avant cette phase (la mesure du frigo était déjà en dette à la fin de la Phase 2), pas dans l'agent. L'étape 0 (+8,4 °C, départ à 24 °C) va dans le même sens. La fluidité tient : 125 img/s sur la couche Skia, presque aucune image perdue.
 
 `AGENT=1` ajoute à chaque cycle une question écrite qui ne change rien (« il me reste du riz ? ») : l'agent réfléchit (animation de la maquette 03 sous le voile), puis répond au bandeau. Environ 0,011 € par cycle, soit 0,30 € la mesure.
 
-Le 2026-11-19, Thomas avait besoin de son téléphone, en charge : les deux mesures sont à faire dès qu'il est libre, froid, débranché et déverrouillé (≈ 45 min avec le refroidissement entre les deux).
+Les mesures de l'étape 7 sont `docs/bench/heat-2026-11-19_1044.md` et `docs/bench/heat-2026-11-19_1116.md`, refroidissement écran éteint jusqu'à 28,2 °C entre les deux.
 
 ## Latence et coût (`agentCalls` sur `dev`, du 2026-11-18 10:30 au 2026-11-19 10:05)
 
@@ -89,7 +89,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 - ✅ Jest : chaque geste de l'agent (écrire, parler) et de ses gouttes (réponse, confirmation, retour) a son action nommée, en fr et en.
 
 **Sobriété et non-régression**
-- ⬜ Chauffe sur 10 min (voir plus haut) ; animation de réflexion en pause en arrière-plan, arrêtée en mouvement réduit.
+- ✅ Chauffe sur 10 min mesurée : pas de régression due à l'agent, mais Chez toi au-dessus de la référence (dette 1) ; 120 Hz tenus. ⬜ Animation de réflexion en pause en arrière-plan, arrêtée en mouvement réduit.
 - ✅ Gestes du plat, de chez toi et du magasin utilisés tout au long des essais, sans régression signalée par Thomas.
 - ⬜ Après le 1er décembre : le build `preview` déploie `prod`, Cooked a l'agent.
 
@@ -135,7 +135,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 ## Dette
 
-1. **Chauffe** : mesure de fin de phase (`PORTAL=1 AGENT=1`) et témoin sans portail à faire ; l'étape 0 dépasse la référence de 3,4 °C.
+1. **Chauffe de Chez toi** : +9,4 à +9,7 °C en 10 min contre +5,0 pour la référence (D-040), état thermique 1 atteint sans l'agent. À chercher dans le dessin du champ de Chez toi (nombre de bulles, gluant, couche React Native redessinée), avec un profil sur le Pixel, avant d'ajouter de la matière en Phase 4.
 2. **Coût** : ~6 900 jetons de contexte par appel, cache implicite presque jamais touché. Piste : ordonner la consigne fixe puis le contexte stable avant la phrase, ou le cache explicite de Gemini ; à mesurer avant de changer.
 3. **Animation de réflexion peu visible en thème clair** (Thomas : « on verra plus tard »).
 4. **Double appel d'une même demande** : la cause côté app n'a pas été trouvée ; le `requestId` empêche seulement la double écriture.
@@ -146,7 +146,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 ## Ce qui reste pour clore la phase (le 1er décembre ou après)
 
-1. Les deux mesures de chauffe, puis le complément de ce bilan.
+1. Décider avec Thomas si la chauffe de Chez toi (dette 1) bloque la clôture ou part en tâche à part.
 2. Les cases ⬜ de la checklist, par Thomas sur le Pixel.
 3. Thomas pose `GEMINI_API_KEY` sur `prod` (et `AGENT_MODEL=gemini-4-hydrogen`).
 4. Le build EAS `preview` déploie `prod` (schéma de l'agent, `agentCalls`, `agentActions`), puis installe Cooked. La phase est close à ce build.
