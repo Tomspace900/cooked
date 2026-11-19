@@ -1,5 +1,4 @@
 import {
-  BlendMode,
   BlurStyle,
   PaintStyle,
   type SkCanvas,
@@ -9,7 +8,8 @@ import {
 } from "@shopify/react-native-skia";
 import { AGENT_DROPS, FRAME, MATTER, VOICE } from "@/design/tokens";
 import { AGENT, type AgentPose } from "./agentPose";
-import { mixRgb, parseHex, rgba, shade } from "./color";
+import { shade } from "./color";
+import { drawBodiesGoo, type GlassScene, type GooBody } from "./glass";
 
 /**
  * Les gouttes de l'agent telles que la toile les lit à chaque image (repère du cadre 390) : la goutte de retour
@@ -26,11 +26,6 @@ export type AgentDropsFrame = {
   } | null;
 };
 
-/** Filtre gluant des maquettes de la Phase 3 (`gooAgent`) : flou 8, seuil alpha `22, -9`. */
-const GOO = {
-  blur: 8,
-  alpha: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 22, -9],
-};
 const UNDO = AGENT_DROPS.undo;
 const FRAME_WIDTH = FRAME.width;
 const CONFIRM = AGENT_DROPS.confirm;
@@ -38,10 +33,6 @@ const CONFIRM = AGENT_DROPS.confirm;
 const GLYPH = { r: 0.42, width: 0.13, sweep: 290, start: -60, head: 0.22 };
 const BOB = { speed: 0.002, height: 2 };
 
-const gooFilter = Skia.ImageFilter.MakeColorFilter(
-  Skia.ColorFilter.MakeMatrix(GOO.alpha),
-  Skia.ImageFilter.MakeBlur(GOO.blur, GOO.blur, TileMode.Decal, null),
-);
 const shineBlur = Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 1, true);
 
 const WAVE_STEPS = 72;
@@ -156,8 +147,7 @@ function dropShader(x: number, y: number, r: number, a: string, b: string) {
 
 /**
  * Les gouttes dans le gluant : la goutte de retour, et la goutte de confirmation qui flotte au-dessus de l'agent,
- * sans fil (Thomas, 2026-11-18) ; ramenée vers lui, le gluant les fond. Le plat les dessine dans son propre calque
- * gluant, avec ses gouttes à lui.
+ * sans fil (Thomas, 2026-11-18) ; ramenée vers lui, le gluant les fond.
  */
 export function drawDropShapes(
   canvas: SkCanvas,
@@ -179,21 +169,6 @@ export function drawDropShapes(
   const r = CONFIRM.r * d.s;
   paint.setShader(dropShader(d.x, d.y, r, d.color, shade(d.color, 0.25, 1)));
   canvas.drawCircle(d.x, d.y, r, paint);
-}
-
-function drawShapes(
-  canvas: SkCanvas,
-  pose: AgentPose,
-  drops: AgentDropsFrame,
-  colors: readonly string[],
-  positions: readonly number[],
-  clock: number,
-  paint: SkPaint,
-) {
-  "worklet";
-  paint.setShader(agentShader(pose, colors, positions));
-  drawAgentBody(canvas, pose, paint);
-  drawDropShapes(canvas, pose, drops, colors, clock, paint);
 }
 
 /** Au-dessus du gluant : les reflets des gouttes et le signe ↺. */
@@ -265,9 +240,36 @@ export function drawDropTops(
 }
 
 /**
- * L'agent et ses gouttes dans un même gluant (maquette 01, D-091) : flou puis seuil, redessinés nets par dessus
- * (`atop`). La goutte de retour y fait un pont avec l'épaule de l'agent. Puis les reflets et le signe ↺, au-dessus
- * du gluant.
+ * L'agent et ses gouttes vus par le gluant : des ovales dans le repère du cadre (centre, demi-axes), de la couleur
+ * de leurs ponts. Le plat les ajoute à ses propres gouttes, pour un seul gluant.
+ */
+export function agentGooBodies(
+  pose: AgentPose,
+  drops: AgentDropsFrame,
+  colors: readonly string[],
+  clock: number,
+): GooBody[] {
+  "worklet";
+  const bodies: GooBody[] = [
+    { x: AGENT.x, y: pose.by, rx: pose.rx, ry: pose.ry, color: colors[1]! },
+  ];
+  if (drops.undo > 0) {
+    const c = undoCenter(pose, clock);
+    const r = UNDO.r * drops.undo;
+    bodies.push({ x: c.x, y: c.y, rx: r, ry: r, color: colors[1]! });
+  }
+  const d = drops.confirm;
+  if (d && d.s > 0) {
+    const r = CONFIRM.r * d.s;
+    bodies.push({ x: d.x, y: d.y, rx: r, ry: r, color: d.color });
+  }
+  return bodies;
+}
+
+/**
+ * L'agent et ses gouttes dans le gluant de toute la matière (maquette 01, D-091) : dessinés nets, puis les ponts
+ * par-dessus (`drawBodiesGoo`). La goutte de retour y fait un pont avec l'épaule de l'agent. Puis les reflets et le
+ * signe ↺, au-dessus du gluant.
  */
 export function drawAgentMatter(
   canvas: SkCanvas,
@@ -277,19 +279,15 @@ export function drawAgentMatter(
   positions: readonly number[],
   ink: string,
   clock: number,
+  glass: GlassScene,
 ) {
   "worklet";
   const paint = Skia.Paint();
   paint.setAntiAlias(true);
-  const goo = Skia.Paint();
-  goo.setImageFilter(gooFilter);
-  canvas.saveLayer();
-  canvas.saveLayer(goo);
-  drawShapes(canvas, pose, drops, colors, positions, clock, paint);
-  canvas.restore();
-  paint.setBlendMode(BlendMode.SrcATop);
-  drawShapes(canvas, pose, drops, colors, positions, clock, paint);
-  canvas.restore();
+  paint.setShader(agentShader(pose, colors, positions));
+  drawAgentBody(canvas, pose, paint);
+  drawDropShapes(canvas, pose, drops, colors, clock, paint);
+  drawBodiesGoo(canvas, agentGooBodies(pose, drops, colors, clock), glass);
   drawDropTops(canvas, pose, drops, ink, clock);
 }
 

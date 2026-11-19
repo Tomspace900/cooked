@@ -299,7 +299,8 @@ export function createGlassKit(
 ): GlassKit {
   const th = THEMES[theme];
   const styles: Record<string, BubbleStyle> = {};
-  palette.forEach((c) => {
+  // La couleur des ponts de l'agent et de sa goutte de retour est préparée aussi (D-099).
+  [...palette, th.agent.colors[1]!].forEach((c) => {
     if (!styles[c]) styles[c] = bubbleStyle(c, theme, lighten);
   });
 

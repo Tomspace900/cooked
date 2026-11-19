@@ -316,7 +316,7 @@ export function DishScreen({ hour }: { hour?: number }) {
   );
 
   const palette = useMemo(
-    () => scene.blobs.flatMap((b) => (b.glass ? [b.glass.color] : [])),
+    () => scene.blobs.map((b) => b.glass?.color ?? b.glow),
     [scene.blobs],
   );
   const controller = useDishStage(scene.blobs, {

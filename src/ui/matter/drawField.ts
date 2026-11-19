@@ -480,7 +480,7 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
   );
   const { rx, ry, by } = pose;
   if (hasDrops(scene.drops)) {
-    // Des gouttes : l'agent passe dans un calque gluant avec elles (maquettes 01 et 02).
+    // Des gouttes : l'agent et elles sont pris dans le gluant (maquettes 01 et 02).
     const th = THEMES[scene.theme];
     drawAgentMatter(
       canvas,
@@ -490,6 +490,7 @@ function drawAgent(canvas: SkCanvas, scene: FieldScene) {
       th.agent.positions,
       th.agentInk,
       scene.clock,
+      scene,
     );
     canvas.save();
     canvas.clipRRect(

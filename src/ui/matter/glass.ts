@@ -397,3 +397,37 @@ export function drawGoo(
   });
   canvas.restore();
 }
+
+/** Un corps opaque pris dans le gluant (l'agent, ses gouttes) : un ovale du cadre, centre et demi-axes. */
+export type GooBody = {
+  x: number;
+  y: number;
+  rx: number;
+  ry: number;
+  color: string;
+};
+
+/** Le gluant entre des corps opaques, dessinés nets juste avant : des ovales pleins (densité 1). */
+export function drawBodiesGoo(
+  canvas: SkCanvas,
+  bodies: readonly GooBody[],
+  scene: GlassScene,
+) {
+  "worklet";
+  drawGoo(
+    canvas,
+    bodies.map((b) => ({
+      x: b.x,
+      y: b.y,
+      radius: Math.max(b.rx, b.ry),
+      color: b.color,
+      fill: 1,
+    })),
+    (k) => {
+      const b = bodies[k]!;
+      canvas.translate(b.x, b.y);
+      canvas.scale(b.rx, b.ry);
+    },
+    scene,
+  );
+}

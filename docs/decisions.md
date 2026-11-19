@@ -965,3 +965,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **le tremblement est visqueux** : environ deux oscillations par seconde, éteintes en 1,5 s, écrasées dans le sens du choc. Seul un vrai choc le lance (rapprochement de plus de 0,8 px par image) ; une secousse du téléphone fait toujours trembler les bulles (D-024) ;
   - **la nuit, le liseré d'un produit sombre s'éclaircit** vers le blanc jusqu'à une clarté de 0,5 (`MATTER.rimMinLight`), sans changer de teinte.
 - Reste ouvert : le choc entre deux bulles reste à revoir sur le Pixel, avec ce tas plus calme.
+
+## D-102 — Un seul gluant pour toute la matière (précise D-099) (2026-11-19)
+
+- Décision (Thomas, sur le Pixel) : le plat n'a plus qu'**un gluant, celui de chez toi** (`drawGoo`). Il relie les gouttes d'ingrédients, le noyau, les satellites, les humeurs, l'agent et ses gouttes. L'agent de chez toi passe aussi par lui pour sa goutte de retour et sa goutte de confirmation.
+- Conséquences :
+  - tout est dessiné net, puis le gluant par-dessus ; l'ancien calque flouté-seuillé redessiné en `atop` (plat, `agentMatter`) disparaît ;
+  - les humeurs et l'agent gagnent le fin liseré du gluant sur leur bord, comme le noyau ;
+  - le flou passe de 8 à 7 : les ponts naissent d'un peu moins loin ; la goutte de retour et le collage des humeurs à l'agent sont à revoir à l'usage ;
+  - la chauffe du plat reste à mesurer, téléphone débranché.
