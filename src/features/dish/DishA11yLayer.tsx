@@ -18,7 +18,7 @@ import {
   moodA11y,
   satelliteA11y,
 } from "./dishA11y";
-import { DROP_SLOTS, moodPlace } from "./dishScene";
+import { dropPlaces, moodPlace } from "./dishScene";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
 
 type Props = {
@@ -56,7 +56,7 @@ const AGENT_TARGET = { x: DISH.core.x, below: 50, r: 40 } as const;
 export function DishA11yLayer(props: Props) {
   const { locale, deck, drops, moods, reason, scale, originY } = props;
   const core = deck[0];
-  const slots = DROP_SLOTS[drops.length] ?? [];
+  const places = dropPlaces(drops.length);
   const targets: Target[] = [
     ...(core
       ? [
@@ -81,7 +81,7 @@ export function DishA11yLayer(props: Props) {
     })),
     ...drops.map((drop, i) => ({
       key: `drop:${drop.catalogKey}`,
-      ...DISH.drops[slots[i]!]!,
+      ...places[i]!,
       r: DISH.dropR,
       element: dropA11y(locale, drop, props.catalog),
       run: () =>

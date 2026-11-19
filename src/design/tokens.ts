@@ -665,11 +665,17 @@ export const DISH = {
     { x: 62, y: 182, r: 36 },
     { x: 328, y: 172, r: 31 },
   ],
-  drops: [
-    { x: 113, y: 428 },
-    { x: 195, y: 458 },
-    { x: 277, y: 428 },
-  ],
+  /**
+   * Les gouttes d'ingrédients, en arc sous le noyau (capture 01) : centres à `distance` du centre du noyau, écartés de
+   * `spacing` degrés, l'arc entier tenant dans `span` degrés ; à partir de `crowded` gouttes, elles rapetissent.
+   */
+  dropArc: {
+    distance: 128,
+    spacing: 40,
+    span: 150,
+    crowded: 5,
+    crowdedScale: 0.85,
+  },
   dropR: 22,
   /** Une goutte qui n'est pas orange est un peu plus petite. */
   dropCalm: 0.8,

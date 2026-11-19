@@ -1,4 +1,4 @@
-import { dishScene } from "../dishScene";
+import { dishScene, dropPlaces } from "../dishScene";
 import type { HangingDrop } from "../logic/deck";
 import { CATALOG, item, NOW, TODAY } from "./fixtures";
 
@@ -47,5 +47,31 @@ describe("dishScene : gouttes d'ingrédients en verre, comme chez toi", () => {
     expect(
       glassOf({ kind: "missing", catalogKey: "leeks", listed: buy })?.fill,
     ).toBe(0);
+  });
+});
+
+describe("dropPlaces : un arc sous le noyau, autant de gouttes que d'ingrédients principaux", () => {
+  const round = (places: { x: number; y: number }[]) =>
+    places.map((p) => [Math.round(p.x), Math.round(p.y)]);
+
+  test("trois gouttes gardent les places de la capture 01", () => {
+    expect(round(dropPlaces(3))).toEqual([
+      [113, 428],
+      [195, 458],
+      [277, 428],
+    ]);
+  });
+
+  test("une goutte est en bas, au centre ; l'arc reste symétrique et tient sous le noyau", () => {
+    expect(round(dropPlaces(1))).toEqual([[195, 458]]);
+    [2, 4, 5, 6].forEach((count) => {
+      const places = dropPlaces(count);
+      expect(places).toHaveLength(count);
+      places.forEach((p, i) => {
+        const mirror = places[count - 1 - i]!;
+        expect(Math.round(p.x + mirror.x)).toBe(2 * 195);
+        expect(p.y).toBeGreaterThan(330);
+      });
+    });
   });
 });

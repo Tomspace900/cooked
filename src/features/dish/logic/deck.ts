@@ -228,8 +228,11 @@ export type HangingDrop =
   /** `listed` : déjà à prendre ou dans le panier. */
   | { kind: "missing"; catalogKey: string; listed: Item | null };
 
-/** Au plus trois gouttes : les produits orange qu'il sauve, puis ce qui manque, puis ce qui est là. */
-export const MAX_DROPS = 3;
+/**
+ * Une goutte par ingrédient principal, autant que la recette en a : les produits orange qu'il sauve, puis ce qui
+ * manque, puis ce qui est là. Au-delà de six (ajouts de l'agent compris, D-096), l'arc sous le noyau n'a plus la place.
+ */
+export const MAX_DROPS = 6;
 
 export function hangingDrops(
   fit: DishFit,

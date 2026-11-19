@@ -499,7 +499,7 @@ export function moveTouch(stage: DishStage, x: number, y: number): void {
   }
   if (p.mode !== "blob" || !p.moved || p.held) return;
   const blob = stage.blobs.find((b) => b.key === p.key);
-  if (!blob || blob.role === "drop" || blob.entry === "swallow") return;
+  if (!blob || blob.entry === "swallow") return;
   blob.dragged = true;
   blob.fx = blob.x + dx;
   blob.fy = blob.y + (blob.role === "core" ? dy * DISH.coreDragY : dy);

@@ -209,7 +209,7 @@ describe("variants", () => {
 });
 
 describe("hangingDrops", () => {
-  it("hangs at most three drops: orange first, then missing, then present", () => {
+  it("hangs one drop per main ingredient: orange first, then missing, then present", () => {
     const items = [
       item("eggs", 10),
       item("thickCream", 2),
@@ -230,7 +230,13 @@ describe("hangingDrops", () => {
           ? `${d.catalogKey}:${d.orange ? "orange" : "present"}`
           : `${d.catalogKey}:${d.listed ? "listed" : "missing"}`,
       ),
-    ).toEqual(["chicken:orange", "thickCream:orange", "leeks:listed"]);
+    ).toEqual([
+      "chicken:orange",
+      "thickCream:orange",
+      "leeks:listed",
+      "mushrooms:missing",
+      "eggs:present",
+    ]);
   });
 });
 

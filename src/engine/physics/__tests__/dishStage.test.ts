@@ -12,12 +12,14 @@ import {
 
 const look = { gradients: [], glow: "#FFFFFF" };
 const HEIGHT = 870;
+/** Une goutte d'ingrédient accrochée à gauche du noyau (son arc vit dans `dishScene`). */
+const DROP = { x: 113, y: 428 };
 const MOOD = { x: DISH.moods[0]!.x, y: HEIGHT - DISH.moods[0]!.fromBottom };
 const scene: SceneBlob[] = [
   { key: "a", role: "core", ...DISH.core, ...look },
   { key: "b", role: "satellite", ...DISH.satellites[0]!, ...look },
   { key: "mood:lazy", role: "mood", ...MOOD, r: DISH.moodR, ...look },
-  { key: "drop:eggs", role: "drop", ...DISH.drops[0]!, r: DISH.dropR, ...look },
+  { key: "drop:eggs", role: "drop", ...DROP, r: DISH.dropR, ...look },
 ];
 
 function settled() {
@@ -49,7 +51,7 @@ describe("dish stage", () => {
     const stage = settled();
     const drop = stage.blobs.find((b) => b.key === "drop:eggs")!;
     const mood = stage.blobs.find((b) => b.key === "mood:lazy")!;
-    const slot = DISH.drops[0]!;
+    const slot = DROP;
     beginTouch(stage, MOOD.x, MOOD.y, 0, 24);
     moveTouch(stage, slot.x + 10, slot.y + 20);
     run(stage, 400);
@@ -118,16 +120,30 @@ describe("dish stage", () => {
     expect(Math.round(core.cr)).toBe(DISH.core.r);
   });
 
+  it("lets an ingredient drop be pulled, then springs it back without tapping it", () => {
+    const stage = settled();
+    const drop = stage.blobs.find((b) => b.key === "drop:eggs")!;
+    beginTouch(stage, DROP.x, DROP.y, 0, 24);
+    moveTouch(stage, DROP.x - 60, DROP.y + 80);
+    run(stage, 400);
+    expect(Math.hypot(drop.cx - DROP.x, drop.cy - DROP.y)).toBeGreaterThan(60);
+    endTouch(stage, DROP.x - 60, DROP.y + 80, 400);
+    run(stage, 3000, 400);
+    expect(Math.round(drop.cx)).toBe(DROP.x);
+    expect(Math.round(drop.cy)).toBe(DROP.y);
+    expect(stage.events.map((e) => e.kind)).toEqual(["lift"]);
+  });
+
   it("keeps the ingredient drops hanging on the core, even when the core is pulled", () => {
     const stage = settled();
     const drop = stage.blobs.find((b) => b.key === "drop:eggs")!;
-    expect(Math.round(drop.cx)).toBe(DISH.drops[0]!.x);
-    expect(Math.round(drop.cy)).toBe(DISH.drops[0]!.y);
+    expect(Math.round(drop.cx)).toBe(DROP.x);
+    expect(Math.round(drop.cy)).toBe(DROP.y);
     beginTouch(stage, DISH.core.x, DISH.core.y, 0, 24);
     moveTouch(stage, DISH.core.x, DISH.core.y + 60);
     run(stage, 300);
-    expect(Math.round(drop.cx)).toBe(DISH.drops[0]!.x);
-    expect(Math.round(drop.cy)).toBe(DISH.drops[0]!.y);
+    expect(Math.round(drop.cx)).toBe(DROP.x);
+    expect(Math.round(drop.cy)).toBe(DROP.y);
   });
 
   it("sucks a held mood in with a gulp, lets it out again, and applies nothing until released inside", () => {
@@ -260,7 +276,7 @@ describe("dish stage", () => {
     const stage = settled();
     tap(stage, DISH.core.x, DISH.core.y);
     tap(stage, DISH.satellites[0]!.x, DISH.satellites[0]!.y);
-    tap(stage, DISH.drops[0]!.x, DISH.drops[0]!.y);
+    tap(stage, DROP.x, DROP.y);
     tap(stage, DISH.core.x, 860);
     expect(stage.events.map((e) => e.kind)).toEqual([
       "coreTap",

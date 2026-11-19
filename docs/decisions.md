@@ -987,3 +987,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - `dishStage` n'a qu'un modèle : chaque goutte a une cible (sa place, le doigt, le centre du noyau qui l'aspire ou l'avale, sa sortie) et un ressort l'y emmène ; les contacts ne changent que les vitesses ; un seul état de passage (`entry`) dit si elle traverse le noyau ou s'il l'avale ;
   - une goutte tenue suit le doigt par un ressort ferme (`DISH.grab`), à juger à l'usage ;
   - un retour haptique marque l'entrée dans le noyau (D-044).
+
+## D-104 — Gouttes d'ingrédients : une par ingrédient principal, en arc, qu'on peut tirer (précise D-049, D-099) (2026-11-20)
+
+- Contexte : le plat montrait au plus trois gouttes, à trois places fixes. Sur la base `dev` (18 recettes), 7 ont 2 ingrédients principaux, 8 en ont 3 et 3 en ont 4 : la limite en cachait un. Les gouttes ne réagissaient qu'au toucher.
+- Décision (Thomas) :
+  - **une goutte par ingrédient principal**, autant que la recette en a ; les produits à finir vite d'abord (et en plus grand), puis ce qui manque, puis ce qui est là ; les secondaires n'apparaissent que via D-096 ;
+  - **en arc sous le noyau**, centré en bas : trois gouttes gardent les places de la capture 01 ; au-delà de quatre, l'arc se resserre et elles rapetissent un peu ; six au plus ;
+  - **une goutte se tire** comme les autres bulles : elle heurte ses voisines, et revient à sa place au lâcher ; le toucher garde son effet.
+- Conséquences : `dropPlaces` (pure, testée) donne les places de l'arc, partagées par la matière et la couche TalkBack ; `DISH.dropArc` remplace les trois places fixes. Les noms de deux gouttes voisines peuvent se toucher quand leurs notes sont longues : à revoir à l'usage.

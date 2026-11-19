@@ -31,12 +31,28 @@ function recipeLook(recipe: Recipe): Pick<SceneBlob, "gradients" | "glow"> {
   return { gradients: recipe.colors.gradients, glow: recipe.colors.aura };
 }
 
-/** Les places des gouttes : une au centre, deux de part et d'autre, trois en arc (capture 01). */
-export const DROP_SLOTS: Record<number, number[]> = {
-  1: [1],
-  2: [0, 2],
-  3: [0, 1, 2],
-};
+/**
+ * Les places de `count` gouttes d'ingrédients : un arc sous le noyau, centré en bas, autant de gouttes que la
+ * recette a d'ingrédients principaux (D-104). La première est à gauche.
+ */
+export function dropPlaces(count: number): { x: number; y: number }[] {
+  const { distance, spacing, span } = DISH.dropArc;
+  const step = count > 1 ? Math.min(spacing, span / (count - 1)) : 0;
+  return Array.from({ length: count }).map((_, i) => {
+    const degrees = 90 + ((count - 1) / 2 - i) * step;
+    const angle = (degrees * Math.PI) / 180;
+    return {
+      x: DISH.core.x + distance * Math.cos(angle),
+      y: DISH.core.y + distance * Math.sin(angle),
+    };
+  });
+}
+
+/** La taille d'une goutte d'ingrédient : pleine si elle est orange, un peu plus petite sinon, et dans un arc chargé. */
+export function dropRadius(orange: boolean, count: number): number {
+  const crowd = count >= DISH.dropArc.crowded ? DISH.dropArc.crowdedScale : 1;
+  return DISH.dropR * (orange ? 1 : DISH.dropCalm) * crowd;
+}
 
 /**
  * Une goutte d'ingrédient est une bulle de chez toi : la couleur du produit, remplie à son niveau (là, ou déjà dans
@@ -134,9 +150,9 @@ export function dishScene(input: {
     });
   });
 
-  const slots = DROP_SLOTS[drops.length] ?? [];
+  const places = dropPlaces(drops.length);
   drops.forEach((drop, i) => {
-    const place = DISH.drops[slots[i]!]!;
+    const place = places[i]!;
     const orange = drop.kind === "present" && drop.orange;
     const key = `drop:${drop.catalogKey}`;
     const glass = dropGlass(drop, now, catalog);
@@ -144,7 +160,7 @@ export function dishScene(input: {
       key,
       role: "drop",
       ...place,
-      r: DISH.dropR * (orange ? 1 : DISH.dropCalm),
+      r: dropRadius(orange, drops.length),
       gradients: [],
       glow: glass.color,
       glass,
