@@ -72,8 +72,8 @@ import {
   type A11yGroup,
   BubbleA11yLayer,
 } from "@/ui/BubbleA11yLayer";
-import type { GooMode, MatterBench } from "@/ui/matter/drawField";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
+import type { GooMode, MatterBench } from "@/ui/matter/glass";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { NavSeedTarget } from "@/ui/NavSeedTarget";
 import { PortalFade } from "@/ui/PortalFade";

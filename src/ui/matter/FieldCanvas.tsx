@@ -5,14 +5,9 @@ import { type SharedValue, useDerivedValue } from "react-native-reanimated";
 import type { Light } from "@/design/light";
 import { FRAME, THEMES, type ThemeName, TYPE } from "@/design/tokens";
 import type { FieldController } from "@/engine/useField";
-import {
-  drawField,
-  type FieldFonts,
-  type FieldTexts,
-  type GooMode,
-  type MatterBench,
-} from "./drawField";
+import { drawField, type FieldFonts, type FieldTexts } from "./drawField";
 import type { NavSeedLook } from "./drawNavSeed";
+import type { GooMode, MatterBench } from "./glass";
 import { createMatterKit } from "./matterKit";
 import { type AgentMatter, readDrops } from "./useAgentMatter";
 import { voiceLevel } from "./voiceLevel";

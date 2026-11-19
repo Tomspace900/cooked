@@ -7,9 +7,10 @@ import {
   THEMES,
   type ThemeName,
 } from "@/design/tokens";
-import type { BlobGradient, SceneBlob } from "@/engine/physics/dishStage";
+import type { BlobGlass, SceneBlob } from "@/engine/physics/dishStage";
+import { levelOf } from "@/engine/physics/field";
 import { placeName, whenLabel } from "@/features/fridge/fieldMessages";
-import { daysLeftOf } from "@/features/fridge/logic/fieldItems";
+import { daysLeftOf, toFieldItem } from "@/features/fridge/logic/fieldItems";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { type Locale, translate } from "@/i18n/translate";
 import type { DishLabel } from "@/ui/DishLabels";
@@ -26,22 +27,8 @@ export type DishScene = { blobs: SceneBlob[]; labels: DishLabel[] };
 /** Une coupure possible après chaque trait d'union : « Lentilles-saucisses » ne se coupe pas au milieu d'un mot. */
 const breakable = (text: string) => text.replace(/-/g, "-\u200B");
 
-const PRESENT_CENTER = { x: 0.38, y: 0.3 };
-
 function recipeLook(recipe: Recipe): Pick<SceneBlob, "gradients" | "glow"> {
   return { gradients: recipe.colors.gradients, glow: recipe.colors.aura };
-}
-
-function pair(
-  colors: readonly string[],
-  positions: readonly number[],
-): BlobGradient[] {
-  return [
-    {
-      ...PRESENT_CENTER,
-      stops: colors.map((color, i) => ({ color, at: positions[i]! })),
-    },
-  ];
 }
 
 /** Les places des gouttes : une au centre, deux de part et d'autre, trois en arc (capture 01). */
@@ -51,24 +38,24 @@ export const DROP_SLOTS: Record<number, number[]> = {
   3: [0, 1, 2],
 };
 
-function dropLook(
+/**
+ * Une goutte d'ingrédient est une bulle de chez toi : la couleur du produit, remplie à son niveau (là, ou déjà dans
+ * le panier), vide quand il manque (son liseré dit « encore à prendre », comme au magasin).
+ */
+function dropGlass(
   drop: HangingDrop,
-  theme: ThemeName,
-): Pick<SceneBlob, "gradients" | "glow"> {
-  const c = DISH.dropColors;
-  if (drop.kind === "present")
-    return drop.orange
-      ? { gradients: pair(c.orange, c.orangePositions), glow: MATTER.ember }
-      : {
-          gradients: pair([MATTER.white, drop.item.color], c.presentPositions),
-          glow: drop.item.color,
-        };
-  if (drop.listed)
-    return { gradients: pair(c.listed, c.pairPositions), glow: c.listed[1] };
-  return {
-    gradients: pair(c.missing[theme], c.pairPositions),
-    glow: MATTER.white,
-  };
+  now: number,
+  catalog: readonly Product[],
+): BlobGlass {
+  const item = drop.kind === "present" ? drop.item : drop.listed;
+  if (item)
+    return {
+      color: item.color,
+      fill: levelOf(toFieldItem(item, now, catalog)),
+      urgent: drop.kind === "present" && drop.orange,
+    };
+  const product = catalog.find((p) => p.key === drop.catalogKey);
+  return { color: product?.color ?? MATTER.white, fill: 0, urgent: false };
 }
 
 function dropNote(
@@ -152,12 +139,15 @@ export function dishScene(input: {
     const place = DISH.drops[slots[i]!]!;
     const orange = drop.kind === "present" && drop.orange;
     const key = `drop:${drop.catalogKey}`;
+    const glass = dropGlass(drop, now, catalog);
     blobs.push({
       key,
       role: "drop",
       ...place,
       r: DISH.dropR * (orange ? 1 : DISH.dropCalm),
-      ...dropLook(drop, theme),
+      gradients: [],
+      glow: glass.color,
+      glass,
     });
     labels.push({
       key,
@@ -173,7 +163,7 @@ export function dishScene(input: {
       noteInk: orange
         ? th.urgent
         : drop.kind === "missing" && drop.listed
-          ? DISH.dropColors.listed[1]
+          ? DISH.listedInk
           : th.sub,
     });
   });

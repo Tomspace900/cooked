@@ -125,6 +125,18 @@ export type MatterKit = {
   titles: Record<string, TrackedTitle>;
 };
 
+/**
+ * La part du kit qui sert à la bulle de verre et au gluant (`glass.ts`), la même sur tous les écrans : chez toi et
+ * le magasin la complètent (`createMatterKit`), le plat s'en sert seule pour ses gouttes d'ingrédients.
+ */
+export type GlassKit = Pick<
+  MatterKit,
+  "paints" | "styles" | "theme" | "goo" | "unitCircle"
+> & {
+  colors: Pick<MatterKit["colors"], "ink" | "urgent">;
+  shaders: Pick<MatterKit["shaders"], "highlight" | "ember">;
+};
+
 const UNIT = { x: 0, y: 0 } as const;
 const BAND_FADE = 0.76;
 const BAND_BLUR = 22;
@@ -245,47 +257,33 @@ export type KitInput = {
   bandHeight: number;
 };
 
-/** Prépare le kit (thread JS, une fois par changement de thème, de lumière, de langue ou de taille). */
-export function createMatterKit(input: KitInput): MatterKit {
-  const { theme, light, fonts } = input;
-  const th = THEMES[theme];
-  const paint = (style: PaintStyle) => {
-    const p = Skia.Paint();
-    p.setAntiAlias(true);
-    p.setStyle(style);
-    return p;
-  };
+function paintOf(style: PaintStyle): SkPaint {
+  const p = Skia.Paint();
+  p.setAntiAlias(true);
+  p.setStyle(style);
+  return p;
+}
 
+function unitRadial(colors: string[], positions: number[] | null): SkShader {
+  return Skia.Shader.MakeRadialGradient(
+    UNIT,
+    1,
+    colors.map((c) => Skia.Color(c)),
+    positions,
+    TileMode.Clamp,
+  );
+}
+
+/** Prépare la part verre et gluant du kit (thread JS, une fois par thème ou par palette). */
+export function createGlassKit(
+  theme: ThemeName,
+  palette: readonly string[],
+): GlassKit {
+  const th = THEMES[theme];
   const styles: Record<string, BubbleStyle> = {};
-  input.palette.forEach((c) => {
+  palette.forEach((c) => {
     if (!styles[c]) styles[c] = bubbleStyle(c, theme);
   });
-
-  const labels: Record<string, LabelLayout> = {};
-  Object.entries(input.labels).forEach(([key, text]) => {
-    labels[key] = layout(text, labelFont(fonts.labels, text));
-  });
-  const stapleLabels: Record<string, LabelLayout[]> = {};
-  Object.entries(input.stapleLabels).forEach(([key, text]) => {
-    stapleLabels[key] = stapleLines(text, fonts.staple);
-  });
-  const titles: Record<string, TrackedTitle> = {};
-  Object.entries(input.pools).forEach(([key, text]) => {
-    titles[key] = tracked(
-      text.toUpperCase(),
-      fonts.poolName,
-      TYPE.poolTracking,
-    );
-  });
-
-  const unitRadial = (colors: string[], positions: number[] | null) =>
-    Skia.Shader.MakeRadialGradient(
-      UNIT,
-      1,
-      colors.map((c) => Skia.Color(c)),
-      positions,
-      TileMode.Clamp,
-    );
 
   const gooShape = Skia.Paint();
   gooShape.setBlendMode(BlendMode.DstIn);
@@ -313,9 +311,9 @@ export function createMatterKit(input: KitInput): MatterKit {
     );
     return p;
   };
-  const gooCut = paint(PaintStyle.Fill);
+  const gooCut = paintOf(PaintStyle.Fill);
   gooCut.setBlendMode(BlendMode.DstOut);
-  const gooHalo = paint(PaintStyle.Fill);
+  const gooHalo = paintOf(PaintStyle.Fill);
   gooHalo.setBlendMode(BlendMode.Plus);
   // Couleur dé-prémultipliée = somme des poids × couleurs / somme des poids : on garde la couleur, opaque.
   const gooColors = Skia.Paint();
@@ -341,30 +339,85 @@ export function createMatterKit(input: KitInput): MatterKit {
       TileMode.Clamp,
     );
 
+  return {
+    paints: {
+      fill: paintOf(PaintStyle.Fill),
+      shader: paintOf(PaintStyle.Fill),
+      stroke: paintOf(PaintStyle.Stroke),
+      text: paintOf(PaintStyle.Fill),
+      layer: Skia.Paint(),
+    },
+    colors: { ink: Skia.Color(th.ink), urgent: Skia.Color(th.urgent) },
+    styles,
+    theme,
+    shaders: {
+      ember: unitRadial(
+        [
+          hexAlpha(MATTER.ember, 1),
+          hexAlpha(MATTER.ember, 0.5),
+          hexAlpha(MATTER.ember, 0),
+        ],
+        [0, 0.45, 1],
+      ),
+      highlight: unitRadial(
+        [MATTER.highlight, MATTER.highlight, transparent(MATTER.highlight)],
+        [0, 0.6, 1],
+      ),
+    },
+    goo: {
+      up: { 2: gooUp(2), 4: gooUp(4) },
+      halo: gooHalo,
+      colors: gooColors,
+      density: gooDensity,
+      shape: gooShape,
+      cut: gooCut,
+      white: gooWeight(MATTER.white),
+      black: gooWeight(MATTER.black),
+      glass: theme === "milk" ? MATTER.glassBody.milk : MATTER.glassBody.night,
+    },
+    unitCircle: Skia.Path.Circle(0, 0, 1),
+  };
+}
+
+/** Prépare le kit (thread JS, une fois par changement de thème, de lumière, de langue ou de taille). */
+export function createMatterKit(input: KitInput): MatterKit {
+  const { theme, light, fonts } = input;
+  const th = THEMES[theme];
+  const glass = createGlassKit(theme, input.palette);
+
+  const labels: Record<string, LabelLayout> = {};
+  Object.entries(input.labels).forEach(([key, text]) => {
+    labels[key] = layout(text, labelFont(fonts.labels, text));
+  });
+  const stapleLabels: Record<string, LabelLayout[]> = {};
+  Object.entries(input.stapleLabels).forEach(([key, text]) => {
+    stapleLabels[key] = stapleLines(text, fonts.staple);
+  });
+  const titles: Record<string, TrackedTitle> = {};
+  Object.entries(input.pools).forEach(([key, text]) => {
+    titles[key] = tracked(
+      text.toUpperCase(),
+      fonts.poolName,
+      TYPE.poolTracking,
+    );
+  });
+
   const auraOpacity = 0.55 - light.light * 0.2;
   const bandTop = -input.top;
   const bandBottom = input.bandHeight;
 
   return {
-    paints: {
-      fill: paint(PaintStyle.Fill),
-      shader: paint(PaintStyle.Fill),
-      stroke: paint(PaintStyle.Stroke),
-      text: paint(PaintStyle.Fill),
-      layer: Skia.Paint(),
-    },
+    ...glass,
     colors: {
-      ink: Skia.Color(th.ink),
+      ...glass.colors,
       sub: Skia.Color(th.sub),
       darkInk: Skia.Color(MATTER.darkInk),
-      urgent: Skia.Color(th.urgent),
       urgentOnFull: Skia.Color(MATTER.urgentOnFull),
       holdInk: Skia.Color(th.holdInk),
       under: Skia.Color(rgba(mixRgb(light.top, BLACK, UNDER_DARKEN), 1)),
     },
-    styles,
-    theme,
     shaders: {
+      ...glass.shaders,
       background: Skia.Shader.MakeLinearGradient(
         { x: 0, y: -input.top },
         { x: 0, y: input.height },
@@ -396,18 +449,6 @@ export function createMatterKit(input: KitInput): MatterKit {
         [0, BAND_FADE, 1],
         TileMode.Clamp,
       ),
-      ember: unitRadial(
-        [
-          hexAlpha(MATTER.ember, 1),
-          hexAlpha(MATTER.ember, 0.5),
-          hexAlpha(MATTER.ember, 0),
-        ],
-        [0, 0.45, 1],
-      ),
-      highlight: unitRadial(
-        [MATTER.highlight, MATTER.highlight, transparent(MATTER.highlight)],
-        [0, 0.6, 1],
-      ),
       orb: Skia.Shader.MakeRadialGradient(
         { x: -0.16, y: -0.28 },
         1.1,
@@ -416,18 +457,6 @@ export function createMatterKit(input: KitInput): MatterKit {
         TileMode.Clamp,
       ),
     },
-    goo: {
-      up: { 2: gooUp(2), 4: gooUp(4) },
-      halo: gooHalo,
-      colors: gooColors,
-      density: gooDensity,
-      shape: gooShape,
-      cut: gooCut,
-      white: gooWeight(MATTER.white),
-      black: gooWeight(MATTER.black),
-      glass: theme === "milk" ? MATTER.glassBody.milk : MATTER.glassBody.night,
-    },
-    unitCircle: Skia.Path.Circle(0, 0, 1),
     dash: Skia.PathEffect.MakeDash([6, 5], 0),
     orbBlur: Skia.MaskFilter.MakeBlur(BlurStyle.Normal, ORB_BLUR, true),
     eddyBlur: Skia.MaskFilter.MakeBlur(

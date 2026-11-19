@@ -29,6 +29,12 @@ export type BlobGradient = {
   stops: readonly { color: string; at: number }[];
 };
 
+/**
+ * Une goutte d'ingrédient en verre, comme les bulles de chez toi : couleur du produit, niveau du liquide, à finir
+ * vite (liseré orange et braise).
+ */
+export type BlobGlass = { color: string; fill: number; urgent: boolean };
+
 /** Ce que l'écran demande pour une goutte : sa place, sa taille, son aspect. */
 export type SceneBlob = {
   key: string;
@@ -39,6 +45,8 @@ export type SceneBlob = {
   gradients: readonly BlobGradient[];
   /** Couleur du halo derrière la goutte. */
   glow: string;
+  /** Goutte d'ingrédient : dessinée en verre (`gradients` et `glow` ne servent plus). */
+  glass?: BlobGlass;
 };
 
 export type StageBlob = SceneBlob & {
@@ -157,6 +165,7 @@ export function setScene(stage: DishStage, scene: readonly SceneBlob[]): void {
       blob.r = next.r;
       blob.gradients = next.gradients;
       blob.glow = next.glow;
+      blob.glass = next.glass;
       return;
     }
     stage.blobs.push({

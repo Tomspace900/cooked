@@ -721,18 +721,8 @@ export const DISH = {
     { x: 400, y: 660, r: 260 },
   ],
   auraAlpha: { night: 0.75, milk: 0.55 },
-  /** Gouttes du frigo : orange (à finir vite), pâle (manque), ajoutée aux courses. */
-  dropColors: {
-    orange: ["#FFE2C8", "#FF7A2E", "#D9480F"],
-    orangePositions: [0, 0.58, 1],
-    presentPositions: [0, 0.72],
-    missing: {
-      night: ["rgba(255,255,255,0.42)", "rgba(255,255,255,0.16)"],
-      milk: ["rgba(255,255,255,0.95)", "rgba(255,255,255,0.55)"],
-    },
-    listed: ["#E6FFF8", "#5FCFB8"],
-    pairPositions: [0, 1],
-  },
+  /** Encre de la note d'une goutte d'ingrédient déjà sur la liste (« sur ta liste »). */
+  listedInk: "#5FCFB8",
 } as const;
 
 /** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */

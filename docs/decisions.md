@@ -928,3 +928,17 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **observé, non corrigé** : un frigo de plus de 12 bulles ne se pose jamais. Les chocs relancent le tremblement des bulles. Mesures : 74 % du temps posé à 14 bulles, 32 % à 16. Le repos à 60 img/s n'agirait donc presque jamais. La correction passerait par un tas qui grandit ou des bulles qui rétrécissent, c'est-à-dire un choix visuel qui revient à Thomas.
   - **à refaire** : la mesure de chauffe de 10 min avec gestes, batterie chargée et téléphone refroidi.
   - **reste chaud** : le thread UI reste à 90-104 % dans toutes les variantes. Le prochain levier est le coût CPU de l'enregistrement de l'image (environ 100 appels de dessin par bulle et par image).
+
+## D-099 — Gouttes d'ingrédients du plat : la bulle de verre de chez toi (précise D-049, D-098) (2026-11-19)
+
+- Contexte : le plat dessinait ses gouttes d'ingrédients avec son propre pipeline (dégradés des maquettes, gluant flouté-seuillé). Rien de ce qui a été réglé sur chez toi (D-098) n'y arrivait. Thomas veut un seul kit de matière, quel que soit l'écran.
+- Décision (Thomas, sur le Pixel) :
+  - les **trois gouttes d'ingrédients** sont des bulles de chez toi : verre de la couleur du produit, liquide à son niveau, liseré qui s'efface, liseré orange et braise quand il est à finir vite ;
+  - **un ingrédient qui manque est un verre vide de la couleur du produit**, avec son liseré (« encore à prendre », comme au magasin), au lieu d'une goutte pâle (D-049) ; déjà dans le panier, il est plein ;
+  - le **même gluant** que chez toi les accroche au noyau ;
+  - le noyau, les satellites et les humeurs restent des recettes, avec leurs dégradés ;
+  - le noyau visible à travers les gouttes qui le chevauchent n'est pas gênant.
+- Conséquences :
+  - `src/ui/matter/glass.ts` porte la bulle de verre, la braise, le liseré et le gluant ; chaque écran place ses bulles (physique du champ, ressorts du plat) puis l'appelle dans le repère unité de la bulle ;
+  - `createGlassKit` prépare la part verre et gluant du kit, complétée par `createMatterKit` pour chez toi et le magasin ;
+  - **suite décidée** : le noyau, les humeurs et l'agent passent aussi sur ce gluant, pour qu'il n'y en ait plus qu'un.

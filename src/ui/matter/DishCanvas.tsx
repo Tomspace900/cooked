@@ -41,8 +41,19 @@ import {
 } from "./agentMatter";
 import { AGENT, agentPose } from "./agentPose";
 import { hexAlpha, rgba } from "./color";
-import { blobPose } from "./dishPose";
+import { type BlobPose, blobPose } from "./dishPose";
 import { drawNavPortal, drawNavSeed, type NavSeedLook } from "./drawNavSeed";
+import {
+  drawEmber,
+  drawGlass,
+  drawGoo,
+  drawRim,
+  GLASS_DEFAULT,
+  type GlassLook,
+  type GlassScene,
+  type GooMember,
+} from "./glass";
+import { createGlassKit } from "./matterKit";
 import { type AgentMatter, readDrops } from "./useAgentMatter";
 import { voiceLevel } from "./voiceLevel";
 
@@ -78,6 +89,8 @@ type Props = {
   thinking: boolean;
   /** Les gouttes de l'agent, dessinées dans son gluant (D-081, D-082). */
   agentMatter: AgentMatter;
+  /** Couleurs des gouttes d'ingrédients : leurs dégradés de verre sont préparés une fois. */
+  palette: readonly string[];
 };
 
 const SWELL_SPRING = { damping: 9, stiffness: 140 } as const;
@@ -117,6 +130,21 @@ function fillBlob(
   });
 }
 
+/** Pose le repère d'une goutte centré sur elle : respiration et ballottement, puis rayon 1 si `unit`. */
+function placeBlob(canvas: SkCanvas, pose: BlobPose, unit: boolean) {
+  "worklet";
+  canvas.translate(pose.x, pose.y);
+  canvas.scale(1 + pose.stretch, 1 - pose.stretch);
+  if (pose.slosh > 0) {
+    canvas.rotate(pose.heading, 0, 0);
+    canvas.scale(1 + pose.slosh, 1 - pose.slosh * 0.7);
+    canvas.rotate(-pose.heading, 0, 0);
+  }
+  if (unit) canvas.scale(pose.r, pose.r);
+  else canvas.translate(-pose.x, -pose.y);
+}
+
+/** Les gouttes de recette (noyau, satellites, humeurs) ; celles d'ingrédients sont en verre (`drawGlassDrops`). */
 function drawBlobs(
   canvas: SkCanvas,
   blobs: readonly StageBlob[],
@@ -126,19 +154,78 @@ function drawBlobs(
 ) {
   "worklet";
   blobs.forEach((blob) => {
+    if (blob.glass) return;
     const pose = blobPose(blob, clock, calm);
     if (pose.r < 0.5) return;
     paint.setAlphaf(blob.alpha);
     canvas.save();
-    canvas.translate(pose.x, pose.y);
-    canvas.scale(1 + pose.stretch, 1 - pose.stretch);
-    if (pose.slosh > 0) {
-      canvas.rotate(pose.heading, 0, 0);
-      canvas.scale(1 + pose.slosh, 1 - pose.slosh * 0.7);
-      canvas.rotate(-pose.heading, 0, 0);
-    }
-    canvas.translate(-pose.x, -pose.y);
+    placeBlob(canvas, pose, false);
     fillBlob(canvas, blob, pose.x, pose.y, pose.r, paint);
+    canvas.restore();
+  });
+}
+
+/**
+ * Les gouttes d'ingrédients, en verre comme les bulles de chez toi, puis le même gluant qui les accroche au noyau
+ * (compté comme une bulle pleine de sa couleur) et leur liseré orange par-dessus.
+ */
+function drawGlassDrops(
+  canvas: SkCanvas,
+  blobs: readonly StageBlob[],
+  scene: GlassScene,
+) {
+  "worklet";
+  const { clock, calm, kit } = scene;
+  const lookOf = (blob: StageBlob): GlassLook => ({
+    color: blob.glass?.color ?? blob.glow,
+    fill: blob.glass?.fill ?? 1,
+    phase: blob.phase,
+    vx: blob.vx,
+  });
+  blobs.forEach((blob) => {
+    if (!blob.glass) return;
+    const pose = blobPose(blob, clock, calm);
+    if (pose.r < 0.5) return;
+    const faded = blob.alpha < 1;
+    if (faded) {
+      kit.paints.layer.setAlphaf(blob.alpha);
+      canvas.saveLayer(kit.paints.layer);
+    }
+    canvas.save();
+    placeBlob(canvas, pose, true);
+    drawGlass(
+      canvas,
+      lookOf(blob),
+      pose.r,
+      blob.glass.urgent,
+      scene,
+      !blob.leaving,
+    );
+    canvas.restore();
+    if (faded) canvas.restore();
+  });
+
+  const held = blobs.filter(
+    (b) => !b.leaving && (b.glass || b.role === "core") && b.cr >= 0.5,
+  );
+  if (!held.some((b) => b.glass)) return;
+  const poses = held.map((b) => blobPose(b, clock, calm));
+  const members: GooMember[] = held.map((b, k) => {
+    const look = lookOf(b);
+    return {
+      x: poses[k]!.x,
+      y: poses[k]!.y,
+      radius: poses[k]!.r,
+      color: look.color,
+      fill: look.fill,
+    };
+  });
+  drawGoo(canvas, members, (k) => placeBlob(canvas, poses[k]!, true), scene);
+  held.forEach((b, k) => {
+    if (!b.glass?.urgent) return;
+    canvas.save();
+    placeBlob(canvas, poses[k]!, true);
+    drawRim(canvas, lookOf(b), poses[k]!.r, true, scene);
     canvas.restore();
   });
 }
@@ -161,6 +248,7 @@ export function DishCanvas({
   agentOpen,
   thinking,
   agentMatter,
+  palette,
 }: Props) {
   const { stage, frame, clock } = controller;
   const think = useSharedValue(0);
@@ -180,6 +268,12 @@ export function DishCanvas({
   const top = originY / scale;
   const frameHeight = height / scale;
   const auraAlpha = DISH.auraAlpha[theme];
+  const paletteKey = palette.join(",");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: la palette change par son contenu (paletteKey).
+  const kit = useMemo(
+    () => createGlassKit(theme, palette),
+    [theme, paletteKey],
+  );
   const medium = useTypeface(outfitMedium);
   const seedLook = useMemo<NavSeedLook | null>(
     () =>
@@ -212,6 +306,14 @@ export function DishCanvas({
     );
     canvas.drawRect(Skia.XYWHRect(0, 0, FRAME.width, frameHeight), paint);
     canvas.translate(0, top);
+    const glass: GlassScene = {
+      kit,
+      clock: t,
+      calm,
+      light,
+      goo: GLASS_DEFAULT.goo,
+      bench: GLASS_DEFAULT.bench,
+    };
 
     // Aura du plat : deux grandes taches douces qui dérivent lentement.
     const drift = calm ? 0 : loop(t, MOTION.loops.drift);
@@ -233,13 +335,16 @@ export function DishCanvas({
       canvas.drawCircle(x, spot.y, spot.r, paint);
     });
 
-    // Halo derrière chaque goutte ; les gouttes orange pulsent (à finir vite).
-    const ember = calm ? 1 : 0.6 + 0.4 * loop(t, MOTION.loops.ember);
+    // Halo derrière chaque goutte de recette ; braise de chez toi derrière un ingrédient à finir vite.
     s.blobs.forEach((blob) => {
       const pose = blobPose(blob, t, calm);
       if (pose.r < 1) return;
-      const strength =
-        DISH.glowAlpha * blob.alpha * (blob.glow === MATTER.ember ? ember : 1);
+      if (blob.glass) {
+        if (blob.glass.urgent)
+          drawEmber(canvas, pose.x, pose.y, pose.r, blob.phase, glass);
+        return;
+      }
+      const strength = DISH.glowAlpha * blob.alpha;
       const reach = pose.r * DISH.glow;
       paint.setShader(
         Skia.Shader.MakeRadialGradient(
@@ -306,6 +411,7 @@ export function DishCanvas({
     dropsAtop.setBlendMode(BlendMode.SrcATop);
     drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, dropsAtop);
     canvas.restore();
+    drawGlassDrops(canvas, s.blobs, glass);
     drawDropTops(canvas, agentNow, drops, th.agentInk, t);
     const eddies = () => {
       if (!agentNow.eddies.length) return;
@@ -360,7 +466,7 @@ export function DishCanvas({
     // Le portail par-dessus tout (le même que chez toi vers le plat).
     drawNavPortal(canvas, s.seed, seed.color, light.bottom);
     return recorder.finishRecordingAsPicture();
-  }, [seed, seedLook, theme, light, aura, calm, width, height, originY]);
+  }, [seed, seedLook, theme, light, aura, calm, width, height, originY, kit]);
 
   return (
     <Canvas opaque style={StyleSheet.absoluteFill}>

@@ -315,6 +315,10 @@ export function DishScreen({ hour }: { hour?: number }) {
     [locale, router, say, savePushed, tell, writer],
   );
 
+  const palette = useMemo(
+    () => scene.blobs.flatMap((b) => (b.glass ? [b.glass.color] : [])),
+    [scene.blobs],
+  );
   const controller = useDishStage(scene.blobs, {
     calm,
     scale,
@@ -462,6 +466,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             agentOpen={agent.session.mode !== "idle"}
             thinking={agent.session.mode === "thinking"}
             agentMatter={agentMatter}
+            palette={palette}
           />
           <PortalFade portal={controller.portal}>
             {/* Les noms du plat se brunissent avec le reste quand l'agent est ouvert (D-093). */}

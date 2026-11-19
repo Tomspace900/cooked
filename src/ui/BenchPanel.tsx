@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { FONTS, GESTURES, THEMES, type ThemeName, TYPE } from "@/design/tokens";
 import type { MessageKey, MessageParams } from "@/i18n/translate";
-import type { GooMode, MatterBench, RimMode } from "./matter/drawField";
+import type { GooMode, MatterBench, RimMode } from "./matter/glass";
 
 /** Une variante du dessin du champ, basculée en direct par le banc de chauffe (Cooked dev, `bench=1`). */
 export type BenchVariant = MatterBench & { goo: GooMode; restEvery: number };
