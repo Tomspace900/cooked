@@ -974,3 +974,16 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - les humeurs et l'agent gagnent le fin liseré du gluant sur leur bord, comme le noyau ;
   - le flou passe de 8 à 7 : les ponts naissent d'un peu moins loin ; la goutte de retour et le collage des humeurs à l'agent sont à revoir à l'usage ;
   - la chauffe du plat reste à mesurer, téléphone débranché.
+
+## D-103 — Plat : une seule physique, le noyau aspire ce qu'on lâche dedans (précise D-051, D-056) (2026-11-20)
+
+- Contexte : les gouttes du plat se superposaient sans se heurter, et une humeur passait derrière le noyau. Les premiers essais de collision, faits cas par cas, laissaient une goutte tenue accumuler vitesse et creux, puis disparaître et rebondir au lâcher.
+- Décision (Thomas, sur le Pixel) :
+  - **toutes les gouttes se heurtent**, le noyau compris : elles se repoussent selon leur masse et se creusent un peu ; seules les gouttes d'ingrédients restent accrochées au noyau (D-099) ;
+  - **une humeur ou un plat secondaire tenu dans le noyau y est aspiré** : il rétrécit et glisse vers son centre, le noyau prend une gorgée ; ressorti sans lâcher, il revient sous le doigt ;
+  - **appliqué au lâcher dans le noyau seulement** : l'humeur est avalée (le plat change quand elle y arrive, puis elle renaît à sa place), le plat secondaire devient le plat ; le noyau reprend une gorgée. Lâché ailleurs, tout revient à sa place ; les distances de « lâcher près du noyau » disparaissent ;
+  - le toucher d'une humeur ou d'un plat secondaire garde son effet.
+- Conséquences :
+  - `dishStage` n'a qu'un modèle : chaque goutte a une cible (sa place, le doigt, le centre du noyau qui l'aspire ou l'avale, sa sortie) et un ressort l'y emmène ; les contacts ne changent que les vitesses ; un seul état de passage (`entry`) dit si elle traverse le noyau ou s'il l'avale ;
+  - une goutte tenue suit le doigt par un ressort ferme (`DISH.grab`), à juger à l'usage ;
+  - un retour haptique marque l'entrée dans le noyau (D-044).

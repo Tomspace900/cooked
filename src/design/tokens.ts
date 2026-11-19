@@ -561,8 +561,6 @@ export const GESTURES = {
   pullVisual: 160,
   coreDismissX: 105,
   coreOpenY: 120,
-  satelliteSnap: 140,
-  moodSnap: 150,
   cookStepX: 60,
   cookPlusMinuteY: -70,
   cookExitY: 110,
@@ -696,14 +694,25 @@ export const DISH = {
   pushX: 250,
   pushY: 290,
   pushScale: 0.3,
-  /** Une variante naît petite au centre ; une humeur rétrécit en entrant dans le noyau. */
+  /** Une variante naît petite au centre. */
   bornScale: 0.55,
-  absorbScale: 0.2,
-  absorbMs: 430,
+  /** Une humeur ou un satellite tenu dans le noyau y est aspiré : il glisse vers son centre, à cette part de son rayon. */
+  suckScale: 0.45,
+  /** Le noyau qui aspire, puis qui avale, prend une gorgée : coup donné au rayon (px par image à 60 Hz). */
+  gulpKick: 5,
+  /**
+   * Contact entre deux gouttes (le noyau et ses ingrédients accrochés, non) : vitesse donnée par px de chevauchement
+   * et par image à 60 Hz, jusqu'à `reach` px, partagée selon la masse (∝ r²) ; `dent` creuse leur rayon d'autant.
+   */
+  contact: { stiffness: 0.3, reach: 24, dent: 0.4 },
   /** Le noyau frémit : coup donné au rayon (px par image à 60 Hz). */
   shiverKick: 9,
-  /** Ressort des gouttes (par image à 60 Hz) : un peu de dépassement, comme la courbe `elastic`. */
+  /**
+   * Ressorts des gouttes (par image à 60 Hz ; `stiffness` × 4 ≤ 1, une image peut en valoir 4) : `spring` vers leur
+   * place, un peu de dépassement comme la courbe `elastic` ; `grab` vers le doigt qui la tient, ferme et amorti.
+   */
   spring: { stiffness: 0.07, damping: 0.78 },
+  grab: { stiffness: 0.25, damping: 0.55 },
   /**
    * Scrub de l'heure (D-058) : glisser l'heure en haut à gauche, 26 px du cadre par heure, au pas de 5 min ; retour
    * seul à l'heure réelle après 30 s sans toucher l'écran, en 1,1 s ; ± 30 min pour TalkBack. Zone du geste.

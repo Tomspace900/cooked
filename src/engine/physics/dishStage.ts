@@ -11,9 +11,10 @@ import {
 } from "./navSeed";
 
 /**
- * Matière du plat : le noyau, ses satellites, les gouttes du frigo et les humeurs. Chaque goutte est tenue à sa
- * place par un ressort ; une nouvelle scène (deck changé) déplace les gouttes de même clé, fait naître les
- * nouvelles et rétrécir celles qui partent.
+ * Matière du plat : le noyau, ses satellites, les gouttes du frigo et les humeurs. Un seul modèle pour toutes : chaque
+ * goutte a une cible (sa place, le doigt qui la tient, le centre du noyau qui l'aspire ou l'avale, sa sortie) et un
+ * ressort l'y emmène ; les contacts entre gouttes n'agissent que sur les vitesses. Une nouvelle scène (deck changé)
+ * déplace les gouttes de même clé, fait naître les nouvelles et rétrécir celles qui partent.
  *
  * Exception d'architecture : comme `field.ts`, ces fonctions MUTENT la scène sur le thread UI à chaque image ;
  * elles ne lisent ni horloge ni hasard (le temps est passé en paramètre) : même scène + mêmes entrées = même
@@ -60,9 +61,15 @@ export type StageBlob = SceneBlob & {
   /** 0..1 : s'efface en partant. */
   alpha: number;
   leaving: boolean;
+  /** Tenue : sa cible est le doigt (`fx`, `fy`). */
   dragged: boolean;
-  /** Humeur qui entre dans le noyau : temps restant (ms), 0 sinon. */
-  absorbing: number;
+  fx: number;
+  fy: number;
+  /**
+   * Son passage dans le noyau : `through`, elle y est entrée (aspirée sous le doigt, ou lâchée sans effet) et le
+   * traverse sans le heurter jusqu'à en être sortie ; `swallow`, il l'avale (humeur lâchée dedans).
+   */
+  entry: "none" | "through" | "swallow";
   /** Déphasage de la respiration (morph), stable par goutte. */
   phase: number;
 };
@@ -81,6 +88,8 @@ export type DishPointer = {
 
 export type DishEvent =
   | { kind: "lift"; key: string }
+  /** Une humeur ou un satellite tenu entre dans le noyau, qui l'aspire. */
+  | { kind: "enter" }
   | { kind: "holdStart" }
   /** Toucher ou tirer vers le bas le noyau (D-056). */
   | { kind: "coreTap"; key: string }
@@ -179,31 +188,124 @@ export function setScene(stage: DishStage, scene: readonly SceneBlob[]): void {
       alpha: 1,
       leaving: false,
       dragged: false,
-      absorbing: 0,
+      fx: next.x,
+      fy: next.y,
+      entry: "none",
       phase: (i * SEED) % (Math.PI * 2),
     });
   });
 }
 
+/** Ressort vers une cible, sur un axe (rayon compris) : `spring` au repos, `grab` sous le doigt. */
 function springAxis(
   current: number,
   velocity: number,
   target: number,
   s: number,
   calm: boolean,
+  spring: { stiffness: number; damping: number },
 ): [number, number] {
   "worklet";
   if (calm) return [target, 0];
-  const { stiffness, damping } = DISH.spring;
-  const v = (velocity + (target - current) * stiffness * s) * damping ** s;
+  const v =
+    (velocity + (target - current) * spring.stiffness * s) *
+    spring.damping ** s;
   return [current + v * s, v];
 }
 
 const NO_JOLT = { x: 0, y: 0 };
 
+function coreOf(stage: DishStage): StageBlob | undefined {
+  "worklet";
+  return stage.blobs.find((b) => b.role === "core" && !b.leaving);
+}
+
+/** Une humeur ou un satellite peut entrer dans le noyau : l'humeur y est avalée, le satellite devient le plat. */
+function canEnter(blob: StageBlob): boolean {
+  "worklet";
+  return blob.role === "mood" || blob.role === "satellite";
+}
+
+/** Le doigt qui tient cette goutte est dans le noyau : il l'aspire. */
+function fingerInCore(blob: StageBlob, core: StageBlob | undefined): boolean {
+  "worklet";
+  return (
+    !!core &&
+    blob.dragged &&
+    canEnter(blob) &&
+    Math.hypot(blob.fx - core.cx, blob.fy - core.cy) < core.cr
+  );
+}
+
+function overlaps(a: StageBlob, b: StageBlob): boolean {
+  "worklet";
+  return Math.hypot(b.cx - a.cx, b.cy - a.cy) < a.cr + b.cr;
+}
+
 /**
- * Une image : ressorts, secousse du téléphone (les petites gouttes ballottent plus, D-024), humeur absorbée,
- * gouttes parties retirées, anneau du maintien. Renvoie l'énergie.
+ * Deux gouttes se heurtent, sauf une goutte d'ingrédient et le noyau où elle est accrochée (D-049), et le noyau et
+ * une goutte qui y passe.
+ */
+function touches(a: StageBlob, b: StageBlob): boolean {
+  "worklet";
+  const core = a.role === "core" ? a : b.role === "core" ? b : null;
+  if (!core) return true;
+  const other = core === a ? b : a;
+  return other.role !== "drop" && other.entry === "none";
+}
+
+/**
+ * Une humeur entre dans le noyau, qui l'avale (son rayon donne un coup) : elle y rétrécit jusqu'à rien, et l'écran
+ * change de plat à ce moment (`mood`).
+ */
+export function absorbMood(stage: DishStage, key: string): void {
+  "worklet";
+  const blob = stage.blobs.find((b) => b.key === key);
+  if (!blob || blob.entry === "swallow") return;
+  blob.dragged = false;
+  blob.entry = "swallow";
+  const core = coreOf(stage);
+  if (core && !stage.calm) core.vr += DISH.gulpKick;
+}
+
+/**
+ * Contacts : deux gouttes qui se chevauchent se repoussent, d'autant plus qu'elles se chevauchent (jusqu'à `reach`),
+ * la plus grosse bouge moins (masse ∝ r²), et le choc les creuse un peu toutes les deux (leur rayon). Seules les
+ * vitesses changent : les ressorts font le reste, pour toutes les gouttes, tenues ou non.
+ */
+function collide(stage: DishStage, s: number): void {
+  "worklet";
+  const { stiffness, reach, dent } = DISH.contact;
+  const solid = stage.blobs.filter(
+    (b) => !b.leaving && b.entry !== "swallow" && b.cr > GONE_RADIUS,
+  );
+  solid.forEach((a, i) => {
+    solid.slice(i + 1).forEach((b) => {
+      if (!touches(a, b)) return;
+      const dx = b.cx - a.cx;
+      const dy = b.cy - a.cy;
+      const d = Math.hypot(dx, dy);
+      const overlap = a.cr + b.cr - d;
+      if (overlap <= 0 || d < 0.01) return;
+      const force = Math.min(overlap, reach) * stiffness * s;
+      const ma = a.cr * a.cr;
+      const mb = b.cr * b.cr;
+      const fa = (force * mb) / (ma + mb);
+      const fb = (force * ma) / (ma + mb);
+      a.vx -= (dx / d) * fa;
+      a.vy -= (dy / d) * fa;
+      b.vx += (dx / d) * fb;
+      b.vy += (dy / d) * fb;
+      a.vr -= fa * dent;
+      b.vr -= fb * dent;
+    });
+  });
+}
+
+/**
+ * Une image : entrées dans le noyau, contacts, secousse du téléphone (les petites gouttes ballottent plus, D-024),
+ * un ressort vers sa cible pour chaque goutte, fin de l'avalement, gouttes parties retirées, anneau du maintien.
+ * Renvoie l'énergie.
  */
 export function stepStage(
   stage: DishStage,
@@ -214,43 +316,80 @@ export function stepStage(
   "worklet";
   const s = Math.min(dtMs, PHYSICS.frameMs * 4) / PHYSICS.frameMs;
   let energy = 0;
-  const core = stage.blobs.find((b) => b.role === "core" && !b.leaving);
+  const core = coreOf(stage);
   stage.blobs.forEach((blob) => {
-    if (blob.absorbing > 0) {
-      blob.absorbing -= dtMs;
-      if (blob.absorbing <= 0) {
-        blob.absorbing = 0;
-        stage.events.push({ kind: "mood", key: blob.key });
-        // Elle renaît à sa place, depuis rien.
-        blob.cx = blob.x;
-        blob.cy = blob.y;
-        blob.cr = 0;
-        blob.vx = 0;
-        blob.vy = 0;
-        blob.vr = 0;
-      }
-    }
+    if (blob.entry !== "none" || !fingerInCore(blob, core)) return;
+    blob.entry = "through";
+    stage.events.push({ kind: "enter" });
+    // Le noyau l'aspire d'une première gorgée.
+    if (core && !stage.calm) core.vr += DISH.gulpKick;
+  });
+  if (!stage.calm) collide(stage, s);
+  stage.blobs.forEach((blob) => {
     if (!blob.dragged && !stage.calm && blob.r > 0) {
       const reach = Math.min(3, GOO_SPRING.refRadius / blob.r);
       blob.vx += jolt.x * GOO_SPRING.gain * reach * s;
       blob.vy += jolt.y * GOO_SPRING.gain * reach * s;
     }
-    if (!blob.dragged) {
-      const tx = blob.absorbing > 0 && core ? core.cx : blob.x;
-      const ty = blob.absorbing > 0 && core ? core.cy : blob.y;
-      const tr = blob.absorbing > 0 ? blob.r * DISH.absorbScale : blob.r;
-      [blob.cx, blob.vx] = springAxis(blob.cx, blob.vx, tx, s, stage.calm);
-      [blob.cy, blob.vy] = springAxis(blob.cy, blob.vy, ty, s, stage.calm);
-      [blob.cr, blob.vr] = springAxis(blob.cr, blob.vr, tr, s, stage.calm);
+    // Plus de noyau pour l'avaler (plat poussé) : elle rentre chez elle.
+    if (blob.entry === "swallow" && !core) blob.entry = "none";
+    // La cible : le centre du noyau qui l'avale ou l'aspire, le doigt qui la tient, sinon sa place.
+    const swallow = blob.entry === "swallow";
+    const sucked = swallow || fingerInCore(blob, core);
+    const tx = sucked && core ? core.cx : blob.dragged ? blob.fx : blob.x;
+    const ty = sucked && core ? core.cy : blob.dragged ? blob.fy : blob.y;
+    const tr = swallow ? 0 : sucked ? blob.r * DISH.suckScale : blob.r;
+    const spring = blob.dragged ? DISH.grab : DISH.spring;
+    [blob.cx, blob.vx] = springAxis(
+      blob.cx,
+      blob.vx,
+      tx,
+      s,
+      stage.calm,
+      spring,
+    );
+    [blob.cy, blob.vy] = springAxis(
+      blob.cy,
+      blob.vy,
+      ty,
+      s,
+      stage.calm,
+      spring,
+    );
+    [blob.cr, blob.vr] = springAxis(
+      blob.cr,
+      blob.vr,
+      tr,
+      s,
+      stage.calm,
+      spring,
+    );
+    if (swallow && blob.cr < GONE_RADIUS && !blob.leaving) {
+      // Avalée : le plat change, et elle renaît à sa place, depuis rien.
+      stage.events.push({ kind: "mood", key: blob.key });
+      blob.entry = "none";
+      blob.cx = blob.x;
+      blob.cy = blob.y;
+      blob.cr = 0;
+      blob.vx = 0;
+      blob.vy = 0;
+      blob.vr = 0;
     }
+    // Sortie du noyau qu'elle traversait (ou devenue le noyau) : elle heurte de nouveau.
+    if (
+      blob.entry === "through" &&
+      !blob.dragged &&
+      (!core || core === blob || !overlaps(blob, core))
+    )
+      blob.entry = "none";
     if (blob.leaving) blob.alpha = Math.max(0, blob.alpha - FADE_PER_FRAME * s);
     energy +=
       Math.abs(blob.vx) +
       Math.abs(blob.vy) +
       Math.abs(blob.vr) +
-      (blob.leaving ? 1 : 0) +
-      (blob.absorbing > 0 ? 1 : 0) +
+      (blob.leaving || blob.entry !== "none" ? 1 : 0) +
       (Math.abs(blob.cx - blob.x) > SETTLED_GAP ? 1 : 0) +
+      (Math.abs(blob.cy - blob.y) > SETTLED_GAP ? 1 : 0) +
       (Math.abs(blob.cr - blob.r) > SETTLED_GAP ? 1 : 0);
   });
   energy += stepNavSeed(stage.seed, dtMs, stage.calm);
@@ -293,7 +432,7 @@ export function hitBlob(
   "worklet";
   let best: StageBlob | null = null;
   stage.blobs.forEach((b) => {
-    if (b.leaving || b.absorbing > 0) return;
+    if (b.leaving || b.entry === "swallow") return;
     const reach = Math.max(b.cr, minRadius);
     if (Math.hypot(x - b.cx, y - b.cy) > reach) return;
     if (!best || b.r < best.r) best = b;
@@ -339,7 +478,6 @@ export function beginTouch(
     p.key = blob.key;
     return;
   }
-  p.key = "";
   p.mode = inDishAgent(stage, x, y) ? "agent" : "void";
 }
 
@@ -361,12 +499,10 @@ export function moveTouch(stage: DishStage, x: number, y: number): void {
   }
   if (p.mode !== "blob" || !p.moved || p.held) return;
   const blob = stage.blobs.find((b) => b.key === p.key);
-  if (!blob || blob.role === "drop") return;
+  if (!blob || blob.role === "drop" || blob.entry === "swallow") return;
   blob.dragged = true;
-  blob.cx = blob.x + dx;
-  blob.cy = blob.y + (blob.role === "core" ? dy * DISH.coreDragY : dy);
-  blob.vx = 0;
-  blob.vy = 0;
+  blob.fx = blob.x + dx;
+  blob.fy = blob.y + (blob.role === "core" ? dy * DISH.coreDragY : dy);
 }
 
 /** Le plat poussé part sur le côté ; l'écran le retire du deck. */
@@ -385,21 +521,8 @@ export function pushCore(stage: DishStage, key: string, dir: -1 | 1): void {
 /** Le noyau frémit (toucher, variante absente). */
 export function shiverCore(stage: DishStage): void {
   "worklet";
-  const core = stage.blobs.find((b) => b.role === "core" && !b.leaving);
+  const core = coreOf(stage);
   if (core && !stage.calm) core.vr += DISH.shiverKick;
-}
-
-/** Une humeur entre dans le noyau : l'écran change de plat quand elle y est (`mood`). */
-export function absorbMood(stage: DishStage, key: string): void {
-  "worklet";
-  const blob = stage.blobs.find((b) => b.key === key);
-  if (!blob) return;
-  blob.dragged = false;
-  if (stage.calm) {
-    stage.events.push({ kind: "mood", key });
-    return;
-  }
-  blob.absorbing = DISH.absorbMs;
 }
 
 /** Ouvre le portail vers chez toi là où est le point ; les gestes se taisent jusqu'au retour (`unlock`). */
@@ -439,8 +562,9 @@ export function endTouch(
   if (mode !== "blob" || p.held) return;
   const blob = stage.blobs.find((b) => b.key === p.key);
   if (!blob) return;
+  // Lâchée dans le noyau : l'humeur y est avalée, le satellite devient le plat. Ailleurs, elle rentre chez elle.
+  const inCore = fingerInCore(blob, coreOf(stage));
   blob.dragged = false;
-  const core = DISH.core;
   if (blob.role === "core") {
     if (Math.abs(dx) > GESTURES.coreDismissX) {
       pushCore(stage, blob.key, dx > 0 ? 1 : -1);
@@ -450,15 +574,12 @@ export function endTouch(
       stage.events.push({ kind: "coreTap", key: blob.key });
     return;
   }
-  const near = (snap: number) =>
-    Math.hypot(blob.cx - core.x, blob.cy - core.y) < snap;
   if (blob.role === "satellite") {
-    if (tap || near(GESTURES.satelliteSnap))
-      stage.events.push({ kind: "promote", key: blob.key });
+    if (tap || inCore) stage.events.push({ kind: "promote", key: blob.key });
     return;
   }
   if (blob.role === "mood") {
-    if (tap || near(GESTURES.moodSnap)) absorbMood(stage, blob.key);
+    if (tap || inCore) absorbMood(stage, blob.key);
     return;
   }
   if (tap) stage.events.push({ kind: "drop", key: blob.key });

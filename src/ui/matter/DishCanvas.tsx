@@ -140,17 +140,27 @@ function placeBlob(canvas: SkCanvas, pose: BlobPose, unit: boolean) {
   else canvas.translate(-pose.x, -pose.y);
 }
 
-/** Les gouttes de recette (noyau, satellites, humeurs) ; celles d'ingrédients sont en verre (`drawGlassDrops`). */
+/** Une goutte tenue, ou qui entre dans le noyau, passe au-dessus des autres. */
+function isLifted(blob: StageBlob): boolean {
+  "worklet";
+  return blob.dragged || blob.entry !== "none";
+}
+
+/**
+ * Les gouttes de recette (noyau, satellites, humeurs) ; celles d'ingrédients sont en verre (`drawGlassDrops`).
+ * `lifted` : les gouttes soulevées seules, dessinées après les autres.
+ */
 function drawBlobs(
   canvas: SkCanvas,
   blobs: readonly StageBlob[],
   clock: number,
   calm: boolean,
   paint: ReturnType<typeof Skia.Paint>,
+  lifted: boolean,
 ) {
   "worklet";
   blobs.forEach((blob) => {
-    if (blob.glass) return;
+    if (blob.glass || isLifted(blob) !== lifted) return;
     const pose = blobPose(blob, clock, calm);
     if (pose.r < 0.5) return;
     paint.setAlphaf(blob.alpha);
@@ -215,7 +225,8 @@ function drawDishGoo(
 ) {
   "worklet";
   const { clock, calm } = scene;
-  const held = blobs.filter((b) => !b.leaving && b.cr >= 0.5);
+  // Une humeur qui fond dans le noyau quitte le gluant à mi-chemin.
+  const held = blobs.filter((b) => !b.leaving && b.cr >= 0.5 && b.alpha > 0.5);
   const poses = held.map((b) => blobPose(b, clock, calm));
   const members: GooMember[] = held.map((b, k) => {
     const look = glassLook(b);
@@ -420,11 +431,12 @@ export function DishCanvas({
     // Tout est dessiné net, puis un seul gluant, celui de chez toi, relie gouttes, noyau, humeurs et agent.
     const drops = readDrops(agentMatter);
     drawAgentBody(canvas, agentNow, agent);
-    drawBlobs(canvas, s.blobs, t, calm, paint);
+    drawBlobs(canvas, s.blobs, t, calm, paint, false);
     const dropPaint = Skia.Paint();
     dropPaint.setAntiAlias(true);
     drawDropShapes(canvas, agentNow, drops, th.agent.colors, t, dropPaint);
     drawGlassDrops(canvas, s.blobs, glass);
+    drawBlobs(canvas, s.blobs, t, calm, paint, true);
     drawDishGoo(
       canvas,
       s.blobs,

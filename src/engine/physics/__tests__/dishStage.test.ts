@@ -28,10 +28,15 @@ function settled() {
   return stage;
 }
 
-function run(stage: ReturnType<typeof createStage>, ms: number, from = 0) {
-  Array.from({ length: Math.ceil(ms / 16) }, (_, i) =>
-    stepStage(stage, 16, from + i * 16),
-  );
+function run(
+  stage: ReturnType<typeof createStage>,
+  ms: number,
+  from = 0,
+  dt = 16,
+) {
+  Array.from({ length: Math.ceil(ms / dt) }).forEach((_, i) => {
+    stepStage(stage, dt, from + i * dt);
+  });
 }
 
 function tap(stage: ReturnType<typeof createStage>, x: number, y: number) {
@@ -40,6 +45,202 @@ function tap(stage: ReturnType<typeof createStage>, x: number, y: number) {
 }
 
 describe("dish stage", () => {
+  it("pushes a blob aside when a held one runs into it, then brings it back", () => {
+    const stage = settled();
+    const drop = stage.blobs.find((b) => b.key === "drop:eggs")!;
+    const mood = stage.blobs.find((b) => b.key === "mood:lazy")!;
+    const slot = DISH.drops[0]!;
+    beginTouch(stage, MOOD.x, MOOD.y, 0, 24);
+    moveTouch(stage, slot.x + 10, slot.y + 20);
+    run(stage, 400);
+    expect(Math.hypot(drop.cx - slot.x, drop.cy - slot.y)).toBeGreaterThan(5);
+    // Elle résiste un peu sous le doigt, sans le quitter.
+    expect(
+      Math.hypot(mood.cx - (slot.x + 10), mood.cy - (slot.y + 20)),
+    ).toBeLessThan(DISH.contact.reach + 6);
+    moveTouch(stage, MOOD.x, MOOD.y);
+    endTouch(stage, MOOD.x, MOOD.y, 400);
+    run(stage, 3000, 400);
+    expect(Math.round(drop.cx)).toBe(slot.x);
+    expect(Math.round(drop.cy)).toBe(slot.y);
+  });
+
+  it.each([16, 64])(
+    "keeps a mood held against the core's edge calm, and lets it glide home on release (%i ms frames)",
+    (dt) => {
+      const stage = settled();
+      const mood = stage.blobs.find((b) => b.key === "mood:lazy")!;
+      const finger = { x: DISH.core.x, y: DISH.core.y + DISH.core.r + 20 };
+      beginTouch(stage, MOOD.x, MOOD.y, 0, 24);
+      moveTouch(stage, finger.x, finger.y);
+      run(stage, 1000, 0, dt);
+      // Tenue contre le bord : rien ne s'accumule.
+      expect(Math.hypot(mood.vx, mood.vy)).toBeLessThan(5);
+      expect(Math.abs(mood.cr - DISH.moodR)).toBeLessThan(0.3 * DISH.moodR);
+      expect(stage.events).not.toContainEqual({ kind: "enter" });
+      endTouch(stage, finger.x, finger.y, 1000);
+      let last = { x: mood.cx, y: mood.cy };
+      Array.from({ length: Math.ceil(3000 / dt) }).forEach((_, i) => {
+        stepStage(stage, dt, 1000 + i * dt);
+        expect(mood.cr).toBeGreaterThan(0.5 * DISH.moodR);
+        // Pas de bond : au plus 50 px par image à 60 Hz.
+        expect(Math.hypot(mood.cx - last.x, mood.cy - last.y)).toBeLessThan(
+          (50 * dt) / 16,
+        );
+        last = { x: mood.cx, y: mood.cy };
+      });
+      expect(Math.round(mood.cx)).toBe(MOOD.x);
+      expect(Math.round(mood.cy)).toBe(MOOD.y);
+      expect(stage.events).not.toContainEqual({
+        kind: "mood",
+        key: "mood:lazy",
+      });
+    },
+  );
+
+  it("lets the core wiggle less than a satellite it runs into", () => {
+    const stage = settled();
+    const core = stage.blobs.find((b) => b.key === "a")!;
+    const sat = stage.blobs.find((b) => b.key === "b")!;
+    // Le satellite tenu heurte le noyau sans que le doigt y entre.
+    beginTouch(stage, sat.x, sat.y, 0, 24);
+    moveTouch(stage, DISH.core.x - DISH.core.r - 10, DISH.core.y);
+    run(stage, 300);
+    const coreMoved = Math.hypot(core.cx - DISH.core.x, core.cy - DISH.core.y);
+    expect(coreMoved).toBeGreaterThan(0.5);
+    expect(coreMoved).toBeLessThan(
+      Math.hypot(sat.cx - sat.fx, sat.cy - sat.fy) + 1,
+    );
+    expect(core.cr).not.toBeCloseTo(DISH.core.r, 1);
+    endTouch(stage, DISH.core.x - DISH.core.r - 10, DISH.core.y, 300);
+    run(stage, 3000, 300);
+    expect(Math.round(core.cx)).toBe(DISH.core.x);
+    expect(Math.round(core.cr)).toBe(DISH.core.r);
+  });
+
+  it("keeps the ingredient drops hanging on the core, even when the core is pulled", () => {
+    const stage = settled();
+    const drop = stage.blobs.find((b) => b.key === "drop:eggs")!;
+    expect(Math.round(drop.cx)).toBe(DISH.drops[0]!.x);
+    expect(Math.round(drop.cy)).toBe(DISH.drops[0]!.y);
+    beginTouch(stage, DISH.core.x, DISH.core.y, 0, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y + 60);
+    run(stage, 300);
+    expect(Math.round(drop.cx)).toBe(DISH.drops[0]!.x);
+    expect(Math.round(drop.cy)).toBe(DISH.drops[0]!.y);
+  });
+
+  it("sucks a held mood in with a gulp, lets it out again, and applies nothing until released inside", () => {
+    const stage = settled();
+    const core = stage.blobs.find((b) => b.key === "a")!;
+    const mood = stage.blobs.find((b) => b.key === "mood:lazy")!;
+    beginTouch(stage, MOOD.x, MOOD.y, 0, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y + 40);
+    run(stage, 32);
+    expect(stage.events.filter((e) => e.kind === "enter")).toHaveLength(1);
+    expect(core.cr).toBeGreaterThan(DISH.core.r);
+    run(stage, 1500, 32);
+    expect(mood.cr).toBeCloseTo(DISH.moodR * DISH.suckScale, 0);
+    expect(Math.round(mood.cx)).toBe(Math.round(core.cx));
+    // Ressortie avant le lâcher : elle revient sous le doigt et reprend sa taille.
+    moveTouch(stage, MOOD.x, MOOD.y - 200);
+    run(stage, 1500, 1532);
+    expect(Math.round(mood.cr)).toBe(DISH.moodR);
+    expect(Math.round(mood.cx)).toBe(MOOD.x);
+    endTouch(stage, MOOD.x, MOOD.y - 200, 3032);
+    run(stage, 3000, 3032);
+    expect(stage.events).not.toContainEqual({ kind: "mood", key: "mood:lazy" });
+    expect(stage.events.filter((e) => e.kind === "enter")).toHaveLength(1);
+  });
+
+  it("swallows a mood released inside, then lets it grow back at its place", () => {
+    const stage = settled();
+    const mood = stage.blobs.find((b) => b.key === "mood:lazy")!;
+    beginTouch(stage, MOOD.x, MOOD.y, 0, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y);
+    run(stage, 300);
+    endTouch(stage, DISH.core.x, DISH.core.y, 300);
+    expect(stage.events).not.toContainEqual({ kind: "mood", key: "mood:lazy" });
+    run(stage, 3000, 300);
+    expect(stage.events).toContainEqual({ kind: "mood", key: "mood:lazy" });
+    expect(Math.round(mood.cx)).toBe(MOOD.x);
+    expect(Math.round(mood.cr)).toBe(DISH.moodR);
+  });
+
+  it("sucks a held satellite in the same way, promoted only on release inside", () => {
+    const stage = settled();
+    const sat = DISH.satellites[0]!;
+    beginTouch(stage, sat.x, sat.y, 0, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y);
+    run(stage, 300);
+    moveTouch(stage, sat.x, sat.y + 10);
+    endTouch(stage, sat.x, sat.y + 10, 300);
+    expect(stage.events).not.toContainEqual({ kind: "promote", key: "b" });
+    run(stage, 3000, 300);
+    beginTouch(stage, sat.x, sat.y, 4000, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y);
+    run(stage, 300, 4000);
+    endTouch(stage, DISH.core.x, DISH.core.y, 4300);
+    expect(stage.events.at(-1)).toEqual({ kind: "promote", key: "b" });
+  });
+
+  it("keeps a satellite released inside the core passing through it until it becomes the core", () => {
+    const stage = settled();
+    const sat = stage.blobs.find((b) => b.key === "b")!;
+    beginTouch(stage, sat.x, sat.y, 0, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y);
+    run(stage, 600);
+    endTouch(stage, DISH.core.x, DISH.core.y, 600);
+    // Les quelques images avant la nouvelle scène : le noyau ne l'éjecte pas.
+    run(stage, 48, 600);
+    expect(Math.hypot(sat.cx - DISH.core.x, sat.cy - DISH.core.y)).toBeLessThan(
+      DISH.core.r,
+    );
+    setScene(stage, [
+      { ...scene[1]!, role: "core", ...DISH.core },
+      { ...scene[0]!, role: "satellite", ...DISH.satellites[0]! },
+    ]);
+    run(stage, 3000, 648);
+    expect(sat.entry).toBe("none");
+    expect(Math.round(sat.cr)).toBe(DISH.core.r);
+  });
+
+  it("lets a mood go home when the core it was entering is pushed away", () => {
+    const stage = settled();
+    const mood = stage.blobs.find((b) => b.key === "mood:lazy")!;
+    tap(stage, MOOD.x, MOOD.y);
+    run(stage, 100);
+    setScene(
+      stage,
+      scene.filter((b) => b.role !== "core"),
+    );
+    run(stage, 3000, 100);
+    expect(mood.entry).toBe("none");
+    expect(Math.round(mood.cx)).toBe(MOOD.x);
+    expect(stage.events).not.toContainEqual({ kind: "mood", key: "mood:lazy" });
+  });
+
+  it("swallows a tapped mood at once in reduced motion", () => {
+    const stage = settled();
+    stage.calm = true;
+    tap(stage, MOOD.x, MOOD.y);
+    run(stage, 32);
+    expect(stage.events).toContainEqual({ kind: "mood", key: "mood:lazy" });
+  });
+
+  it("gives the same result for the same scene and touches", () => {
+    const play = () => {
+      const stage = settled();
+      beginTouch(stage, MOOD.x, MOOD.y, 0, 24);
+      moveTouch(stage, DISH.core.x + 100, DISH.core.y + 90);
+      run(stage, 500);
+      endTouch(stage, DISH.core.x + 100, DISH.core.y + 90, 500);
+      run(stage, 200, 500);
+      return stage.blobs.map((b) => [b.cx, b.cy, b.cr, b.vx, b.vy, b.vr]);
+    };
+    expect(play()).toEqual(play());
+  });
+
   it("grows new blobs to their place", () => {
     const stage = settled();
     const core = stage.blobs.find((b) => b.key === "a")!;
@@ -69,11 +270,11 @@ describe("dish stage", () => {
     ]);
   });
 
-  it("brings a mood into the core before changing the dish", () => {
+  it("brings a tapped mood into the core before changing the dish", () => {
     const stage = settled();
     tap(stage, MOOD.x, MOOD.y);
     expect(stage.events).toEqual([]);
-    run(stage, DISH.absorbMs + 50);
+    run(stage, 3000);
     expect(stage.events).toEqual([{ kind: "mood", key: "mood:lazy" }]);
   });
 

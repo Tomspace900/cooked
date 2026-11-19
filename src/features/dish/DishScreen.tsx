@@ -238,6 +238,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             haptic("lift");
             return;
           case "holdStart":
+          case "enter":
             haptic("tick");
             return;
           case "coreTap":
