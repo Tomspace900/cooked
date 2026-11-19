@@ -101,6 +101,10 @@ export type FieldScene = {
 };
 
 const DEG = 180 / Math.PI;
+/** En deçà (px du cadre), deux bulles sont confondues : pas de frontière (direction indéfinie). */
+const CONTACT_MIN_DISTANCE = 0.5;
+/** Demi-taille du rectangle de découpe d'un contact, en rayons : couvre la bulle déformée. */
+const CONTACT_SPAN = 3;
 const MORPH_AMPLITUDE = 0.035;
 const SHEET_PULL_RATIO = 0.6;
 const SHEET_SHRINK = 0.06;
@@ -212,6 +216,69 @@ function shapeBubble(
   canvas.scale(radius, radius);
 }
 
+/** Frontière plate d'une bulle contre une voisine : la droite à `at` du centre, perpendiculaire à `angle` (degrés). */
+type ContactPlane = { angle: number; at: number };
+
+/**
+ * Frontières de contact des bulles qui se chevauchent (`contacts=flat`) : l'axe radical de chaque paire, la droite
+ * où les deux cercles se coupent. Chaque bulle est rognée de son côté : les deux s'écrasent l'une contre l'autre au
+ * lieu de se croiser. Les bulles tenues, aspirées ou qui éclatent n'en ont pas : elles passent par-dessus.
+ */
+function contactPlanes(
+  bubbles: readonly Bubble[],
+  indices: readonly number[],
+  radiusOf: (b: Bubble) => number,
+): Record<number, ContactPlane[]> {
+  "worklet";
+  const planes: Record<number, ContactPlane[]> = {};
+  const pressed = indices.filter((i) => {
+    const b = bubbles[i]!;
+    return b.pop === 0 && !b.dragged && !b.toYou;
+  });
+  pressed.forEach((i, k) => {
+    const a = bubbles[i]!;
+    const ra = radiusOf(a);
+    pressed.slice(k + 1).forEach((j) => {
+      const b = bubbles[j]!;
+      const rb = radiusOf(b);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= ra + rb || d < CONTACT_MIN_DISTANCE) return;
+      const at = (d * d + ra * ra - rb * rb) / (2 * d);
+      const angle = Math.atan2(dy, dx) * DEG;
+      if (!planes[i]) planes[i] = [];
+      if (!planes[j]) planes[j] = [];
+      planes[i]!.push({ angle, at });
+      planes[j]!.push({ angle: angle + 180, at: d - at });
+    });
+  });
+  return planes;
+}
+
+/** Rogne le canvas aux frontières de contact d'une bulle (repère du champ, avant `shapeBubble`). */
+function clipContacts(
+  canvas: SkCanvas,
+  b: Bubble,
+  radius: number,
+  planes: readonly ContactPlane[] | undefined,
+) {
+  "worklet";
+  if (!planes) return;
+  const span = radius * CONTACT_SPAN;
+  planes.forEach((p) => {
+    canvas.translate(b.x, b.y);
+    canvas.rotate(p.angle, 0, 0);
+    canvas.clipRect(
+      Skia.XYWHRect(p.at - span, -span, span, span * 2),
+      ClipOp.Intersect,
+      true,
+    );
+    canvas.rotate(-p.angle, 0, 0);
+    canvas.translate(-b.x, -b.y);
+  });
+}
+
 /**
  * Liseré orange des bulles à finir vite, par-dessus le gluant : sinon les ponts le recouvrent et il ne reste
  * continu qu'aux contacts entre bulles.
@@ -221,12 +288,14 @@ function drawUrgentRims(
   indices: readonly number[],
   radiusOf: (b: Bubble) => number,
   scene: FieldScene,
+  planes: Record<number, ContactPlane[]>,
 ) {
   "worklet";
   indices.forEach((i) => {
     const b = scene.field.bubbles[i]!;
     if (!isUrgent(b)) return;
     canvas.save();
+    clipContacts(canvas, b, radiusOf(b), planes[i]);
     shapeBubble(canvas, b, i, radiusOf(b), scene);
     drawRim(canvas, b, radiusOf(b), true, scene);
     canvas.restore();
@@ -241,9 +310,11 @@ function drawGlassBubble(
   radius: number,
   scene: FieldScene,
   urgentRimLater = false,
+  planes?: readonly ContactPlane[],
 ) {
   "worklet";
   canvas.save();
+  clipContacts(canvas, b, radius, planes);
   shapeBubble(canvas, b, index, radius, scene);
   drawGlass(canvas, b, radius, isUrgent(b), scene, urgentRimLater);
   canvas.restore();
@@ -552,6 +623,10 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
     if (isUrgent(b) && b.pop === 0)
       drawEmber(canvas, b.x, b.y, radiusOf(b), b.phase, scene);
   });
+  const planes =
+    scene.bench.contacts === "flat"
+      ? contactPlanes(field.bubbles, visible, radiusOf)
+      : {};
   // La bulle tenue et celle que l'agent aspire passent au-dessus de l'agent : dessinées à la fin.
   const lifted = visible.filter((i) => {
     const b = field.bubbles[i]!;
@@ -567,7 +642,15 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
       canvas.restore();
       return;
     }
-    drawGlassBubble(canvas, b, i, radiusOf(b), scene, scene.goo !== "off");
+    drawGlassBubble(
+      canvas,
+      b,
+      i,
+      radiusOf(b),
+      scene,
+      scene.goo !== "off",
+      planes[i],
+    );
   });
   if (scene.goo !== "off") {
     const gooed = visible.filter((i) => {
@@ -598,6 +681,7 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
       gooed.filter((i) => !field.bubbles[i]!.dragged),
       radiusOf,
       scene,
+      planes,
     );
   }
   drawGhost(canvas, scene);

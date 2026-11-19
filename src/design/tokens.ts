@@ -198,10 +198,10 @@ export const MATTER = {
   /** Liseré d'une bulle de verre (px dans le cadre 390). */
   rimWidth: 1.5,
   /**
-   * Opacité du liquide dans la bulle ; le gluant, lui, garde la couleur pleine, et le liseré s'efface à mesure que
-   * le liquide monte (choix de Thomas au banc, 19/11) : au magasin, un liseré dit « encore à prendre ».
+   * Part de blanc mêlée à la couleur du liquide, qui reste opaque : un pastel lisible sur le fond de jour comme de
+   * nuit (une opacité réduite laissait voir le fond sombre, D-100). Le gluant, lui, garde la couleur pleine.
    */
-  liquidAlpha: 0.5,
+  liquidLighten: 0.3,
   /** Le texte d'une bulle passe en encre foncée au-delà de ce niveau de liquide. */
   darkInkFill: 0.55,
   /** Orbe du plat aperçue derrière la feuille quand on tire vers le bas (lumière dorée du plat). */

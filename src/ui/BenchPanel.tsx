@@ -3,7 +3,12 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { SharedValue } from "react-native-reanimated";
 import { FONTS, GESTURES, THEMES, type ThemeName, TYPE } from "@/design/tokens";
 import type { MessageKey, MessageParams } from "@/i18n/translate";
-import type { GooMode, MatterBench, RimMode } from "./matter/glass";
+import type {
+  ContactMode,
+  GooMode,
+  MatterBench,
+  RimMode,
+} from "./matter/glass";
 
 /** Une variante du dessin du champ, basculée en direct par le banc de chauffe (Cooked dev, `bench=1`). */
 export type BenchVariant = MatterBench & { goo: GooMode; restEvery: number };
@@ -15,8 +20,12 @@ const GOO_KEY: Record<GooMode, MessageKey> = {
   quarter: "bench.gooQuarter",
   off: "bench.gooOff",
 };
-const LIQUID_STEPS = [1, 0.75, 0.5, 0.25, 0];
+const LIGHTEN_STEPS = [0, 0.15, 0.3, 0.45, 0.6];
 const RIM_ORDER: RimMode[] = ["on", "fade", "off"];
+const CONTACT_KEY: Record<ContactMode, MessageKey> = {
+  flat: "bench.contactsFlat",
+  cross: "bench.contactsCross",
+};
 const RIM_KEY: Record<RimMode, MessageKey> = {
   on: "bench.rimOn",
   fade: "bench.rimFade",
@@ -108,13 +117,13 @@ export function BenchPanel({
       next: { ...variant, labels: !variant.labels },
     },
     {
-      key: "liquid",
-      text: t("bench.liquid", { value: Math.round(variant.liquid * 100) }),
+      key: "lighten",
+      text: t("bench.lighten", { value: Math.round(variant.lighten * 100) }),
       next: {
         ...variant,
-        liquid:
-          LIQUID_STEPS[
-            (LIQUID_STEPS.indexOf(variant.liquid) + 1) % LIQUID_STEPS.length
+        lighten:
+          LIGHTEN_STEPS[
+            (LIGHTEN_STEPS.indexOf(variant.lighten) + 1) % LIGHTEN_STEPS.length
           ]!,
       },
     },
@@ -126,6 +135,14 @@ export function BenchPanel({
         rim: RIM_ORDER[
           (RIM_ORDER.indexOf(variant.rim) + 1) % RIM_ORDER.length
         ]!,
+      },
+    },
+    {
+      key: "contacts",
+      text: t("bench.contacts", { value: t(CONTACT_KEY[variant.contacts]) }),
+      next: {
+        ...variant,
+        contacts: variant.contacts === "flat" ? "cross" : "flat",
       },
     },
   ];

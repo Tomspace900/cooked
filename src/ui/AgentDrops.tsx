@@ -7,7 +7,7 @@ import {
   THEMES,
   type ThemeName,
 } from "@/design/tokens";
-import { parseHex, shade } from "./matter/color";
+import { lighter, mixRgb, parseHex, shade } from "./matter/color";
 
 export type Drop = {
   key: string;
@@ -41,14 +41,20 @@ const CHANNEL_MAX = 255;
 
 /**
  * Le liquide plein d'une bulle (même dégradé que `liquidFull` dans matterKit) : blanc en haut à gauche, la couleur
- * du produit, puis son ombre.
+ * du produit, puis son ombre, éclaircies comme le liquide des bulles (D-100).
  */
 function liquidOf(color: string): string {
-  return `radial-gradient(circle at 38% 30%, ${MATTER.white} 0%, ${color} 45%, ${shade(color, 0.25, 1)} 100%)`;
+  const k = MATTER.liquidLighten;
+  return `radial-gradient(circle at 38% 30%, ${MATTER.white} 0%, ${lighter(color, k)} 45%, ${lighter(shade(color, 0.25, 1), k)} 100%)`;
 }
 
+/** Encre lisible sur le liquide éclairci d'une couleur de produit. */
 function inkOn(color: string, dark: string): string {
-  const [r, g, b] = parseHex(color);
+  const [r, g, b] = mixRgb(
+    parseHex(color),
+    [CHANNEL_MAX, CHANNEL_MAX, CHANNEL_MAX],
+    MATTER.liquidLighten,
+  );
   const luma = (LUMA[0] * r + LUMA[1] * g + LUMA[2] * b) / CHANNEL_MAX;
   return luma > LIGHT_PRODUCT ? dark : MATTER.white;
 }

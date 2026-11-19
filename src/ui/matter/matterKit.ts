@@ -27,7 +27,7 @@ import {
   type ThemeName,
   TYPE,
 } from "@/design/tokens";
-import { hexAlpha, mixRgb, rgba, shade } from "./color";
+import { hexAlpha, lighter, mixRgb, rgba, shade } from "./color";
 
 /**
  * Tout ce que le dessin du champ peut préparer une fois, hors de la boucle d'images : couleurs, dégradés,
@@ -80,8 +80,9 @@ export type MatterKit = {
     under: SkColor;
   };
   styles: Record<string, BubbleStyle>;
-  /** Le thème, pour construire un style manquant (produit inconnu, chemin lent). */
+  /** Le thème et la clarté du liquide, pour construire un style manquant (produit inconnu, chemin lent). */
   theme: ThemeName;
+  lighten: number;
   shaders: {
     background: SkShader;
     aura: SkShader;
@@ -131,7 +132,7 @@ export type MatterKit = {
  */
 export type GlassKit = Pick<
   MatterKit,
-  "paints" | "styles" | "theme" | "goo" | "unitCircle"
+  "paints" | "styles" | "theme" | "lighten" | "goo" | "unitCircle"
 > & {
   colors: Pick<MatterKit["colors"], "ink" | "urgent">;
   shaders: Pick<MatterKit["shaders"], "highlight" | "ember">;
@@ -150,8 +151,15 @@ function transparent(rgbaString: string): string {
   return rgbaString.replace(/[\d.]+\)$/, "0)");
 }
 
-/** Style d'une couleur de produit. Exporté pour le chemin lent du worklet (couleur inconnue). */
-export function bubbleStyle(color: string, theme: ThemeName): BubbleStyle {
+/**
+ * Style d'une couleur de produit. Exporté pour le chemin lent du worklet (couleur inconnue). `lighten` : part de
+ * blanc dans le liquide, opaque (D-100).
+ */
+export function bubbleStyle(
+  color: string,
+  theme: ThemeName,
+  lighten: number,
+): BubbleStyle {
   "worklet";
   const milk = theme === "milk";
   return {
@@ -173,8 +181,8 @@ export function bubbleStyle(color: string, theme: ThemeName): BubbleStyle {
       1.6,
       [
         Skia.Color(MATTER.white),
-        Skia.Color(color),
-        Skia.Color(shade(color, 0.25, 1)),
+        Skia.Color(lighter(color, lighten)),
+        Skia.Color(lighter(shade(color, 0.25, 1), lighten)),
       ],
       [0, 0.45, 1],
       TileMode.Clamp,
@@ -182,7 +190,10 @@ export function bubbleStyle(color: string, theme: ThemeName): BubbleStyle {
     liquidLevel: Skia.Shader.MakeLinearGradient(
       { x: 0, y: 0 },
       { x: 0, y: 1 },
-      [Skia.Color(color), Skia.Color(shade(color, 0.3, 1))],
+      [
+        Skia.Color(lighter(color, lighten)),
+        Skia.Color(lighter(shade(color, 0.3, 1), lighten)),
+      ],
       null,
       TileMode.Clamp,
     ),
@@ -255,6 +266,8 @@ export type KitInput = {
   top: number;
   height: number;
   bandHeight: number;
+  /** Clarté du liquide (banc) ; `MATTER.liquidLighten` sinon. */
+  lighten?: number;
 };
 
 function paintOf(style: PaintStyle): SkPaint {
@@ -278,11 +291,12 @@ function unitRadial(colors: string[], positions: number[] | null): SkShader {
 export function createGlassKit(
   theme: ThemeName,
   palette: readonly string[],
+  lighten: number = MATTER.liquidLighten,
 ): GlassKit {
   const th = THEMES[theme];
   const styles: Record<string, BubbleStyle> = {};
   palette.forEach((c) => {
-    if (!styles[c]) styles[c] = bubbleStyle(c, theme);
+    if (!styles[c]) styles[c] = bubbleStyle(c, theme, lighten);
   });
 
   const gooShape = Skia.Paint();
@@ -350,6 +364,7 @@ export function createGlassKit(
     colors: { ink: Skia.Color(th.ink), urgent: Skia.Color(th.urgent) },
     styles,
     theme,
+    lighten,
     shaders: {
       ember: unitRadial(
         [
@@ -383,7 +398,7 @@ export function createGlassKit(
 export function createMatterKit(input: KitInput): MatterKit {
   const { theme, light, fonts } = input;
   const th = THEMES[theme];
-  const glass = createGlassKit(theme, input.palette);
+  const glass = createGlassKit(theme, input.palette, input.lighten);
 
   const labels: Record<string, LabelLayout> = {};
   Object.entries(input.labels).forEach(([key, text]) => {

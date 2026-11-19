@@ -102,7 +102,7 @@ export type FridgeOptions = {
   restEvery: number;
   /** Banc de chauffe (`bench=1`) : panneau qui bascule les variantes du dessin en direct. */
   bench: boolean;
-  /** Réglages du dessin (hors banc : noms, liquide à moitié opaque, contour qui s'efface ; `labels=0`, `liquid=100`, `rim=on`). */
+  /** Réglages du dessin (hors banc : noms, liquide opaque éclairci, contour qui s'efface ; `labels=0`, `lighten=25`, `rim=on`). */
   matter: MatterBench;
   page: Page;
 };

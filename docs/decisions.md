@@ -942,3 +942,16 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - `src/ui/matter/glass.ts` porte la bulle de verre, la braise, le liseré et le gluant ; chaque écran place ses bulles (physique du champ, ressorts du plat) puis l'appelle dans le repère unité de la bulle ;
   - `createGlassKit` prépare la part verre et gluant du kit, complétée par `createMatterKit` pour chez toi et le magasin ;
   - **suite décidée** : le noyau, les humeurs et l'agent passent aussi sur ce gluant, pour qu'il n'y en ait plus qu'un.
+
+## D-100 — Liquide opaque éclairci, bulles aplaties au contact (précise D-098) (2026-11-19)
+
+- Contexte : en mode nuit, le liquide à 50 % d'opacité de D-098 laissait voir le fond sombre, et les bulles devenaient peu lisibles. Aux contacts, les liserés de deux bulles qui se chevauchent se croisaient.
+- Décision (Thomas, au banc) :
+  - **le liquide est opaque**, la couleur du produit mêlée à 30 % de blanc (`MATTER.liquidLighten`). Le pastel est le même de jour et de nuit. Le gluant garde la couleur pleine. Les gouttes de suggestion de l'agent suivent le même liquide ;
+  - **le liquide descend jusqu'au fond de la bulle** : un liquide plein s'arrêtait à 0,96 du rayon et laissait un méplat de verre vide en bas ;
+  - **deux bulles qui se chevauchent s'aplatissent l'une contre l'autre** sur la droite où leurs cercles se coupent (axe radical) ; leurs liserés ne se croisent plus. La bulle tenue et celle que l'agent aspire passent par-dessus, sans être rognées.
+- Banc : `lighten=0..100` règle la part de blanc dans le liquide, `contacts=cross` rétablit les disques qui se croisent.
+- Reste ouvert :
+  - le choc entre deux bulles n'est pas encore fluide (Thomas) ;
+  - le liseré orange s'interrompt à la frontière plate ;
+  - le coût en chauffe des contacts n'est pas mesuré.

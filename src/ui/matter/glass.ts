@@ -25,14 +25,30 @@ export type RimMode = "on" | "fade" | "off";
 
 /**
  * Réglages du dessin que le banc peut changer en direct (hors banc : `GLASS_DEFAULT`) : couper les noms pour
- * mesurer leur coût, et essayer l'intensité du liquide (0 à 1) et le contour.
+ * mesurer leur coût, et essayer la clarté du liquide (part de blanc, 0 à 1) et le contour.
  */
-export type MatterBench = { labels: boolean; liquid: number; rim: RimMode };
+export type MatterBench = {
+  labels: boolean;
+  lighten: number;
+  rim: RimMode;
+  contacts: ContactMode;
+};
 
-/** Le réglage de tous les écrans hors banc (D-098) : gluant en demi, liquide à moitié opaque, contour qui s'efface. */
+/**
+ * Contact entre deux bulles qui se chevauchent : `flat`, elles s'écrasent l'une contre l'autre sur une frontière
+ * droite ; `cross`, leurs disques se croisent et chaque liseré passe dans la voisine.
+ */
+export type ContactMode = "flat" | "cross";
+
+/** Le réglage de tous les écrans hors banc (D-098, D-100) : gluant en demi, liquide opaque éclairci, contour qui s'efface. */
 export const GLASS_DEFAULT: { goo: GooMode; bench: MatterBench } = {
   goo: "half",
-  bench: { labels: true, liquid: MATTER.liquidAlpha, rim: "fade" },
+  bench: {
+    labels: true,
+    lighten: MATTER.liquidLighten,
+    rim: "fade",
+    contacts: "flat",
+  },
 };
 
 /** Ce qui fait l'aspect d'une bulle de verre : couleur du produit, niveau de liquide, phase de ses boucles, vitesse. */
@@ -73,6 +89,11 @@ const LIQUID_OVERFLOW = 1.08;
 const LIQUID_BOTTOM = 0.06;
 const LIQUID_DOME = 0.07;
 const LIQUID_WIDTH = 1.4;
+/**
+ * Hauteur du liquide sous sa surface, bien au-delà du fond : la bulle le découpe. À 2 (un diamètre), un liquide
+ * plein s'arrêtait à 0,96 du rayon et laissait un méplat de verre vide en bas, encore relevé par le clapotis.
+ */
+const LIQUID_DEPTH = 4;
 const FULL_LIQUID = 0.97;
 /** Au-delà de ce niveau, le reflet blanc du liquide plein apparaît en fondu (sinon il surgit d'un coup à 97 %). */
 const FULL_FADE_FROM = 0.85;
@@ -99,7 +120,7 @@ export function loop(clock: number, period: number, phase: number): number {
 
 export function styleOf(kit: GlassKit, color: string): BubbleStyle {
   "worklet";
-  return kit.styles[color] ?? bubbleStyle(color, kit.theme);
+  return kit.styles[color] ?? bubbleStyle(color, kit.theme, kit.lighten);
 }
 
 /** Trace le cercle unité avec un dégradé, dans un repère centré en (x, y) et mis à l'échelle (rx, ry). */
@@ -198,8 +219,7 @@ export function drawGlass(
   fill.setColor(style.body);
   canvas.drawCircle(0, 0, 1, fill);
 
-  const intensity = scene.bench.liquid;
-  if (look.fill > 0.002 && intensity > 0) {
+  if (look.fill > 0.002) {
     canvas.save();
     canvas.clipPath(kit.unitCircle, ClipOp.Intersect, true);
     const level = look.fill * LIQUID_OVERFLOW * 2;
@@ -220,16 +240,8 @@ export function drawGlass(
         (look.fill - FULL_FADE_FROM) / (FULL_LIQUID - FULL_FADE_FROM),
       ),
     );
-    // Pendant le fondu vers le plein, les deux liquides se superposent : à opacité réduite, ils s'additionneraient
-    // (flash plus opaque juste avant le plein). Un calque à l'opacité voulue les fond d'abord à pleine opacité.
-    const blend = full > 0 && full < 1 && intensity < 1;
-    if (blend) {
-      kit.paints.layer.setAlphaf(intensity);
-      canvas.saveLayer(kit.paints.layer, Skia.XYWHRect(-1, -1, 2, 2));
-    }
-    const alpha = blend ? 1 : intensity;
     const liquid = kit.paints.shader;
-    liquid.setAlphaf(alpha);
+    liquid.setAlphaf(1);
     const dome = LIQUID_DOME * level;
     if (look.fill <= FULL_LIQUID) {
       // Dégradé vertical de la surface au fond : repère où la surface est en y = 0 et le fond en y = 1.
@@ -239,7 +251,7 @@ export function drawGlass(
       canvas.translate(0, top);
       canvas.scale(1, depth);
       canvas.drawRect(
-        Skia.XYWHRect(-LIQUID_WIDTH, 0, LIQUID_WIDTH * 2, 2 / depth),
+        Skia.XYWHRect(-LIQUID_WIDTH, 0, LIQUID_WIDTH * 2, LIQUID_DEPTH / depth),
         liquid,
       );
       canvas.drawOval(
@@ -256,9 +268,9 @@ export function drawGlass(
     if (full > 0) {
       // Même forme que le liquide à niveau, avec le dégradé du plein par-dessus.
       liquid.setShader(style.liquidFull);
-      liquid.setAlphaf(full * alpha);
+      liquid.setAlphaf(full);
       canvas.drawRect(
-        Skia.XYWHRect(-LIQUID_WIDTH, top, LIQUID_WIDTH * 2, 2),
+        Skia.XYWHRect(-LIQUID_WIDTH, top, LIQUID_WIDTH * 2, LIQUID_DEPTH),
         liquid,
       );
       canvas.drawOval(
@@ -267,7 +279,6 @@ export function drawGlass(
       );
       liquid.setAlphaf(1);
     }
-    if (blend) canvas.restore();
     canvas.restore();
   }
 

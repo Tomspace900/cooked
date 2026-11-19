@@ -17,11 +17,11 @@ export function parseGoo(
   return value === "full" || value === "quarter" ? value : "half";
 }
 
-/** Intensité du liquide du banc, en pourcentage (`liquid=100`) : de 0 à 1, `MATTER.liquidAlpha` par défaut. */
-export function parseLiquid(value: string | undefined): number {
+/** Clarté du liquide du banc, part de blanc en pourcentage (`lighten=25`) : de 0 à 1, `MATTER.liquidLighten` sinon. */
+export function parseLighten(value: string | undefined): number {
   const percent = Number(value);
   if (value === undefined || value === "" || Number.isNaN(percent))
-    return MATTER.liquidAlpha;
+    return MATTER.liquidLighten;
   return Math.min(1, Math.max(0, percent / 100));
 }
 
@@ -29,6 +29,11 @@ export function parseLiquid(value: string | undefined): number {
 export function parseRim(value: string | undefined): "on" | "fade" | "off" {
   if (value === "0") return "off";
   return value === "on" ? "on" : "fade";
+}
+
+/** Contacts entre bulles du banc : `cross` (disques qui se croisent), aplatis sinon. */
+export function parseContacts(value: string | undefined): "flat" | "cross" {
+  return value === "cross" ? "cross" : "flat";
 }
 
 /** Heure simulée passée en paramètre de route (« 19.75 » ou « 19h45 »), ou rien. */

@@ -117,9 +117,20 @@ export function FieldCanvas({
             top,
             height: frameHeight,
             bandHeight,
+            lighten: bench.lighten,
           })
         : null,
-    [fonts, theme, light, palette, texts, top, frameHeight, bandHeight],
+    [
+      fonts,
+      theme,
+      light,
+      palette,
+      texts,
+      top,
+      frameHeight,
+      bandHeight,
+      bench.lighten,
+    ],
   );
 
   const picture = useDerivedValue(() => {
