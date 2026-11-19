@@ -5,6 +5,7 @@
 #   scripts/bench/measure-heat.sh 10 "loops=on&blur=0"
 #   scripts/bench/measure-heat.sh 10 "scene=dish&hour=19.75"   # écran du plat (Phase 2), gestes du plat
 #   PORTAL=1 scripts/bench/measure-heat.sh 10                    # chez toi, plus un aller-retour au plat par le portail
+#   PORTAL=1 AGENT=1 scripts/bench/measure-heat.sh 10            # plus une question à l'agent par cycle (Phase 3)
 #
 # Le script lit la température batterie et l'état thermique, remet à zéro les compteurs d'images, ouvre
 # le frigo, joue des gestes réalistes (pages, toucher, jeter, tirer) pendant N minutes, puis relit tout.
@@ -44,6 +45,8 @@ dswipe() { adb shell input swipe "$(px "$1")" "$(dy "$2")" "$(px "$3")" "$(dy "$
 dtap() { adb shell input tap "$(px "$1")" "$(dy "$2")"; }
 # Une humeur se pose au-dessus de l'agent : sa hauteur dépend de l'écran (DISH.moods dans src/design/tokens.ts).
 MOOD_Y=$(printf "%.0f" "$(echo "$FRAME_H - 180" | bc -l)")
+# L'agent, en bas au centre, sur les trois écrans.
+AGENT_Y=$(printf "%.0f" "$(echo "$FRAME_H - 30" | bc -l)")
 
 if [ "$(powered)" = "oui" ] && [ "${ALLOW_POWERED:-0}" != "1" ]; then
   echo "Le téléphone est branché : la charge fausse la température. Débranche-le et relance." >&2
@@ -87,6 +90,12 @@ while [ "$(date +%s)" -lt "$END" ]; do
       dtap 347 26; sleep 3                # toucher le point : portail vers le plat (D-075)
       dtap 347 26; sleep 3                # et retour chez toi par le même point
     fi
+    if [ "${AGENT:-0}" = "1" ]; then
+      # Une question qui ne change rien (environ 0,011 € l'appel) : l'agent réfléchit, puis répond au bandeau.
+      dtap 195 "$AGENT_Y"; sleep 1.2       # toucher l'agent : écrire
+      adb shell input text "'il%sme%sreste%sdu%sriz%s?'"
+      adb shell input keyevent 66; sleep 7  # Entrée : la réflexion, puis la réponse
+    fi
   else
     # Gestes du plat, sans écriture vers Convex (pas de goutte touchée) ni départ vers le frigo.
     dtap 195 330; sleep 1.2                       # toucher le noyau : il frémit
@@ -124,7 +133,7 @@ S1=$(thermal_status)
 {
   echo "# Mesure de chauffe : $STAMP"
   echo
-  echo "- Paramètres : \`$PARAMS\`, portail ${PORTAL:-0}, $MINUTES min, $CYCLES cycles de gestes"
+  echo "- Paramètres : \`$PARAMS\`, portail ${PORTAL:-0}, agent ${AGENT:-0}, $MINUTES min, $CYCLES cycles de gestes"
   echo "- Écran : $SIZE, densité $DENSITY"
   echo "- Température batterie : $T0 °C → $T1 °C"
   echo "- État thermique : $S0 → $S1"
