@@ -1,11 +1,17 @@
 import { Canvas, Picture, Skia, useTypeface } from "@shopify/react-native-skia";
 import { useMemo } from "react";
 import { StyleSheet } from "react-native";
-import { useDerivedValue } from "react-native-reanimated";
+import { type SharedValue, useDerivedValue } from "react-native-reanimated";
 import type { Light } from "@/design/light";
 import { FRAME, THEMES, type ThemeName, TYPE } from "@/design/tokens";
 import type { FieldController } from "@/engine/useField";
-import { drawField, type FieldFonts, type FieldTexts } from "./drawField";
+import {
+  drawField,
+  type FieldFonts,
+  type FieldTexts,
+  type GooMode,
+  type MatterBench,
+} from "./drawField";
 import type { NavSeedLook } from "./drawNavSeed";
 import { createMatterKit } from "./matterKit";
 import { type AgentMatter, readDrops } from "./useAgentMatter";
@@ -31,8 +37,12 @@ type Props = {
   seed: { color: string; glow: string; label: string };
   /** Couleurs des produits du champ : leurs dégradés sont préparés une fois. */
   palette: readonly string[];
-  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
-  goo: boolean;
+  /** Gluant entre les bulles et sa résolution (pleine hors banc de chauffe). */
+  goo: GooMode;
+  /** Postes du dessin coupés au banc de chauffe. */
+  bench: MatterBench;
+  /** Banc de chauffe : compte les images enregistrées, pour les comparer aux images de la boucle. */
+  draws?: SharedValue<number>;
   /** Les gouttes de l'agent, dessinées dans son gluant (D-081, D-082). */
   agentMatter: AgentMatter;
 };
@@ -52,6 +62,8 @@ export function FieldCanvas({
   seed,
   palette,
   goo,
+  bench,
+  draws,
   agentMatter,
 }: Props) {
   const semiBold = useTypeface(outfitSemiBold);
@@ -139,11 +151,13 @@ export function FieldCanvas({
         bandBlur,
         seed: seedLook,
         goo,
+        bench,
         drops: readDrops(agentMatter),
         veil: agentMatter.veil.value,
         vol: voiceLevel.value * agentMatter.listen.value,
       });
     }
+    if (draws) draws.value += 1;
     return recorder.finishRecordingAsPicture();
   }, [
     fonts,
@@ -159,6 +173,8 @@ export function FieldCanvas({
     bandBlur,
     seedLook,
     goo,
+    bench,
+    draws,
   ]);
 
   return (

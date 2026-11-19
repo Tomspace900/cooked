@@ -312,4 +312,23 @@ export const en: Record<MessageKey, string> = {
   "a11y.action.details": "details",
   "a11y.undoDrop": "Undo the agent’s last action",
   "a11y.offline": "Offline",
+
+  // Heat bench (Cooked dev, `bench=1`): never shown otherwise.
+  "bench.goo": "goo {value}",
+  "bench.gooFull": "full",
+  "bench.gooHalf": "half",
+  "bench.gooQuarter": "quarter",
+  "bench.gooOff": "off",
+  "bench.rest": "at rest {value} fps",
+  "bench.labels": "labels {value}",
+  "bench.liquid": "liquid {value} %",
+  "bench.rim": "outline {value}",
+  "bench.rimOn": "always",
+  "bench.rimFade": "fades as it fills",
+  "bench.rimOff": "never",
+  "bench.on": "on",
+  "bench.off": "off",
+  "bench.live": "{frames} fps, {draws} draws/s, {rest}",
+  "bench.resting": "resting",
+  "bench.moving": "moving",
 };

@@ -315,6 +315,25 @@ export const fr = {
   "a11y.action.details": "détails",
   "a11y.undoDrop": "Annuler la dernière action de l’agent",
   "a11y.offline": "Hors ligne",
+
+  // Banc de chauffe (Cooked dev, `bench=1`) : jamais affiché autrement.
+  "bench.goo": "gluant {value}",
+  "bench.gooFull": "plein",
+  "bench.gooHalf": "demi",
+  "bench.gooQuarter": "quart",
+  "bench.gooOff": "sans",
+  "bench.rest": "au repos {value} img/s",
+  "bench.labels": "noms {value}",
+  "bench.liquid": "liquide {value} %",
+  "bench.rim": "contour {value}",
+  "bench.rimOn": "toujours",
+  "bench.rimFade": "s'efface en se remplissant",
+  "bench.rimOff": "jamais",
+  "bench.on": "oui",
+  "bench.off": "non",
+  "bench.live": "{frames} img/s, {draws} dessins/s, {rest}",
+  "bench.resting": "posé",
+  "bench.moving": "en mouvement",
 } as const;
 
 export type MessageKey = keyof typeof fr;

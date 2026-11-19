@@ -1,6 +1,8 @@
 import {
   BlendMode,
   BlurStyle,
+  FilterMode,
+  MipmapMode,
   PaintStyle,
   type SkColor,
   type SkFont,
@@ -96,9 +98,11 @@ export type MatterKit = {
    * - `halo` additionne les halos (Plus) ; `colors` rend opaque leur moyenne pondérée ;
    * - `density` change la densité moyenne (halos `white` et `black`) en opacité, appliquée en DstIn ;
    * - `shape` seuille la forme et ne garde que les ponts (DstIn) ; `cut` gomme l'intérieur des bulles ;
-   * - `glass` est l'opacité du verre vide.
+   * - `glass` est l'opacité du verre vide ;
+   * - `up` agrandit 2 ou 4 fois le gluant tracé en petit (banc de chauffe, `goo=half|quarter`).
    */
   goo: {
+    up: Record<2 | 4, SkPaint>;
     halo: SkPaint;
     colors: SkPaint;
     density: SkPaint;
@@ -296,6 +300,19 @@ export function createMatterKit(input: KitInput): MatterKit {
       ),
     ),
   );
+  // Le gluant tracé à 1/2 ou 1/4 de la résolution, agrandi d'un coup (filtre linéaire) à la fermeture du calque.
+  const gooUp = (k: number) => {
+    const p = Skia.Paint();
+    p.setImageFilter(
+      Skia.ImageFilter.MakeMatrixTransform(
+        Skia.Matrix().scale(k, k),
+        FilterMode.Linear,
+        MipmapMode.None,
+        null,
+      ),
+    );
+    return p;
+  };
   const gooCut = paint(PaintStyle.Fill);
   gooCut.setBlendMode(BlendMode.DstOut);
   const gooHalo = paint(PaintStyle.Fill);
@@ -400,6 +417,7 @@ export function createMatterKit(input: KitInput): MatterKit {
       ),
     },
     goo: {
+      up: { 2: gooUp(2), 4: gooUp(4) },
       halo: gooHalo,
       colors: gooColors,
       density: gooDensity,

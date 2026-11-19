@@ -66,11 +66,13 @@ import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
 import { AgentLayer } from "@/ui/AgentLayer";
 import { Band } from "@/ui/Band";
+import { BenchPanel, type BenchVariant } from "@/ui/BenchPanel";
 import {
   type A11yBubble,
   type A11yGroup,
   BubbleA11yLayer,
 } from "@/ui/BubbleA11yLayer";
+import type { GooMode, MatterBench } from "@/ui/matter/drawField";
 import { FieldCanvas } from "@/ui/matter/FieldCanvas";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { NavSeedTarget } from "@/ui/NavSeedTarget";
@@ -94,8 +96,14 @@ export type FridgeOptions = {
   idle: IdleMode;
   /** Flou d'arrière-plan du bandeau (Skia backdrop) : à mesurer pour la chauffe. */
   bandBlur: boolean;
-  /** Gluant entre les bulles (actif par défaut ; `goo=0` pour comparer). */
-  goo: boolean;
+  /** Gluant entre les bulles et sa résolution (demi par défaut ; `goo=full|quarter|0` pour comparer). */
+  goo: GooMode;
+  /** Une image sur `restEvery` dessinée quand le champ est posé (`rest=60` : 2). */
+  restEvery: number;
+  /** Banc de chauffe (`bench=1`) : panneau qui bascule les variantes du dessin en direct. */
+  bench: boolean;
+  /** Réglages du dessin (hors banc : noms, liquide à moitié opaque, contour qui s'efface ; `labels=0`, `liquid=100`, `rim=on`). */
+  matter: MatterBench;
   page: Page;
 };
 
@@ -196,6 +204,11 @@ function FieldScreen({
   const today = useMemo(() => new Date(), []);
 
   const [page, setPage] = useState<Page>(options.page);
+  const [variant, setVariant] = useState<BenchVariant>({
+    ...options.matter,
+    goo: options.goo,
+    restEvery: options.restEvery,
+  });
   const [snapshot, setSnapshot] = useState<BubbleSnapshot[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -309,6 +322,8 @@ function FieldScreen({
     page: options.page,
     calm,
     idle: options.idle,
+    restEvery: variant.restEvery,
+    trace: options.bench,
     scale,
     originY,
     height: fieldHeight,
@@ -724,7 +739,9 @@ function FieldScreen({
             originY={originY}
             bandHeight={BAND_HEIGHT}
             bandBlur={options.bandBlur}
-            goo={options.goo}
+            goo={variant.goo}
+            bench={variant}
+            draws={options.bench ? controller.draws : undefined}
             agentMatter={agentMatter}
             seed={seed}
             palette={palette}
@@ -839,6 +856,20 @@ function FieldScreen({
                 ]
               : []),
           ]}
+        />
+      ) : null}
+      {options.bench ? (
+        <BenchPanel
+          variant={variant}
+          onChange={setVariant}
+          frame={controller.frame}
+          draws={controller.draws}
+          resting={controller.resting}
+          blocker={controller.blocker}
+          energy={controller.energy}
+          theme={daylight.theme}
+          top={originY + BAND_HEIGHT * scale}
+          t={t}
         />
       ) : null}
     </View>

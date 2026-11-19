@@ -780,13 +780,16 @@ export function stepField(field: Field, dtMs: number): number {
   return moving ? energy / moving : 0;
 }
 
-/** Vrai quand plus rien ne bouge visiblement : on peut arrêter la boucle d'images. */
-export function isSettled(field: Field, energy: number): boolean {
+/**
+ * Ce qui empêche le champ d'être posé (vide s'il l'est), lu par le banc de chauffe : un code technique constant (rien
+ * n'est alloué à chaque image), jamais montré hors du banc.
+ */
+export function restBlocker(field: Field, energy: number): string {
   "worklet";
-  if (energy > PHYSICS.restEnergy) return false;
+  if (energy > PHYSICS.restEnergy) return "energy";
   if (field.ghost || field.leaving || field.pagerDragging || field.pullDragging)
-    return false;
-  if (!isNavSeedAtRest(field.seed)) return false;
+    return "gesture";
+  if (!isNavSeedAtRest(field.seed)) return "seed";
   if (
     field.agent.hover ||
     (field.agent.thinking && !field.calm) ||
@@ -797,25 +800,32 @@ export function isSettled(field: Field, energy: number): boolean {
       PHYSICS.restEpsilon ||
     Math.abs(field.agent.velocity) > PHYSICS.restEpsilon
   )
-    return false;
+    return "agent";
   if (
     Math.abs(field.offset + field.page * FRAME.width) > 0.5 ||
     Math.abs(field.pull) > 0.5
   )
-    return false;
+    return "page";
   for (let i = 0; i < field.bubbles.length; i++) {
     const b = field.bubbles[i]!;
     if (b.dead) continue;
-    if (b.thrown || b.toYou || b.pop > 0 || b.dragged) return false;
-    if (Math.abs(levelOf(b) - b.fill) > PHYSICS.restEpsilon) return false;
+    if (b.thrown || b.toYou || b.pop > 0 || b.dragged) return "bubble moving";
+    if (Math.abs(levelOf(b) - b.fill) > PHYSICS.restEpsilon)
+      return "bubble fill";
     if (
       Math.abs(1 - b.scale) > PHYSICS.restEpsilon ||
       Math.abs(radiusOf(b) - b.r) > PHYSICS.restEpsilon * 10
     )
-      return false;
-    if (b.jiggle > PHYSICS.restEpsilon) return false;
+      return "bubble size";
+    if (b.jiggle > PHYSICS.restEpsilon) return "bubble jiggle";
   }
-  return true;
+  return "";
+}
+
+/** Vrai quand plus rien ne bouge visiblement : on peut arrêter la boucle d'images. */
+export function isSettled(field: Field, energy: number): boolean {
+  "worklet";
+  return restBlocker(field, energy) === "";
 }
 
 // ---------- actions ----------

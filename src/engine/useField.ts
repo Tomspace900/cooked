@@ -24,11 +24,11 @@ import {
   hitGhost,
   holdBubble,
   inAgent,
-  isSettled,
   type Page,
   recatTo,
   releaseBubble,
   removeBubble,
+  restBlocker,
   reviveGhost,
   sendToYou,
   stepField,
@@ -110,6 +110,13 @@ export type FieldOptions = {
    * `motion` = seulement quand le téléphone bouge (ancien D-023), `never` pour les mesures de chauffe.
    */
   idle: IdleMode;
+  /**
+   * Banc de chauffe : quand le champ est posé et que les boucles décoratives tournent, une image sur `restEvery`
+   * est dessinée (2 = 60 images/s sur l'écran à 120 Hz) ; tout geste ou mouvement rend la pleine cadence.
+   */
+  restEvery: number;
+  /** Banc de chauffe : le champ publie à chaque image ce qui l'empêche d'être posé et son énergie. */
+  trace: boolean;
   /** Échelle dp par px du cadre 390, et origine du cadre dans la vue (dp). */
   scale: number;
   originY: number;
@@ -129,6 +136,14 @@ export type FieldController = {
   /** Incrémenté à chaque image dessinée : c'est lui qui déclenche le redessin Skia. */
   frame: SharedValue<number>;
   clock: SharedValue<number>;
+  /** Le champ est posé (rien ne bouge sous le doigt ni dans la physique) : lu par le banc de chauffe. */
+  resting: SharedValue<boolean>;
+  /** Ce qui empêche le champ d'être posé (vide s'il l'est), pour le banc de chauffe. */
+  blocker: SharedValue<string>;
+  /** Énergie moyenne des bulles à la dernière image (repos sous `PHYSICS.restEnergy`), pour le banc de chauffe. */
+  energy: SharedValue<number>;
+  /** Banc de chauffe : images enregistrées par la toile (elle l'incrémente si on le lui passe). */
+  draws: SharedValue<number>;
   hold: SharedValue<{ index: number; progress: number }>;
   /** Ouverture du portail vers le plat (0..1), pour effacer le bandeau (`PortalFade`). */
   portal: SharedValue<number>;
@@ -178,6 +193,13 @@ export function useField(
   const frame = useSharedValue(0);
   const clock = useSharedValue(0);
   const settledFor = useSharedValue(0);
+  const resting = useSharedValue(false);
+  const blocker = useSharedValue("");
+  const lastEnergy = useSharedValue(0);
+  const trace = useSharedValue(options.trace);
+  const draws = useSharedValue(0);
+  const restTick = useSharedValue(0);
+  const restEvery = useSharedValue(options.restEvery);
   const hold = useSharedValue(NO_HOLD);
   const portal = useSharedValue(0);
   const calm = useSharedValue(options.calm);
@@ -283,7 +305,12 @@ export function useField(
       scheduleOnRN(emit, notices, f.page);
     }
 
-    const settled = p.mode === "none" && isSettled(f, energy);
+    const blocked = p.mode === "none" ? restBlocker(f, energy) : "pointer";
+    const settled = blocked === "";
+    if (trace.value) {
+      if (blocker.value !== blocked) blocker.value = blocked;
+      lastEnergy.value = energy;
+    }
     settledFor.value = settled ? settledFor.value + dt : 0;
     const animateLoops =
       !calm.value &&
@@ -309,9 +336,12 @@ export function useField(
     }
     if (!settled) snapshotWanted.value = true;
 
+    if (resting.value !== settled) resting.value = settled;
     if (!settled || animateLoops) {
       clock.value += dt;
-      frame.value += 1;
+      // Posé : l'horloge avance à chaque image, mais une image sur `restEvery` seulement est redessinée.
+      restTick.value = settled ? restTick.value + 1 : 0;
+      if (restTick.value % restEvery.value === 0) frame.value += 1;
     }
   }, true);
 
@@ -334,8 +364,17 @@ export function useField(
   useEffect(() => {
     calm.value = options.calm;
     idle.value = options.idle;
+    restEvery.value = Math.max(1, options.restEvery);
     setActive(true);
-  }, [options.calm, options.idle, calm, idle, setActive]);
+  }, [
+    options.calm,
+    options.idle,
+    options.restEvery,
+    calm,
+    idle,
+    restEvery,
+    setActive,
+  ]);
 
   // Le téléphone se remet à bouger : la matière se réveille (si l'écran est affiché).
   const wakeOnMotion = useCallback(() => {
@@ -664,6 +703,10 @@ export function useField(
     field,
     frame,
     clock,
+    resting,
+    blocker,
+    energy: lastEnergy,
+    draws,
     hold,
     portal,
     gesture,

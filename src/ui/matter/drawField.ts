@@ -49,6 +49,28 @@ export type FieldTexts = {
   inDays: string;
 };
 
+/**
+ * Résolution du gluant : demi par défaut (tracé en petit puis agrandi, indiscernable du plein et 1,3 W de moins au
+ * repos) ; plein, quart et sans gluant pour le banc de chauffe (Cooked dev, `goo=full|quarter|0`).
+ */
+export type GooMode = "full" | "half" | "quarter" | "off";
+
+/** Contour des bulles : toujours, effacé à mesure que le liquide monte (par défaut), ou jamais (celui de l'urgence reste). */
+export type RimMode = "on" | "fade" | "off";
+
+/**
+ * Réglages du dessin que le banc peut changer en direct (hors banc : noms, liquide à `MATTER.liquidAlpha`, contour
+ * qui s'efface) : couper les noms pour mesurer leur coût, et essayer l'intensité du liquide (0 à 1) et le contour.
+ */
+export type MatterBench = { labels: boolean; liquid: number; rim: RimMode };
+
+const GOO_DIVISOR: Record<GooMode, 0 | 1 | 2 | 4> = {
+  full: 1,
+  half: 2,
+  quarter: 4,
+  off: 0,
+};
+
 export type FieldFonts = {
   labels: SkFont[];
   staple: SkFont;
@@ -79,8 +101,9 @@ export type FieldScene = {
   bandBlur: boolean;
   /** Le point du plat en haut à droite (D-057), le même que celui de chez toi sur le plat. */
   seed: NavSeedLook | null;
-  /** Gluant entre les bulles (actif par défaut ; `goo=0` sur le frigo pour comparer). */
-  goo: boolean;
+  /** Gluant entre les bulles et sa résolution. */
+  goo: GooMode;
+  bench: MatterBench;
   /** Les gouttes de l'agent (retour, confirmation), dessinées dans son gluant. */
   drops: AgentDropsFrame;
   /** Le voile du fond quand l'agent est ouvert (0..1, D-093) : l'agent reste clair par-dessus. */
@@ -323,6 +346,17 @@ function drawGoo(
   };
 
   canvas.saveLayer(undefined, bounds);
+  // Demi ou quart de résolution : couleur, densité et forme sont tracées en petit, puis agrandies d'un coup ; le
+  // calque extérieur et la découpe des bulles restent à pleine résolution, pour que le liseré reste net.
+  const divisor = GOO_DIVISOR[scene.goo];
+  if (divisor === 2 || divisor === 4) {
+    const k = 1 / divisor;
+    canvas.saveLayer(
+      goo.up[divisor],
+      Skia.XYWHRect(minX * k, minY * k, (maxX - minX) * k, (maxY - minY) * k),
+    );
+    canvas.scale(k, k);
+  }
   canvas.saveLayer(goo.colors, bounds);
   halo.setAlphaf(FIELD_GOO.weight);
   indices.forEach((i) => {
@@ -357,6 +391,7 @@ function drawGoo(
     });
   });
   canvas.restore();
+  if (divisor === 2 || divisor === 4) canvas.restore();
 
   indices.forEach((i) => {
     inUnit(i, (b) => {
@@ -366,12 +401,59 @@ function drawGoo(
   canvas.restore();
 }
 
+/** Liseré d'une bulle, dans son repère unité ; orange si elle est à finir vite. */
+function drawRim(
+  canvas: SkCanvas,
+  b: Bubble,
+  radius: number,
+  scene: FieldScene,
+  urgent: boolean,
+) {
+  "worklet";
+  const { kit } = scene;
+  const { rim: rimMode } = scene.bench;
+  const rimAlpha =
+    urgent || rimMode === "on" ? 1 : rimMode === "fade" ? 1 - b.fill : 0;
+  if (rimAlpha <= 0.01) return;
+  const rim = kit.paints.stroke;
+  const rimColor = urgent ? kit.colors.urgent : styleOf(kit, b.color).rim;
+  rim.setColor(rimColor);
+  // La couleur du contour porte déjà sa propre opacité : l'effacement la multiplie.
+  rim.setAlphaf(rimColor[3]! * rimAlpha);
+  rim.setPathEffect(null);
+  rim.setStrokeWidth(MATTER.rimWidth / radius);
+  canvas.drawCircle(0, 0, 1 - MATTER.rimWidth / 2 / radius, rim);
+}
+
+/**
+ * Liseré orange des bulles à finir vite, par-dessus le gluant : sinon les ponts le recouvrent et il ne reste
+ * continu qu'aux contacts entre bulles.
+ */
+function drawUrgentRims(
+  canvas: SkCanvas,
+  indices: readonly number[],
+  radiusOf: (b: Bubble) => number,
+  scene: FieldScene,
+) {
+  "worklet";
+  indices.forEach((i) => {
+    const b = scene.field.bubbles[i]!;
+    if (!isUrgent(b)) return;
+    canvas.save();
+    shapeBubble(canvas, b, i, radiusOf(b), scene);
+    drawRim(canvas, b, radiusOf(b), scene, true);
+    canvas.restore();
+  });
+}
+
+/** `urgentRimLater` : le liseré orange sera tracé par-dessus le gluant (`drawUrgentRims`), pas ici. */
 function drawGlassBubble(
   canvas: SkCanvas,
   b: Bubble,
   index: number,
   radius: number,
   scene: FieldScene,
+  urgentRimLater = false,
 ) {
   "worklet";
   const { kit, clock, calm } = scene;
@@ -384,7 +466,8 @@ function drawGlassBubble(
   fill.setColor(style.body);
   canvas.drawCircle(0, 0, 1, fill);
 
-  if (b.fill > 0.002) {
+  const intensity = scene.bench.liquid;
+  if (b.fill > 0.002 && intensity > 0) {
     canvas.save();
     canvas.clipPath(kit.unitCircle, ClipOp.Intersect, true);
     const level = b.fill * LIQUID_OVERFLOW * 2;
@@ -398,8 +481,20 @@ function drawGlassBubble(
     );
     canvas.translate(slosh * SLOSH_SHIFT * 2, 0);
     canvas.rotate(slosh * SLOSH_TILT + lag, 0, top);
+    const full = Math.min(
+      1,
+      Math.max(0, (b.fill - FULL_FADE_FROM) / (FULL_LIQUID - FULL_FADE_FROM)),
+    );
+    // Pendant le fondu vers le plein, les deux liquides se superposent : à opacité réduite, ils s'additionneraient
+    // (flash plus opaque juste avant le plein). Un calque à l'opacité voulue les fond d'abord à pleine opacité.
+    const blend = full > 0 && full < 1 && intensity < 1;
+    if (blend) {
+      kit.paints.layer.setAlphaf(intensity);
+      canvas.saveLayer(kit.paints.layer, Skia.XYWHRect(-1, -1, 2, 2));
+    }
+    const alpha = blend ? 1 : intensity;
     const liquid = kit.paints.shader;
-    liquid.setAlphaf(1);
+    liquid.setAlphaf(alpha);
     const dome = LIQUID_DOME * level;
     if (b.fill <= FULL_LIQUID) {
       // Dégradé vertical de la surface au fond : repère où la surface est en y = 0 et le fond en y = 1.
@@ -423,14 +518,10 @@ function drawGlassBubble(
       );
       canvas.restore();
     }
-    const full = Math.min(
-      1,
-      Math.max(0, (b.fill - FULL_FADE_FROM) / (FULL_LIQUID - FULL_FADE_FROM)),
-    );
     if (full > 0) {
       // Même forme que le liquide à niveau, avec le dégradé du plein par-dessus.
       liquid.setShader(style.liquidFull);
-      liquid.setAlphaf(full);
+      liquid.setAlphaf(full * alpha);
       canvas.drawRect(
         Skia.XYWHRect(-LIQUID_WIDTH, top, LIQUID_WIDTH * 2, 2),
         liquid,
@@ -441,6 +532,7 @@ function drawGlassBubble(
       );
       liquid.setAlphaf(1);
     }
+    if (blend) canvas.restore();
     canvas.restore();
   }
 
@@ -449,11 +541,7 @@ function drawGlassBubble(
   inner.setAlphaf(1);
   canvas.drawCircle(0, 0, 1, inner);
 
-  const rim = kit.paints.stroke;
-  rim.setColor(urgent ? kit.colors.urgent : style.rim);
-  rim.setPathEffect(null);
-  rim.setStrokeWidth(MATTER.rimWidth / radius);
-  canvas.drawCircle(0, 0, 1 - MATTER.rimWidth / 2 / radius, rim);
+  if (!(urgent && urgentRimLater)) drawRim(canvas, b, radius, scene, urgent);
 
   canvas.save();
   canvas.translate(HIGHLIGHT.x, HIGHLIGHT.y);
@@ -785,26 +873,31 @@ export function drawField(canvas: SkCanvas, scene: FieldScene) {
       canvas.restore();
       return;
     }
-    drawGlassBubble(canvas, b, i, radiusOf(b), scene);
+    drawGlassBubble(canvas, b, i, radiusOf(b), scene, scene.goo !== "off");
   });
-  if (scene.goo)
-    drawGoo(
+  if (scene.goo !== "off") {
+    const gooed = visible.filter((i) => {
+      const b = field.bubbles[i]!;
+      return b.pop === 0 && !b.toYou;
+    });
+    drawGoo(canvas, gooed, radiusOf, scene);
+    drawUrgentRims(
       canvas,
-      visible.filter((i) => {
-        const b = field.bubbles[i]!;
-        return b.pop === 0 && !b.toYou;
-      }),
+      gooed.filter((i) => !field.bubbles[i]!.dragged),
       radiusOf,
       scene,
     );
+  }
   drawGhost(canvas, scene);
   drawHoldRing(canvas, scene);
-  drawPoolLabels(canvas, scene);
-  visible.forEach((i) => {
-    const b = field.bubbles[i]!;
-    if (b.pop === 0 && !b.toYou && !b.dragged)
-      drawBubbleLabel(canvas, b, scene);
-  });
+  if (scene.bench.labels) {
+    drawPoolLabels(canvas, scene);
+    visible.forEach((i) => {
+      const b = field.bubbles[i]!;
+      if (b.pop === 0 && !b.toYou && !b.dragged)
+        drawBubbleLabel(canvas, b, scene);
+    });
+  }
   canvas.restore();
 
   drawBand(canvas, scene);

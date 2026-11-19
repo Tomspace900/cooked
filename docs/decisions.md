@@ -905,3 +905,26 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **corriger l'endroit d'un produit** peut aussi changer sa conservation : l'échéance de l'item est recalculée depuis sa date d'ajout, et le bandeau ne dit la date que si elle change. Une date que Thomas a dite lui-même (`setExpiry`) garde la priorité ;
   - **une complétion qui arrive sur une autre page** : le bandeau parle quand même ;
   - **les réponses du bandeau** sont en Fraunces droit, comme dans l'app ; seuls le texte tapé et la phrase en cours sont en italique.
+
+## D-098 — Gluant en demi-résolution, liquide à moitié opaque, liseré qui s'efface (précise D-040) (2026-11-19)
+
+- Contexte : Chez toi chauffe bien au-delà de D-040. Au repos, le gluant pèse environ 45 % de la consommation, à cause du remplissage GPU de quatre calques sur environ 58 % de l'écran à 120 Hz. Mesures au banc, Pixel débranché, 60 s par variante : plein 5,3 W, demi 4,0 W, quart 3,7 W, sans gluant 3,3 W. Les noms et 60 img/s au repos ne changent rien.
+- Banc : `cookeddev://fridge?bench=1` ouvre un panneau replié. Il bascule en direct :
+  - le gluant : plein, demi, quart, sans ;
+  - le repos à 120 ou 60 img/s ;
+  - les noms ;
+  - le liquide, de 0 à 100 % ;
+  - le contour.
+
+  Il affiche aussi les images/s et la raison du non-repos. C'est un outil de mesure : il n'existe que sur cette route.
+- Décision (Thomas, au banc) :
+  - **gluant tracé en demi-résolution** puis agrandi : Thomas ne voit aucune différence avec le plein. Le quart ne gagne que 0,2 W de plus, dans le bruit de mesure ;
+  - **liquide à 50 % d'opacité** (`MATTER.liquidAlpha`). Le gluant garde la couleur pleine du produit ;
+  - **le liseré s'efface à mesure que le liquide monte**. Au magasin, une bulle avec un liseré se lit « encore à prendre » ;
+  - **le liseré orange des bulles à finir vite est tracé par-dessus le gluant**, continu, au lieu d'être recouvert par les ponts ;
+  - **le liquide ne flashe plus** en fin de remplissage : pendant le fondu vers le plein, les deux liquides sont fondus dans un calque à l'opacité voulue.
+- Conséquences :
+  - **à mutualiser** : le plat dessine encore ses gouttes avec son propre pipeline (`DishCanvas`). Thomas veut une seule bulle de verre et un seul gluant partout ; une session dédiée s'en charge.
+  - **observé, non corrigé** : un frigo de plus de 12 bulles ne se pose jamais. Les chocs relancent le tremblement des bulles. Mesures : 74 % du temps posé à 14 bulles, 32 % à 16. Le repos à 60 img/s n'agirait donc presque jamais. La correction passerait par un tas qui grandit ou des bulles qui rétrécissent, c'est-à-dire un choix visuel qui revient à Thomas.
+  - **à refaire** : la mesure de chauffe de 10 min avec gestes, batterie chargée et téléphone refroidi.
+  - **reste chaud** : le thread UI reste à 90-104 % dans toutes les variantes. Le prochain levier est le coût CPU de l'enregistrement de l'image (environ 100 appels de dessin par bulle et par image).
