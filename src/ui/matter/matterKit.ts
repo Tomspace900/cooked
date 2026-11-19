@@ -27,7 +27,7 @@ import {
   type ThemeName,
   TYPE,
 } from "@/design/tokens";
-import { hexAlpha, lighter, mixRgb, rgba, shade } from "./color";
+import { atLeastLight, hexAlpha, lighter, mixRgb, rgba, shade } from "./color";
 
 /**
  * Tout ce que le dessin du champ peut préparer une fois, hors de la boucle d'images : couleurs, dégradés,
@@ -175,7 +175,11 @@ export function bubbleStyle(
       [...FIELD_GOO.falloff.positions],
       TileMode.Clamp,
     ),
-    rim: Skia.Color(milk ? shade(color, 0.42, 0.75) : hexAlpha(color, 0.8)),
+    rim: Skia.Color(
+      milk
+        ? shade(color, 0.42, 0.75)
+        : atLeastLight(color, MATTER.rimMinLight, 0.8),
+    ),
     liquidFull: Skia.Shader.MakeRadialGradient(
       { x: -0.2, y: -0.6 },
       1.6,

@@ -955,3 +955,13 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - le choc entre deux bulles n'est pas encore fluide (Thomas) ;
   - le liseré orange s'interrompt à la frontière plate ;
   - le coût en chauffe des contacts n'est pas mesuré.
+
+## D-101 — Tas calme : chaque bulle garde sa place, tremblement visqueux, liseré lisible la nuit (précise D-024, D-100) (2026-11-19)
+
+- Contexte : au magasin, cocher une bulle au milieu d'un tas faisait tourbillonner tout le tas. Les places en phyllotaxie suivaient le classement du tas, et la bulle prise partait en périphérie : toutes celles qui la suivaient changeaient de numéro, donc de place à l'autre bout de la spirale. Les bulles tremblaient aussi vite (environ 5 oscillations par seconde), toujours sur le même axe, et la nuit le liseré d'un produit sombre (graines de pavot) se perdait dans le fond.
+- Décision (Thomas, sur le Pixel) :
+  - **une bulle garde sa place dans son tas** (`slot`) tant qu'elle reste dans sa bande : urgents, frais, réserves chez toi ; une seule bande au magasin. **Une bulle prise reste où elle est** et se remplit, au lieu de partir en périphérie (handoff/docs/03 §2) ;
+  - **un trou se referme de proche en proche** : la voisine la plus proche, plus loin dans la spirale, y glisse, et ainsi de suite jusqu'au bord. L'ordre exact (urgents au centre) ne vaut qu'à l'arrivée des bulles ;
+  - **le tremblement est visqueux** : environ deux oscillations par seconde, éteintes en 1,5 s, écrasées dans le sens du choc. Seul un vrai choc le lance (rapprochement de plus de 0,8 px par image) ; une secousse du téléphone fait toujours trembler les bulles (D-024) ;
+  - **la nuit, le liseré d'un produit sombre s'éclaircit** vers le blanc jusqu'à une clarté de 0,5 (`MATTER.rimMinLight`), sans changer de teinte.
+- Reste ouvert : le choc entre deux bulles reste à revoir sur le Pixel, avec ce tas plus calme.

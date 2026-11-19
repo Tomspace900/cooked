@@ -29,6 +29,8 @@ import {
 } from "../field";
 
 const FRAME_MS = PHYSICS.frameMs;
+/** Au-delà de ce déplacement (px du cadre), une bulle a changé de place dans son tas. */
+const SETTLE_PX = 8;
 
 function run(field: Field, frames: number, dtMs = FRAME_MS): number {
   let energy = 0;
@@ -183,6 +185,28 @@ describe("store gestures", () => {
       ["taken", false],
       ["taken", false],
     ]);
+  });
+
+  it("moves at most two bubbles of a heap when one in the middle is taken or put back (D-101)", () => {
+    const heap: FieldItem[] = Array.from({ length: 12 }, (_, i) => ({
+      ...onions,
+      key: `item-${i}`,
+    }));
+    const field = createField(heap, 1);
+    field.calm = true;
+    run(field, 1200);
+    const moved = (): number => {
+      const before = field.bubbles.map((b) => [b.x, b.y] as const);
+      run(field, 300);
+      return field.bubbles.filter(
+        (b, i) =>
+          Math.hypot(b.x - before[i]![0], b.y - before[i]![1]) > SETTLE_PX,
+      ).length;
+    };
+    tapBubble(field, 5);
+    expect(moved()).toBeLessThanOrEqual(2);
+    tapBubble(field, 5);
+    expect(moved()).toBeLessThanOrEqual(2);
   });
 });
 

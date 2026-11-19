@@ -42,6 +42,22 @@ export function lighter(value: string, t: number): string {
   return rgba(mixRgb(rgb, WHITE, t), 1);
 }
 
+/**
+ * Couleur hex éclaircie vers le blanc juste assez pour atteindre la clarté `min` (0 à 1, moyenne pondérée des
+ * canaux) : une couleur déjà assez claire reste telle quelle.
+ */
+export function atLeastLight(
+  value: string,
+  min: number,
+  alpha: number,
+): string {
+  "worklet";
+  const rgb = parseHex(value);
+  const light = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;
+  const t = light >= min ? 0 : (min - light) / (1 - light);
+  return rgba(mixRgb(rgb, WHITE, t), alpha);
+}
+
 /** Assombrit une couleur de produit vers la teinte d'ombre de la matière (fonction `shade` des maquettes). */
 export function shade(value: string, t: number, alpha: number): string {
   "worklet";

@@ -194,7 +194,13 @@ function shapeBubble(
   const morphAngle = calm ? 0 : (clock / morphPeriod) * 360 + b.phase * DEG;
 
   canvas.translate(b.x, b.y);
-  canvas.scale(1 + wobble, 1 - wobble);
+  // Écrasée dans le sens du choc qui l'a fait trembler.
+  if (wobble !== 0) {
+    const jiggleAngle = b.jiggleAngle * DEG;
+    canvas.rotate(jiggleAngle, 0, 0);
+    canvas.scale(1 - wobble, 1 + wobble);
+    canvas.rotate(-jiggleAngle, 0, 0);
+  }
   // Étirement dans le sens de la vitesse (secousse, jet) : la bulle reste souple (D-024).
   const speed = Math.hypot(b.vx, b.vy);
   if (speed > 0.05) {

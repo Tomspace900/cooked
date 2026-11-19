@@ -198,6 +198,11 @@ export const MATTER = {
   /** Liseré d'une bulle de verre (px dans le cadre 390). */
   rimWidth: 1.5,
   /**
+   * Clarté minimale du liseré la nuit (0 à 1) : un produit sombre (graines de pavot) s'éclaircit vers le blanc
+   * jusqu'à se détacher du fond, sans changer de teinte (D-101).
+   */
+  rimMinLight: 0.5,
+  /**
    * Part de blanc mêlée à la couleur du liquide, qui reste opaque : un pastel lisible sur le fond de jour comme de
    * nuit (une opacité réduite laissait voir le fond sombre, D-100). Le gluant, lui, garde la couleur pleine.
    */
@@ -339,9 +344,13 @@ export const PHYSICS = {
   pagerSpring: 0.17,
   pullSpring: 0.2,
   leaveSpring: 0.16,
-  jiggleDecay: 0.93,
-  jiggleStep: 0.55,
-  jiggleAmount: 0.16,
+  /**
+   * Tremblement d'une bulle bousculée, visqueux plutôt que savonneux (D-101) : environ deux oscillations par seconde
+   * (`jiggleStep` rad par image à 60 Hz), éteintes en 1,5 s, écrasées dans le sens du choc.
+   */
+  jiggleDecay: 0.955,
+  jiggleStep: 0.2,
+  jiggleAmount: 0.12,
   popStep: 0.06,
   popGrow: 0.8,
   thrownDrag: 0.985,
@@ -397,8 +406,8 @@ export const PHYSICS = {
     /** Écart de réaction entre bulles (0 = toutes pareilles) : c'est ce qui les fait s'entrechoquer. */
     spread: 0.5,
     /** Deux bulles qui se rapprochent à plus de `impactSpeed` px/image vibrent, d'autant plus que le choc est rude. */
-    impactSpeed: 0.6,
-    impactJiggle: 0.8,
+    impactSpeed: 0.8,
+    impactJiggle: 0.6,
   },
   /** Étirement d'une bulle selon sa vitesse (px/image), plafonné. */
   stretchPerSpeed: 0.03,

@@ -66,6 +66,13 @@ export type Bubble = FieldItem & {
   phase: number;
   jiggle: number;
   jiggleT: number;
+  /** Sens de l'écrasement du tremblement (radians) : celui du dernier choc qui l'a lancé. */
+  jiggleAngle: number;
+  /**
+   * Sa place dans son tas (rang de la spirale, 0 au centre), gardée tant qu'elle convient à sa bande : un toucher
+   * ne déplace qu'elle et celle qui comble son trou, pas tout le tas (D-101). -1 tant qu'elle n'en a pas.
+   */
+  slot: number;
   pop: number;
   dead: boolean;
   dragged: boolean;
@@ -183,6 +190,8 @@ export type Field = {
   events: FieldEvent[];
 };
 
+/** Sous ce tremblement, une bulle prend le sens du nouveau choc. */
+const JIGGLE_REAIM = 0.1;
 const FULL = 1;
 
 export function pageOf(state: BubbleState): Page {
@@ -225,12 +234,38 @@ export function takenScale(b: FieldItem): number {
   return b.state === "taken" ? PHYSICS.takenScale : 1;
 }
 
-/** Ordre dans le tas : urgents au centre, réserves ensuite, pris en périphérie. */
+/** Ordre dans le tas à l'arrivée : urgents au centre, réserves ensuite. */
 function rank(b: FieldItem): number {
   "worklet";
   if (b.state === "have")
     return b.isReserve ? 100 + b.quantity * 100 : b.daysLeft;
-  return b.state === "taken" ? 900 : 0;
+  return 0;
+}
+
+const BANDS = 3;
+
+/** Distance au centre du tas de la place `slot` pour cette bulle (spirale de phyllotaxie, bornée au tas). */
+function ringOf(pool: Pool, b: Bubble, slot: number): number {
+  "worklet";
+  return Math.max(
+    0,
+    Math.min(
+      pool.radius - b.r * takenScale(b) - PHYSICS.ringMargin,
+      PHYSICS.ringStep * Math.sqrt(slot),
+    ),
+  );
+}
+
+/**
+ * Bande du tas, du centre vers le bord : urgents, frais, réserves. Au magasin, une seule bande : une bulle prise
+ * reste où elle est, ses voisines ne bougent pas (D-101). Une bulle garde sa place tant qu'elle reste dans la plage
+ * de sa bande ; l'ordre exact (`rank`) ne sert qu'à placer celles qui arrivent.
+ */
+function band(b: FieldItem): number {
+  "worklet";
+  if (b.state !== "have") return 0;
+  if (b.isReserve) return 2;
+  return isUrgent(b) ? 0 : 1;
 }
 
 export function findPool(field: Field, page: Page, group: PoolGroup): number {
@@ -309,6 +344,8 @@ function makeBubble(item: FieldItem, id: number, x: number, y: number): Bubble {
     phase: seeded(id) * TWO_PI,
     jiggle: 0,
     jiggleT: 0,
+    jiggleAngle: 0,
+    slot: -1,
     pop: 0,
     dead: false,
     dragged: false,
@@ -623,22 +660,77 @@ export function stepField(field: Field, dtMs: number): number {
     pool.count = count;
     pool.left = left;
 
-    members.sort((a, b) => rank(B[a]!) - rank(B[b]!) || a - b);
-    members.forEach((bi, k) => {
+    // Places : chaque bande occupe une plage de la spirale, et une bulle garde la sienne tant qu'elle y est (D-101).
+    const starts = [0, 0, 0];
+    members.forEach((bi) => {
+      for (let k = band(B[bi]!) + 1; k < BANDS; k++) starts[k]!++;
+    });
+    const endOf = (k: number): number =>
+      k + 1 < BANDS ? starts[k + 1]! : members.length;
+    const used: boolean[] = [];
+    const homeless: number[] = [];
+    members.forEach((bi) => {
+      const b = B[bi]!;
+      const k = band(b);
+      if (b.slot >= starts[k]! && b.slot < endOf(k) && !used[b.slot]) {
+        used[b.slot] = true;
+        return;
+      }
+      homeless.push(bi);
+    });
+    homeless.sort((a, b) => rank(B[a]!) - rank(B[b]!) || a - b);
+    // Un trou se referme de proche en proche : la voisine la plus proche, plus loin dans la spirale, y glisse, et
+    // ainsi de suite jusqu'à une bulle sans place. Celles qui arrivent comblent les trous dans l'ordre du tas.
+    const pick = (k: number, hole: number): number => {
+      let best = -1;
+      let bestDistance = Number.POSITIVE_INFINITY;
+      members.forEach((bi) => {
+        const b = B[bi]!;
+        if (band(b) !== k) return;
+        if (homeless.includes(bi) ? b.slot < 0 : b.slot <= hole) return;
+        const angle = hole * PHYSICS.phyllotaxisAngle;
+        const ring = ringOf(pool, b, hole);
+        const d = Math.hypot(
+          pool.x + Math.cos(angle) * ring - b.x,
+          pool.y + PHYSICS.homeOffsetY + Math.sin(angle) * ring - b.y,
+        );
+        if (d < bestDistance) {
+          bestDistance = d;
+          best = bi;
+        }
+      });
+      return best >= 0
+        ? best
+        : (homeless.find((bi) => band(B[bi]!) === k) ?? -1);
+    };
+    for (let k = 0; k < BANDS && homeless.length; k++) {
+      for (let h = starts[k]!; h < endOf(k); h++) {
+        if (used[h]) continue;
+        used[h] = true;
+        let hole = h;
+        while (hole >= 0) {
+          const bi = pick(k, hole);
+          if (bi < 0) break;
+          const b = B[bi]!;
+          const lost = homeless.indexOf(bi);
+          const left = b.slot;
+          b.slot = hole;
+          if (lost >= 0) {
+            homeless.splice(lost, 1);
+            hole = -1;
+          } else hole = left;
+        }
+      }
+    }
+    members.forEach((bi) => {
       const b = B[bi]!;
       if (b.dragged) return;
       const wobble = field.calm
         ? 0
         : Math.sin(field.time * PHYSICS.wobbleSpeed + b.phase) *
           PHYSICS.wobbleAngle;
-      const angle = k * PHYSICS.phyllotaxisAngle + wobble;
-      const ring = Math.max(
-        0,
-        Math.min(
-          pool.radius - b.r * takenScale(b) - PHYSICS.ringMargin,
-          PHYSICS.ringStep * Math.sqrt(k),
-        ),
-      );
+      const angle = b.slot * PHYSICS.phyllotaxisAngle + wobble;
+      const ring = ringOf(pool, b, b.slot);
       const hx = pool.x + Math.cos(angle) * ring;
       const hy = pool.y + PHYSICS.homeOffsetY + Math.sin(angle) * ring;
       const far = Math.hypot(hx - b.x, hy - b.y) > PHYSICS.farDistance;
@@ -750,6 +842,10 @@ export function stepField(field: Field, dtMs: number): number {
       const closing = (a.vx - c.vx) * nx + (a.vy - c.vy) * ny;
       if (closing > PHYSICS.jolt.impactSpeed) {
         const shake = Math.min(1, closing * PHYSICS.jolt.impactJiggle);
+        // Le sens ne change que pour une bulle presque immobile : sinon sa forme sauterait d'un axe à l'autre.
+        const angle = Math.atan2(ny, nx);
+        if (a.jiggle < JIGGLE_REAIM) a.jiggleAngle = angle;
+        if (c.jiggle < JIGGLE_REAIM) c.jiggleAngle = angle;
         if (shake > a.jiggle) a.jiggle = shake;
         if (shake > c.jiggle) c.jiggle = shake;
       }
