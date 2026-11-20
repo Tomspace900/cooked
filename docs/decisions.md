@@ -1206,3 +1206,13 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : la bulle des repas sous le noyau (D-124) est un geste nouveau, absent de `CopiloteSoir`, et partage le dessous du noyau avec l'arc des ingrédients (D-104). Le bocal pré-rempli (D-126) change aussi.
 - Décision (Thomas) : « Oui il faudra une session de maquettage ».
 - Conséquences : l'orchestrateur lance cette session avant les étapes de la réalisation qui en dépendent, avec un seul sous-agent Sonnet, sans boucle de captures (D-121) ; le reste de la cuisine suit `CopiloteSoir`, et ces décisions priment en cas d'écart.
+
+## D-131 — Phase 4, avant la réalisation : postes, quantités, arrondi, portail, maquettes d'abord (précise D-122, D-124, D-129, D-130) (2026-11-21)
+
+- Contexte : questions laissées ouvertes par le bilan de décision de la Phase 4, posées par l'orchestrateur.
+- Décisions (Thomas) :
+  - **postes** : la liste proposée est gardée : `you`, `pot` (casserole et cocotte), `pan`, `oven`, `riceCooker`, `fridge` (D-129) ;
+  - **quantités** : la table du bilan est gardée (curry-coco à 2 repas, riz 100 g, pâtes 150 g, lentilles 100 g…), appliquée sur `dev` à l'étape 0 (D-124) ;
+  - **arrondi** : une pièce entière mise à l'échelle s'arrondit à l'entier quand le nombre de repas change (3 œufs pour 2 repas donnent 2 œufs pour 1, pas 1,5) ; ½ oignon reste ½ ;
+  - **portail pendant un minuteur** : une recette écrite ou corrigée par l'agent pendant une séance avec minuteur en cours attend : elle arrive au centre dès que la séance est finie ou abandonnée ;
+  - **ordre** : la session de maquettage (D-130) passe d'abord ; la réalisation est lancée une fois les maquettes validées.
