@@ -1108,3 +1108,17 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **une phase se ferme sur Cooked dev**, release locale construite sur le Mac et installée sur le Pixel ; plus de build EAS en fin de phase. La Phase 3 est donc close (D-119 la fermait au build `preview`) ;
   - **`prod` n'est plus tenu à jour** : ni déploiement, ni import, ni vérification de ses données ou de ses variables ; ce qu'il contient (84 produits et 7 recettes du 2026-11-16, ancien schéma) ne compte plus ;
   - **une session « populate »** remettra `prod` d'aplomb le moment venu, avec un build EAS `preview` (D-060 reste la façon de le déployer) ; d'ici là, aucune session ne touche à `prod`.
+
+## D-121 — Cadrage de la Phase 4, la cuisine (2026-11-20)
+
+- Contexte : questions de l'orchestrateur avant la session de décision de la Phase 4 (cuisine et chef d'orchestre, D-065).
+- Décisions (Thomas) :
+  - **périmètre** : la vue cuisine (une étape à la fois, visuel du poste, feu, ingrédients) et les minuteurs avec le chef d'orchestre (notifications écran verrouillé, « prêt vers » recalculé). De l'après-repas, seuls **les restes** reviennent au frigo ; les avis (Encore, Bof, Plus jamais, raisons) attendent la mémoire des goûts (D-076) ;
+  - **nombre de repas** : par défaut celui de la recette. Une recette dit si elle se multiplie : une quiche ou un gâteau ont un nombre fixe ; le poulet curry-coco fait 2 repas par défaut et se règle (un simple multiplicateur des quantités). Dans la recette, on peut augmenter ou diminuer ; à la voix, « pour 2 repas » lance directement pour 2 ;
+  - **stock** : à la fin de la cuisine, l'app retire du frigo ce que la recette a consommé (fini, ou niveau qui baisse) ; la goutte de retour annule (D-082) ;
+  - **les mains sales** : on garde le maintien de l'agent pour parler (D-115). Une écoute sans toucher en cuisine viendra avec l'IA locale, dans la phase de la fin (D-117) ;
+  - **correction pendant la cuisine** : « c'est plutôt 45 min de cuisson » corrige la recette pour toujours, la goutte de retour annule ; l'agent répond aussi aux questions du moment au bandeau ;
+  - **son du minuteur** : pour l'instant, le son de notification du système et une vibration franche ; la phase des sons le personnalisera (D-117) ;
+  - **écran allumé** : en vue cuisine, l'écran ne s'éteint pas tout seul ;
+  - **chef d'orchestre et visuels** : tout, comme le handoff : la partition (une ligne par poste, tête de lecture) et les huit visuels animés en Skia ; la chauffe se mesure après (D-118) ;
+  - **maquettes** : on part de la maquette `CopiloteSoir` du handoff ; une maquette seulement si un geste change vraiment, par un seul sous-agent Sonnet, sans boucle de captures.
