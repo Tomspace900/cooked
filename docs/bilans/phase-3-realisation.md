@@ -143,6 +143,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 6. **Clés françaises sur `prod`** : aucune sur `dev` ; `prod` n'est pas lisible depuis cette session, à vérifier avant le build du 1er décembre.
 7. **Voix** : seuil de voix réglé sur une voix à un mètre (RMS 300, silence d'une pièce sous 50) ; une voix très basse ou lointaine pourrait ne pas partir. Une conversation dans la pièce pendant un maintien part avec la phrase (le modèle l'a ignorée dans l'essai).
 8. **Retaper un produit déjà chez toi** crée une deuxième bulle (D-071) : toujours non tranché.
+9. **Ingrédients manquants (D-049)** : un plat entre dans la sélection s'il lui manque au plus 2 ingrédients, quels qu'ils soient. Thomas, le 2026-11-20 : « tout les ingredients ne se valent pas, genre s'il manque le poulet c'est pas pareil que s'il manque le miel (qui peut etre remplacé par du sucre) ». À reprendre plus tard : peser les ingrédients (essentiel, remplaçable) plutôt que les compter.
 
 ## Ce qui reste pour clore la phase (le 1er décembre ou après)
 
