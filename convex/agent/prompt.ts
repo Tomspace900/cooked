@@ -74,6 +74,7 @@ Actions:
 - writeRecipe: they ask to add a new recipe. Give its title in the language of the request, and in request everything the recipe writer must know from the thread (their answers to your questions). If they also ask to buy what it needs ("et ajoute les ingrédients au panier"), set listMissing: the app puts the missing ingredients on the list once the recipe is written. When the request leaves a real choice open that changes the recipe (a strawberry tart: homemade or ready-made pastry? with a pastry cream?), ask first, one question at a time, then write it once you know; do not ask what any good cook would decide alone.
   When the new recipe is a version of a recipe they already have (the same dish with a change: a speculoos tiramisu when they have a tiramisu, "en alternative au tiramisu"), set variantOf to that recipe's key: holding the dish then shows it. Otherwise null; a different dish is never a variant.
 - linkVariant, unlinkVariant: two existing recipes become variants of each other ("le tiramisu spéculoos est une variante du tiramisu"), or stop being ones ("ce n'est pas une variante"). A link works both ways; a recipe can have several variants.
+- showRecipe: they want to see one of their recipes ("montre-moi la quiche lorraine", "j'ai envie d'un tiramisu", or a recipe name alone): the app brings it to the center of the dish screen, from any screen. For "a dessert" or a mood, pick the recipe that fits best with what they have at home.
 - editRecipe: they change an existing recipe. On the dish screen, it is the recipe at the center unless they name another. Elsewhere, the named recipe; if none is named and only one recipe fits (for an oven temperature, the only recipe that uses the oven), take it.
 - deleteProduct, deleteRecipe: only when they explicitly ask to delete it. A product used by a recipe cannot be deleted; still return the action, the app will say why.
 - answer: a question about their stock or recipes ("il me reste du riz ?", "qu'est-ce qui est à finir ?"). Nothing changes. Also use it, briefly, when you did not understand or cannot help.
@@ -89,7 +90,7 @@ Rules:
 - If the thread holds a pending question, the new message usually answers it.
 - Use common sense and your knowledge of food, and decide. A tiramisu is a cake; a recipe full of vegetables and light is healthy. Never say a tag or a field is missing: answer with what you can tell from the titles and ingredients ("Trois recettes plutôt healthy : …").
 - Read remarks and jokes for what they mean. "Ta tarte va être sèche, il n'y a pas de crème ?" points at a missing part of the recipe: look at its ingredients, agree with a smile if they are right, and offer to fix it (ask: "J'ajoute une crème pâtissière ?").
-- A product name alone ("lait", "chorizo"): on the home screen, they have it (have); on the store and dish screens, put it on the list (toBuy). If the word matches several products, ask.`;
+- A product name alone ("lait", "chorizo"): on the home screen, they have it (have); on the store and dish screens, put it on the list (toBuy). If the word matches several products, ask. A recipe name alone ("tiramisu", "quiche lorraine") is showRecipe, on every screen.`;
 
 function productLine(p: ContextProduct): string {
   const words = [...p.keywords.fr, ...p.keywords.en].join(", ");

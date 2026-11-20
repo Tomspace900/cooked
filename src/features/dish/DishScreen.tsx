@@ -65,13 +65,19 @@ import {
   staplesOf,
   swapToVariant,
   withCore,
+  withoutPushed,
   withPushed,
 } from "./logic/deck";
 import { clockText } from "./logic/hourScrub";
+import { matchRecipes } from "./logic/recipeSearch";
 import { useDemoRecipes } from "./useDemoRecipes";
 import { useHourScrub } from "./useHourScrub";
 
 const WEEKDAY_LETTERS = 3;
+/** Une goutte de suggestion qui nomme une recette, et non un produit. */
+const RECIPE_DROP = "recipe:";
+/** Trois gouttes de suggestion au plus, comme chez toi. */
+const MAX_SUGGESTIONS = 3;
 /** Les noms du plat sous le voile de l'agent : à peine visibles, comme les bulles. */
 const VEILED_TEXT = 0.25;
 
@@ -229,6 +235,15 @@ export function DishScreen({ hour }: { hour?: number }) {
   const agentRef = useRef<() => void>(() => undefined);
   /** Le plat d'où part le cycle des variantes (D-105) : maintenir encore passe à la suivante. */
   const variantFrom = useRef<string | null>(null);
+  /** Un plat demandé explicitement (maintenir, le nommer) vient au centre même s'il a été poussé (D-105). */
+  const unpush = useCallback(
+    (key: string) => {
+      const s = state.current;
+      if (pushedNow(s.stored, s.stamp).includes(key))
+        savePushed(withoutPushed(s.stored, s.stamp, key));
+    },
+    [savePushed],
+  );
 
   const onEvents = useCallback(
     (events: DishEvent[]) => {
@@ -250,12 +265,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "coreHold": {
             const fit = s.deck[0];
             const next = fit
-              ? nextVariant(
-                  s.ranked,
-                  fit,
-                  variantFrom.current,
-                  pushedNow(s.stored, s.stamp),
-                )
+              ? nextVariant(s.ranked, fit, variantFrom.current)
               : null;
             if (!next) {
               shiverRef.current();
@@ -263,6 +273,7 @@ export function DishScreen({ hour }: { hour?: number }) {
               return;
             }
             variantFrom.current = next.origin;
+            unpush(next.fit.recipe.key);
             setChosen(keysOf(swapToVariant(s.deck, next.fit)));
             tell({ kind: "variant", recipe: next.fit.recipe }, "mutate");
             return;
@@ -323,7 +334,7 @@ export function DishScreen({ hour }: { hour?: number }) {
         }
       });
     },
-    [locale, router, say, savePushed, tell, writer],
+    [locale, router, say, savePushed, tell, writer, unpush],
   );
 
   const palette = useMemo(
@@ -397,32 +408,56 @@ export function DishScreen({ hour }: { hour?: number }) {
   useEffect(() => {
     if (!showRecipe) return;
     if (!ranked.some((fit) => fit.recipe.key === showRecipe)) return;
+    unpush(showRecipe);
     setChosen([showRecipe]);
     recipeShown();
-  }, [showRecipe, ranked]);
+  }, [showRecipe, ranked, unpush]);
+  /** Une recette nommée sur le plat : au centre, même poussée, et la saisie se referme (D-105). */
+  const showNamed = (key: string) => {
+    const fit = ranked.find((f) => f.recipe.key === key);
+    if (!fit) return;
+    haptic("take");
+    agent.close();
+    unpush(key);
+    setChosen(withCore(deck, fit).map((f) => f.recipe.key));
+  };
   const agentLine = useAgentLine(agent.session);
   const agentMatter = useAgentMatter();
-  // Les gouttes de suggestion, comme chez toi : en toucher une ajoute le produit à la liste, sans l'agent.
+  // Les gouttes de suggestion, comme chez toi : en toucher une ajoute le produit à la liste, sans l'agent. Une
+  // recette nommée vient d'abord : la toucher la met au centre (D-105).
   const draft = agent.session.draft;
   const composing = agent.session.mode === "composing";
   const suggestions = useMemo(
     () =>
       composing
-        ? agentDrops(draft, items ?? [], catalog).map(({ product, listed }) => {
-            const label = product.short?.[locale] ?? product.name[locale];
-            return {
-              key: product.key,
-              label,
-              color: product.color,
-              listed,
-              accessibilityLabel: t(
-                listed ? "a11y.drop.listed" : "a11y.drop.add",
-                { label },
-              ),
-            };
-          })
+        ? [
+            ...matchRecipes(draft, recipes ?? []).map((recipe) => ({
+              key: `${RECIPE_DROP}${recipe.key}`,
+              label: recipe.short,
+              color: recipe.colors.aura,
+              listed: false,
+              accessibilityLabel: t("a11y.drop.showRecipe", {
+                label: recipe.title,
+              }),
+            })),
+            ...agentDrops(draft, items ?? [], catalog).map(
+              ({ product, listed }) => {
+                const label = product.short?.[locale] ?? product.name[locale];
+                return {
+                  key: product.key,
+                  label,
+                  color: product.color,
+                  listed,
+                  accessibilityLabel: t(
+                    listed ? "a11y.drop.listed" : "a11y.drop.add",
+                    { label },
+                  ),
+                };
+              },
+            ),
+          ].slice(0, MAX_SUGGESTIONS)
         : [],
-    [composing, draft, items, catalog, locale, t],
+    [composing, draft, items, catalog, recipes, locale, t],
   );
 
   // De retour sur le plat : le portail se referme, les gestes reprennent.
@@ -565,6 +600,10 @@ export function DishScreen({ hour }: { hour?: number }) {
         onDraft={agent.setDraft}
         onSubmit={(text) => void agent.submit(text)}
         onPickSuggestion={(key) => {
+          if (key.startsWith(RECIPE_DROP)) {
+            showNamed(key.slice(RECIPE_DROP.length));
+            return;
+          }
           const product = catalog.find((p) => p.key === key);
           if (product) agent.pick(product);
         }}

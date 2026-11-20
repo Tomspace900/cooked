@@ -400,6 +400,8 @@ export function useAgent(screen: AgentScreen) {
       );
       const question = result.actions.find((a) => a.type === "ask");
       const answer = result.actions.find((a) => a.type === "answer");
+      // « Montre-moi la quiche » : le plat vient au centre, depuis n'importe quel écran (D-105).
+      const shown = result.actions.find((a) => a.type === "showRecipe");
       const changed = result.items.length > 0 || result.effects.length > 0;
       update((s) => {
         const undoDrop =
@@ -437,9 +439,12 @@ export function useAgent(screen: AgentScreen) {
           ...s,
           mode: "idle",
           sentence: null,
-          band: line,
+          // Le bandeau se tait quand il n'a rien à dire (D-073) : un plat montré se voit.
+          band: line.text ? line : null,
           undo: undoDrop,
           thread: close(answered(s.thread, line.text, null), now),
+          showRecipe:
+            shown?.type === "showRecipe" ? shown.recipe : s.showRecipe,
         };
       });
     },

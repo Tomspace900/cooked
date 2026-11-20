@@ -148,6 +148,7 @@ export const en: Record<MessageKey, string> = {
   "a11y.drop.listed": "{label} is already on your list",
   "a11y.drop.addHome": "Add {label} at home",
   "a11y.drop.fromList": "{label}, on your list: put it away at home",
+  "a11y.drop.showRecipe": "Bring {label} to the center",
   "a11y.toStore": "Go to the store",
   "a11y.toFridge": "Go home",
   "a11y.back": "Back to the dish",

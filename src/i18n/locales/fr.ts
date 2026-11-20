@@ -151,6 +151,7 @@ export const fr = {
   "a11y.drop.listed": "{label} est déjà sur ta liste",
   "a11y.drop.addHome": "Ajouter {label} chez toi",
   "a11y.drop.fromList": "{label}, sur ta liste : le ranger chez toi",
+  "a11y.drop.showRecipe": "Mettre {label} au centre",
   "a11y.toStore": "Aller au magasin",
   "a11y.toFridge": "Aller chez toi",
   "a11y.back": "Revenir au plat",

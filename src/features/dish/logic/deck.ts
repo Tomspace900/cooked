@@ -154,15 +154,14 @@ export function arrangeDeck(
 
 /**
  * Maintenir le noyau (D-105) : la variante suivante du plat de départ (`origin`), la mieux faisable d'abord (l'ordre
- * de `ranked`), puis le plat de départ, et ainsi de suite. Le cycle reste dans la famille du plat de départ, sans
- * les plats poussés hors le noyau (le deck ne les montrerait pas) ; il repart du noyau quand celui-ci n'en fait plus partie.
- * `null` : aucune variante, le plat frémit et le bandeau le dit.
+ * de `ranked`), puis le plat de départ, et ainsi de suite. Le cycle reste dans la famille du plat de départ, plats
+ * poussés compris : maintenir est une demande explicite, l'écran les ramène (`withoutPushed`). Il repart du noyau
+ * quand celui-ci n'en fait plus partie. `null` : aucune variante, le plat frémit et le bandeau le dit.
  */
 export function nextVariant(
   ranked: readonly DishFit[],
   core: DishFit,
   origin: string | null,
-  pushed: readonly string[],
 ): { fit: DishFit; origin: string } | null {
   const recipes = ranked.map((fit) => fit.recipe);
   const family = (key: string): string[] => {
@@ -171,9 +170,8 @@ export function nextVariant(
     return [
       key,
       ...recipes.filter((r) => variants.includes(r.key)).map((r) => r.key),
-    ].filter((k) => k === core.recipe.key || !pushed.includes(k));
+    ];
   };
-
   const from =
     origin !== null && family(origin).includes(core.recipe.key)
       ? origin
@@ -245,6 +243,15 @@ export function withPushed(
 ): PushedDishes {
   const keys = pushedNow(stored, stamp);
   return { stamp, keys: keys.includes(key) ? keys : [...keys, key] };
+}
+
+/** Un plat amené au centre par une demande explicite (maintenir, le nommer) n'est plus poussé (D-105). */
+export function withoutPushed(
+  stored: PushedDishes | null,
+  stamp: string,
+  key: string,
+): PushedDishes {
+  return { stamp, keys: pushedNow(stored, stamp).filter((k) => k !== key) };
 }
 
 /** Une goutte du frigo accrochée au plat (handoff/docs/05). */
