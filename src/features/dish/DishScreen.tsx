@@ -4,14 +4,13 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
-  type Item,
   type NewItem,
   newClientId,
   useItems,
   useItemWriter,
 } from "@/data/items";
 import { useProducts } from "@/data/products";
-import { usePushedDishes, useRecipes } from "@/data/recipes";
+import { type Recipe, usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import { DESTINATIONS, FRAME, MOTION, THEMES } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
@@ -424,41 +423,37 @@ export function DishScreen({ hour }: { hour?: number }) {
   const agentLine = useAgentLine(agent.session);
   const agentMatter = useAgentMatter();
   // Les gouttes de suggestion, comme chez toi : en toucher une ajoute le produit à la liste, sans l'agent. Une
-  // recette nommée vient d'abord : la toucher la met au centre (D-105).
+  // recette nommée vient d'abord, une recette qui contient seulement le mot après les produits ; la toucher la met
+  // au centre (D-106).
   const draft = agent.session.draft;
   const composing = agent.session.mode === "composing";
-  const suggestions = useMemo(
-    () =>
-      composing
-        ? [
-            ...matchRecipes(draft, recipes ?? []).map((recipe) => ({
-              key: `${RECIPE_DROP}${recipe.key}`,
-              label: recipe.short,
-              color: recipe.colors.aura,
-              listed: false,
-              accessibilityLabel: t("a11y.drop.showRecipe", {
-                label: recipe.title,
-              }),
-            })),
-            ...agentDrops(draft, items ?? [], catalog).map(
-              ({ product, listed }) => {
-                const label = product.short?.[locale] ?? product.name[locale];
-                return {
-                  key: product.key,
-                  label,
-                  color: product.color,
-                  listed,
-                  accessibilityLabel: t(
-                    listed ? "a11y.drop.listed" : "a11y.drop.add",
-                    { label },
-                  ),
-                };
-              },
-            ),
-          ].slice(0, MAX_SUGGESTIONS)
-        : [],
-    [composing, draft, items, catalog, recipes, locale, t],
-  );
+  const suggestions = useMemo(() => {
+    if (!composing) return [];
+    const { named, mentioned } = matchRecipes(draft, recipes ?? []);
+    const recipeDrop = (recipe: Recipe) => ({
+      key: `${RECIPE_DROP}${recipe.key}`,
+      label: recipe.short,
+      color: recipe.colors.aura,
+      listed: false,
+      accessibilityLabel: t("a11y.drop.showRecipe", { label: recipe.title }),
+    });
+    return [
+      ...named.map(recipeDrop),
+      ...agentDrops(draft, items ?? [], catalog).map(({ product, listed }) => {
+        const label = product.short?.[locale] ?? product.name[locale];
+        return {
+          key: product.key,
+          label,
+          color: product.color,
+          listed,
+          accessibilityLabel: t(listed ? "a11y.drop.listed" : "a11y.drop.add", {
+            label,
+          }),
+        };
+      }),
+      ...mentioned.map(recipeDrop),
+    ].slice(0, MAX_SUGGESTIONS);
+  }, [composing, draft, items, catalog, recipes, locale, t]);
 
   // De retour sur le plat : le portail se referme, les gestes reprennent.
   // En quittant le plat, l'heure revient tout de suite à maintenant (D-058).
