@@ -333,11 +333,15 @@ export function stepStage(
     }
     // Plus de noyau pour l'avaler (plat poussé) : elle rentre chez elle.
     if (blob.entry === "swallow" && !core) blob.entry = "none";
-    // La cible : le centre du noyau qui l'avale ou l'aspire, le doigt qui la tient, sinon sa place.
+    // La cible : le centre du noyau qui l'avale ou l'aspire, le doigt qui la tient, sinon sa place. Une goutte
+    // d'ingrédient est accrochée au noyau (D-049) : sa place suit le noyau qu'on tire, elle ne le traverse pas.
     const swallow = blob.entry === "swallow";
     const sucked = swallow || fingerInCore(blob, core);
-    const tx = sucked && core ? core.cx : blob.dragged ? blob.fx : blob.x;
-    const ty = sucked && core ? core.cy : blob.dragged ? blob.fy : blob.y;
+    const hung = blob.role === "drop" && core;
+    const px = hung ? blob.x + core.cx - core.x : blob.x;
+    const py = hung ? blob.y + core.cy - core.y : blob.y;
+    const tx = sucked && core ? core.cx : blob.dragged ? blob.fx : px;
+    const ty = sucked && core ? core.cy : blob.dragged ? blob.fy : py;
     const tr = swallow ? 0 : sucked ? blob.r * DISH.suckScale : blob.r;
     const spring = blob.dragged ? DISH.grab : DISH.spring;
     [blob.cx, blob.vx] = springAxis(

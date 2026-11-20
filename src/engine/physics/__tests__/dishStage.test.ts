@@ -134,14 +134,24 @@ describe("dish stage", () => {
     expect(stage.events.map((e) => e.kind)).toEqual(["lift"]);
   });
 
-  it("keeps the ingredient drops hanging on the core, even when the core is pulled", () => {
+  it("keeps the ingredient drops hanging on the core: they follow it when it is pulled, then come back", () => {
     const stage = settled();
+    const core = stage.blobs.find((b) => b.key === "a")!;
     const drop = stage.blobs.find((b) => b.key === "drop:eggs")!;
     expect(Math.round(drop.cx)).toBe(DROP.x);
     expect(Math.round(drop.cy)).toBe(DROP.y);
     beginTouch(stage, DISH.core.x, DISH.core.y, 0, 24);
-    moveTouch(stage, DISH.core.x, DISH.core.y + 60);
-    run(stage, 300);
+    moveTouch(stage, DISH.core.x + 60, DISH.core.y + 60);
+    run(stage, 1500);
+    // La goutte garde sa place par rapport au noyau tiré, à un pixel près.
+    expect(Math.abs(drop.cx - core.cx - (DROP.x - DISH.core.x))).toBeLessThan(
+      1,
+    );
+    expect(Math.abs(drop.cy - core.cy - (DROP.y - DISH.core.y))).toBeLessThan(
+      1,
+    );
+    endTouch(stage, DISH.core.x + 60, DISH.core.y + 60, 1500);
+    run(stage, 3000, 1500);
     expect(Math.round(drop.cx)).toBe(DROP.x);
     expect(Math.round(drop.cy)).toBe(DROP.y);
   });

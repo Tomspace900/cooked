@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import type { Recipe } from "@/data/recipes";
 import {
+  DESTINATIONS,
   DISH,
   FRESHNESS,
   MATTER,
@@ -179,7 +180,8 @@ export function dishScene(input: {
       noteInk: orange
         ? th.urgent
         : drop.kind === "missing" && drop.listed
-          ? DISH.listedInk
+          ? // Déjà sur ta liste : la couleur de chez toi, où vit la liste (D-092).
+            DESTINATIONS.fridge[theme].color
           : th.sub,
     });
   });
