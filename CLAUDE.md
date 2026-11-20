@@ -76,7 +76,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 ## Méthode
 
 - Commence par l'interview de cadrage (docs/00). Puis avance phase par phase (docs/08), chacune ouverte par sa mini-interview. La **Phase 0 est un prototype de risque**, avec matière Skia, physique, gestes et mesure de chauffe : elle se valide avec Thomas sur son Pixel avant la suite.
-- Chaque phase se termine par ses critères d'acceptation vérifiés et un build de développement installé sur le Pixel (EAS).
+- Chaque phase se termine par ses critères d'acceptation vérifiés et une release locale de Cooked dev installée sur le Pixel (D-120). **`prod` n'est pas tenu à jour** : aucune session n'y déploie ni n'y importe, jusqu'à une session « populate » décidée par Thomas.
 - Tests (D-013) :
   - Jest (jest-expo) pour la logique pure : recalage des minuteurs, lumière horaire, correspondance des courses, intégrateur physique déterministe, file hors ligne ;
   - Maestro **reporté** : les parcours gestuels et le mode avion sont vérifiés à la main sur le Pixel, avec une checklist par phase ;

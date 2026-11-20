@@ -1099,3 +1099,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : réalisation du 2026-11-18 au 2026-11-20 (`docs/bilans/phase-3-realisation.md`), étapes 0 à 7, avec la chauffe, le plat, les variantes et les données (D-098 à D-107).
 - Constat : la checklist de fin de phase est vérifiée par Thomas sur le Pixel, sauf l'animation de réflexion après l'arrière-plan (dette, non bloquante) et le build `preview`. Sur `dev`, 122 appels ont coûté 1,60 € : phrase p50 3,0 s, recette p50 8,8 s ; à 15 phrases par jour, 5,5 à 6,5 € par mois, sous le plafond (D-079), parce que le contexte pèse ~6 900 jetons et que le cache implicite n'est presque jamais touché. L'agent n'ajoute pas de chauffe mesurable.
 - Clôture : Thomas pose `GEMINI_API_KEY` et `AGENT_MODEL=gemini-4-hydrogen` sur `prod` ; le build EAS `preview` du 1er décembre ou après déploie `prod` (D-060, D-090). La phase est close à ce build.
+
+## D-120 — On oublie `prod` pour l'instant ; les phases se livrent en release locale sur `dev` (modifie D-060, D-090, D-119) (2026-11-20)
+
+- Contexte : les builds EAS gratuits sont rares, et les schémas vont encore bouger (remise à plat des données à cadrer).
+- Décision (Thomas) : « pour l'instant prod on laisse tomber […] on va faire que des build release preview depuis l'ordi push sur le tel pour dev, et prod rarement de temps à autre. Pour l'instant on ne la tient pas à jour […] on fera une session de populate le moment venu, mais pour l'instant oublie prod ! »
+- Conséquences :
+  - **une phase se ferme sur Cooked dev**, release locale construite sur le Mac et installée sur le Pixel ; plus de build EAS en fin de phase. La Phase 3 est donc close (D-119 la fermait au build `preview`) ;
+  - **`prod` n'est plus tenu à jour** : ni déploiement, ni import, ni vérification de ses données ou de ses variables ; ce qu'il contient (84 produits et 7 recettes du 2026-11-16, ancien schéma) ne compte plus ;
+  - **une session « populate »** remettra `prod` d'aplomb le moment venu, avec un build EAS `preview` (D-060 reste la façon de le déployer) ; d'ici là, aucune session ne touche à `prod`.
