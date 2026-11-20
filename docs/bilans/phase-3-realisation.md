@@ -136,10 +136,11 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 | 2026-11-18 ~23:50 | Mains libres après 2 s tenues (D-095 : 1 s).                                                                                                                                                                                                                                    | « on pourrait passer le 1 seconde à 2 secondes pour le main libre »                                                                                             |
 | 2026-11-18 16:30  | Vibrations de l'agent et de la dictée franches (impacts du vibreur), surtout le passage en mains libres.                                                                                                                                                                        | vibrations « trop discrètes », surtout en mains libres                                                                                                          |
 | 2026-11-18        | **Phase à prévoir tout à la fin** : sons de l'app et voix de l'agent (synthèse vocale) ; intégration à ce qu'offre Android (Gemini sur l'appareil, Assistant, Android System Intelligence), par exemple envoyer la transcription plutôt que l'audio pour économiser des jetons. | « une étape à la toute fin, une fois que le produit est quasi terminé »                                                                                         |
+| 2026-11-20        | La chauffe de Chez toi (+10 °C en 10 min de gestes continus, état thermique 0) ne bloque pas la clôture ; dette, à creuser si elle se ressent à l'usage.                                                                                                                        | « C'est vraiment un probleme ? j'en ai pas l'impression… Ok, note-la en dette non bloquante »                                                                   |
 
 ## Dette
 
-1. **Chauffe de Chez toi** : +9,4 à +9,7 °C en 10 min contre +5,0 pour la référence (D-040), état thermique 1 atteint sans l'agent. À chercher dans le dessin du champ de Chez toi (nombre de bulles, gluant, couche React Native redessinée), avec un profil sur le Pixel, avant d'ajouter de la matière en Phase 4.
+1. **Chauffe de Chez toi (non bloquante, Thomas, 2026-11-20)** : environ +10 °C en 10 min de gestes continus contre +5,0 pour la référence (D-040), sans l'agent ; D-098 ne gagne qu'un demi-degré. L'état thermique reste à 0 depuis D-098 et la matière tient 120 img/s. Thomas ne le ressent pas à l'usage : « C'est vraiment un probleme ? j'en ai pas l'impression ». À creuser si le téléphone chauffe en main, saccade ou passe à l'état thermique 1 en usage normal, ou si la batterie fond l'app ouverte au repos ; alors avec une trace du Pixel (GPU, physique ou bandeau React Native), de préférence avant d'ajouter de la matière en Phase 4. Le plat après D-102 n'est pas mesuré.
 2. **Coût** : ~6 900 jetons de contexte par appel, cache implicite presque jamais touché. Piste : ordonner la consigne fixe puis le contexte stable avant la phrase, ou le cache explicite de Gemini ; à mesurer avant de changer.
 3. **Animation de réflexion peu visible en thème clair** (Thomas : « on verra plus tard »).
 4. **Double appel d'une même demande** : la cause côté app n'a pas été trouvée ; le `requestId` empêche seulement la double écriture.
@@ -151,7 +152,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 ## Ce qui reste pour clore la phase (le 1er décembre ou après)
 
-1. Décider avec Thomas si la chauffe de Chez toi (dette 1) bloque la clôture ou part en tâche à part.
+1. ~~Décider si la chauffe de Chez toi bloque la clôture~~ : non bloquante (dette 1, Thomas, 2026-11-20).
 2. Les cases ⬜ de la checklist, par Thomas sur le Pixel.
 3. Thomas pose `GEMINI_API_KEY` sur `prod` (et `AGENT_MODEL=gemini-4-hydrogen`).
 4. Le build EAS `preview` déploie `prod` (schéma de l'agent, `agentCalls`, `agentActions`), puis installe Cooked. La phase est close à ce build.
