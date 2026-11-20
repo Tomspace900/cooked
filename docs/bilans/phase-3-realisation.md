@@ -86,14 +86,14 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 **Hors ligne et coût**
 - ✅ Marque hors ligne sur les trois écrans, phrase refusée en rouge et gardée (Pixel, étape 3).
-- ⬜ Coupe-circuit : `AGENT_BUDGET_EUR` abaissé sur `dev`, puis retiré.
+- ✅ Coupe-circuit : `AGENT_BUDGET_EUR` abaissé à 0,01 € sur `dev`, l'agent dit que le budget du mois est atteint, puis la variable est retirée (Thomas, Pixel, 2026-11-20).
 - ✅ `agentCalls` montre coût et latence de chaque appel (tableau ci-dessus).
 
 **Accessibilité (D-059)**
 - ✅ Jest : chaque geste de l'agent (écrire, parler) et de ses gouttes (réponse, confirmation, retour) a son action nommée, en fr et en.
 
 **Sobriété et non-régression**
-- ✅ Chauffe sur 10 min mesurée : pas de régression due à l'agent, mais Chez toi au-dessus de la référence (dette 1) ; 120 Hz tenus. ❌ Animation de réflexion après l'arrière-plan : pendant « J'écris le tiramisu au spéculoos », quitter l'app puis revenir laisse le bandeau mais plus l'animation de l'agent (Thomas, Pixel, 2026-11-20 ; dette 10). ⬜ Arrêtée en mouvement réduit.
+- ✅ Chauffe sur 10 min mesurée : pas de régression due à l'agent, mais Chez toi au-dessus de la référence (dette 1) ; 120 Hz tenus. ❌ Animation de réflexion après l'arrière-plan : pendant « J'écris le tiramisu au spéculoos », quitter l'app puis revenir laisse le bandeau mais plus l'animation de l'agent (Thomas, Pixel, 2026-11-20 ; dette 10). ✅ Arrêtée en mouvement réduit (Thomas, Pixel, 2026-11-20 : « les mouvements réduits, on s'en fout un peu. Mais c'est validé »).
 - ✅ Gestes du plat, de chez toi et du magasin utilisés tout au long des essais, sans régression signalée par Thomas.
 - ⬜ Après le 1er décembre : le build `preview` déploie `prod`, Cooked a l'agent.
 
@@ -155,7 +155,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 ## Ce qui reste pour clore la phase (le 1er décembre ou après)
 
 1. ~~Décider si la chauffe de Chez toi bloque la clôture~~ : non bloquante (dette 1, Thomas, 2026-11-20).
-2. Les cases ⬜ de la checklist, par Thomas sur le Pixel.
+2. ~~Les cases ⬜ de la checklist~~ : toutes vérifiées par Thomas sur le Pixel le 2026-11-20, sauf l'animation après l'arrière-plan (dette 10, non bloquante) et le build `preview`.
 3. Thomas pose `GEMINI_API_KEY` sur `prod` (et `AGENT_MODEL=gemini-4-hydrogen`).
 4. Le build EAS `preview` déploie `prod` (schéma de l'agent, `agentCalls`, `agentActions`), puis installe Cooked. La phase est close à ce build.
 
