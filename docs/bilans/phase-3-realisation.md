@@ -82,7 +82,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 **Voix**
 - ✅ Maintenir : mots partiels, relâcher envoie ; mains libres, arrêt au silence ; glisser dehors annule (adb et Thomas, étape 6).
-- ⬜ En mains libres, toucher dehors annule ; mode avion : maintenir dit qu'il faut du réseau ; la même phrase avec l'app en anglais.
+- ✅ En mains libres, toucher dehors annule ; mode avion : maintenir dit qu'il faut du réseau ; la même phrase avec l'app en anglais (Thomas, Pixel, 2026-11-20 ; la marque hors ligne arrive avec un peu de retard après le mode avion, « on s'en fout, c'est parfait »).
 
 **Hors ligne et coût**
 - ✅ Marque hors ligne sur les trois écrans, phrase refusée en rouge et gardée (Pixel, étape 3).
@@ -93,7 +93,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 - ✅ Jest : chaque geste de l'agent (écrire, parler) et de ses gouttes (réponse, confirmation, retour) a son action nommée, en fr et en.
 
 **Sobriété et non-régression**
-- ✅ Chauffe sur 10 min mesurée : pas de régression due à l'agent, mais Chez toi au-dessus de la référence (dette 1) ; 120 Hz tenus. ⬜ Animation de réflexion en pause en arrière-plan, arrêtée en mouvement réduit.
+- ✅ Chauffe sur 10 min mesurée : pas de régression due à l'agent, mais Chez toi au-dessus de la référence (dette 1) ; 120 Hz tenus. ❌ Animation de réflexion après l'arrière-plan : pendant « J'écris le tiramisu au spéculoos », quitter l'app puis revenir laisse le bandeau mais plus l'animation de l'agent (Thomas, Pixel, 2026-11-20 ; dette 10). ⬜ Arrêtée en mouvement réduit.
 - ✅ Gestes du plat, de chez toi et du magasin utilisés tout au long des essais, sans régression signalée par Thomas.
 - ⬜ Après le 1er décembre : le build `preview` déploie `prod`, Cooked a l'agent.
 
@@ -149,6 +149,8 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 7. **Voix** : seuil de voix réglé sur une voix à un mètre (RMS 300, silence d'une pièce sous 50) ; une voix très basse ou lointaine pourrait ne pas partir. Une conversation dans la pièce pendant un maintien part avec la phrase (le modèle l'a ignorée dans l'essai).
 8. **Retaper un produit déjà chez toi** crée une deuxième bulle (D-071) : toujours non tranché.
 9. **Ingrédients manquants (D-049)** : un plat entre dans la sélection s'il lui manque au plus 2 ingrédients, quels qu'ils soient. Thomas, le 2026-11-20 : « tout les ingredients ne se valent pas, genre s'il manque le poulet c'est pas pareil que s'il manque le miel (qui peut etre remplacé par du sucre) ». À reprendre plus tard : peser les ingrédients (essentiel, remplaçable) plutôt que les compter.
+10. **Animation de réflexion après l'arrière-plan** : quitter l'app pendant que l'agent écrit une recette, puis revenir, laisse « J'écris… » au bandeau mais l'agent ne tournoie plus. Cause non trouvée à la lecture (les boucles du champ et du plat reprennent au retour au premier plan) : à reproduire sur le Pixel. Thomas : « pas dramatique… si ça peut se faire facilement, autant le faire ».
+11. **Variante écrite par l'agent** : « écris un tiramisu au spéculoos, en alternative au tiramisu » crée une recette à part ; l'agent ne sait pas poser `variantKey` (convex/agent/recipe.ts : « la variante n'existe pas »). Thomas, le 2026-11-20 : « c'est clairement une alternative au tiramisu… limite il n'y aurait pas besoin de le préciser ». Fonctionnalité qui manque : à décider (une seule variante par plat, D-051 ; l'agent la détecte seul ou sur demande).
 
 ## Ce qui reste pour clore la phase (le 1er décembre ou après)
 
