@@ -242,7 +242,7 @@ describe("buildDemoItems (D-034)", () => {
     ]);
   });
 
-  it("keeps a product missing from the catalog as text, and dates only what is in the fridge", () => {
+  it("links every product to the catalog, and dates only what is in the fridge", () => {
     const demo = buildDemoItems("fr", NOW, () => "x");
     const oil = demo[DEMO_ITEMS.findIndex((b) => b.key === "oil")]!;
     expect([
@@ -250,7 +250,7 @@ describe("buildDemoItems (D-034)", () => {
       oil.text,
       demo.filter((i) => i.state !== "have" && i.expiresAt !== undefined)
         .length,
-    ]).toEqual([undefined, "Huile d’olive", 0]);
+    ]).toEqual(["oil", undefined, 0]);
   });
 });
 

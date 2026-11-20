@@ -8,7 +8,7 @@ import {
 } from "@/i18n/translate";
 import { DAY_MS } from "./fieldItems";
 
-/** Produit du catalogue de chaque bulle de la démo ; `null` : absent du catalogue, gardé en texte (l'huile). */
+/** Produit du catalogue de chaque bulle de la démo ; `null` : absent du catalogue, gardé en texte. */
 const CATALOG_KEY: Record<string, string | null> = {
   cream: "thickCream",
   mozzarella: "mozzarella",
@@ -29,7 +29,7 @@ const CATALOG_KEY: Record<string, string | null> = {
   noodles: "noodles",
   soy: "soy",
   pasta: "pasta",
-  oil: null,
+  oil: "oil",
   mushrooms: "mushrooms",
   leeks: "leeks",
   onions: "onions",
