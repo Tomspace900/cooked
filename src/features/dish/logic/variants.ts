@@ -8,14 +8,11 @@ import type { Doc } from "../../../../convex/_generated/dataModel";
  * relatif (le bundler de Convex ne connaît pas l'alias `@/`).
  */
 
-export type Linked = Pick<Doc<"recipes">, "key" | "variantKeys" | "variantKey">;
+export type Linked = Pick<Doc<"recipes">, "key" | "variantKeys">;
 
-/** Les clés écrites sur la recette elle-même : la liste, plus l'ancien champ unique (D-052). */
+/** Les clés écrites sur la recette elle-même. */
 export function ownVariantKeys(recipe: Linked): string[] {
-  const keys = recipe.variantKeys ?? [];
-  return recipe.variantKey && !keys.includes(recipe.variantKey)
-    ? [...keys, recipe.variantKey]
-    : [...keys];
+  return recipe.variantKeys ?? [];
 }
 
 /**
@@ -34,25 +31,19 @@ export function variantKeysOf(
   );
 }
 
-/** Ce qui s'écrit sur une recette pour la lier à une autre : la liste à jour, l'ancien champ effacé. */
+/** Ce qui s'écrit sur une recette pour la lier à une autre. */
 export function linkedFields(
   recipe: Linked,
   other: string,
-): { variantKeys: string[]; variantKey: undefined } {
+): { variantKeys: string[] } {
   const keys = ownVariantKeys(recipe);
-  return {
-    variantKeys: keys.includes(other) ? keys : [...keys, other],
-    variantKey: undefined,
-  };
+  return { variantKeys: keys.includes(other) ? keys : [...keys, other] };
 }
 
 /** Ce qui s'écrit sur une recette pour la détacher d'une autre (à faire des deux côtés). */
 export function unlinkedFields(
   recipe: Linked,
   other: string,
-): { variantKeys: string[]; variantKey: undefined } {
-  return {
-    variantKeys: ownVariantKeys(recipe).filter((key) => key !== other),
-    variantKey: undefined,
-  };
+): { variantKeys: string[] } {
+  return { variantKeys: ownVariantKeys(recipe).filter((key) => key !== other) };
 }

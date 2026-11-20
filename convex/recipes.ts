@@ -1,6 +1,5 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, v } from "convex/values";
-import { linkedFields } from "../src/features/dish/logic/variants";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { demoAllowed, MAX_ROWS } from "./demo";
 import { requireUser } from "./items";
@@ -92,28 +91,5 @@ export const importRecipes = internalMutation({
       replaced: recipes.filter((recipe) => byKey.has(recipe.key)).length,
       removed: removed.length,
     };
-  },
-});
-
-/**
- * Passe l'ancien champ `variantKey` (une variante) à la liste `variantKeys` (D-105), pour toutes les recettes.
- * Rejouable sans risque. À lancer sur `dev`, puis sur `prod` après le build `preview` qui y amène le schéma ;
- * ensuite `variantKey` peut quitter le schéma.
- */
-export const migrateVariants = internalMutation({
-  args: {},
-  handler: async (ctx) => {
-    const recipes = await ctx.db.query("recipes").take(MAX_ROWS * 4);
-    const old = recipes.filter((recipe) => recipe.variantKey !== undefined);
-    await Promise.all(
-      old.map((recipe) =>
-        ctx.db.patch(
-          "recipes",
-          recipe._id,
-          linkedFields(recipe, recipe.variantKey as string),
-        ),
-      ),
-    );
-    return { migrated: old.length };
   },
 });

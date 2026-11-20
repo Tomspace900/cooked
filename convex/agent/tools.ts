@@ -667,9 +667,6 @@ export const saveRecipe = internalMutation({
         ...(existing.variantKeys === undefined
           ? {}
           : { variantKeys: existing.variantKeys }),
-        ...(existing.variantKey === undefined
-          ? {}
-          : { variantKey: existing.variantKey }),
         updatedAt: now,
       });
     } else {

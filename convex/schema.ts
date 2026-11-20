@@ -148,11 +148,6 @@ export const recipeFields = {
    * d'un seul côté (`variantKeysOf`) ; une clé qui n'existe plus est ignorée.
    */
   variantKeys: v.optional(v.array(v.string())),
-  /**
-   * Ancien champ, une seule variante (D-052) : lu encore, plus jamais écrit. Exception d'architecture : il reste au
-   * schéma tant que `prod` n'a pas passé `recipes:migrateVariants` (D-105), sinon son déploiement échouerait.
-   */
-  variantKey: v.optional(v.string()),
   colors: v.object({
     aura: v.string(),
     aura2: v.string(),

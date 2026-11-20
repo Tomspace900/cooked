@@ -29,7 +29,6 @@ export function recipe(
     ingredients: uses.map((catalogKey) => ({ catalogKey, main: true })),
     moments: [],
     moods: [],
-    variantKey: undefined,
     updatedAt: 0,
     ...extra,
   };

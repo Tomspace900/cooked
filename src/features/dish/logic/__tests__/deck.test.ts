@@ -190,10 +190,10 @@ describe("nextVariant", () => {
   const at = (ranked: ReturnType<typeof rank>, key: string) =>
     ranked.find((f) => f.recipe.key === key)!;
 
-  it("finds the variant from the old single field, or none", () => {
+  it("finds the variant, or none", () => {
     const ranked = rank([
-      recipe("a", ["eggs"], { variantKey: "a2" }),
-      recipe("a2", ["eggs", "leeks"], { variantKey: "a" }),
+      recipe("a", ["eggs"], { variantKeys: ["a2"] }),
+      recipe("a2", ["eggs", "leeks"]),
       recipe("b", ["eggs"]),
     ]);
     expect(nextVariant(ranked, at(ranked, "a"), null)?.fit.recipe.key).toBe(
@@ -255,8 +255,8 @@ describe("nextVariant", () => {
 
   it("puts the variant in the core's place, without a duplicate", () => {
     const ranked = rank([
-      recipe("a", ["eggs"], { variantKey: "a2" }),
-      recipe("a2", ["eggs", "leeks"], { variantKey: "a" }),
+      recipe("a", ["eggs"], { variantKeys: ["a2"] }),
+      recipe("a2", ["eggs", "leeks"]),
       recipe("b", ["eggs"]),
     ]);
     const deck = dealDeck(ranked, []).deck;

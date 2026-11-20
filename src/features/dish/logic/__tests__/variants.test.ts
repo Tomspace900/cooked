@@ -6,11 +6,8 @@ import {
 } from "../variants";
 
 describe("variants", () => {
-  it("reads the list and the old single field", () => {
-    expect(
-      ownVariantKeys({ key: "a", variantKeys: ["b"], variantKey: "c" }),
-    ).toEqual(["b", "c"]);
-    expect(ownVariantKeys({ key: "a", variantKey: "b" })).toEqual(["b"]);
+  it("reads the recipe's own list", () => {
+    expect(ownVariantKeys({ key: "a", variantKeys: ["b"] })).toEqual(["b"]);
     expect(ownVariantKeys({ key: "a" })).toEqual([]);
   });
 
@@ -18,7 +15,7 @@ describe("variants", () => {
     const recipes = [
       { key: "tiramisu", variantKeys: ["gone", "tiramisu"] },
       { key: "speculoos", variantKeys: ["tiramisu"] },
-      { key: "matcha", variantKey: "tiramisu" },
+      { key: "matcha", variantKeys: ["tiramisu"] },
       { key: "quiche" },
     ];
     expect(variantKeysOf(recipes[0]!, recipes)).toEqual([
@@ -29,25 +26,18 @@ describe("variants", () => {
     expect(variantKeysOf(recipes[3]!, recipes)).toEqual([]);
   });
 
-  it("links once, and clears the old field", () => {
-    expect(linkedFields({ key: "a", variantKey: "b" }, "c")).toEqual({
+  it("links once", () => {
+    expect(linkedFields({ key: "a", variantKeys: ["b"] }, "c")).toEqual({
       variantKeys: ["b", "c"],
-      variantKey: undefined,
     });
     expect(linkedFields({ key: "a", variantKeys: ["c"] }, "c")).toEqual({
       variantKeys: ["c"],
-      variantKey: undefined,
     });
   });
 
-  it("unlinks from the list and from the old field", () => {
+  it("unlinks from the list", () => {
     expect(unlinkedFields({ key: "a", variantKeys: ["b", "c"] }, "b")).toEqual({
       variantKeys: ["c"],
-      variantKey: undefined,
-    });
-    expect(unlinkedFields({ key: "a", variantKey: "b" }, "b")).toEqual({
-      variantKeys: [],
-      variantKey: undefined,
     });
   });
 });
