@@ -30,8 +30,9 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - gauche-droite = pages ou étapes ;
    - maintenir = action secondaire, avec un anneau de progression ;
    - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
-   - l'agent en bas = écrire (toucher), parler (maintenir ; tenu 1 s, il passe en mains libres ; glisser hors de la bulle puis relâcher = annuler), recevoir une bulle (D-087) ;
-   - confirmer une suppression demandée à l'agent = toucher ou jeter la goutte de confirmation (le fil casse) ; garder = toucher en dehors ou toucher l'agent (D-081) ;
+   - l'agent en bas = parler (maintenir : l'écoute commence dès l'appui ; tenu 2 s, il passe en mains libres ; glisser hors de la bulle puis relâcher = annuler), écrire (toucher bref), recevoir une bulle ; la voix est le mode principal (D-087, D-115) ;
+   - agent ouvert = voile : le fond brunit et tout derrière est inactif, pareil sur les trois écrans (D-112) ; Entrée part toujours à l'agent, une goutte de suggestion ajoute en local (D-111) ;
+   - confirmer une suppression demandée à l'agent = toucher ou jeter la goutte de confirmation ; garder = toucher en dehors ou toucher l'agent, puis la suivante (D-081, D-109, D-110) ;
    - la goutte de retour, sur l'épaule droite de l'agent, annule sa dernière action pendant 10 s, depuis n'importe quel écran (D-082) ;
    - les points en haut à droite = aller ailleurs ;
    - chaque geste a un retour haptique franc (D-044).

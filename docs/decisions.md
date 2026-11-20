@@ -1025,3 +1025,77 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : la base de `dev` mélangeait les recettes de démo chargées en anglais et les recettes écrites en français par l'agent ; la recherche du plat (D-106) en souffrait (le tiramisu spéculoos avait le nom court « Tiramisu »).
 - Décision (Thomas) : « je suis un peu sur un franglais entre deux, c'est pas top. […] quand l'application arrivera en prod […] on part sur une base de 0 recette. Et du coup, l'application sera dans une langue et tout sera édité dans une seule langue. Il n'y aura pas de changement de langue. »
 - Conséquences : `dev` est en français (22 recettes, phrases « pourquoi » des produits). Chaque nom court nomme le plat sans ambiguïté (« Tiramisu spéculoos ») et un titre commence par ce qu'on taperait. L'interface reste fr et en (D-011). `demoRecipes` garde ses deux langues : une démo jouée sur un téléphone en anglais rechargerait les recettes en anglais, sans importance en dev.
+
+## D-108 — Erreurs en rouge, marque hors ligne à côté du surtitre : confirmé (précise D-092) (2026-11-18)
+
+- Décision (Thomas, « Oui, comme la 01 ») : les erreurs sont en rouge (`#FF6B6B` la nuit, `#C2362F` le jour) ; la marque hors ligne vit dans le bandeau, à côté du surtitre, sur les trois écrans.
+
+## D-109 — Plusieurs suppressions : toucher en dehors passe aussi à la suivante (précise D-081) (2026-11-18)
+
+- Décision (Thomas, « Dehors = suivante aussi ») : toucher en dehors garde la suppression en cours et passe à la suivante, comme toucher l'agent ; fermer l'agent garde toutes celles qui restent.
+
+## D-110 — Goutte de confirmation sans fil (modifie D-081) (2026-11-18)
+
+- Contexte : le fil de gluant qui reliait la goutte à l'agent n'était « pas forcément très cohérent avec le reste de l'application » (Thomas).
+- Décision (Thomas) : la goutte de confirmation flotte au-dessus de l'agent, dans son gluant, comme une bulle ; les gestes sont inchangés (toucher ou jeter = supprimer ; toucher en dehors ou l'agent = garder ; maintenir = dire ce qu'elle fera).
+
+## D-111 — Saisie : Entrée part toujours à l'agent, les gouttes de suggestion ajoutent en local (modifie D-084, D-086, D-093, D-097) (2026-11-18)
+
+- Contexte : Thomas, « au lieu d'envoyer lait, bah tu tapes lait. Si jamais j'envoie, ça part à l'agent, mais sinon, ça a les propositions et juste je clique et ça l'ajoute ».
+- Décision (Thomas) :
+  - **Entrée envoie toujours à l'agent**, même un mot seul ; **toucher une goutte de suggestion ajoute en local**, sans appel ;
+  - **pas de gouttes de suggestion à l'ouverture**, seulement quand un mot tapé correspond à un produit ;
+  - **un mot inconnu tapé en ligne part à l'agent** comme une phrase (« comme si j'avais dit ajoute le chorizo ») : plus de variante B, ni de complétion à la synchronisation (`completeProduct` n'est pas construit) ;
+  - **hors ligne, Entrée ne fait rien partir**, même un mot seul (« cassoulet » ne doit pas devenir une bulle) ; seules les gouttes de suggestion ajoutent ;
+  - **sur le plat, un produit connu tapé seul va sur la liste** (D-084 disait « là où tu es »).
+
+## D-112 — Le voile : agent ouvert, tout derrière brunit et se fige (2026-11-18)
+
+- Décision (Thomas) : dès que l'agent est ouvert (saisie, réflexion, question, confirmation), le fond se brunit et la matière derrière est inactive, portail compris, pareil sur les trois écrans ; seuls la phrase et l'agent restent, la phrase en réflexion posée sur un halo. Ses mots : « brunir le fond et laisser que mon texte et l'agent avec l'animation de réflexion » ; « j'aime pas le fait qu'il y ait des comportements différents pour une même action ».
+- Conséquence : code `veil`.
+
+## D-113 — Le fil vit 10 s, et la dernière réponse revient à la réouverture (modifie D-080) (2026-11-18)
+
+- Décision (Thomas, « 10s je pense que c'est suffisant ») : le fil vit 10 s après la réponse, y compris après une instruction exécutée (D-080 : 5 s, et le fil se fermait sur une instruction). À la réouverture dans ce délai, la dernière réponse de l'agent revient au bandeau.
+- Conséquence : la transcription d'une phrase dite entre dans le fil pour que la suite soit comprise ; le modèle reçoit toujours l'audio, jamais la transcription seule (D-087).
+
+## D-114 — Recettes : l'agent interroge avant une recette large (précise D-085, D-096) (2026-11-18)
+
+- Décision (Thomas, « je préfère un système d'interview ») : pour une demande large (« une tarte aux fraises »), l'agent pose ses questions avant d'écrire (pâte maison ou du commerce…), puis écrit une recette complète.
+- Conséquences (réalisation) :
+  - champ `notADish` pour refuser ce qui n'est pas un plat ;
+  - la longue attente se dit « puis 4 h d'attente » (le `timerTag` est dans la langue de la recette) ;
+  - l'équipement dit se limite au four, au cuiseur à riz et au batteur : une cocotte ne se distingue pas d'une casserole dans `visual` ;
+  - chaque demande porte un `requestId` (index `agentActions.by_requestId`) : une correction de recette s'était faite deux fois, la seconde défaisant la première.
+
+## D-115 — La voix d'abord : écoute dès l'appui, mains libres à 2 s, vibrations franches (modifie D-087, D-095) (2026-11-18)
+
+- Contexte : « les 380 ms d'attente se ressentent énormément… il faudrait que ce soit instantané » ; la voix sert « pour 99,9 % des tâches », le texte est secondaire (Thomas).
+- Décision (Thomas) :
+  - **l'écoute commence dès l'appui** ; un toucher bref où rien n'est dit ouvre l'écriture ;
+  - **mains libres après 2 s tenues** (D-095 : 1 s) ;
+  - **vibrations de l'agent et de la dictée franches** (impacts du vibreur), surtout le passage en mains libres.
+- Conséquences (réalisation) :
+  - « rien d'entendu, rien ne part » se décide sur le fichier audio (niveau RMS par morceaux de 100 ms), pas sur la reconnaissance du téléphone, qui arrive 1 à 3 s en retard ;
+  - la reconnaissance sur l'appareil (Android System Intelligence) a été essayée puis retirée ; elle passe par le service de Google habituel ;
+  - le bord de l'agent ondule avec la voix (maquette 03) ; la lumière qui suit le doigt n'est pas faite.
+
+## D-116 — Gemini 4 Hydrogen seul, par l'API Interactions (précise D-077) (2026-11-18)
+
+- Décision (Thomas, « on peut oublier Flash 3.8 et repartir sur uniquement Hydrogen ») : l'essai de Gemini 3.8 Flash pendant les erreurs 503 est abandonné ; elles venaient de la facturation, pas encore activée sur le projet de la clé.
+- Conséquences : l'appel passe par l'API Interactions (`/v1beta/interactions`, `Api-Revision: 2026-05-20`), que la documentation de Google met en avant, plutôt que `generateContent` ; l'audio compte 32 jetons par seconde (le comparatif disait 25).
+
+## D-117 — Une phase tout à la fin : sons, voix de l'agent, intégration à Android (2026-11-18)
+
+- Décision (Thomas, « une étape à la toute fin, une fois que le produit est quasi terminé ») : une dernière phase ajoutera les sons de l'app et la voix de l'agent (synthèse vocale), et l'intégration à ce qu'offre Android (Gemini sur l'appareil, Assistant, Android System Intelligence), par exemple envoyer la transcription plutôt que l'audio pour économiser des jetons.
+
+## D-118 — La chauffe de « Chez toi » ne bloque pas (précise D-040) (2026-11-20)
+
+- Contexte : « Chez toi » monte d'environ +10 °C en 10 min de gestes continus, contre +5,0 °C pour la référence de D-040, avec ou sans l'agent ; l'état thermique reste à 0 depuis D-098 et la matière tient 120 img/s.
+- Décision (Thomas, « C'est vraiment un probleme ? j'en ai pas l'impression… Ok, note-la en dette non bloquante ») : dette non bloquante, à creuser si le téléphone chauffe en main, saccade, passe à l'état thermique 1 en usage normal, ou si la batterie fond l'app ouverte au repos ; alors avec une trace du Pixel, de préférence avant d'ajouter de la matière en Phase 4.
+
+## D-119 — Phase 3 livrée sur Cooked dev (2026-11-20)
+
+- Contexte : réalisation du 2026-11-18 au 2026-11-20 (`docs/bilans/phase-3-realisation.md`), étapes 0 à 7, avec la chauffe, le plat, les variantes et les données (D-098 à D-107).
+- Constat : la checklist de fin de phase est vérifiée par Thomas sur le Pixel, sauf l'animation de réflexion après l'arrière-plan (dette, non bloquante) et le build `preview`. Sur `dev`, 122 appels ont coûté 1,60 € : phrase p50 3,0 s, recette p50 8,8 s ; à 15 phrases par jour, 5,5 à 6,5 € par mois, sous le plafond (D-079), parce que le contexte pèse ~6 900 jetons et que le cache implicite n'est presque jamais touché. L'agent n'ajoute pas de chauffe mesurable.
+- Clôture : Thomas pose `GEMINI_API_KEY` et `AGENT_MODEL=gemini-4-hydrogen` sur `prod` ; le build EAS `preview` du 1er décembre ou après déploie `prod` (D-060, D-090). La phase est close à ce build.
