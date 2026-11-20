@@ -114,7 +114,7 @@ Nouveaux modules natifs : `expo-notifications` et `expo-keep-awake`. La release 
   - le liquide du minuteur pulse ;
   - l'alarme sonne et vibre ;
   - le bandeau dit « C'est prêt : riz. » (fr et en) ;
-  - un toucher sur l'étape fait taire l'alarme ;
+  - un toucher pendant qu'une alarme sonne la fait seulement taire, quelle que soit l'étape à l'écran : il ne lance pas le minuteur de l'étape en cours ;
 - **toucher la notification** ouvre `cookeddev://cook?step=<n>` : la cuisine, sur l'étape de ce minuteur ;
 - `expo-keep-awake` n'est actif que pendant que la vue cuisine est à l'écran, pas pour les pastilles du plat.
 
@@ -169,7 +169,7 @@ La liste proposée, à corriger par Thomas s'il en veut une autre :
   - elle s'adapte à `notADish` : « parts » au lieu de « repas » ;
   - le nombre choisi vit avec le plat du moment (MMKV) et revient au nombre de la recette quand le plat change ;
   - pour TalkBack, c'est un élément réglable (`adjustable`, plus ou moins un repas).
-- **L'arrondi** : `scaleQuantity` reste tel quel, sauf `unit`, `clove` et `slice`, qui s'arrondissent à l'entier (« 1,5 œuf » n'a pas de sens). Les cuillères restent à la demi.
+- **L'arrondi** : `scaleQuantity` reste tel quel ; les pièces vont à la demi, parce que des recettes utilisent déjà ½ oignon ou ½ mozzarella. Recommandation de l'agent, non tranchée par Thomas : arrondir une pièce à l'entier **seulement quand le nombre de repas change et que la quantité de départ est entière** (3 œufs pour 2 repas ne deviennent pas 1,5 œuf pour 1).
 - **Proposition de l'agent**, que Thomas lui a laissée (« je te laisse juger au cas par cas ») et que la réalisation applique sur `dev` à l'étape 0 :
 
   | Recette                                                                                                                              | `scalable`      | Repas    | Quantités (pour ce nombre de repas)                                                        |
@@ -263,9 +263,9 @@ Chaque étape se termine par Biome, `tsc`, Jest verts, un commit `[FEAT]`/`[FIX]
   - la consigne et les schémas zod de l'agent (`writeRecipe`, `editRecipe`) écrivent `station` et `scalable`.
 - `items` : `leftoverOf`, `portions`.
 - Migration des 22 recettes de `dev` : postes, `scalable`, puis la table des quantités ci-dessus. `demoRecipes` est mis au même format.
-- `scaleQuantity` : les pièces s'arrondissent à l'entier.
+- `scaleQuantity` : si Thomas valide la recommandation, une pièce entière mise à l'échelle s'arrondit à l'entier ; ½ oignon reste ½.
 - **Critères** :
-  - Jest : `validateRecipe` (poste hors liste refusé, minuteur sans nom refusé, `scalable` manquant refusé) et `scaleQuantity` (œufs entiers) ;
+  - Jest : `validateRecipe` (poste hors liste refusé, minuteur sans nom refusé, `scalable` manquant refusé) et `scaleQuantity` (½ mozzarella reste ½ au nombre de repas de la recette) ;
   - une requête sur `dev` : aucune recette refusée par la nouvelle validation.
 
 ### Étape 1 — Le chef d'orchestre et la séance (D-122, D-123, D-127, D-128)
@@ -414,11 +414,13 @@ Sur Cooked dev en release locale, sur le Pixel 11 Pro :
 
 ## Questions encore ouvertes
 
+- **Un portail de l'agent pendant un minuteur** : D-122 refuse de changer de plat tant qu'un minuteur tourne, mais une recette écrite ou corrigée par l'agent arrive au centre par le portail (D-085). Deux choix : le portail attend la fin de la séance, ou il est refusé comme le reste. C'est à trancher en réalisation, avec Thomas.
+
 - **L'alarme d'`expo-notifications`** : son répété, passage de Ne pas déranger, écran plein. Si elle ne suffit pas, Thomas choisit entre une librairie, un petit module natif, ou une alarme moins insistante. La question se pose à l'étape 3, pas avant.
 - **`lastCookedAt` hors ligne** : avec D-125, il ne s'écrit pas si la cuisine finit sans réseau. C'est sans effet aujourd'hui ; à revoir quand la variété (D-048) l'utilisera.
 - **Les restes et le deck** : le handoff proposait les restes « le lendemain midi ». Rien ne change sur le plat dans cette phase (D-126). C'est à cadrer avec la mémoire des goûts.
 - **Le coût des commandes dites** (D-128) : environ 0,01 € par « suivant ». À relire dans `agentCalls` à la fin de la phase. Si c'est gênant, la course avec la transcription du téléphone (refusée ici) reste possible.
-- **La liste des postes** (D-129) et **la table des quantités** (D-124) sont des propositions de l'agent. Thomas les corrige s'il le souhaite, en début de réalisation.
+- **La liste des postes** (D-129), **la table des quantités** (D-124) et **l'arrondi des pièces** sont des propositions de l'agent. Thomas les corrige s'il le souhaite, en début de réalisation.
 - **La place de la bulle des repas** sous le noyau, avec l'arc des gouttes (D-104), sera tranchée par la session de maquettage (D-130).
 
 ## Ce que l'orchestrateur doit mettre à jour

@@ -1157,7 +1157,7 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Conséquences :
   - champ `scalable` (booléen) sur la recette, rempli par l'agent : les quiches, le gratin, le cake et les tiramisus sont fixes ; un dessert garde « parts » (`notADish`, D-096) ;
   - les quantités sont revues recette par recette pour des portions d'homme actif, et le curry-coco passe à 2 repas par défaut (table proposée dans le bilan, appliquée sur `dev` en réalisation) ;
-  - le multiplicateur ne touche que les quantités, jamais les temps ; l'arrondi reste celui de `scaleQuantity` (D-064), les pièces arrondies à l'entier ;
+  - le multiplicateur ne touche que les quantités, jamais les temps ; l'arrondi reste celui de `scaleQuantity` (D-064) ;
   - la bulle demande une maquette avant la réalisation (D-130).
 
 ## D-125 — Stock consommé : l'agent calcule, au cas par cas (modifie D-121) (2026-11-21)
