@@ -1122,3 +1122,87 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **écran allumé** : en vue cuisine, l'écran ne s'éteint pas tout seul ;
   - **chef d'orchestre et visuels** : tout, comme le handoff : la partition (une ligne par poste, tête de lecture) et les huit visuels animés en Skia ; la chauffe se mesure après (D-118) ;
   - **maquettes** : on part de la maquette `CopiloteSoir` du handoff ; une maquette seulement si un geste change vraiment, par un seul sous-agent Sonnet, sans boucle de captures.
+
+## D-122 — Entrer et sortir de la cuisine : une séance gardée, pas de point en cuisine (précise D-056, D-075, D-085, D-121) (2026-11-21)
+
+- Contexte : session de décision de la Phase 4 (`docs/bilans/phase-4-decision.md`). Toucher le noyau, ou le tirer vers le bas, le fait frémir depuis D-056 ; D-085 veut que toucher la bulle de plat, ou l'amener vers l'agent, lance la cuisine. L'agent est juste sous le noyau : tirer le noyau vers le bas et l'amener vers l'agent sont le même geste.
+- Options (le point de navigation en cuisine) : pas de point · point gardé ; (sortir sans finir) : séance gardée · séance abandonnée si aucun minuteur ne tourne (maquette)
+- Décision (Thomas) :
+  - **toucher le noyau, ou le tirer vers le bas (vers l'agent), ouvre la cuisine** du plat au centre ;
+  - **pas de point de navigation en cuisine** : on en sort seulement en glissant vers le bas depuis le vide, ou par le retour Android, et toujours vers le plat. Chez toi reste à un portail du plat ;
+  - **sortir sans finir garde la séance**. Il n'y a qu'une séance à la fois. Le plat cuisiné reste au centre, et ses minuteurs y deviennent des pastilles qui décomptent autour du noyau. Toucher le noyau reprend la cuisine à l'étape où on l'a laissée ;
+  - **pousser le plat, ou en appeler un autre** (humeur, satellite, nom tapé ou dit, D-106), **est refusé tant qu'un minuteur tourne** ; sans minuteur en cours, cela abandonne la séance, et rien n'est retiré du stock.
+- Conséquences : le frémissement de D-056 disparaît ; « vers le bas depuis le vide = revenir » reste vrai en cuisine (D-026, D-075) ; le refus se dit par un frémissement et une vibration, sans texte (D-073).
+
+## D-123 — Les gestes de la cuisine : sur tout l'écran, sans consigne (précise D-073, D-082 ; tranche handoff/docs/04 § Cuisine) (2026-11-21)
+
+- Contexte : la maquette `CopiloteSoir` (`?vue=cuisine`) fait tous les gestes de la cuisine sur tout l'écran, avec des consignes écrites (« Touche l'écran pour lancer », « maintiens pour arrêter · glisse ↑ pour +1 min »), que D-073 interdit.
+- Options (où) : tout l'écran · sur le minuteur seul ; (rattraper un minuteur arrêté) : goutte de retour · ombre de 5 s · rien
+- Décision (Thomas) :
+  - **les gestes se font sur tout l'écran**, comme la maquette : toute l'aura est la matière de la cuisine, une grande cible pour des mains sales. La zone de l'agent, en bas, et les bords des gestes système d'Android en sont exclus : un glissé parti du bord ferait « retour », un ↑ parti du bas ferait « accueil » ;
+  - **← étape suivante, → étape précédente** ; **← sur la dernière étape termine** la cuisine. **↓ ne termine jamais** : il sort (D-122) ;
+  - **toucher lance le minuteur de l'étape** ; **maintenir 800 ms l'arrête**, avec l'anneau de progression ; **glisser ↑ ajoute 1 min**. La suite et « prêt vers » se recalent à chaque fois ;
+  - **un minuteur arrêté par erreur se rattrape par la goutte de retour** (D-082), 10 s, qui le relance là où il en était : une seule façon d'annuler ;
+  - **aucune consigne écrite** : les trois phrases de la maquette disparaissent.
+- Conséquences : un toucher pendant qu'un minuteur tourne, ou sur une étape sans minuteur, fait frémir le minuteur, avec une vibration, sans texte ; un minuteur prêt à lancer doit se lire tel par sa matière ; chaque geste a son retour haptique (D-044) et son action TalkBack (D-059).
+
+## D-124 — Nombre de repas : une bulle sous le noyau, les moules ne se multiplient pas (précise D-064, D-096, D-121) (2026-11-21)
+
+- Contexte : D-121 veut qu'une recette dise si elle se multiplie, et qu'on règle le nombre de repas « dans la recette ». Il n'y a pas de vue de la recette en dehors de la cuisine. Sur `dev`, presque toutes les recettes valent 1 repas, les quiches 3, les desserts 4 à 6 parts (`notADish`).
+- Options (où régler) : bulle en cuisine · bulle sous le noyau · à la voix seulement ; (valeur du nouveau champ) : se multiplie sauf ce qui va au four · ne se multiplie pas par défaut
+- Décision (Thomas) :
+  - **une petite bulle « 2 repas » sous le noyau du plat**, seulement si la recette se multiplie : la tirer vers le haut ajoute un repas, vers le bas en retire un (le geste part d'une bulle, pas du vide). Le nombre est **figé une fois la cuisine lancée** ;
+  - ses mots : « tout ce qui se met dans un moule ne s'édite pas, sinon le reste je te laisse juger au cas par cas les quantités, je mange comme un homme actif de 26 ans » ;
+  - à la voix, « pour 2 repas » lance directement la cuisine pour 2 (D-121).
+- Conséquences :
+  - champ `scalable` (booléen) sur la recette, rempli par l'agent : les quiches, le gratin, le cake et les tiramisus sont fixes ; un dessert garde « parts » (`notADish`, D-096) ;
+  - les quantités sont revues recette par recette pour des portions d'homme actif, et le curry-coco passe à 2 repas par défaut (table proposée dans le bilan, appliquée sur `dev` en réalisation) ;
+  - le multiplicateur ne touche que les quantités, jamais les temps ; l'arrondi reste celui de `scaleQuantity` (D-064), les pièces arrondies à l'entier ;
+  - la bulle demande une maquette avant la réalisation (D-130).
+
+## D-125 — Stock consommé : l'agent calcule, au cas par cas (modifie D-121) (2026-11-21)
+
+- Contexte : D-121 prévoyait que l'app retire du frigo ce que la recette a consommé, par une fonction pure. Proposé : un frais est fini, une réserve baisse d'un quart, les placards ne bougent pas.
+- Options : règle fixe (frais fini, réserve −¼) · ingrédients principaux seulement · placards compris ; (hors ligne) : envoyé au retour du réseau · règle fixe en filet · rien
+- Décision (Thomas) : « au cas par cas en fait, en fonction des quantités etc. Limite un appel à l'agent qui dit que j'ai terminé telle recette pour tant de personnes (si applicable) et que j'avais tels stocks, et l'agent s'occupe de calculer ». **Hors ligne, rien n'est retiré.**
+- Conséquences :
+  - à la fin de la cuisine, un appel à l'agent porte la recette, le nombre de repas et le stock chez toi ; il rend des actions `finished` et une nouvelle action qui baisse le niveau ou la taille d'une bulle ; le bandeau dit ce qui a changé, et la goutte de retour annule tout (D-082) ;
+  - aucune fonction pure de consommation n'est écrite ; les placards et les ingrédients absents sont laissés au jugement de l'agent ;
+  - hors ligne, le bandeau dit en rouge que rien n'a été retiré du stock (D-092) ; rien n'est mis en file pour l'agent (D-084).
+
+## D-126 — Les restes : un bocal pré-rempli, une bulle « Restes de … » (précise D-121 ; tranche handoff/docs/04 § Après le repas) (2026-11-21)
+
+- Options : bocal pré-rempli · bocal vide (maquette) · sans bocal, repas − 1 d'office
+- Décision (Thomas) : après ← sur la dernière étape, **le bocal de la maquette, déjà rempli de repas − 1 portions** (un curry pour 2 : 1 reste). Le tirer vers le haut ou vers le bas règle le nombre ; **il se valide seul après 1,6 s sans toucher**. Les restes rejoignent le frigo en **une bulle « Restes de curry-coco »**, de la couleur du plat, **à finir à J+2**. Pas d'avis (D-121), rien de plus sur le plat.
+- Conséquences : la bulle des restes est un item structuré (la clé de la recette et le nombre de portions), pas un texte libre (D-062) ; elle se finit comme toute bulle ; 0 portion ne crée rien.
+
+## D-127 — Minuteurs : une alarme qui passe le silencieux, la séance sur le téléphone (précise D-005, D-121) (2026-11-21)
+
+- Contexte : le son de notification du système (D-121) se tait en silencieux et en Ne pas déranger ; handoff/docs/06 garde la séance dans une table Convex `cookSessions`.
+- Options (silencieux) : alarme qui passe · notification normale ; (la séance) : téléphone et copie Convex · téléphone seul
+- Décision (Thomas) :
+  - **un minuteur qui finit est une alarme** : il sonne et vibre même en silencieux ou en Ne pas déranger, app fermée ou écran verrouillé, jusqu'à ce qu'on le touche. Le son reste celui du système jusqu'à la phase des sons (D-117) ;
+  - **la séance (étape, minuteurs) vit sur le téléphone seul** (MMKV), hors ligne compris : pas de table `cookSessions`. L'app envoie l'étape en cours à l'agent avec chaque phrase.
+- Conséquences : plusieurs minuteurs peuvent tourner à la fois, un par étape ; toucher la notification ramène la cuisine sur l'étape de ce minuteur ; l'écran ne s'éteint pas en vue cuisine (D-121) ; la séance survit à l'app tuée ; `lastCookedAt` s'écrit à la fin de la cuisine, avec l'appel de D-125.
+
+## D-128 — L'agent en cuisine : il comprend les commandes, l'app les exécute (précise D-062, D-085, D-121) (2026-11-21)
+
+- Contexte : « suivant », « lance le riz », « +1 min » doivent rester déterministes, mais la transcription du téléphone arrive 1 à 3 s après la parole (D-115). Corriger une recette en cuisine la corrige pour toujours (D-121).
+- Options (commandes) : course entre le téléphone et le modèle · attendre la transcription du téléphone · tout au modèle ; (un minuteur en cours quand sa durée est corrigée) : recalé · inchangé
+- Décision (Thomas) :
+  - **tout passe au modèle** : il comprend la commande et rend une action de cuisine (étape suivante ou précédente, lancer, +1 min, arrêter, sortir, terminer, cuisiner tel plat pour tant de repas) ; **l'app l'exécute elle-même**. Le minuteur reste déterministe ; seule la compréhension vient du modèle. Pas de commande dite hors ligne (pas de voix hors ligne, D-084) ;
+  - **une correction qui touche un minuteur en cours le recale** : l'app recalcule sa fin depuis son départ et la nouvelle durée, la suite et « prêt vers » se recalent, la notification est reprogrammée.
+- Conséquences : une commande dite prend le temps d'une phrase (environ 3 s, D-119), les gestes restent instantanés ; l'agent répond aux questions du moment au bandeau, avec l'étape en contexte (D-085) ; une correction vise la recette en cours.
+
+## D-129 — Postes de la partition : une liste fermée (précise D-062, D-064) (2026-11-21)
+
+- Contexte : sur `dev`, le poste d'une étape (`lane`) est du texte libre, déjà incohérent : « vous » dans le cake, « frigo », une « cocotte » dessinée en poêle. La partition fait une ligne par poste.
+- Options : liste fermée · texte normalisé
+- Décision (Thomas) : **le poste devient une clé anglaise d'une liste fermée**, affichée en français ou en anglais par l'app et vérifiée par `validateRecipe`.
+- Conséquences : liste proposée dans le bilan (`you`, `pot`, `pan`, `oven`, `riceCooker`, `fridge`) ; les 22 recettes de `dev` sont corrigées ; l'agent écrit le poste dans cette liste.
+
+## D-130 — Une session de maquettage avant la réalisation (précise D-121) (2026-11-21)
+
+- Contexte : la bulle des repas sous le noyau (D-124) est un geste nouveau, absent de `CopiloteSoir`, et partage le dessous du noyau avec l'arc des ingrédients (D-104). Le bocal pré-rempli (D-126) change aussi.
+- Décision (Thomas) : « Oui il faudra une session de maquettage ».
+- Conséquences : l'orchestrateur lance cette session avant les étapes de la réalisation qui en dépendent, avec un seul sous-agent Sonnet, sans boucle de captures (D-121) ; le reste de la cuisine suit `CopiloteSoir`, et ces décisions priment en cas d'écart.
