@@ -154,24 +154,26 @@ export function arrangeDeck(
 
 /**
  * Maintenir le noyau (D-105) : la variante suivante du plat de départ (`origin`), la mieux faisable d'abord (l'ordre
- * de `ranked`), puis le plat de départ, et ainsi de suite. Le cycle reste dans la famille du plat de départ ; il
- * repart du noyau quand celui-ci n'en fait plus partie. `null` : aucune variante, le plat frémit et le bandeau le dit.
+ * de `ranked`), puis le plat de départ, et ainsi de suite. Le cycle reste dans la famille du plat de départ, sans
+ * les plats poussés hors le noyau (le deck ne les montrerait pas) ; il repart du noyau quand celui-ci n'en fait plus partie.
+ * `null` : aucune variante, le plat frémit et le bandeau le dit.
  */
 export function nextVariant(
   ranked: readonly DishFit[],
   core: DishFit,
   origin: string | null,
+  pushed: readonly string[],
 ): { fit: DishFit; origin: string } | null {
   const recipes = ranked.map((fit) => fit.recipe);
   const family = (key: string): string[] => {
     const recipe = recipes.find((r) => r.key === key);
-    if (!recipe) return [key];
-    const variants = variantKeysOf(recipe, recipes);
+    const variants = recipe ? variantKeysOf(recipe, recipes) : [];
     return [
       key,
       ...recipes.filter((r) => variants.includes(r.key)).map((r) => r.key),
-    ];
+    ].filter((k) => k === core.recipe.key || !pushed.includes(k));
   };
+
   const from =
     origin !== null && family(origin).includes(core.recipe.key)
       ? origin

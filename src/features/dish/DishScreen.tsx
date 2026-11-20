@@ -250,7 +250,12 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "coreHold": {
             const fit = s.deck[0];
             const next = fit
-              ? nextVariant(s.ranked, fit, variantFrom.current)
+              ? nextVariant(
+                  s.ranked,
+                  fit,
+                  variantFrom.current,
+                  pushedNow(s.stored, s.stamp),
+                )
               : null;
             if (!next) {
               shiverRef.current();
