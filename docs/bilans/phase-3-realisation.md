@@ -26,16 +26,19 @@ Qualité à chaque commit : Biome, `tsc` (app et Convex), Jest (248 tests au der
 
 Pixel 11 Pro, release locale de Cooked dev, débranché, 10 min de gestes continus (`scripts/bench/measure-heat.sh`, `docs/bench/`).
 
-| Mesure                                                             | Température batterie  | État thermique | Couche Skia                                         | Interface React Native |
-| ------------------------------------------------------------------ | --------------------- | -------------- | --------------------------------------------------- | ---------------------- |
-| Référence D-040 (frigo, gluant)                                    | 27,2 → 32,2 °C (+5,0) | 0 → 0          | 120 Hz, 0 perdue                                    |                        |
-| Étape 0 : Chez toi + portail (`PORTAL=1`, 26 cycles)               | 24,0 → 32,4 °C (+8,4) | 0 → 0          | 120 Hz, 22 perdues sur 72 152 (changements d'écran) | 0,76 % saccadées       |
-| Témoin, Chez toi seul (2026-11-19 11:16, 36 cycles)                | 28,1 → 37,8 °C (+9,7) | 0 → 1          | 125 img/s, 0 perdue sur 73 409                      | 1,31 % saccadées       |
-| Étape 7 : Chez toi + portail + agent (2026-11-19 10:44, 19 cycles) | 27,9 → 37,3 °C (+9,4) | 0 → 0          | 125 img/s, 11 perdues sur 73 455                    | 1,54 % saccadées       |
+| Mesure                                                             | Température batterie   | État thermique | Couche Skia                                         | Interface React Native |
+| ------------------------------------------------------------------ | ---------------------- | -------------- | --------------------------------------------------- | ---------------------- |
+| Référence D-040 (frigo, gluant)                                    | 27,2 → 32,2 °C (+5,0)  | 0 → 0          | 120 Hz, 0 perdue                                    |                        |
+| Étape 0 : Chez toi + portail (`PORTAL=1`, 26 cycles)               | 24,0 → 32,4 °C (+8,4)  | 0 → 0          | 120 Hz, 22 perdues sur 72 152 (changements d'écran) | 0,76 % saccadées       |
+| Témoin, Chez toi seul (2026-11-19 11:16, 36 cycles)                | 28,1 → 37,8 °C (+9,7)  | 0 → 1          | 125 img/s, 0 perdue sur 73 409                      | 1,31 % saccadées       |
+| Étape 7 : Chez toi + portail + agent (2026-11-19 10:44, 19 cycles) | 27,9 → 37,3 °C (+9,4)  | 0 → 0          | 125 img/s, 11 perdues sur 73 455                    | 1,54 % saccadées       |
+| Chez toi seul après D-098 (2026-11-20 11:38, 35 cycles)            | 23,9 → 36,3 °C (+12,4) | 0 → 0          | 122 img/s, 0 perdue sur 70 893                      | 2,40 % saccadées       |
 
 **Lecture.** L'agent n'ajoute pas de chauffe mesurable : le même matin, au même départ (28 °C), Chez toi avec le portail et une question à l'agent par cycle monte de 9,4 °C, Chez toi seul de 9,7 °C (avec plus de gestes par cycle, faute de temps passé à attendre l'agent). Mais Chez toi dépasse la référence de D-040 d'environ 4,5 °C, et le témoin atteint l'état thermique 1 (léger) : la régression est dans l'écran Chez toi lui-même, d'avant cette phase (la mesure du frigo était déjà en dette à la fin de la Phase 2), pas dans l'agent. L'étape 0 (+8,4 °C, départ à 24 °C) va dans le même sens. La fluidité tient : 125 img/s sur la couche Skia, presque aucune image perdue.
 
 `AGENT=1` ajoute à chaque cycle une question écrite qui ne change rien (« il me reste du riz ? ») : l'agent réfléchit (animation de la maquette 03 sous le voile), puis répond au bandeau. Environ 0,011 € par cycle, soit 0,30 € la mesure.
+
+**Après D-098 (gluant en demi-résolution, liquide à 50 %).** Chez toi seul, le 2026-11-20, part de 23,9 °C (le téléphone avait refroidi plus bas que le témoin) et finit à 36,3 °C : 1,5 °C de moins que le témoin à l'arrivée, sans état thermique 1, mais un écart de +12,4 °C. Un départ plus froid laisse plus de marge avant que le téléphone ne rende sa chaleur : les deux écarts ne se comparent pas directement, et rien ne montre encore que D-098 ramène Chez toi vers la référence. Pour trancher, une mesure au même départ que le témoin (28 °C). Le plat après le gluant unique (D-102) n'est pas encore mesuré.
 
 Les mesures de l'étape 7 sont `docs/bench/heat-2026-11-19_1044.md` et `docs/bench/heat-2026-11-19_1116.md`, refroidissement écran éteint jusqu'à 28,2 °C entre les deux.
 
