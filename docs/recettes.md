@@ -36,7 +36,7 @@ La référence est `recipeFields` dans `convex/schema.ts` ; les règles sont dan
 | `moods`          | `lazy` (Flemme), `light` (Léger), `indulgent` (Gourmand) ; peut être vide                                                                                                                          |
 | `meals`          | le nombre de repas pour lequel la recette est écrite (1 à 12) : une quiche, c'est 2 ou 3 repas (D-064)                                                                                             |
 | `ingredients`    | la liste des ingrédients, voir ci-dessous                                                                                                                                                          |
-| `variantKey`     | facultatif : la clé de la variante (maintenir le plat), présente dans le même fichier                                                                                                              |
+| `variantKeys`    | facultatif : les clés de ses variantes (maintenir le plat, D-105), présentes dans le même fichier ; un lien vaut dans les deux sens                                                                |
 | `colors`         | `aura`, `aura2`, `ink` en `#RRGGBB` ; `gradients` : dégradés radiaux du noyau, le premier dessiné au-dessus, centre `x`, `y` et arrêts `at` entre 0 et 1, couleurs `#RRGGBB` ou `rgba(r, g, b, a)` |
 | `steps`          | les étapes du chef d'orchestre, voir ci-dessous                                                                                                                                                    |
 

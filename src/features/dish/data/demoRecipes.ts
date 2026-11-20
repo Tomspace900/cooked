@@ -28,7 +28,7 @@ type DemoRecipe = Omit<RecipeInput, "locale" | "title" | "short" | "steps"> & {
 const DEMO_RECIPES: readonly DemoRecipe[] = [
   {
     key: "honeySoyChicken",
-    variantKey: "coconutCurryChicken",
+    variantKeys: ["coconutCurryChicken"],
     title: {
       fr: "Poulet croustillant miel-soja-ail",
       en: "Crispy honey-soy-garlic chicken",
@@ -153,7 +153,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "coconutCurryChicken",
-    variantKey: "honeySoyChicken",
+    variantKeys: ["honeySoyChicken"],
     title: {
       fr: "Poulet curry-coco express",
       en: "Quick coconut curry chicken",
@@ -247,7 +247,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "roastTomatoPasta",
-    variantKey: "stretchyMozzaPasta",
+    variantKeys: ["stretchyMozzaPasta"],
     title: {
       fr: "Pâtes, tomates rôties & mozza fondue",
       en: "Pasta, roasted tomatoes & melted mozza",
@@ -372,7 +372,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "stretchyMozzaPasta",
-    variantKey: "roastTomatoPasta",
+    variantKeys: ["roastTomatoPasta"],
     title: { fr: "Pâtes à la mozza qui file", en: "Pasta with stretchy mozza" },
     short: { fr: "Pâtes mozza", en: "Mozza pasta" },
     moments: ["night", "midday"],
@@ -448,7 +448,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "lentilsSausages",
-    variantKey: "redLentilCoconut",
+    variantKeys: ["redLentilCoconut"],
     title: { fr: "Lentilles-saucisses", en: "Lentils & sausages" },
     short: { fr: "Lentilles-saucisses", en: "Lentils & sausages" },
     moments: ["morning"],
@@ -538,7 +538,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "redLentilCoconut",
-    variantKey: "lentilsSausages",
+    variantKeys: ["lentilsSausages"],
     title: {
       fr: "Lentilles corail, coco & saucisse",
       en: "Red lentils, coconut & sausage",
@@ -800,7 +800,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "roastSweetPotato",
-    variantKey: "sweetPotatoGratin",
+    variantKeys: ["sweetPotatoGratin"],
     title: {
       fr: "Patate douce rôtie & poulet miel-soja",
       en: "Roast sweet potato & honey-soy chicken",
@@ -892,7 +892,7 @@ const DEMO_RECIPES: readonly DemoRecipe[] = [
   },
   {
     key: "sweetPotatoGratin",
-    variantKey: "roastSweetPotato",
+    variantKeys: ["roastSweetPotato"],
     title: {
       fr: "Gratin patate douce-mozza",
       en: "Sweet potato & mozza gratin",

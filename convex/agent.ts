@@ -206,6 +206,8 @@ export type RecipeResult =
       added: string[];
       /** Les ingrédients mis sur la liste. */
       listed: string[];
+      /** Le titre de la recette dont elle est une variante (D-105). */
+      variantOf: string | null;
     }
   | { ok: false; reason: "budget" | "failed" | "server" };
 
@@ -227,6 +229,8 @@ export const recipe = action({
     requestId: v.string(),
     /** Mettre aussi sur la liste ce qui manque chez toi. */
     listMissing: v.boolean(),
+    /** La recette dont la nouvelle est une variante (D-105), donnée par le premier appel. */
+    variantOf: v.union(v.string(), v.null()),
   },
   handler: async (ctx, args): Promise<RecipeResult> => {
     const userId = await getAuthUserId(ctx);
@@ -310,6 +314,7 @@ export const recipe = action({
         key: string;
         added: string[];
         listed: string[];
+        variantOf: string | null;
       } = await ctx.runMutation(internal.agent.tools.saveRecipe, {
         userId,
         kind: args.kind,
@@ -318,6 +323,7 @@ export const recipe = action({
         requestId: args.requestId,
         listMissing: args.listMissing,
         locale: args.locale,
+        variantOf: args.variantOf,
       });
       return {
         ok: true,
@@ -325,6 +331,7 @@ export const recipe = action({
         recipe: { ...fields, key: saved.key },
         added: saved.added,
         listed: saved.listed,
+        variantOf: saved.variantOf,
       };
     } catch (error) {
       if (error instanceof ModelError) return { ok: false, reason: "server" };

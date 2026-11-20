@@ -113,6 +113,16 @@ const NAMES: AgentNames = {
     ({ thickCream: "Crème", milk: "Lait", kiwi: "Kiwi" })[key] ?? key,
   recipe: (key) => ({ steakGreenBeans: "Steak haricots verts" })[key] ?? key,
 };
+const VARIANT_NAMES: AgentNames = {
+  ...NAMES,
+  recipe: (key) =>
+    ({
+      steakGreenBeans: "Steak haricots verts",
+      tiramisu: "Tiramisu",
+      tiramisuSpeculoos: "Tiramisu aux spéculoos",
+      quiche: "Quiche",
+    })[key] ?? key,
+};
 const NOW = new Date(2026, 10, 18, 12).getTime();
 const ok = (over: Partial<Extract<AskResult, { ok: true }>>): AskResult => ({
   ok: true,
@@ -140,6 +150,24 @@ describe("band messages (D-080, D-092)", () => {
     ).toEqual([
       { text: "Crème : fini. Lait : sur ta liste.", error: false },
       { text: "Crème: finished. Lait: on your list.", error: false },
+    ]);
+  });
+
+  it("says when two recipes become variants, or stop being ones (D-105)", () => {
+    const result = ok({
+      effects: [
+        { kind: "linked", recipe: "tiramisu", variant: "tiramisuSpeculoos" },
+        { kind: "unlinked", recipe: "quiche", variant: "steakGreenBeans" },
+      ],
+    });
+    expect(
+      LOCALES.map(
+        (locale) =>
+          resultLine(locale, result, VARIANT_NAMES, () => "fridge", NOW).text,
+      ),
+    ).toEqual([
+      "Tiramisu aux spéculoos devient une variante de Tiramisu. Steak haricots verts n’est plus une variante de Quiche.",
+      "Tiramisu aux spéculoos is now a variant of Tiramisu. Steak haricots verts is no longer a variant of Quiche.",
     ]);
   });
 
@@ -198,6 +226,9 @@ describe("band messages (D-080, D-092)", () => {
       "agent.error.failed",
       "agent.error.budget",
       "agent.say.undone",
+      "agent.say.variantOf",
+      "agent.say.linked",
+      "agent.say.unlinked",
     ] as const;
     LOCALES.forEach((locale) => {
       keys.forEach((key) => {

@@ -1,4 +1,8 @@
 import { ConvexError, v } from "convex/values";
+import {
+  linkedFields,
+  unlinkedFields,
+} from "../../src/features/dish/logic/variants";
 import { shelfDaysOf } from "../../src/features/fridge/logic/shelfLife";
 import { validateProduct } from "../../src/features/fridge/logic/validateProduct";
 import { translate } from "../../src/i18n/translate";
@@ -190,6 +194,11 @@ export function renamed(
 export function draftProblems(actions: readonly AgentAction[]): string[] {
   return actions.flatMap((action) => {
     if (
+      (action.type === "linkVariant" || action.type === "unlinkVariant") &&
+      action.recipe === action.variant
+    )
+      return [`${action.type}: a recipe is not its own variant`];
+    if (
       (action.type !== "toBuy" && action.type !== "have") ||
       !action.newProduct
     )
@@ -377,6 +386,34 @@ export const execute = internalMutation({
         (await recipeByKey(ctx, userId, action.recipe))
       )
         pending.push({ kind: "recipe", key: action.recipe });
+      if (action.type === "linkVariant" || action.type === "unlinkVariant") {
+        const linking = action.type === "linkVariant";
+        const one = await recipeByKey(ctx, userId, action.recipe);
+        const other = await recipeByKey(ctx, userId, action.variant);
+        if (one && other && one.key !== other.key) {
+          // Un lien s'écrit des deux côtés, et se défait des deux côtés (D-105).
+          const sides: [Doc<"recipes">, string][] = [
+            [one, other.key],
+            [other, one.key],
+          ];
+          await Promise.all(
+            sides.map(async ([recipe, key]) => {
+              log.note("recipes", recipe.key, strip(recipe));
+              await ctx.db.patch("recipes", recipe._id, {
+                ...(linking
+                  ? linkedFields(recipe, key)
+                  : unlinkedFields(recipe, key)),
+                updatedAt: now,
+              });
+            }),
+          );
+          effects.push({
+            kind: linking ? "linked" : "unlinked",
+            recipe: one.key,
+            variant: other.key,
+          });
+        }
+      }
 
       const items = await itemsOf(ctx, userId);
       const products = await ctx.db.query("products").take(MAX_ROWS * 4);
@@ -557,15 +594,28 @@ export const saveRecipe = internalMutation({
     /** Mettre aussi sur la liste ce qui manque chez toi (« et ajoute les ingrédients au panier »). */
     listMissing: v.boolean(),
     locale: v.union(v.literal("fr"), v.literal("en")),
+    /** La recette dont la nouvelle est une variante (D-105) : le lien s'écrit des deux côtés. */
+    variantOf: v.union(v.string(), v.null()),
   },
   handler: async (
     ctx,
-    { userId, kind, recipe, newProducts, requestId, listMissing, locale },
+    {
+      userId,
+      kind,
+      recipe,
+      newProducts,
+      requestId,
+      listMissing,
+      locale,
+      variantOf,
+    },
   ): Promise<{
     actionId: Id<"agentActions">;
     key: string;
     added: string[];
     listed: string[];
+    /** Le titre de la recette d'origine, quand la nouvelle en est une variante. */
+    variantOf: string | null;
   }> => {
     const done = await doneRequest(ctx, requestId);
     if (done)
@@ -574,10 +624,12 @@ export const saveRecipe = internalMutation({
         key: done.changes.find((c) => c.table === "recipes")?.key ?? "",
         added: [],
         listed: [],
+        variantOf: null,
       };
     const now = Date.now();
     const log = journal();
     let added: string[] = [];
+    let linkedTo: string | null = null;
     await Promise.all(
       (newProducts as ProductDraft[]).map(async (draft) => {
         if (await productByKey(ctx, draft.key)) return;
@@ -605,25 +657,46 @@ export const saveRecipe = internalMutation({
         )
         .map((i) => i.catalogKey);
       log.note("recipes", existing.key, strip(existing));
+      // Le modèle ne réécrit ni la date de cuisine ni les variantes : elles restent (D-105).
       await ctx.db.replace("recipes", existing._id, {
         ...fields,
         userId,
         ...(existing.lastCookedAt === undefined
           ? {}
           : { lastCookedAt: existing.lastCookedAt }),
+        ...(existing.variantKeys === undefined
+          ? {}
+          : { variantKeys: existing.variantKeys }),
+        ...(existing.variantKey === undefined
+          ? {}
+          : { variantKey: existing.variantKey }),
         updatedAt: now,
       });
     } else {
       let key = fields.key;
       let n = 2;
       while (await recipeByKey(ctx, userId, key)) key = `${fields.key}${n++}`;
+      // La recette d'origine d'une variante (D-105) : notée avant d'être liée, la goutte de retour la remet.
+      const origin =
+        kind === "write" && variantOf
+          ? await recipeByKey(ctx, userId, variantOf)
+          : null;
       log.note("recipes", key, null);
       await ctx.db.insert("recipes", {
         ...fields,
         key,
         userId,
+        ...(origin ? { variantKeys: [origin.key] } : {}),
         updatedAt: now,
       });
+      if (origin) {
+        log.note("recipes", origin.key, strip(origin));
+        await ctx.db.patch("recipes", origin._id, {
+          ...linkedFields(origin, key),
+          updatedAt: now,
+        });
+        linkedTo = origin.title;
+      }
       fields.key = key;
     }
     // Ce qui manque chez toi part sur la liste, dans la même action (une seule annulation, D-082) : ni les
@@ -639,7 +712,7 @@ export const saveRecipe = internalMutation({
       undone: false,
       requestId,
     });
-    return { actionId, key: fields.key, added, listed };
+    return { actionId, key: fields.key, added, listed, variantOf: linkedTo };
   },
 });
 

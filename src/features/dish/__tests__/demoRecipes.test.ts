@@ -42,8 +42,8 @@ describe("demoRecipes", () => {
 
   it("keeps the seed variants as pairs", () => {
     const variants = demoRecipes("en")
-      .filter((r) => r.variantKey)
-      .map((r) => `${r.key}>${r.variantKey}`);
+      .filter((r) => r.variantKeys)
+      .map((r) => `${r.key}>${r.variantKeys?.join(",")}`);
     expect(variants).toEqual([
       "honeySoyChicken>coconutCurryChicken",
       "coconutCurryChicken>honeySoyChicken",

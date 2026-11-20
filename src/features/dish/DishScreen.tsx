@@ -59,11 +59,11 @@ import {
   hangingDrops,
   momentStamp,
   moodChoices,
+  nextVariant,
   pushedNow,
   rankDishes,
   staplesOf,
   swapToVariant,
-  variantOf,
   withCore,
   withPushed,
 } from "./logic/deck";
@@ -227,6 +227,8 @@ export function DishScreen({ hour }: { hour?: number }) {
   };
   const shiverRef = useRef<() => void>(() => undefined);
   const agentRef = useRef<() => void>(() => undefined);
+  /** Le plat d'où part le cycle des variantes (D-105) : maintenir encore passe à la suivante. */
+  const variantFrom = useRef<string | null>(null);
 
   const onEvents = useCallback(
     (events: DishEvent[]) => {
@@ -247,14 +249,17 @@ export function DishScreen({ hour }: { hour?: number }) {
             return;
           case "coreHold": {
             const fit = s.deck[0];
-            const variant = fit ? variantOf(s.ranked, fit) : null;
-            if (!variant) {
+            const next = fit
+              ? nextVariant(s.ranked, fit, variantFrom.current)
+              : null;
+            if (!next) {
               shiverRef.current();
               tell({ kind: "noVariant" }, "stop");
               return;
             }
-            setChosen(keysOf(swapToVariant(s.deck, variant)));
-            tell({ kind: "variant", recipe: variant.recipe }, "mutate");
+            variantFrom.current = next.origin;
+            setChosen(keysOf(swapToVariant(s.deck, next.fit)));
+            tell({ kind: "variant", recipe: next.fit.recipe }, "mutate");
             return;
           }
           case "pushed":

@@ -114,6 +114,15 @@ describe("validateRecipe", () => {
     ]);
   });
 
+  it("refuses a recipe as its own variant, and a variant twice", () => {
+    expect(
+      validateRecipe(
+        { ...quiche, variantKeys: ["zucchiniQuiche", "a", "a"] },
+        KEYS,
+      ),
+    ).toEqual(["a recipe is not its own variant", "variant a twice"]);
+  });
+
   it("refuses a recipe without steps", () => {
     expect(broken({ steps: [] })).toEqual(["steps is empty"]);
   });

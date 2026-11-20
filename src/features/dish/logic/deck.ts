@@ -3,6 +3,7 @@ import type { PushedDishes } from "@/data/localStore";
 import type { Recipe } from "@/data/recipes";
 import { decimalHour, type Moment, momentAt } from "@/design/light";
 import { FRESHNESS, MOMENT_BOUNDS } from "@/design/tokens";
+import { variantKeysOf } from "@/features/dish/logic/variants";
 import { daysLeftOf } from "@/features/fridge/logic/fieldItems";
 
 /**
@@ -151,13 +152,35 @@ export function arrangeDeck(
   ].slice(0, DECK_SIZE);
 }
 
-/** La variante du plat (maintenir le noyau), ou `null` : le plat frémit et le bandeau le dit. */
-export function variantOf(
+/**
+ * Maintenir le noyau (D-105) : la variante suivante du plat de départ (`origin`), la mieux faisable d'abord (l'ordre
+ * de `ranked`), puis le plat de départ, et ainsi de suite. Le cycle reste dans la famille du plat de départ ; il
+ * repart du noyau quand celui-ci n'en fait plus partie. `null` : aucune variante, le plat frémit et le bandeau le dit.
+ */
+export function nextVariant(
   ranked: readonly DishFit[],
-  fit: DishFit,
-): DishFit | null {
-  const key = fit.recipe.variantKey;
-  return key ? (ranked.find((f) => f.recipe.key === key) ?? null) : null;
+  core: DishFit,
+  origin: string | null,
+): { fit: DishFit; origin: string } | null {
+  const recipes = ranked.map((fit) => fit.recipe);
+  const family = (key: string): string[] => {
+    const recipe = recipes.find((r) => r.key === key);
+    if (!recipe) return [key];
+    const variants = variantKeysOf(recipe, recipes);
+    return [
+      key,
+      ...recipes.filter((r) => variants.includes(r.key)).map((r) => r.key),
+    ];
+  };
+  const from =
+    origin !== null && family(origin).includes(core.recipe.key)
+      ? origin
+      : core.recipe.key;
+  const keys = family(from);
+  if (keys.length < 2) return null;
+  const next = keys[(keys.indexOf(core.recipe.key) + 1) % keys.length];
+  const fit = ranked.find((f) => f.recipe.key === next);
+  return fit ? { fit, origin: from } : null;
 }
 
 /** La variante prend la place du noyau. */

@@ -167,6 +167,12 @@ export function validateRecipe(
     ...duplicates(recipe.moods).map((mood) => `mood ${mood} twice`),
     ...ingredientProblems(recipe, knownKeys),
     ...(recipe.variantKey === recipe.key ? ["variantKey is its own key"] : []),
+    ...((recipe.variantKeys ?? []).includes(recipe.key)
+      ? ["a recipe is not its own variant"]
+      : []),
+    ...duplicates(recipe.variantKeys ?? []).map(
+      (key) => `variant ${key} twice`,
+    ),
     ...colorProblems(recipe.colors),
     ...stepProblems(recipe.steps),
   ];
@@ -187,9 +193,12 @@ export function validateRecipes(
       ...validateRecipe(recipe, knownKeys).map(
         (problem) => `${recipe.key}: ${problem}`,
       ),
-      ...(recipe.variantKey && !keys.includes(recipe.variantKey)
-        ? [`${recipe.key}: variant ${recipe.variantKey} is not in the file`]
-        : []),
+      ...[
+        ...(recipe.variantKeys ?? []),
+        ...(recipe.variantKey ? [recipe.variantKey] : []),
+      ]
+        .filter((key) => !keys.includes(key))
+        .map((key) => `${recipe.key}: variant ${key} is not in the file`),
     ]),
   ];
 }

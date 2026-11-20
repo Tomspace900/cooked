@@ -36,6 +36,8 @@ export type ContextRecipe = {
   dessert: boolean;
   /** Ses ingrédients, les principaux marqués « * » : l'agent voit de quoi une recette est faite. */
   ingredients: string[];
+  /** Ses variantes, dans les deux sens (D-105) : l'agent peut les détacher, et ne lie pas deux fois. */
+  variants: string[];
 };
 
 export type ContextItem = {
@@ -70,6 +72,8 @@ Actions:
 - setExpiry: the date of an item at home changes ("le jambon est ouvert depuis hier": set expiresOn, the day it should be finished), and/or the product's general shelf life ("les œufs tiennent 4 semaines": set shelfLifeDays, expiresOn null).
 - updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple). Fields that do not change are null. A renamed product starts with a capital letter ("Lait d'avoine"). shortFr and shortEn (the name on its bubble) stay null unless they say what the short name should be: the bubble then shows the new name.
 - writeRecipe: they ask to add a new recipe. Give its title in the language of the request, and in request everything the recipe writer must know from the thread (their answers to your questions). If they also ask to buy what it needs ("et ajoute les ingrédients au panier"), set listMissing: the app puts the missing ingredients on the list once the recipe is written. When the request leaves a real choice open that changes the recipe (a strawberry tart: homemade or ready-made pastry? with a pastry cream?), ask first, one question at a time, then write it once you know; do not ask what any good cook would decide alone.
+  When the new recipe is a version of a recipe they already have (the same dish with a change: a speculoos tiramisu when they have a tiramisu, "en alternative au tiramisu"), set variantOf to that recipe's key: holding the dish then shows it. Otherwise null; a different dish is never a variant.
+- linkVariant, unlinkVariant: two existing recipes become variants of each other ("le tiramisu spéculoos est une variante du tiramisu"), or stop being ones ("ce n'est pas une variante"). A link works both ways; a recipe can have several variants.
 - editRecipe: they change an existing recipe. On the dish screen, it is the recipe at the center unless they name another. Elsewhere, the named recipe; if none is named and only one recipe fits (for an oven temperature, the only recipe that uses the oven), take it.
 - deleteProduct, deleteRecipe: only when they explicitly ask to delete it. A product used by a recipe cannot be deleted; still return the action, the app will say why.
 - answer: a question about their stock or recipes ("il me reste du riz ?", "qu'est-ce qui est à finir ?"). Nothing changes. Also use it, briefly, when you did not understand or cannot help.
@@ -123,7 +127,7 @@ export function partsOf(
   const recipes = context.recipes
     .map(
       (r) =>
-        `${r.key} | ${r.title}${r.dessert ? " | dessert" : ""}${r.oven ? " | oven" : ""} | ${r.ingredients.join(", ")}`,
+        `${r.key} | ${r.title}${r.dessert ? " | dessert" : ""}${r.oven ? " | oven" : ""} | ${r.ingredients.join(", ")}${r.variants.length ? ` | variants: ${r.variants.join(", ")}` : ""}`,
     )
     .join("\n");
   const items = context.items
@@ -143,7 +147,7 @@ export function partsOf(
         .join("\n")
     : "";
   const state = [
-    `Recipes (key | title | dessert | oven | ingredients, main ones with *):\n${recipes || "(none)"}`,
+    `Recipes (key | title | dessert | oven | ingredients, main ones with * | variants):\n${recipes || "(none)"}`,
     `Items (product | state: have = at home, buy = on the list, taken = in the basket | date):\n${items || "(none)"}`,
     `Today: ${context.today}. App language: ${context.locale}. Screen: ${context.screen}${context.centerRecipe ? `, recipe at the center: ${context.centerRecipe}` : ""}.`,
     thread ? `Thread so far:\n${thread}` : "",

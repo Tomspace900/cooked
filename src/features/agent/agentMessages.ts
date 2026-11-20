@@ -113,6 +113,16 @@ function effectText(
           : null;
     case "notFound":
       return translate(locale, "agent.say.notFound", { short });
+    case "linked":
+    case "unlinked":
+      return translate(
+        locale,
+        effect.kind === "linked" ? "agent.say.linked" : "agent.say.unlinked",
+        {
+          recipe: names.recipe(effect.recipe),
+          variant: names.recipe(effect.variant),
+        },
+      );
   }
 }
 

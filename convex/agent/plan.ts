@@ -39,6 +39,8 @@ export type Effect =
   | { kind: "shoppingDone"; count: number }
   | { kind: "dated"; product: string; expiresAt: number | null }
   | { kind: "notFound"; product: string }
+  /** Deux recettes liées comme variantes, ou détachées (D-105) : leurs clés. */
+  | { kind: "linked" | "unlinked"; recipe: string; variant: string }
   /** Un produit corrigé : son endroit chez toi, sa conservation (D-083). */
   | {
       kind: "product";

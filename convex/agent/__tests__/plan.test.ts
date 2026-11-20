@@ -264,6 +264,17 @@ describe("a new product from the agent (D-086, D-097)", () => {
   });
 });
 
+describe("variants from the agent (D-105)", () => {
+  it("refuses a recipe as its own variant, for a new try", () => {
+    expect(
+      draftProblems([
+        { type: "linkVariant", recipe: "tiramisu", variant: "tiramisu" },
+        { type: "unlinkVariant", recipe: "tiramisu", variant: "quiche" },
+      ]),
+    ).toEqual(["linkVariant: a recipe is not its own variant"]);
+  });
+});
+
 describe("undo (D-082)", () => {
   const before = {
     clientId: "c",

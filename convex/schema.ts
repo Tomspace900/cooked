@@ -143,7 +143,15 @@ export const recipeFields = {
       main: v.boolean(),
     }),
   ),
-  /** La variante obtenue en maintenant le plat ; dans le même fichier d'import. */
+  /**
+   * Les variantes, par clé (D-105) : maintenir le plat les montre. Un lien vaut dans les deux sens, même écrit
+   * d'un seul côté (`variantKeysOf`) ; une clé qui n'existe plus est ignorée.
+   */
+  variantKeys: v.optional(v.array(v.string())),
+  /**
+   * Ancien champ, une seule variante (D-052) : lu encore, plus jamais écrit. Exception d'architecture : il reste au
+   * schéma tant que `prod` n'a pas passé `recipes:migrateVariants` (D-105), sinon son déploiement échouerait.
+   */
   variantKey: v.optional(v.string()),
   colors: v.object({
     aura: v.string(),

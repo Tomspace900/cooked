@@ -121,6 +121,7 @@ export function useAgentServer() {
         locale: "fr" | "en";
         requestId: string;
         listMissing: boolean;
+        variantOf: string | null;
       }): Promise<RecipeResult> =>
         within(recipeAction(args), MOTION.dur.recipeWait).catch(
           (): RecipeResult => ({ ok: false, reason: "server" }),

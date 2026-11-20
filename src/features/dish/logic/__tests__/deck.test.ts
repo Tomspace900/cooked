@@ -5,10 +5,10 @@ import {
   hangingDrops,
   momentStamp,
   moodChoices,
+  nextVariant,
   pushedNow,
   rankDishes,
   swapToVariant,
-  variantOf,
   withPushed,
 } from "../deck";
 
@@ -178,33 +178,86 @@ describe("moodChoices", () => {
   });
 });
 
-describe("variants", () => {
-  const ranked = rankDishes(
-    [
+describe("nextVariant", () => {
+  const rank = (recipes: ReturnType<typeof recipe>[]) =>
+    rankDishes(recipes, [item("eggs", 10)], NOW, "evening", STAPLES);
+  const at = (ranked: ReturnType<typeof rank>, key: string) =>
+    ranked.find((f) => f.recipe.key === key)!;
+
+  it("finds the variant from the old single field, or none", () => {
+    const ranked = rank([
       recipe("a", ["eggs"], { variantKey: "a2" }),
       recipe("a2", ["eggs", "leeks"], { variantKey: "a" }),
       recipe("b", ["eggs"]),
-    ],
-    [item("eggs", 10)],
-    NOW,
-    "evening",
-    STAPLES,
-  );
-  const deck = dealDeck(ranked, []).deck;
+    ]);
+    expect(nextVariant(ranked, at(ranked, "a"), null)?.fit.recipe.key).toBe(
+      "a2",
+    );
+    expect(nextVariant(ranked, at(ranked, "b"), null)).toBeNull();
+  });
 
-  it("finds the variant, or none", () => {
-    expect(variantOf(ranked, deck[0]!)?.recipe.key).toBe("a2");
+  it("holds both ways, even written on one side only", () => {
+    const ranked = rank([
+      recipe("tiramisu", ["eggs"]),
+      recipe("speculoos", ["eggs"], { variantKeys: ["tiramisu"] }),
+    ]);
     expect(
-      variantOf(ranked, ranked.find((f) => f.recipe.key === "b")!),
-    ).toBeNull();
+      nextVariant(ranked, at(ranked, "tiramisu"), null)?.fit.recipe.key,
+    ).toBe("speculoos");
+    expect(
+      nextVariant(ranked, at(ranked, "speculoos"), null)?.fit.recipe.key,
+    ).toBe("tiramisu");
+  });
+
+  it("goes through the variants, the most doable first, then back to the start", () => {
+    const ranked = rank([
+      recipe("a", ["eggs"], { variantKeys: ["far", "near"] }),
+      recipe("far", ["eggs", "leeks", "ham"]),
+      recipe("near", ["eggs", "leeks"]),
+      // Variante d'une variante : hors du cycle de « a ».
+      recipe("other", ["eggs"], { variantKeys: ["near"] }),
+    ]);
+    const seen: string[] = [];
+    let core = at(ranked, "a");
+    let origin: string | null = null;
+    [1, 2, 3].forEach(() => {
+      const next = nextVariant(ranked, core, origin)!;
+      seen.push(next.fit.recipe.key);
+      core = next.fit;
+      origin = next.origin;
+    });
+    expect(seen).toEqual(["near", "far", "a"]);
+  });
+
+  it("starts again from the core when it left the family", () => {
+    const ranked = rank([
+      recipe("a", ["eggs"], { variantKeys: ["a2"] }),
+      recipe("a2", ["eggs"]),
+      recipe("b", ["eggs"], { variantKeys: ["b2"] }),
+      recipe("b2", ["eggs"]),
+    ]);
+    expect(nextVariant(ranked, at(ranked, "b"), "a")).toEqual({
+      fit: at(ranked, "b2"),
+      origin: "b",
+    });
+  });
+
+  it("ignores a variant that does not exist any more", () => {
+    const ranked = rank([recipe("a", ["eggs"], { variantKeys: ["gone"] })]);
+    expect(nextVariant(ranked, at(ranked, "a"), null)).toBeNull();
   });
 
   it("puts the variant in the core's place, without a duplicate", () => {
-    expect(keys(deck)).toEqual(["a", "b", "a2"]);
-    expect(keys(swapToVariant(deck, variantOf(ranked, deck[0]!)!))).toEqual([
-      "a2",
-      "b",
+    const ranked = rank([
+      recipe("a", ["eggs"], { variantKey: "a2" }),
+      recipe("a2", ["eggs", "leeks"], { variantKey: "a" }),
+      recipe("b", ["eggs"]),
     ]);
+    const deck = dealDeck(ranked, []).deck;
+    expect(keys(deck)).toEqual(["a", "b", "a2"]);
+    expect(
+      keys(swapToVariant(deck, nextVariant(ranked, deck[0]!, null)!.fit)),
+    ).toEqual(["a2", "b"]);
   });
 });
 

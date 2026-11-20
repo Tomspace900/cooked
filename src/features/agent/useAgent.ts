@@ -303,6 +303,7 @@ export function useAgent(screen: AgentScreen) {
               locale,
               requestId,
               listMissing: task.listMissing,
+              variantOf: task.variantOf,
             }
           : {
               kind: "edit",
@@ -311,6 +312,7 @@ export function useAgent(screen: AgentScreen) {
               locale,
               requestId,
               listMissing: task.listMissing,
+              variantOf: null,
             },
       );
       const done = Date.now();
@@ -336,6 +338,11 @@ export function useAgent(screen: AgentScreen) {
       const count = written.listed.length;
       const line = [
         recipeLine(locale, written.recipe),
+        written.variantOf
+          ? translate(locale, "agent.say.variantOf", {
+              title: written.variantOf,
+            })
+          : "",
         count === 0
           ? ""
           : count === 1

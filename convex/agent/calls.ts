@@ -1,4 +1,5 @@
 import { v } from "convex/values";
+import { variantKeysOf } from "../../src/features/dish/logic/variants";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
 import { costEur, monthOf } from "./cost";
@@ -85,6 +86,7 @@ export const context = internalQuery({
         ingredients: r.ingredients.map(
           (i) => `${i.catalogKey}${i.main ? "*" : ""}`,
         ),
+        variants: variantKeysOf(r, recipes),
       })),
       items: items
         .filter((item) => item.removedAt === undefined)

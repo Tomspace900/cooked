@@ -299,6 +299,7 @@ describe("context of a call (D-078)", () => {
             oven: true,
             dessert: false,
             ingredients: ["pastry*", "eggs*"],
+            variants: ["quicheVeggie"],
           },
         ],
         items: [{ product: "cream", state: "have", expiresOn: "2026-11-20" }],
@@ -316,10 +317,13 @@ describe("context of a call (D-078)", () => {
         parts[0].text.includes("recipe at the center: quicheLorraine"),
       parts[0]?.type === "text" &&
         parts[0].text.includes("pending question: Laquelle ?"),
+      parts[0]?.type === "text" &&
+        parts[0].text.includes("eggs* | variants: quicheVeggie"),
       parts[1],
     ]).toEqual([
       true,
       2,
+      true,
       true,
       true,
       { type: "audio", data: "AAAA", mime_type: "audio/mp4" },

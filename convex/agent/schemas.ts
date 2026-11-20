@@ -106,6 +106,12 @@ export const actionSchema = z.discriminatedUnion("type", [
     listMissing: z
       .boolean()
       .describe("They also asked to put its ingredients on the shopping list"),
+    variantOf: z
+      .string()
+      .nullable()
+      .describe(
+        "Key of an existing recipe this one is a version of (the same dish, changed), else null",
+      ),
   }),
   z.object({
     type: z.literal("editRecipe"),
@@ -114,6 +120,16 @@ export const actionSchema = z.discriminatedUnion("type", [
     listMissing: z
       .boolean()
       .describe("They also asked to put its ingredients on the shopping list"),
+  }),
+  z.object({
+    type: z.literal("linkVariant"),
+    recipe: z.string().describe("Key of a recipe"),
+    variant: z.string().describe("Key of the recipe that becomes its variant"),
+  }),
+  z.object({
+    type: z.literal("unlinkVariant"),
+    recipe: z.string().describe("Key of a recipe"),
+    variant: z.string().describe("Key of the variant to detach"),
   }),
   z.object({ type: z.literal("deleteProduct"), product }),
   z.object({
