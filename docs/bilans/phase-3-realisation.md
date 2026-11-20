@@ -64,13 +64,13 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 **Instructions par écrit**
 - ✅ « j'ai fini la crème », « il faut racheter des lentilles », « pas besoin de lait finalement », « j'ai acheté du jambon », « j'ai fini mes courses », « j'ai fini la crème et rachète du lait », « le jambon est ouvert depuis hier », « les œufs tiennent 4 semaines », « il me reste du riz ? », phrase ambiguë (« crème » → question et 3 réponses) : les actions attendues sur `dev` (étape 1) ; bandeau, matière et goutte de retour vus par Thomas sur le Pixel (étape 3).
-- ⬜ Reprendre une question en rouvrant l'agent : le fil vit désormais 10 s (voir les écarts), à vérifier sous 10 s et après.
-- ✅ Goutte de retour : bleue, sur l'épaule droite, sur les trois écrans, annule depuis une autre page (Pixel, étape 3) ; ⬜ « annule » dit ou écrit.
+- ✅ Reprendre une question en rouvrant l'agent : le fil vit désormais 10 s (voir les écarts), vérifié sous 10 s et après (Thomas, Pixel, 2026-11-20).
+- ✅ Goutte de retour : bleue, sur l'épaule droite, sur les trois écrans, annule depuis une autre page (Pixel, étape 3) ; ✅ « annule » dit ou écrit (Thomas, Pixel, 2026-11-20 ; il doute de l'utilité de « annule » à l'écrit, la goutte de retour étant « bien plus rapide »).
 - ✅ Animation de réflexion sur les trois écrans ; le bandeau dit ce que fait l'agent pour une recette.
 
 **Confirmation**
 - ✅ « supprime le kiwi » : goutte de confirmation (sans fil, voir les écarts) ; toucher dehors ou fermer garde, toucher ou dire « oui » supprime (Pixel, étape 3).
-- ⬜ La jeter, la maintenir ; deux suppressions à la suite ; produit utilisé par une recette refusé (vérifié sur `dev` sans modèle à l'étape 2, pas sur le Pixel).
+- ✅ La jeter, la maintenir ; deux suppressions à la suite ; produit utilisé par une recette refusé (Thomas, Pixel, 2026-11-20).
 
 **Produit inconnu**
 - ✅ « chorizo » chez toi ; « j'ai acheté des haricots verts » en un temps (étape 1 et Pixel).
@@ -78,7 +78,7 @@ Légende : ✅ vérifié (où), ⬜ à cocher par Thomas sur le Pixel.
 
 **Recettes**
 - ✅ Tiramisu depuis chez toi : portail vers le plat, recette au centre, durée et équipement au bandeau, en français ; « four à 200 °C » corrige la quiche.
-- ⬜ Toucher le plat ou l'amener vers l'agent : il frémit.
+- ✅ Toucher le plat ou l'amener vers l'agent : il frémit (Thomas, Pixel, 2026-11-20).
 
 **Voix**
 - ✅ Maintenir : mots partiels, relâcher envoie ; mains libres, arrêt au silence ; glisser dehors annule (adb et Thomas, étape 6).
