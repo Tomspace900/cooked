@@ -996,3 +996,32 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **en arc sous le noyau**, centré en bas : trois gouttes gardent les places de la capture 01 ; au-delà de quatre, l'arc se resserre et elles rapetissent un peu ; six au plus ;
   - **une goutte se tire** comme les autres bulles : elle heurte ses voisines, et revient à sa place au lâcher ; le toucher garde son effet.
 - Conséquences : `dropPlaces` (pure, testée) donne les places de l'arc, partagées par la matière et la couche TalkBack ; `DISH.dropArc` remplace les trois places fixes. Les noms de deux gouttes voisines peuvent se toucher quand leurs notes sont longues : à revoir à l'usage.
+
+## D-105 — Variantes : un lien entre recettes, plusieurs par plat, posé par l'agent (précise D-051, D-052, D-083, D-085) (2026-11-20)
+
+- Contexte : Thomas a demandé à l'agent un tiramisu au spéculoos « comme alternative au tiramisu ». L'agent a écrit une recette à part, sans lien : maintenir le noyau du tiramisu ne la montrait pas. Une recette ne portait qu'une variante (`variantKey`, D-052).
+- Décision (Thomas) :
+  - ses mots : « il faut changer le schéma pour que les variantes, ce soit simplement une autre recette […] et il peut y en avoir plusieurs. […] une recette peut être la variante de plusieurs recettes, et une recette peut avoir plusieurs variantes » ;
+  - **un lien vaut dans les deux sens** : maintenir l'un montre l'autre ;
+  - **maintenir le noyau montre d'abord la variante la plus faisable avec le frigo** ; maintenir encore passe à la suivante, puis revient au plat de départ ;
+  - **l'agent pose et défait les liens** : seul, quand il écrit une version d'un plat existant ; quand on le lui dit (« en alternative au tiramisu ») ; entre deux recettes existantes ; pour détacher. La goutte de retour annule le lien (D-082).
+- Plus tard, avec sa propre interview : **la variante inventée en direct**, quand on maintient un plat sans variante faisable et que l'agent en propose une avec ce qu'il y a au frigo (« l'agent puisse voir s'il peut me faire une variante avec ce que j'ai dans mon frigo sur le moment, en direct »). Elle lèvera la réserve « variantes générées » de D-083.
+- Conséquences : `recipes.variantKeys` remplace `variantKey` (pas de migration : `prod` est vide). Le lien est lu dans les deux sens (`variantKeysOf`, pure, testée), même écrit d'un seul côté ; une clé disparue est ignorée. L'agent voit les variantes de chaque recette ; `writeRecipe` porte `variantOf` ; deux actions, `linkVariant` et `unlinkVariant`. Le bandeau dit « Variante de Tiramisu. », « … devient une variante de … », « … n'est plus une variante de … ». Corriger une recette garde ses variantes, comme sa date de cuisine.
+
+## D-106 — Plat : faire venir une recette au centre, et maintenir ramène une variante poussée (précise D-049, D-050, D-084, D-105) (2026-11-20)
+
+- Contexte : sur le Pixel, le cycle du tiramisu sautait le tiramisu spéculoos, poussé ce moment-ci. Et rien ne permettait de faire venir un plat qui n'était pas proposé : « pour l'instant, il n'y a pas de moyen de faire venir un plat devant ».
+- Décision (Thomas) :
+  - **maintenir ramène une variante même poussée** : « maintenir doit le ramener, vu que c'est une demande explicite » ;
+  - **taper ou dire le nom d'une recette la met au centre** : « si je tape tiramisu, hop, ça la met devant. Ou si je dis montre-moi […] la quiche Lorraine, bah ça le met en avant aussi ».
+- Conséquences :
+  - un plat demandé explicitement (maintenir, goutte de recette, agent, recette écrite) sort des plats poussés (`withoutPushed`) ;
+  - sur le plat, la saisie montre d'abord les recettes dont le titre ou le nom court commence par ce qu'on tape (« tira » : toute la famille du tiramisu), puis les produits, puis les recettes qui contiennent seulement le mot ; trois gouttes en tout (`matchRecipes`, pure). Toucher une goutte de recette la met au centre, même hors ligne ;
+  - Entrée ou la voix part à l'agent : action `showRecipe` (« montre-moi la quiche lorraine », un nom seul, « un dessert »), depuis n'importe quel écran ; le bandeau se tait ;
+  - plus tard, à cadrer : feuilleter toutes les recettes à la main, et une humeur Dessert.
+
+## D-107 — Les données sont en français, une seule langue (précise D-053, D-054) (2026-11-20)
+
+- Contexte : la base de `dev` mélangeait les recettes de démo chargées en anglais et les recettes écrites en français par l'agent ; la recherche du plat (D-106) en souffrait (le tiramisu spéculoos avait le nom court « Tiramisu »).
+- Décision (Thomas) : « je suis un peu sur un franglais entre deux, c'est pas top. […] quand l'application arrivera en prod […] on part sur une base de 0 recette. Et du coup, l'application sera dans une langue et tout sera édité dans une seule langue. Il n'y aura pas de changement de langue. »
+- Conséquences : `dev` est en français (22 recettes, phrases « pourquoi » des produits). Chaque nom court nomme le plat sans ambiguïté (« Tiramisu spéculoos ») et un titre commence par ce qu'on taperait. L'interface reste fr et en (D-011). `demoRecipes` garde ses deux langues : une démo jouée sur un téléphone en anglais rechargerait les recettes en anglais, sans importance en dev.
