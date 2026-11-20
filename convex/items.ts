@@ -91,10 +91,12 @@ export const update = mutation({
       )
       .unique();
     if (!item || updatedAt < item.updatedAt) return null;
+    // Un champ absent du geste reste tel quel : `undefined` passé à `patch` l'effacerait (jeter perdait l'échéance).
+    const { expiresAt, removedAt, ...rest } = patch;
     await ctx.db.patch("items", item._id, {
-      ...patch,
-      expiresAt: patch.expiresAt === null ? undefined : patch.expiresAt,
-      removedAt: patch.removedAt === null ? undefined : patch.removedAt,
+      ...rest,
+      ...(expiresAt === undefined ? {} : { expiresAt: expiresAt ?? undefined }),
+      ...(removedAt === undefined ? {} : { removedAt: removedAt ?? undefined }),
       updatedAt,
     });
     return null;
