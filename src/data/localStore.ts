@@ -1,4 +1,5 @@
 import { createMMKV } from "react-native-mmkv";
+import type { CookSession } from "@/features/cook/logic/cookSession";
 import { deploymentUrl } from "./client";
 import type { Item } from "./items";
 import type { PendingWrite } from "./outbox";
@@ -23,6 +24,7 @@ const KEYS = {
   recipes: `${scope}.recipes.known`,
   pushed: `${scope}.dish.pushed`,
   products: `${scope}.products.known`,
+  cook: `${scope}.cook.session`,
 } as const;
 
 function read<T>(key: string): T | null {
@@ -54,6 +56,12 @@ export const localStore = {
   readPushed: (): PushedDishes | null => read<PushedDishes>(KEYS.pushed),
   savePushed: (pushed: PushedDishes) =>
     storage.set(KEYS.pushed, JSON.stringify(pushed)),
+  /** La séance de cuisine en cours (D-127) : `null` sans séance. */
+  readCookSession: (): CookSession | null => read<CookSession>(KEYS.cook),
+  saveCookSession: (session: CookSession | null) =>
+    session
+      ? storage.set(KEYS.cook, JSON.stringify(session))
+      : storage.remove(KEYS.cook),
   hasSession: (): boolean => storage.getBoolean(KEYS.session) ?? false,
   setSession: (open: boolean) => storage.set(KEYS.session, open),
 };
