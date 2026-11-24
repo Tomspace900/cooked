@@ -146,4 +146,4 @@ Maquette : [`docs/maquettes/phase-4/03-restes-au-plat.html`](../maquettes/phase-
 
 1. **La goutte de retour après la fin** remet-elle le plat cuisiné au centre ? Thomas : « même réponse », c'est pour la phase de la mémoire, comme le plat écarté. Rien à faire en Phase 4.
 2. **Le principe « sans réseau = panne », au-delà de la cuisine.** Thomas a demandé des scénarios concrets avant de répondre (posés à part, voir le compte rendu de la session). Jusque-là, il ne vaut que pour la fin de la cuisine.
-3. **Dire « il reste du poulet mais plus de riz »** : à quel moment ? À l'agent sur l'écran de fin, ou plus tard depuis chez toi ? Rien n'est maqueté.
+3. ~~Dire « il reste du poulet mais plus de riz »~~ : tranché ensuite par D-136. On le dit à l'agent sur l'écran de fin, dans le même appel. Les portions sont celles de la bulle, et l'agent n'estime que la conservation. D-136 tranche aussi trois autres points : un reste est un produit, la recette autour d'un reste-ingrédient est éphémère, et un plat entier ne passe au centre que s'il est à finir vite.
