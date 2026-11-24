@@ -102,7 +102,9 @@ export type DishEvent =
   | { kind: "agent" }
   | { kind: "seedLift" }
   /** Toucher le point, ou le tirer au-delà de 90 px : le portail s'ouvre là où il est (D-057, `navSeed`). */
-  | { kind: "portal" };
+  | { kind: "portal" }
+  /** Un changement de plat refusé : un minuteur tourne (D-122). */
+  | { kind: "refused" };
 
 export type DishStage = {
   blobs: StageBlob[];
@@ -116,6 +118,8 @@ export type DishStage = {
   height: number;
   /** Mouvement réduit : les ressorts arrivent sans osciller. */
   calm: boolean;
+  /** Un minuteur tourne : pousser le plat, faire entrer une humeur ou un satellite est refusé (D-122). */
+  locked: boolean;
 };
 
 const FADE_PER_FRAME = 0.08;
@@ -141,6 +145,7 @@ export function createStage(height: number): DishStage {
     seed: createNavSeed(),
     height,
     calm: false,
+    locked: false,
   };
 }
 
@@ -571,11 +576,23 @@ export function endTouch(
   blob.dragged = false;
   if (blob.role === "core") {
     if (Math.abs(dx) > GESTURES.coreDismissX) {
+      if (stage.locked) {
+        shiverCore(stage);
+        stage.events.push({ kind: "refused" });
+        return;
+      }
       pushCore(stage, blob.key, dx > 0 ? 1 : -1);
       return;
     }
     if (tap || dy > GESTURES.coreOpenY)
       stage.events.push({ kind: "coreTap", key: blob.key });
+    return;
+  }
+  if ((blob.role === "satellite" || blob.role === "mood") && stage.locked) {
+    if (tap || inCore) {
+      shiverCore(stage);
+      stage.events.push({ kind: "refused" });
+    }
     return;
   }
   if (blob.role === "satellite") {

@@ -1,0 +1,365 @@
+import { useKeepAwake } from "expo-keep-awake";
+import { useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { StyleSheet, useWindowDimensions, View } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { newClientId, useItems, useItemWriter } from "@/data/items";
+import { useProducts } from "@/data/products";
+import { useRecipes } from "@/data/recipes";
+import { COOK, FRAME, GESTURES, MOTION } from "@/design/tokens";
+import { type HapticName, haptic } from "@/engine/haptics";
+import { agentA11y } from "@/features/agent/agentA11y";
+import {
+  agentNames,
+  layerState,
+  useAgentLine,
+} from "@/features/agent/agentView";
+import { useAgent } from "@/features/agent/useAgent";
+import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
+import { homeTraits } from "@/features/fridge/logic/places";
+import { useLocale } from "@/i18n/useLocale";
+import { AgentLayer } from "@/ui/AgentLayer";
+import { CookBand } from "@/ui/CookBand";
+import { CookPage } from "@/ui/CookPage";
+import { CookCanvas } from "@/ui/matter/CookCanvas";
+import { useAgentMatter } from "@/ui/matter/useAgentMatter";
+import { TimerPills } from "@/ui/TimerPills";
+import { useDaylight } from "@/ui/useDaylight";
+import { useAccessibilityPreferences } from "@/ui/usePreferences";
+import { type CookActionName, cookA11y } from "./cookA11y";
+import { cookSessionStore, useCookSession } from "./cookSessionStore";
+import { cookGestureOf, startsOnSystemEdge } from "./logic/cookGestures";
+import {
+  addMinute,
+  type CookSession,
+  goToStep,
+  nextStep,
+  previousStep,
+  startTimer,
+  stopTimer,
+  timerOf,
+} from "./logic/cookSession";
+import { cookView } from "./logic/cookView";
+import { useNow } from "./useNow";
+
+/** Une action de la séance : la nouvelle séance, ou `null` si elle est refusée. */
+type Step = (session: CookSession, now: number) => CookSession | null;
+
+/**
+ * La cuisine (D-121 à D-123) : une étape à la fois, sur tout l'écran. ← étape suivante, → précédente, toucher =
+ * lancer le minuteur, maintenir 800 ms = l'arrêter, ↑ = +1 min, ↓ = sortir (la séance est gardée, D-122). Pas de
+ * point de navigation ; le retour Android ramène au plat. L'écran ne s'éteint pas (D-121).
+ */
+export function CookScreen({ step }: { step?: number }) {
+  useKeepAwake();
+  const router = useRouter();
+  const { locale, t } = useLocale();
+  const { width, height } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const daylight = useDaylight();
+  const { calm } = useAccessibilityPreferences();
+  const session = useCookSession();
+  const catalog = useProducts();
+  const recipes = useRecipes();
+  const items = useItems();
+  const writer = useItemWriter();
+  const now = useNow(MOTION.dur.cookTick);
+  const [holding, setHolding] = useState(false);
+  const [shiver, setShiver] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const scale = width / FRAME.width;
+  const originY = insets.top;
+  const frameHeight = (height - originY) / scale;
+
+  const leave = useCallback(() => {
+    if (router.canGoBack()) router.back();
+    else router.replace("/");
+  }, [router]);
+
+  // Sans séance (finie, abandonnée), la cuisine n'a rien à montrer.
+  useEffect(() => {
+    if (!session) leave();
+  }, [session, leave]);
+
+  // La notification d'un minuteur ramène sur son étape (D-127).
+  useEffect(() => {
+    const current = cookSessionStore.get();
+    if (current && step !== undefined)
+      cookSessionStore.set(goToStep(current, step, Date.now()));
+  }, [step]);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), MOTION.dur.toast);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  /** Exécute une action de la séance : refusée, le minuteur frémit avec une vibration, sans texte (D-123). */
+  const run = useCallback((action: Step, feel: HapticName): boolean => {
+    const current = cookSessionStore.get();
+    if (!current) return false;
+    const next = action(current, Date.now());
+    if (!next) {
+      haptic("stop");
+      setShiver((n) => n + 1);
+      return false;
+    }
+    haptic(feel);
+    cookSessionStore.set(next);
+    return true;
+  }, []);
+
+  const exit = useCallback(() => {
+    haptic("throw");
+    leave();
+  }, [leave]);
+
+  const act = useCallback(
+    (name: CookActionName) => {
+      if (name === "next") run(nextStep, "take");
+      if (name === "previous") run(previousStep, "take");
+      if (name === "startTimer") run(startTimer, "confirm");
+      if (name === "addMinute") run(addMinute, "tick");
+      if (name === "stopTimer") run(stopTimer, "stop");
+      if (name === "exit") exit();
+    },
+    [run, exit],
+  );
+
+  // Le maintien : il ne compte que si le minuteur de l'étape tourne, et seulement sans bouger (D-123).
+  const touch = useRef<{ ignored: boolean; held: boolean } | null>(null);
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancelHold = useCallback(() => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    setHolding(false);
+  }, []);
+  const runningHere = () => {
+    const s = cookSessionStore.get();
+    const timer = s && !s.ending ? timerOf(s, s.current) : undefined;
+    return (
+      !!timer &&
+      timer.stoppedAt === undefined &&
+      timer.acknowledgedAt === undefined
+    );
+  };
+
+  const surface = Gesture.Pan()
+    .runOnJS(true)
+    .minDistance(0)
+    .onBegin((e) => {
+      const ignored = startsOnSystemEdge(
+        e.absoluteX,
+        e.absoluteY,
+        width,
+        height,
+        {
+          side: COOK.edge,
+          bottom: COOK.bottom + insets.bottom,
+        },
+      );
+      touch.current = { ignored, held: false };
+      if (ignored || !runningHere()) return;
+      setHolding(true);
+      holdTimer.current = setTimeout(() => {
+        if (touch.current) touch.current.held = true;
+        setHolding(false);
+        run(stopTimer, "stop");
+      }, GESTURES.holdTimerStop);
+    })
+    .onUpdate((e) => {
+      if (
+        holdTimer.current &&
+        Math.hypot(e.translationX, e.translationY) > GESTURES.axisLock * scale
+      )
+        cancelHold();
+    })
+    .onFinalize((e) => {
+      const current = touch.current;
+      touch.current = null;
+      cancelHold();
+      if (!current || current.ignored || current.held) return;
+      const gesture = cookGestureOf(
+        e.translationX / scale,
+        e.translationY / scale,
+      );
+      if (gesture === "exit") exit();
+      if (gesture === "next") act("next");
+      if (gesture === "previous") act("previous");
+      if (gesture === "addMinute") act("addMinute");
+      if (gesture === "tap") act("startTimer");
+    });
+
+  const view = useMemo(
+    () => (session ? cookView(session, now, locale, catalog) : null),
+    [session, now, locale, catalog],
+  );
+
+  // L'agent, en bas, comme sur le plat : parler, écrire, la goutte de retour (D-087, D-112).
+  const nameOf = useMemo(
+    () => agentNames(locale, catalog, recipes ?? []),
+    [locale, catalog, recipes],
+  );
+  const addToList = useCallback(
+    (text: string): (() => void) | null => {
+      const typed = resolveTyped(text, catalog);
+      if (!typed || isAlreadyListed(items ?? [], typed)) return null;
+      const clientId = newClientId();
+      writer.create({
+        clientId,
+        catalogKey: typed.catalogKey,
+        text: typed.text,
+        aisle: typed.aisle,
+        state: "buy",
+        color: typed.color,
+        quantity: 0,
+        isReserve: typed.isReserve,
+        why: t("why.typed"),
+        source: "told",
+      });
+      haptic("confirm");
+      return () => writer.update(clientId, { removedAt: Date.now() });
+    },
+    [catalog, items, t, writer],
+  );
+  const agent = useAgent({
+    locale,
+    screen: "dish",
+    centerRecipe: session?.dish.key ?? null,
+    names: nameOf,
+    home: (key) =>
+      homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
+    addLocal: (product) => addToList(product.name[locale]),
+    showItems: () => undefined,
+    visible: () => false,
+  });
+  const agentLine = useAgentLine(agent.session);
+  const agentMatter = useAgentMatter();
+
+  if (!session || !view) return null;
+  const ink = session.dish.colors.ink;
+  const a11y = cookA11y(locale, view, session.current);
+
+  return (
+    <View style={styles.root}>
+      <CookCanvas
+        theme={daylight.theme}
+        light={daylight.light}
+        aura={[session.dish.colors.aura, session.dish.colors.aura2]}
+        ink={ink}
+        liquid={view.liquid}
+        calm={calm}
+        width={width}
+        height={height}
+        originY={originY}
+        agentOpen={agent.session.mode !== "idle"}
+        thinking={agent.session.mode === "thinking"}
+        agentMatter={agentMatter}
+      />
+      <GestureDetector gesture={surface}>
+        <View
+          collapsable={false}
+          style={StyleSheet.absoluteFill}
+          accessible
+          accessibilityLabel={a11y.label}
+          accessibilityActions={a11y.actions}
+          onAccessibilityAction={(e) =>
+            act(e.nativeEvent.actionName as CookActionName)
+          }
+        >
+          <CookPage
+            scale={scale}
+            originY={originY}
+            ink={ink}
+            calm={calm}
+            eyebrow={view.eyebrow}
+            delay={view.delay}
+            title={view.title}
+            heat={view.heat}
+            ingredients={view.ingredients}
+            now={view.now}
+            text={view.text}
+            timer={view.timer}
+            next={
+              view.next
+                ? {
+                    label: t("cook.next", { at: view.next.at }),
+                    text: view.next.text,
+                  }
+                : null
+            }
+            stepKey={String(session.current)}
+            holding={holding}
+            shiver={shiver}
+          />
+        </View>
+      </GestureDetector>
+      <TimerPills
+        pills={view.pills.map((p) => ({
+          id: p.id,
+          text: p.text,
+          ringing: p.ringing,
+          accessibilityLabel: t("a11y.cook.pill", { text: p.text }),
+        }))}
+        ink={ink}
+        scale={scale}
+        originY={originY}
+        place="cook"
+        onPress={(id) => {
+          const pill = view.pills.find((p) => p.id === id);
+          if (pill?.step === null || pill?.step === undefined) return;
+          const target = pill.step;
+          run((s, at) => goToStep(s, target, at), "take");
+        }}
+      />
+      <CookBand
+        theme={daylight.theme}
+        scale={scale}
+        message={agentLine?.text ?? notice}
+        error={agentLine?.error ?? false}
+      />
+      <AgentLayer
+        theme={daylight.theme}
+        scale={scale}
+        originY={originY}
+        frameHeight={frameHeight}
+        calm={calm}
+        matter={agentMatter}
+        state={layerState(agent.session, locale, nameOf, (pending) => ({
+          label:
+            pending.kind === "product"
+              ? nameOf.product(pending.key)
+              : nameOf.recipe(pending.key),
+          color: ink,
+        }))}
+        suggestions={[]}
+        labels={{
+          placeholder: t("agent.placeholder"),
+          input: t("a11y.agent.input"),
+          undo: t("a11y.undoDrop"),
+          answer: (option) => t("a11y.answerDrop", { option }),
+          agent: agentA11y(locale).label,
+          agentActions: agentA11y(locale).actions,
+        }}
+        onOpen={agent.open}
+        onTapOutside={agent.tapOutside}
+        onDraft={agent.setDraft}
+        onSubmit={(text) => void agent.submit(text)}
+        onPickSuggestion={() => undefined}
+        onAnswer={(option) => void agent.submit(option)}
+        onYes={() => void agent.confirmYes()}
+        onKeep={agent.keep}
+        onDetails={agent.holdConfirm}
+        onUndo={() => void agent.undo()}
+        onTalk={agent.talk}
+        onVoice={agent.voice}
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+});

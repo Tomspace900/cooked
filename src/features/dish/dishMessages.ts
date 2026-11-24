@@ -87,7 +87,6 @@ export function moodLabel(locale: Locale, mood: Mood): string {
 
 /** Ce que le bandeau répond à un geste sur le plat. */
 export type DishNotice =
-  | { kind: "shiver" }
   | { kind: "noVariant" }
   | { kind: "variant"; recipe: Recipe }
   | { kind: "mood"; mood: Mood }
@@ -97,8 +96,6 @@ export type DishNotice =
 
 export function dishNoticeText(locale: Locale, notice: DishNotice): string {
   switch (notice.kind) {
-    case "shiver":
-      return translate(locale, "dish.say.shiver");
     case "noVariant":
       return translate(locale, "dish.say.noVariant");
     case "variant":

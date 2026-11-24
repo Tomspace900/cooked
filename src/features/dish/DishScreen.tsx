@@ -12,7 +12,7 @@ import {
 import { useProducts } from "@/data/products";
 import { type Recipe, usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
-import { DESTINATIONS, FRAME, MOTION, THEMES } from "@/design/tokens";
+import { DESTINATIONS, DISH, FRAME, MOTION, THEMES } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
@@ -28,6 +28,20 @@ import {
   useAgentLine,
 } from "@/features/agent/agentView";
 import { useAgent } from "@/features/agent/useAgent";
+import {
+  cookSessionStore,
+  useCookSession,
+} from "@/features/cook/cookSessionStore";
+import {
+  type CookDish,
+  hasActiveTimer,
+  isActive,
+  isRinging,
+  remainingSec,
+  startSession,
+} from "@/features/cook/logic/cookSession";
+import { countdown } from "@/features/cook/logic/cookView";
+import { useNow } from "@/features/cook/useNow";
 import { agentDrops } from "@/features/fridge/logic/agentEntry";
 import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
@@ -40,6 +54,7 @@ import { DishLabels } from "@/ui/DishLabels";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { PortalFade } from "@/ui/PortalFade";
+import { TimerPills } from "@/ui/TimerPills";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DishA11yLayer } from "./DishA11yLayer";
@@ -80,6 +95,12 @@ const MAX_SUGGESTIONS = 3;
 /** Les noms du plat sous le voile de l'agent : à peine visibles, comme les bulles. */
 const VEILED_TEXT = 0.25;
 
+/** La copie d'une recette pour la séance (D-128) : la séance garde ses étapes, même si la recette change. */
+function cookDishOf(recipe: Recipe): CookDish {
+  const { updatedAt, lastCookedAt, ...dish } = recipe;
+  return dish;
+}
+
 /**
  * Le plat du moment (Phase 2, sans IA) : le deck calculé sur le vrai frigo (D-048 à D-051), en goo continu
  * (D-040). Les gestes vivent sur le thread UI (`useDishStage`) ; l'écran reçoit des événements discrets et
@@ -106,6 +127,11 @@ export function DishScreen({ hour }: { hour?: number }) {
     null,
   );
   useDemoRecipes(locale);
+  // La séance de cuisine (D-122) : son plat reste au centre ; un minuteur qui tourne verrouille le plat.
+  const cooking = useCookSession();
+  const locked = !!cooking && hasActiveTimer(cooking);
+  const timersShown = !!cooking && cooking.timers.some(isActive);
+  const tick = useNow(MOTION.dur.cookTick, timersShown);
 
   const th = THEMES[daylight.theme];
   const scale = width / FRAME.width;
@@ -244,6 +270,25 @@ export function DishScreen({ hour }: { hour?: number }) {
     [savePushed],
   );
 
+  /** Un changement de plat refusé : un minuteur tourne (D-122). Le noyau frémit, sans texte. */
+  const refuse = useCallback(() => {
+    shiverRef.current();
+    haptic("stop");
+  }, []);
+  /** Changer de plat : refusé si un minuteur tourne, sinon la séance est abandonnée, rien n'est retiré (D-122). */
+  const blocked = useCallback((): boolean => {
+    const current = cookSessionStore.get();
+    if (current && hasActiveTimer(current)) {
+      refuse();
+      return true;
+    }
+    return false;
+  }, [refuse]);
+  const abandon = useCallback(() => {
+    const current = cookSessionStore.get();
+    if (current && !hasActiveTimer(current)) cookSessionStore.set(null);
+  }, []);
+
   const onEvents = useCallback(
     (events: DishEvent[]) => {
       const s = state.current;
@@ -257,11 +302,33 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "enter":
             haptic("tick");
             return;
-          case "coreTap":
-            shiverRef.current();
-            tell({ kind: "shiver" }, "tap");
+          case "coreTap": {
+            // Toucher le noyau, ou le tirer vers l'agent, ouvre la cuisine ; la séance gardée reprend (D-122).
+            const fit = s.deck[0];
+            if (!fit) return;
+            const current = cookSessionStore.get();
+            if (current?.dish.key !== fit.recipe.key) {
+              if (current && hasActiveTimer(current)) {
+                refuse();
+                return;
+              }
+              cookSessionStore.set(
+                startSession(
+                  cookDishOf(fit.recipe),
+                  fit.recipe.meals,
+                  Date.now(),
+                ),
+              );
+            }
+            haptic("take");
+            router.push("/cook");
+            return;
+          }
+          case "refused":
+            haptic("stop");
             return;
           case "coreHold": {
+            if (blocked()) return;
             const fit = s.deck[0];
             const next = fit
               ? nextVariant(s.ranked, fit, variantFrom.current)
@@ -271,6 +338,7 @@ export function DishScreen({ hour }: { hour?: number }) {
               tell({ kind: "noVariant" }, "stop");
               return;
             }
+            abandon();
             variantFrom.current = next.origin;
             unpush(next.fit.recipe.key);
             setChosen(keysOf(swapToVariant(s.deck, next.fit)));
@@ -278,6 +346,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             return;
           }
           case "pushed":
+            abandon();
             haptic("throw");
             savePushed(withPushed(s.stored, s.stamp, e.key));
             setChosen(s.chosen?.filter((key) => key !== e.key) ?? null);
@@ -285,6 +354,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "promote": {
             const fit = s.deck.find((f) => f.recipe.key === e.key);
             if (!fit) return;
+            abandon();
             haptic("take");
             setChosen(keysOf(withCore(s.deck, fit)));
             return;
@@ -297,6 +367,7 @@ export function DishScreen({ hour }: { hour?: number }) {
               tell({ kind: "moodSame", mood: choice.mood }, "absorb");
               return;
             }
+            abandon();
             setChosen(keysOf(withCore(s.deck, choice.fit)));
             tell({ kind: "mood", mood: choice.mood }, "absorb");
             return;
@@ -333,7 +404,18 @@ export function DishScreen({ hour }: { hour?: number }) {
         }
       });
     },
-    [locale, router, say, savePushed, tell, writer, unpush],
+    [
+      locale,
+      router,
+      say,
+      savePushed,
+      tell,
+      writer,
+      unpush,
+      refuse,
+      abandon,
+      blocked,
+    ],
   );
 
   const palette = useMemo(
@@ -348,6 +430,15 @@ export function DishScreen({ hour }: { hour?: number }) {
     onEvents,
   });
   shiverRef.current = controller.shiver;
+  const { setLocked } = controller;
+  useEffect(() => setLocked(locked), [locked, setLocked]);
+  // Le plat cuisiné reste au centre tant que la séance est gardée (D-122).
+  const cookingKey = cooking?.dish.key;
+  useEffect(() => {
+    if (!cookingKey || coreKey === cookingKey) return;
+    if (ranked.some((fit) => fit.recipe.key === cookingKey))
+      setChosen([cookingKey]);
+  }, [cookingKey, coreKey, ranked]);
 
   const nameOf = useMemo(
     () => agentNames(locale, catalog, recipes ?? []),
@@ -407,14 +498,18 @@ export function DishScreen({ hour }: { hour?: number }) {
   useEffect(() => {
     if (!showRecipe) return;
     if (!ranked.some((fit) => fit.recipe.key === showRecipe)) return;
+    // Pendant un minuteur, la recette attend la fin de la séance (D-131).
+    if (locked) return;
+    abandon();
     unpush(showRecipe);
     setChosen([showRecipe]);
     recipeShown();
-  }, [showRecipe, ranked, unpush]);
+  }, [showRecipe, ranked, unpush, locked, abandon]);
   /** Une recette nommée sur le plat : au centre, même poussée, et la saisie se referme (D-105). */
   const showNamed = (key: string) => {
     const fit = ranked.find((f) => f.recipe.key === key);
-    if (!fit) return;
+    if (!fit || blocked()) return;
+    abandon();
     haptic("take");
     agent.close();
     unpush(key);
@@ -533,6 +628,42 @@ export function DishScreen({ hour }: { hour?: number }) {
           </PortalFade>
         </View>
       </GestureDetector>
+
+      {cooking && timersShown && agent.session.mode === "idle" ? (
+        <PortalFade portal={controller.portal}>
+          <TimerPills
+            pills={cooking.timers.filter(isActive).map((timer) => {
+              const text = t("cook.pill", {
+                tag: timer.tag,
+                left: isRinging(timer, tick)
+                  ? t("cook.pillReady")
+                  : countdown(remainingSec(timer, tick)),
+              });
+              return {
+                id: timer.id,
+                text,
+                ringing: isRinging(timer, tick),
+                accessibilityLabel: t("a11y.cook.pill", { text }),
+              };
+            })}
+            ink={th.ink}
+            scale={scale}
+            originY={originY}
+            place={{ cx: DISH.core.x, cy: DISH.core.y }}
+            onPress={(id) => {
+              const step = cooking.timers.find(
+                (timer) => timer.id === id,
+              )?.step;
+              haptic("take");
+              router.push(
+                step === null || step === undefined
+                  ? "/cook"
+                  : `/cook?step=${step}`,
+              );
+            }}
+          />
+        </PortalFade>
+      ) : null}
 
       <PortalFade portal={controller.portal}>
         <Band

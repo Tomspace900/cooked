@@ -55,6 +55,8 @@ export type DishStageController = {
   openSeed: () => void;
   /** De retour sur le plat : les gestes reprennent. */
   unlock: () => void;
+  /** Un minuteur tourne : changer de plat est refusé (D-122). */
+  setLocked: (locked: boolean) => void;
 };
 
 const SETTLE_GRACE_MS = 1000;
@@ -229,6 +231,16 @@ export function useDishStage(
     });
   }, [stage, wake]);
 
+  const setLocked = useCallback(
+    (locked: boolean) => {
+      scheduleOnUI(() => {
+        "worklet";
+        stage.value.locked = locked;
+      });
+    },
+    [stage],
+  );
+
   return {
     stage,
     frame,
@@ -240,5 +252,6 @@ export function useDishStage(
     absorb,
     openSeed,
     unlock,
+    setLocked,
   };
 }

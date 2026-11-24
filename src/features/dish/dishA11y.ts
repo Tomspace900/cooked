@@ -55,11 +55,12 @@ export function agentA11y(locale: Locale): A11yElement {
   };
 }
 
-/** Le noyau : son titre et sa raison tirée du frigo (D-067) ; toucher = la cuisine arrive bientôt (D-056). */
+/** Le noyau : son titre et sa raison tirée du frigo (D-067) ; toucher = cuisiner, ou reprendre la séance (D-122). */
 export function coreA11y(
   locale: Locale,
   fit: DishFit,
   reason: string,
+  cooking = false,
 ): A11yElement {
   return {
     label: translate(locale, "a11y.dish.core", {
@@ -67,7 +68,13 @@ export function coreA11y(
       reason,
     }),
     actions: [
-      { name: "activate", label: translate(locale, "a11y.action.cookSoon") },
+      {
+        name: "activate",
+        label: translate(
+          locale,
+          cooking ? "a11y.action.resumeCooking" : "a11y.action.cook",
+        ),
+      },
       { name: "variant", label: translate(locale, "a11y.action.variant") },
       { name: "next", label: translate(locale, "a11y.action.nextDish") },
     ],

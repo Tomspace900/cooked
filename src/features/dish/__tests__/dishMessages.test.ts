@@ -73,7 +73,6 @@ describe("dishWhisper", () => {
 describe("dishNoticeText", () => {
   it("answers every dish gesture in both languages, without an em dash", () => {
     const notices: DishNotice[] = [
-      { kind: "shiver" },
       { kind: "noVariant" },
       { kind: "variant", recipe: recipe("b", ["eggs"]) },
       { kind: "mood", mood: "indulgent" },

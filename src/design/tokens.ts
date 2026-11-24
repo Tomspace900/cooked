@@ -305,6 +305,12 @@ export const MOTION = {
     offlineAfter: 1500,
     /** Le niveau de la voix suit la parole en douceur (le bord de l'agent qui ondule, D-091). */
     voiceLevel: 140,
+    /** Le liquide du minuteur descend d'une seconde à l'autre, en ligne droite (maquette : 950 ms). */
+    cookLiquid: 950,
+    /** La vue cuisine se recalcule une fois par seconde : assez pour des minutes (bilan de la Phase 4). */
+    cookTick: 1000,
+    /** Le maintien qui arrête un minuteur : l'anneau se remplit après `GESTURES.holdRingDelay`. */
+    cookRing: 680,
   },
   loops: {
     morphMin: 7000,
@@ -745,6 +751,73 @@ export const DISH = {
     { x: 400, y: 660, r: 260 },
   ],
   auraAlpha: { night: 0.75, milk: 0.55 },
+} as const;
+
+/**
+ * La vue cuisine (handoff/maquettes/CopiloteSoir `?vue=cuisine`, captures 05 et 06 ; D-122, D-123), en px du cadre
+ * 390. Les gestes se font sur tout l'écran, sauf la zone de l'agent et les bords des gestes système d'Android
+ * (`edge`, `bottom`, en dp). Les seuils des gestes sont dans `GESTURES` (`cookStepX`, `cookPlusMinuteY`,
+ * `cookExitY`, `holdTimerStop`).
+ */
+export const COOK = {
+  pad: { top: 54, side: 28, bottom: 104 },
+  gap: 12,
+  edge: 28,
+  bottom: 32,
+  eyebrowWidth: 250,
+  title: { size: 24, width: 240, lineHeight: 1.02 },
+  visual: { width: 164, height: 140, gap: 16 },
+  heat: 30,
+  ingredient: { size: 14, lineHeight: 1.25, gap: 6 },
+  now: { size: 10.5, tracking: 0.22 },
+  text: { size: 28, lineHeight: 1.14 },
+  timer: { idle: 15, running: 58, gap: 14 },
+  /** Anneau du minuteur : prêt à lancer, il respire ; maintenu, il se remplit (D-123). */
+  ring: { size: 46, r: 22, track: 3, fill: 4, breathe: 0.08, trackAlpha: 0.28 },
+  next: { size: 14, lineHeight: 1.35 },
+  /** Les autres minuteurs, en haut à droite : les toucher ramène sur leur étape. */
+  pills: {
+    right: 18,
+    top: 50,
+    gap: 8,
+    height: 44,
+    padX: 16,
+    size: 14,
+    alpha: 0.14,
+    ringingAlpha: 0.24,
+  },
+  /** Le liquide du minuteur qui mène : il descend avec le temps restant, orange la dernière minute. */
+  liquid: { alpha: 0.13, urgentSec: 60, wave: 12, spin: 11000 },
+  /** Une étape qui change monte en place ; un refus fait frémir le minuteur. */
+  rise: { distance: 18, ms: 520 },
+  shiver: { distance: 6, ms: 60, times: 3 },
+} as const;
+
+/** Les pastilles des minuteurs autour du noyau du plat, quand on est sorti de la cuisine (D-122, D-132). */
+export const TIMER_PILLS = {
+  angle: -128,
+  step: 26,
+  distance: 124,
+  height: 34,
+  padX: 12,
+  size: 13,
+  alpha: 0.2,
+} as const;
+
+/** La dernière minute d'un minuteur : orange, comme ce qui est à finir vite (D-092). */
+export const COOK_URGENT = "rgba(255,92,24,0.30)";
+
+/**
+ * Un assemblage (D-137) dessiné comme un plat : le noyau en un seul dégradé, un cœur clair, les accompagnements,
+ * la base au bord ; l'encre sombre des plats dorés. `fallback` : un produit sans couleur connue.
+ */
+export const ASSEMBLY = {
+  center: { x: 0.42, y: 0.38 },
+  light: "#FFF4D2",
+  sideStops: [0.3, 0.55],
+  baseStop: 0.8,
+  ink: "#2A1205",
+  fallback: "#E3C07A",
 } as const;
 
 /** Retours haptiques : motifs indicatifs (ms), mappés vers expo-haptics dans src/engine/haptics.ts. */
