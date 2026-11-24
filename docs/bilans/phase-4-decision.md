@@ -455,3 +455,41 @@ Sur Cooked dev en release locale, sur le Pixel 11 Pro :
 - restes (`leftoverOf`, `portions`) ;
 - commandes de cuisine (`cook`, `cookCommand`) ;
 - baisser un niveau (`setLevel`).
+
+## Après les maquettes : vérification et quatre réponses de Thomas (2026-11-24)
+
+La session de maquettage (`docs/bilans/phase-4-maquettes.md`, D-130) a changé D-123, D-125 et D-126. Thomas a demandé à cette session de vérifier qu'il ne reste rien à trancher. Les décisions des maquettes sont consignées en D-132 à D-135 ; les quatre réponses ci-dessous le sont en **D-136**.
+
+### Les quatre réponses (Thomas, 2026-11-24)
+
+| Sujet                                              | Options                                                       | Décision                                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Comment un reste-ingrédient entre dans une recette | c'est un produit · un champ sur l'item                        | **C'est un produit.** L'agent crée une fois un produit « Poulet curry-coco (reste) », « Patates sautées », au frigo, avec sa couleur ; la bulle des restes porte sa clé ; une recette le nomme comme tout ingrédient.                                                                                  |
+| La recette composée autour d'un reste-ingrédient   | gardée et liée au reste · éphémère                            | **Éphémère** : elle disparaît quand le reste est fini ou jeté ; l'agent en recompose une à chaque fois.                                                                                                                                                                                                |
+| Les restes « plat entier » dans le classement      | comme un produit à sauver · toujours au centre · un satellite | Ses mots : « au centre si ça urge vraiment ou qu'on en a pas mangé le repas juste avant (ça ira sûrement avec mémoire ce 2ème critère), sinon satellite, fin comme une recette classique avec ingrédient à finir quoi ». Le second critère attend la phase de la mémoire.                              |
+| Quand dire « il reste du poulet mais plus de riz » | à l'écran de fin · plus tard seulement                        | **À l'écran de fin** : parler à l'agent termine la cuisine avec cette précision, dans le même appel que le stock et les restes. Plus tard, depuis n'importe où, l'agent peut encore changer un reste. Les portions sont celles de la bulle ; l'agent estime seulement la conservation (précise D-135). |
+
+### Ce que la vérification a trouvé, point par point
+
+- **D-122 (séance gardée, plat poussé)** face à l'écran de fin : rien ne change. L'écran de fin fait partie de la séance. ↓ depuis le vide ou le retour Android ramène au plat avec la séance gardée ; toucher le noyau revient en cuisine, sur la dernière étape. Pousser le plat sans minuteur en cours abandonne la séance : rien n'est retiré, et aucun reste n'est noté.
+- **Un minuteur qui tourne encore à la confirmation** (le « repos » d'une quiche) : recommandation, confirmer la fin annule ses alarmes.
+- **D-125 (stock consommé)** : le message rouge hors ligne disparaît (D-134) ; l'étape 6 du plan n'a plus de critère en mode avion.
+- **D-127 (séance sur le téléphone)** : MMKV reste nécessaire, pour l'app tuée (pas pour le hors ligne). Les alarmes sont locales de toute façon. Rien d'autre ne change.
+- **D-126 (restes)** est remplacé par D-133 et D-135 : plus de bocal, plus de J+2 fixe, nom « Restes de poulet curry-coco ».
+- **Une seule séance à la fois** (D-122) vaut aussi pour « réchauffer » : toucher des restes pendant une séance avec minuteur en cours est refusé (frémissement, vibration).
+
+### Recommandations techniques (à corriger si besoin)
+
+- **Le schéma des restes**, avec la réponse « c'est un produit » :
+  - chaque reste a un **produit**, plat entier compris : `leftoverOf` (la clé de la recette, facultative pour des patates sautées sans recette) passe **sur le produit**. Un champ `leftover: true` l'écarte des suggestions de la saisie et du magasin ;
+  - l'**item** garde `portions` et gagne `leftoverKind` (`dish` ou `ingredient`), qui dépend de chaque fois (avec ou sans riz) ; l'agent peut le changer plus tard ;
+  - le pas de réchauffage (texte, `timerSec`, `visual`, `heat`) est écrit par l'agent sur l'item, dans l'appel de fin. Toucher les restes ouvre donc une cuisine d'une étape tout de suite, sans attendre l'agent ;
+  - cela modifie D-126 et D-135, qui mettaient `leftoverOf`, le nom et la couleur sur l'item.
+- **La recette éphémère** porte la clé du produit du reste (`forLeftover`, par exemple). Elle est effacée côté Convex quand plus aucun item `have` de ce produit n'existe. Ce n'est pas une suppression demandée à l'agent : D-081 (confirmation) ne s'applique pas. Le classement ne la propose que si le reste est chez toi.
+- **Le classement** (`deck.ts`) : un reste « plat entier » est une recette dont le seul ingrédient est le produit du reste, avec l'échéance de son item. Il passe donc au centre quand il est à finir vite, comme un plat qui sauve un produit orange (D-048), sinon il se classe comme les autres. Jest : un reste urgent passe au centre ; un reste qui ne l'est pas reste satellite derrière un plat qui sauve un produit orange.
+- **Réchauffer puis manger** : ← sur l'unique étape revient au plat, les restes au centre ; tirer le noyau vers l'agent vaut « mangé » et retire les portions de la bulle, en local, sans appel.
+
+### Encore ouvert, hors de la Phase 4
+
+- **« Sans réseau = panne » au-delà de la cuisine** : ce que cela change à D-005 (file hors ligne), D-084 (saisie hors ligne) et D-092 (marque hors ligne). La session de maquettage a posé 5 scénarios à Thomas, sans réponse. Pour la Phase 4, il suffit de ne plus écrire de branche hors ligne pour la cuisine.
+- **Le plat cuisiné écarté du centre**, et le critère « pas mangé au repas juste avant » : phase de la mémoire.

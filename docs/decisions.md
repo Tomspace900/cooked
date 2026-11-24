@@ -1259,3 +1259,18 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **« à finir vite » est exactement le code d'un ingrédient** : liseré orange plein, braise, note orange, seuil `FRESHNESS.urgentDays` ;
   - **toucher un plat entier de restes le réchauffe** : une étape écrite par l'agent, avec son minuteur, comme une petite cuisine ; **le tirer vers l'agent = mangé** (des portions retirées, comme « fini » au frigo) ; la bulle dessous dit combien de portions on mange ce soir.
 - Conséquences : `items` gagne la sorte (plat entier ou ingrédient) ; `leftoverOf` devient facultatif (des restes sans recette, avec un nom structuré et une couleur choisis par l'agent) ; le classement des plats propose les restes « plat entier » ; l'agent compose les recettes qui utilisent un reste-ingrédient (`writeRecipe`). Reste ouvert : quand dire « il reste du poulet mais plus de riz » (à l'agent sur l'écran de fin, ou plus tard depuis chez toi).
+
+## D-136 — Restes : un produit pour chaque reste, une recette éphémère, classés comme un ingrédient à finir (précise D-133, D-135) (2026-11-24)
+
+- Contexte : vérification, par la session de décision de la Phase 4, de ce que les maquettes laissaient ouvert (`docs/bilans/phase-4-decision.md`, « Après les maquettes »). Une recette ne nomme ses ingrédients que par une clé de produit (D-064).
+- Options (le reste-ingrédient dans une recette) : c'est un produit · un champ sur l'item ; (la recette composée autour) : gardée et liée au reste · éphémère ; (le plat entier au classement) : comme un produit à sauver · toujours au centre · un satellite ; (dire « plus de riz ») : à l'écran de fin · plus tard seulement
+- Décision (Thomas) :
+  - **un reste est un produit** : l'agent crée une fois un produit « Poulet curry-coco (reste) », « Patates sautées », au frigo, avec sa couleur ; la bulle des restes porte sa clé, et une recette le nomme comme tout ingrédient ;
+  - **la recette composée autour d'un reste-ingrédient est éphémère** : elle disparaît quand le reste est fini ou jeté ; l'agent en recompose une à chaque fois ;
+  - **le plat entier au classement** : « au centre si ça urge vraiment ou qu'on en a pas mangé le repas juste avant (ça ira sûrement avec mémoire ce 2ème critère), sinon satellite, fin comme une recette classique avec ingrédient à finir quoi » ;
+  - **« il reste du poulet mais plus de riz » se dit à l'agent sur l'écran de fin** : parler termine la cuisine avec cette précision, dans le même appel que le stock et les restes ; plus tard, depuis n'importe où, l'agent peut encore changer un reste. **Les portions sont celles de la bulle** ; l'agent estime seulement la conservation (précise D-135).
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - `leftoverOf` (facultatif), le nom et la couleur vont sur le **produit**, avec un drapeau qui l'écarte des suggestions de la saisie et du magasin ; l'**item** garde `portions`, gagne la sorte (`dish` ou `ingredient`, propre à chaque fois) et le pas de réchauffage écrit par l'agent dans l'appel de fin, pour que toucher les restes ouvre la cuisine tout de suite ;
+  - la recette éphémère porte la clé du produit du reste ; Convex l'efface quand plus aucun item de ce produit n'est chez toi. Ce n'est pas une suppression demandée à l'agent : D-081 ne s'applique pas ; le classement ne la propose que si le reste est chez toi ;
+  - au classement, un plat entier est une recette dont le seul ingrédient est le produit du reste, avec l'échéance de son item (D-048) ; le critère « pas mangé au repas juste avant » attend la phase de la mémoire ;
+  - réchauffer suit D-122 (une seule séance à la fois) ; ← sur l'unique étape revient au plat, et tirer les restes vers l'agent vaut « mangé », en local.
