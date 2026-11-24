@@ -1,4 +1,4 @@
-import { DISH, GESTURES, GOO_SPRING, PHYSICS } from "@/design/tokens";
+import { DISH, GESTURES, GOO_SPRING, MOTION, PHYSICS } from "@/design/tokens";
 import {
   closeNavPortal,
   createNavSeed,
@@ -48,6 +48,8 @@ export type SceneBlob = {
   glow: string;
   /** Goutte d'ingrédient : dessinée en verre (`gradients` et `glow` ne servent plus). */
   glass?: BlobGlass;
+  /** Goutte d'un assemblage : lancée, elle part et l'écran la remplace (D-147). */
+  throwable?: boolean;
 };
 
 export type StageBlob = SceneBlob & {
@@ -74,7 +76,7 @@ export type StageBlob = SceneBlob & {
   phase: number;
 };
 
-type PointerMode = "none" | "blob" | "seed" | "agent" | "void";
+type PointerMode = "none" | "blob" | "seed" | "agent" | "void" | "ghost";
 
 export type DishPointer = {
   mode: PointerMode;
@@ -84,6 +86,12 @@ export type DishPointer = {
   downAt: number;
   moved: boolean;
   held: boolean;
+  /** Vitesse lissée du doigt (px du cadre par ms), pour un lancer. */
+  lastX: number;
+  lastY: number;
+  lastAt: number;
+  vx: number;
+  vy: number;
 };
 
 export type DishEvent =
@@ -99,6 +107,10 @@ export type DishEvent =
   | { kind: "promote"; key: string }
   | { kind: "mood"; key: string }
   | { kind: "drop"; key: string }
+  /** Une goutte d'assemblage lancée (D-147) : l'écran la remplace ; son ombre reste 5 s. */
+  | { kind: "dropThrown"; key: string }
+  /** L'ombre touchée : la goutte lancée revient. */
+  | { kind: "ghost" }
   | { kind: "agent" }
   | { kind: "seedLift" }
   /** Toucher le point, ou le tirer au-delà de 90 px : le portail s'ouvre là où il est (D-057, `navSeed`). */
@@ -120,6 +132,8 @@ export type DishStage = {
   calm: boolean;
   /** Un minuteur tourne : pousser le plat, faire entrer une humeur ou un satellite est refusé (D-122). */
   locked: boolean;
+  /** L'ombre d'une goutte lancée (D-147), à sa place, 5 s ; `at` en ms epoch. */
+  ghost: { x: number; y: number; at: number } | null;
 };
 
 const FADE_PER_FRAME = 0.08;
@@ -127,6 +141,11 @@ const GONE_RADIUS = 0.5;
 const SETTLED_SPEED = 0.02;
 const SETTLED_GAP = 0.3;
 const SEED = 2.39996;
+/** Lissage de la vitesse du doigt : la part gardée de l'ancienne à chaque mouvement. */
+const VELOCITY_KEEP = 0.4;
+/** Une goutte lancée file dans sa direction, sur cette durée (ms) de sa vitesse. */
+const THROW_REACH = 420;
+const FRAME_MS = 16;
 
 export function createStage(height: number): DishStage {
   return {
@@ -139,6 +158,11 @@ export function createStage(height: number): DishStage {
       downAt: 0,
       moved: false,
       held: false,
+      lastX: 0,
+      lastY: 0,
+      lastAt: 0,
+      vx: 0,
+      vy: 0,
     },
     hold: 0,
     events: [],
@@ -146,6 +170,7 @@ export function createStage(height: number): DishStage {
     height,
     calm: false,
     locked: false,
+    ghost: null,
   };
 }
 
@@ -180,6 +205,7 @@ export function setScene(stage: DishStage, scene: readonly SceneBlob[]): void {
       blob.gradients = next.gradients;
       blob.glow = next.glow;
       blob.glass = next.glass;
+      blob.throwable = next.throwable;
       return;
     }
     stage.blobs.push({
@@ -428,7 +454,9 @@ export function stepStage(
 
 export function isStageSettled(stage: DishStage, energy: number): boolean {
   "worklet";
-  return stage.pointer.mode === "none" && energy < SETTLED_SPEED;
+  const ghosting =
+    stage.ghost !== null && Date.now() - stage.ghost.at < MOTION.dur.ghost;
+  return stage.pointer.mode === "none" && energy < SETTLED_SPEED && !ghosting;
 }
 
 /** La goutte sous le doigt : la plus petite d'abord (gouttes, humeurs, satellites, puis le noyau). */
@@ -473,12 +501,26 @@ export function beginTouch(
   p.moved = false;
   p.held = false;
   p.key = "";
+  p.lastX = x;
+  p.lastY = y;
+  p.lastAt = now;
+  p.vx = 0;
+  p.vy = 0;
   if (stage.seed.open) {
     p.mode = "none";
     return;
   }
   if (hitNavSeed(x, y, minRadius)) {
     p.mode = "seed";
+    return;
+  }
+  const g = stage.ghost;
+  if (
+    g &&
+    now - g.at < MOTION.dur.ghost &&
+    Math.hypot(x - g.x, y - g.y) < Math.max(GESTURES.ghostSize / 2, minRadius)
+  ) {
+    p.mode = "ghost";
     return;
   }
   const blob = hitBlob(stage, x, y, minRadius);
@@ -490,9 +532,24 @@ export function beginTouch(
   p.mode = inDishAgent(stage, x, y) ? "agent" : "void";
 }
 
-export function moveTouch(stage: DishStage, x: number, y: number): void {
+export function moveTouch(
+  stage: DishStage,
+  x: number,
+  y: number,
+  /** Sans heure (tests), une image après le dernier mouvement. */
+  now?: number,
+): void {
   "worklet";
   const p = stage.pointer;
+  const at = now ?? p.lastAt + FRAME_MS;
+  const dt = at - p.lastAt;
+  if (dt > 0) {
+    p.vx = p.vx * VELOCITY_KEEP + ((x - p.lastX) / dt) * (1 - VELOCITY_KEEP);
+    p.vy = p.vy * VELOCITY_KEEP + ((y - p.lastY) / dt) * (1 - VELOCITY_KEEP);
+    p.lastX = x;
+    p.lastY = y;
+    p.lastAt = at;
+  }
   const dx = x - p.startX;
   const dy = y - p.startY;
   if (!p.moved && Math.hypot(dx, dy) > GESTURES.dragStart) {
@@ -568,6 +625,13 @@ export function endTouch(
     if (tap) stage.events.push({ kind: "agent" });
     return;
   }
+  if (mode === "ghost") {
+    if (tap) {
+      stage.ghost = null;
+      stage.events.push({ kind: "ghost" });
+    }
+    return;
+  }
   if (mode !== "blob" || p.held) return;
   const blob = stage.blobs.find((b) => b.key === p.key);
   if (!blob) return;
@@ -603,5 +667,24 @@ export function endTouch(
     if (tap || inCore) absorbMood(stage, blob.key);
     return;
   }
-  if (tap) stage.events.push({ kind: "drop", key: blob.key });
+  if (tap) {
+    stage.events.push({ kind: "drop", key: blob.key });
+    return;
+  }
+  // Lancée vers le haut ou le côté, au-delà du seuil de vitesse : elle part (D-138, D-147). Tirée lentement, ou
+  // lâchée sur l'agent, elle revient à sa place.
+  const speed = Math.hypot(p.vx, p.vy);
+  if (
+    blob.throwable &&
+    !stage.locked &&
+    speed > GESTURES.flickSpeed &&
+    p.vy < Math.abs(p.vx) &&
+    !inDishAgent(stage, x, y)
+  ) {
+    stage.ghost = { x: blob.x, y: blob.y, at: now };
+    blob.leaving = true;
+    blob.x = blob.cx + p.vx * THROW_REACH;
+    blob.y = blob.cy + p.vy * THROW_REACH;
+    stage.events.push({ kind: "dropThrown", key: blob.key });
+  }
 }

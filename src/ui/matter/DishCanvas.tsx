@@ -61,6 +61,7 @@ import { voiceLevel } from "./voiceLevel";
 const outfitMedium = require("../../../assets/fonts/Outfit-Medium.ttf");
 
 const TAU = Math.PI * 2;
+const ghostDash = Skia.PathEffect.MakeDash([...DISH.ghost.dash], 0);
 const eddyBlur = Skia.MaskFilter.MakeBlur(
   BlurStyle.Normal,
   AGENT_THINK.eddyBlur,
@@ -458,6 +459,28 @@ export function DishCanvas({
       canvas.restore();
     };
     eddies();
+
+    // L'ombre d'une goutte lancée (D-147) : un cercle en pointillés qui tourne et s'efface en 5 s.
+    if (s.ghost) {
+      const age = (Date.now() - s.ghost.at) / MOTION.dur.ghost;
+      if (age < 1) {
+        const ghost = Skia.Paint();
+        ghost.setAntiAlias(true);
+        ghost.setStyle(PaintStyle.Stroke);
+        ghost.setStrokeWidth(DISH.ghost.width);
+        ghost.setColor(Skia.Color(th.ink));
+        ghost.setAlphaf((1 - age) * DISH.ghost.alpha);
+        ghost.setPathEffect(ghostDash);
+        canvas.save();
+        canvas.rotate(
+          calm ? 0 : (t / MOTION.loops.ghostSpin) * 360,
+          s.ghost.x,
+          s.ghost.y,
+        );
+        canvas.drawCircle(s.ghost.x, s.ghost.y, DISH.dropR, ghost);
+        canvas.restore();
+      }
+    }
 
     // Anneau du maintien autour du noyau.
     const core = s.blobs.find((b) => b.role === "core" && !b.leaving);

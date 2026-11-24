@@ -1,0 +1,156 @@
+import { item, NOW, STAPLES } from "../../__tests__/fixtures";
+import {
+  type Assembly,
+  addPart,
+  assemblyKey,
+  composeAssembly,
+  defaultAssembly,
+  parseAssemblyKey,
+  replacePart,
+  type Stock,
+} from "../assembly";
+import { scaleQuantity } from "../ingredients";
+import { COOKING } from "./assemblyFixture";
+
+const product = (key: string) => COOKING.find((p) => p.key === key)!;
+const stockWith = (items: ReturnType<typeof item>[]): Stock => ({
+  items,
+  now: NOW,
+  staples: new Set([...STAPLES, "rice"]),
+  urgentDays: 2,
+});
+const fishRice: Assembly = {
+  base: { product: "fishFingers", prep: "panFried" },
+  sides: [{ product: "rice", prep: "cooker" }],
+  topping: null,
+};
+
+describe("composeAssembly (D-137, D-144)", () => {
+  it("gives a stable key, a title in both languages, and Flemme plus the moods of its preps", () => {
+    const withMash: Assembly = {
+      ...fishRice,
+      sides: [
+        { product: "zucchini", prep: "panFried" },
+        { product: "potatoes", prep: "mashed" },
+      ],
+    };
+    const fr = composeAssembly(withMash, COOKING, "fr");
+    expect(fr.key).toBe(
+      "assembly:fishFingers.panFried+potatoes.mashed+zucchini.panFried",
+    );
+    expect(fr.title).toBe("Poisson pané, courgettes et purée");
+    expect(composeAssembly(withMash, COOKING, "en").title).toBe(
+      "Poisson pané, courgettes and purée",
+    );
+    expect(fr.moods.sort()).toEqual(["indulgent", "lazy", "light"]);
+    expect(fr.scalable).toBe(true);
+    expect(parseAssemblyKey(fr.key, COOKING)).toEqual({
+      base: withMash.base,
+      sides: [
+        { product: "potatoes", prep: "mashed" },
+        { product: "zucchini", prep: "panFried" },
+      ],
+      topping: null,
+    });
+  });
+
+  it("scales the quantities for 2 meals, never the times", () => {
+    const recipe = composeAssembly(fishRice, COOKING, "fr");
+    const fish = recipe.ingredients.find(
+      (i) => i.catalogKey === "fishFingers",
+    )!;
+    expect(scaleQuantity(fish.quantity!, fish.unit, recipe.meals, 2)).toBe(2);
+    expect(recipe.steps.map((s) => s.timerSec)).toEqual([1200, 480]);
+  });
+
+  it("interleaves the steps so everything is ready together (D-140)", () => {
+    const recipe = composeAssembly(
+      {
+        ...fishRice,
+        sides: [...fishRice.sides, { product: "zucchini", prep: "panFried" }],
+      },
+      COOKING,
+      "fr",
+    );
+    const at = (tag: string) =>
+      recipe.steps.find((s) => s.timerTag === tag)!.plannedStartSec;
+    expect(at("Riz")).toBe(0);
+    expect(at("Courgettes")).toBe(1260 - 660);
+    expect(at("Poisson pané")).toBe(1260 - 540);
+    expect(recipe.steps[0]!.timerTag).toBe("Riz");
+  });
+});
+
+describe("defaultAssembly (D-137, D-145)", () => {
+  it("takes the most doable starch, a vegetable or a topping only when they must be finished", () => {
+    const calm = defaultAssembly(
+      product("fishFingers"),
+      COOKING,
+      stockWith([]),
+    );
+    expect(calm).toEqual({
+      base: { product: "fishFingers", prep: "panFried" },
+      sides: [{ product: "rice", prep: "cooker" }],
+      topping: null,
+    });
+    const urgent = defaultAssembly(
+      product("steak"),
+      COOKING,
+      stockWith([item("potatoes", 1), item("zucchini", 1), item("eggs", 1)]),
+    );
+    expect(urgent?.sides).toEqual([
+      { product: "potatoes", prep: "mashed" },
+      { product: "zucchini", prep: "panFried" },
+    ]);
+    expect(urgent?.topping).toEqual({ product: "eggs", prep: "fried" });
+  });
+});
+
+describe("replacePart (D-147)", () => {
+  it("replaces rice by another starch or prep, keeping the rest", () => {
+    const next = replacePart(
+      fishRice,
+      "rice",
+      COOKING,
+      stockWith([item("potatoes", 5)]),
+    );
+    expect(next?.sides).toEqual([{ product: "potatoes", prep: "mashed" }]);
+    const again = replacePart(
+      next!,
+      "potatoes",
+      COOKING,
+      stockWith([item("potatoes", 5)]),
+    );
+    expect(again?.sides).toEqual([{ product: "potatoes", prep: "sauteed" }]);
+  });
+
+  it("replaces the base by one whose pairings cover the kept sides; a topping just leaves", () => {
+    const steak = replacePart(fishRice, "fishFingers", COOKING, stockWith([]));
+    expect(steak?.base).toEqual({ product: "steak", prep: "panFried" });
+    const withEgg: Assembly = {
+      base: { product: "steak", prep: "panFried" },
+      sides: [],
+      topping: { product: "eggs", prep: "fried" },
+    };
+    expect(
+      replacePart(withEgg, "eggs", COOKING, stockWith([]))?.topping,
+    ).toBeNull();
+    expect(assemblyKey(withEgg)).toBe("assembly:steak.panFried+eggs.fried");
+  });
+});
+
+describe("addPart (D-147)", () => {
+  it("adds what must be finished first, then what is at home; nothing to buy", () => {
+    const stock = stockWith([item("zucchini", 1), item("eggs", 9)]);
+    const steakRice: Assembly = {
+      base: { product: "steak", prep: "panFried" },
+      sides: [{ product: "rice", prep: "cooker" }],
+      topping: null,
+    };
+    const one = addPart(steakRice, COOKING, stock)!;
+    expect(one.sides.at(-1)).toEqual({ product: "zucchini", prep: "panFried" });
+    const two = addPart(one, COOKING, stock)!;
+    expect(two.topping).toEqual({ product: "eggs", prep: "fried" });
+    expect(addPart(two, COOKING, stock)).toBeNull();
+  });
+});

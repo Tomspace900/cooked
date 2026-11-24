@@ -9,6 +9,7 @@ import {
   moodA11y,
   satelliteA11y,
 } from "../dishA11y";
+import { COOKING } from "../logic/__tests__/assemblyFixture";
 import { rankDishes } from "../logic/deck";
 import { CATALOG, item, NOW, recipe, STAPLES } from "./fixtures";
 
@@ -31,6 +32,25 @@ function elements(
     hour: [hourA11y(locale, "19:45", false), hourA11y(locale, "12:30", true)],
     satellite: [satelliteA11y(locale, fit)],
     mood: [moodA11y(locale, "lazy", fit)],
+    assemblyDrop: [
+      dropA11y(
+        locale,
+        { kind: "missing", catalogKey: "rice", listed: null },
+        COOKING,
+        true,
+      ),
+      dropA11y(
+        locale,
+        {
+          kind: "present",
+          catalogKey: "eggs",
+          item: item("eggs", 3),
+          orange: false,
+        },
+        COOKING,
+        true,
+      ),
+    ],
     drop: [
       dropA11y(
         locale,
@@ -104,5 +124,22 @@ describe("dish accessibility (D-059)", () => {
     expect(
       texts.filter((t) => !t.trim() || t.includes("—") || t.includes("{")),
     ).toEqual([]);
+  });
+
+  it("replaces a side of an assembly, removes a topping, and adds to the core (D-147)", () => {
+    const [rice, egg] = elements("fr").assemblyDrop;
+    expect(rice!.actions.at(-1)?.label).toBe("remplacer");
+    expect(egg!.actions.at(-1)?.label).toBe("enlever");
+    const assembled = rankDishes(
+      [{ ...recipe("x", ["steak"]), key: "assembly:steak.panFried" }],
+      [],
+      NOW,
+      "evening",
+      STAPLES,
+    )[0]!;
+    expect(
+      coreA11y("en", assembled, "").actions.find((a) => a.name === "variant")
+        ?.label,
+    ).toBe("add a side");
   });
 });

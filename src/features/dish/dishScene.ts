@@ -117,6 +117,8 @@ export function dishScene(input: {
   /** Hauteur visible, en px du cadre. */
   frameHeight: number;
   catalog: readonly Product[];
+  /** Le noyau est un assemblage : ses gouttes se lancent (D-147). */
+  throwable?: boolean;
 }): DishScene {
   const {
     locale,
@@ -128,6 +130,7 @@ export function dishScene(input: {
     today,
     frameHeight,
     catalog,
+    throwable = false,
   } = input;
   const th = THEMES[theme];
   const blobs: SceneBlob[] = [];
@@ -165,6 +168,7 @@ export function dishScene(input: {
       gradients: [],
       glow: glass.color,
       glass,
+      throwable,
     });
     labels.push({
       key,

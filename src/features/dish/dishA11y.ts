@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import { type Locale, translate } from "@/i18n/translate";
 import { ingredientName, moodLabel } from "./dishMessages";
+import { isAssemblyKey } from "./logic/assembly";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
 
 /**
@@ -21,6 +22,8 @@ export const DISH_GESTURES = {
   satellite: { touch: "activate", pullToCore: "activate" },
   mood: { touch: "activate", dragIntoCore: "activate" },
   drop: { touch: "activate" },
+  /** Une goutte d'assemblage se jette aussi : remplacée, ou enlevée pour une garniture (D-147). */
+  assemblyDrop: { touch: "activate", throw: "throw" },
   agent: { touch: "activate" },
   hour: { dragRight: "increment", dragLeft: "decrement", touch: "now" },
 } as const;
@@ -75,7 +78,15 @@ export function coreA11y(
           cooking ? "a11y.action.resumeCooking" : "a11y.action.cook",
         ),
       },
-      { name: "variant", label: translate(locale, "a11y.action.variant") },
+      {
+        name: "variant",
+        label: translate(
+          locale,
+          isAssemblyKey(fit.recipe.key)
+            ? "a11y.action.addSide"
+            : "a11y.action.variant",
+        ),
+      },
       { name: "next", label: translate(locale, "a11y.action.nextDish") },
     ],
   };
@@ -108,7 +119,36 @@ export function moodA11y(
   };
 }
 
+/**
+ * Une goutte du plat. Sur un assemblage (D-147), elle se jette : « remplacer » (« enlever » pour une garniture) ;
+ * sur une recette, elle ne se jette pas.
+ */
 export function dropA11y(
+  locale: Locale,
+  drop: HangingDrop,
+  catalog: readonly Product[],
+  inAssembly = false,
+): A11yElement {
+  const element = dropElement(locale, drop, catalog);
+  if (!inAssembly) return element;
+  const topping =
+    catalog.find((p) => p.key === drop.catalogKey)?.role === "topping";
+  return {
+    ...element,
+    actions: [
+      ...element.actions,
+      {
+        name: "throw",
+        label: translate(
+          locale,
+          topping ? "a11y.action.removeSide" : "a11y.action.replace",
+        ),
+      },
+    ],
+  };
+}
+
+function dropElement(
   locale: Locale,
   drop: HangingDrop,
   catalog: readonly Product[],

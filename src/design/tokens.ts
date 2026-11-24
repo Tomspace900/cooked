@@ -745,6 +745,8 @@ export const DISH = {
   morph: 0.04,
   /** Anneau du maintien : écart au bord du noyau et épaisseur (px du cadre). */
   ring: { gap: 9, width: 3 },
+  /** L'ombre d'une goutte lancée (D-147), comme celle de chez toi : pointillés, à sa place, 5 s. */
+  ghost: { width: 2, alpha: 0.75, dash: [5, 5] },
   /** Aura du plat sur le fond (handoff/docs/03) : deux grandes taches aux couleurs `aura` et `aura2`. */
   aura: [
     { x: 200, y: 320, r: 260 },

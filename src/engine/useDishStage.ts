@@ -177,7 +177,7 @@ export function useDishStage(
     },
     onUpdate: (e) => {
       "worklet";
-      moveTouch(stage.value, e.x / scale, (e.y - originY) / scale);
+      moveTouch(stage.value, e.x / scale, (e.y - originY) / scale, Date.now());
     },
     onFinalize: (e) => {
       "worklet";

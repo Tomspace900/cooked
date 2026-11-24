@@ -86,6 +86,11 @@ const said_ = (line: BandLine, now: number) => ({ ...line, at: now });
  * L'agent d'un écran (D-080 à D-084, D-093, D-094) : ouvrir, écrire, envoyer, répondre, confirmer, garder,
  * annuler. La session vit au niveau du module (`agentSession`) ; ce hook la relie au serveur et à l'écran.
  */
+/** « steak » et « potatoes.mashed » : une clé d'assemblage que le plat complète (`resolveAssemblyKey`). */
+function looseAssemblyKey(base: string, parts: readonly string[]): string {
+  return `assembly:${[base, ...parts].join("+")}`;
+}
+
 export function useAgent(screen: AgentScreen) {
   const session = useAgentSession();
   const server = useAgentServer();
@@ -401,7 +406,9 @@ export function useAgent(screen: AgentScreen) {
       const question = result.actions.find((a) => a.type === "ask");
       const answer = result.actions.find((a) => a.type === "answer");
       // « Montre-moi la quiche » : le plat vient au centre, depuis n'importe quel écran (D-105).
-      const shown = result.actions.find((a) => a.type === "showRecipe");
+      const shown = result.actions.find(
+        (a) => a.type === "showRecipe" || a.type === "showAssembly",
+      );
       const changed = result.items.length > 0 || result.effects.length > 0;
       update((s) => {
         const undoDrop =
@@ -443,8 +450,13 @@ export function useAgent(screen: AgentScreen) {
           band: line.text ? line : null,
           undo: undoDrop,
           thread: close(answered(s.thread, line.text, null), now),
+          // Un assemblage montré (D-139) : sa clé, préparations comprises ou non ; le plat la complète.
           showRecipe:
-            shown?.type === "showRecipe" ? shown.recipe : s.showRecipe,
+            shown?.type === "showRecipe"
+              ? shown.recipe
+              : shown?.type === "showAssembly"
+                ? looseAssemblyKey(shown.base, shown.with)
+                : s.showRecipe,
         };
       });
     },

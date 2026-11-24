@@ -367,4 +367,49 @@ describe("dish stage", () => {
     run(stage, 1000);
     expect(stage.seed.portal).toBe(1);
   });
+
+  describe("an assembly drop thrown (D-147)", () => {
+    const throwable = () => {
+      const stage = settled();
+      stage.blobs.find((b) => b.key === "drop:eggs")!.throwable = true;
+      return stage;
+    };
+    const fling = (
+      stage: ReturnType<typeof createStage>,
+      to: { x: number; y: number },
+      ms: number,
+    ) => {
+      beginTouch(stage, DROP.x, DROP.y, 0, 24);
+      moveTouch(stage, (DROP.x + to.x) / 2, (DROP.y + to.y) / 2, ms / 2);
+      moveTouch(stage, to.x, to.y, ms);
+      endTouch(stage, to.x, to.y, ms);
+    };
+
+    it("leaves when flung up or aside, and leaves its ghost", () => {
+      const stage = throwable();
+      fling(stage, { x: DROP.x - 30, y: DROP.y - 140 }, 120);
+      expect(stage.events).toContainEqual({
+        kind: "dropThrown",
+        key: "drop:eggs",
+      });
+      expect(stage.ghost).toMatchObject({ x: DROP.x, y: DROP.y });
+      tap(stage, DROP.x, DROP.y);
+      expect(stage.events).toContainEqual({ kind: "ghost" });
+    });
+
+    it("comes back when pulled slowly, or dropped on the agent", () => {
+      const slow = throwable();
+      fling(slow, { x: DROP.x - 30, y: DROP.y - 140 }, 2000);
+      expect(slow.events.some((e) => e.kind === "dropThrown")).toBe(false);
+      const agent = throwable();
+      fling(agent, { x: DISH.core.x, y: HEIGHT - 20 }, 120);
+      expect(agent.events.some((e) => e.kind === "dropThrown")).toBe(false);
+    });
+
+    it("stays on a recipe", () => {
+      const stage = settled();
+      fling(stage, { x: DROP.x - 30, y: DROP.y - 140 }, 120);
+      expect(stage.events.some((e) => e.kind === "dropThrown")).toBe(false);
+    });
+  });
 });

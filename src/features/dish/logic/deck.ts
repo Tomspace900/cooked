@@ -5,6 +5,7 @@ import { decimalHour, type Moment, momentAt } from "@/design/light";
 import { FRESHNESS, MOMENT_BOUNDS } from "@/design/tokens";
 import { variantKeysOf } from "@/features/dish/logic/variants";
 import { daysLeftOf } from "@/features/fridge/logic/fieldItems";
+import { ASSEMBLY_PREFIX, isAssemblyKey } from "./assembly";
 
 /**
  * Le deck du moment, sans IA (D-048 à D-051) : des fonctions pures sur le vrai frigo. L'IA prendra le relais
@@ -79,8 +80,22 @@ export function fitDish(
 }
 
 /**
+ * Ce qu'on pousse quand on pousse un plat : sa clé, ou la base d'un assemblage (D-139) ; sinon la donne suivante
+ * resservirait la même base avec un autre féculent.
+ */
+export function pushKeyOf(key: string): string {
+  if (!isAssemblyKey(key)) return key;
+  const base = key.slice(ASSEMBLY_PREFIX.length).split(/[.+]/)[0];
+  return `${ASSEMBLY_PREFIX}${base}`;
+}
+
+const isPushed = (pushed: readonly string[], key: string) =>
+  pushed.includes(pushKeyOf(key));
+
+/**
  * Classement (D-048) : 1. sauve un produit orange, le plus urgent d'abord ; 2. moins d'ingrédients manquants ;
- * 3. recette marquée pour le moment ; 4. ordre stable par clé.
+ * 3. à rang égal, une recette passe devant un assemblage (D-139) ; 4. recette marquée pour le moment ; 5. ordre
+ * stable par clé.
  */
 export function rankDishes(
   recipes: readonly Recipe[],
@@ -98,6 +113,8 @@ export function rankDishes(
         (a.saves ?? Number.POSITIVE_INFINITY) -
           (b.saves ?? Number.POSITIVE_INFINITY) ||
         a.missing.length - b.missing.length ||
+        Number(isAssemblyKey(a.recipe.key)) -
+          Number(isAssemblyKey(b.recipe.key)) ||
         forMoment(a) - forMoment(b) ||
         a.recipe.key.localeCompare(b.recipe.key),
     );
@@ -113,7 +130,7 @@ export function dealDeck(
   pushed: readonly string[],
 ): { deck: DishFit[]; renewed: boolean } {
   if (!ranked.length) return { deck: [], renewed: false };
-  const left = ranked.filter((fit) => !pushed.includes(fit.recipe.key));
+  const left = ranked.filter((fit) => !isPushed(pushed, fit.recipe.key));
   const renewed = left.length === 0;
   const pool = renewed ? ranked : left;
   const eligible = pool.filter((fit) => fit.missing.length <= MAX_MISSING);
@@ -144,7 +161,7 @@ export function arrangeDeck(
   if (!chosen) return [...dealt];
   const picked = chosen.flatMap((key) => {
     const fit = ranked.find((f) => f.recipe.key === key);
-    return fit && !pushed.includes(key) ? [fit] : [];
+    return fit && !isPushed(pushed, key) ? [fit] : [];
   });
   return [
     ...picked,
@@ -198,10 +215,14 @@ export function swapToVariant(
 export function moodChoices(
   ranked: readonly DishFit[],
   pushed: readonly string[],
+  /** La famille du plat au centre passe d'abord (D-138) : ses variantes, ou les assemblages de sa base. */
+  family: Partial<Record<Mood, DishFit>> = {},
 ): { mood: Mood; fit: DishFit }[] {
   return MOODS.flatMap((mood) => {
+    const near = family[mood];
+    if (near) return [{ mood, fit: near }];
     const tagged = ranked.filter((fit) => fit.recipe.moods.includes(mood));
-    const left = tagged.filter((fit) => !pushed.includes(fit.recipe.key));
+    const left = tagged.filter((fit) => !isPushed(pushed, fit.recipe.key));
     const pool = left.length ? left : tagged;
     const fit = pool.find((f) => f.missing.length <= MAX_MISSING) ?? pool.at(0);
     return fit ? [{ mood, fit }] : [];

@@ -141,6 +141,15 @@ export const actionSchema = z.discriminatedUnion("type", [
     type: z.literal("showRecipe"),
     recipe: z.string().describe("Key of the recipe to bring to the center"),
   }),
+  z.object({
+    type: z.literal("showAssembly"),
+    base: z.string().describe("Catalog key of a product whose role is base"),
+    with: z
+      .array(z.string())
+      .describe(
+        "What goes with it: catalog keys of starches, vegetables or a topping, optionally with a way it is cooked (potatoes.mashed); empty for the usual",
+      ),
+  }),
   z.object({ type: z.literal("deleteProduct"), product }),
   z.object({
     type: z.literal("deleteRecipe"),

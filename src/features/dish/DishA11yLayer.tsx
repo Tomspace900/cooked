@@ -19,6 +19,7 @@ import {
   satelliteA11y,
 } from "./dishA11y";
 import { dropPlaces, moodPlace } from "./dishScene";
+import { isAssemblyKey } from "./logic/assembly";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
 
 type Props = {
@@ -32,6 +33,8 @@ type Props = {
   scale: number;
   originY: number;
   onEvent: (event: DishEvent) => void;
+  /** Une séance est gardée pour ce plat : toucher le noyau reprend la cuisine (D-122). */
+  cooking: boolean;
   onPush: (key: string) => void;
   onAbsorb: (key: string) => void;
   onSeed: () => void;
@@ -63,7 +66,7 @@ export function DishA11yLayer(props: Props) {
           {
             key: core.recipe.key,
             ...DISH.core,
-            element: coreA11y(locale, core, reason),
+            element: coreA11y(locale, core, reason, props.cooking),
             run: (action: string) => {
               if (action === "variant")
                 props.onEvent({ kind: "coreHold", key: core.recipe.key });
@@ -83,9 +86,17 @@ export function DishA11yLayer(props: Props) {
       key: `drop:${drop.catalogKey}`,
       ...places[i]!,
       r: DISH.dropR,
-      element: dropA11y(locale, drop, props.catalog),
-      run: () =>
-        props.onEvent({ kind: "drop", key: `drop:${drop.catalogKey}` }),
+      element: dropA11y(
+        locale,
+        drop,
+        props.catalog,
+        !!core && isAssemblyKey(core.recipe.key),
+      ),
+      run: (action: string) =>
+        props.onEvent({
+          kind: action === "throw" ? "dropThrown" : "drop",
+          key: `drop:${drop.catalogKey}`,
+        }),
     })),
     ...moods.map(({ mood, fit }) => ({
       key: `mood:${mood}`,

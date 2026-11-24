@@ -12,7 +12,14 @@ import {
 import { useProducts } from "@/data/products";
 import { type Recipe, usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
-import { DESTINATIONS, DISH, FRAME, MOTION, THEMES } from "@/design/tokens";
+import {
+  DESTINATIONS,
+  DISH,
+  FRAME,
+  FRESHNESS,
+  MOTION,
+  THEMES,
+} from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
@@ -68,6 +75,16 @@ import {
 import { dishScene } from "./dishScene";
 import { HourScrubZone } from "./HourScrubZone";
 import {
+  addPart,
+  composeAssembly,
+  isAssemblyKey,
+  parseAssemblyKey,
+  proposedAssemblies,
+  replacePart,
+  resolveAssemblyKey,
+  type Stock,
+} from "./logic/assembly";
+import {
   arrangeDeck,
   dealDeck,
   hangingDrops,
@@ -75,6 +92,7 @@ import {
   moodChoices,
   nextVariant,
   pushedNow,
+  pushKeyOf,
   rankDishes,
   staplesOf,
   swapToVariant,
@@ -82,6 +100,7 @@ import {
   withoutPushed,
   withPushed,
 } from "./logic/deck";
+import { familyMoods } from "./logic/family";
 import { clockText } from "./logic/hourScrub";
 import { matchRecipes } from "./logic/recipeSearch";
 import { useDemoRecipes } from "./useDemoRecipes";
@@ -90,6 +109,8 @@ import { useHourScrub } from "./useHourScrub";
 const WEEKDAY_LETTERS = 3;
 /** Une goutte de suggestion qui nomme une recette, et non un produit. */
 const RECIPE_DROP = "recipe:";
+/** La clé d'une goutte d'ingrédient sur la toile. */
+const DROP_PREFIX = "drop:";
 /** Trois gouttes de suggestion au plus, comme chez toi. */
 const MAX_SUGGESTIONS = 3;
 /** Les noms du plat sous le voile de l'agent : à peine visibles, comme les bulles. */
@@ -145,9 +166,44 @@ export function DishScreen({ hour }: { hour?: number }) {
   const stamp = momentStamp(today);
   const pushed = useMemo(() => pushedNow(stored, stamp), [stored, stamp]);
 
+  // Les assemblages (D-137, D-139) : ceux que le frigo appelle, ceux choisis par un geste, celui qu'on cuisine.
+  const stock = useMemo<Stock>(
+    () => ({
+      items: items ?? [],
+      now,
+      staples,
+      urgentDays: FRESHNESS.urgentDays,
+    }),
+    [items, now, staples],
+  );
+  const cookingAssembly =
+    cooking && isAssemblyKey(cooking.dish.key) ? cooking.dish.key : null;
+  const assemblies = useMemo(() => {
+    const keys = [
+      ...proposedAssemblies(catalog, stock).map((a) =>
+        composeAssembly(a, catalog, locale),
+      ),
+      ...[...(chosen ?? []), ...(cookingAssembly ? [cookingAssembly] : [])]
+        .filter(isAssemblyKey)
+        .flatMap((key) => {
+          const parsed = parseAssemblyKey(key, catalog);
+          return parsed ? [composeAssembly(parsed, catalog, locale)] : [];
+        }),
+    ];
+    return keys.filter(
+      (recipe, i) => keys.findIndex((r) => r.key === recipe.key) === i,
+    );
+  }, [catalog, stock, chosen, cookingAssembly, locale]);
   const ranked = useMemo(
-    () => rankDishes(recipes ?? [], items ?? [], now, daylight.moment, staples),
-    [recipes, items, now, daylight.moment, staples],
+    () =>
+      rankDishes(
+        [...(recipes ?? []), ...assemblies],
+        items ?? [],
+        now,
+        daylight.moment,
+        staples,
+      ),
+    [recipes, assemblies, items, now, daylight.moment, staples],
   );
   const dealt = useMemo(() => dealDeck(ranked, pushed), [ranked, pushed]);
   const deck = useMemo(
@@ -179,7 +235,16 @@ export function DishScreen({ hour }: { hour?: number }) {
     () => (core ? hangingDrops(core, items ?? [], now, freshKeys) : []),
     [core, items, now, freshKeys],
   );
-  const moods = useMemo(() => moodChoices(ranked, pushed), [ranked, pushed]);
+  // Une humeur cherche d'abord dans la famille du plat au centre (D-138).
+  const family = useMemo(
+    () => familyMoods(core ?? undefined, ranked, catalog, stock, locale),
+    [core, ranked, catalog, stock, locale],
+  );
+  const moods = useMemo(
+    () => moodChoices(ranked, pushed, family),
+    [ranked, pushed, family],
+  );
+  const throwable = !!core && isAssemblyKey(core.recipe.key);
   const scene = useMemo(
     () =>
       dishScene({
@@ -192,8 +257,10 @@ export function DishScreen({ hour }: { hour?: number }) {
         today,
         frameHeight,
         catalog,
+        throwable,
       }),
     [
+      throwable,
       locale,
       daylight.theme,
       deck,
@@ -245,6 +312,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     stamp,
     chosen,
     catalog,
+    stock,
   });
   state.current = {
     deck,
@@ -255,11 +323,14 @@ export function DishScreen({ hour }: { hour?: number }) {
     stamp,
     chosen,
     catalog,
+    stock,
   };
   const shiverRef = useRef<() => void>(() => undefined);
   const agentRef = useRef<() => void>(() => undefined);
   /** Le plat d'où part le cycle des variantes (D-105) : maintenir encore passe à la suivante. */
   const variantFrom = useRef<string | null>(null);
+  /** L'assemblage d'avant une goutte jetée : toucher son ombre le ramène (D-147). */
+  const thrownFrom = useRef<string | null>(null);
   /** Un plat demandé explicitement (maintenir, le nommer) vient au centre même s'il a été poussé (D-105). */
   const unpush = useCallback(
     (key: string) => {
@@ -329,6 +400,23 @@ export function DishScreen({ hour }: { hour?: number }) {
             return;
           case "coreHold": {
             if (blocked()) return;
+            // Sur un assemblage, maintenir ajoute un élément de ses accords (D-147).
+            const assembled = s.deck[0]
+              ? parseAssemblyKey(s.deck[0].recipe.key, s.catalog)
+              : null;
+            if (assembled) {
+              const grown = addPart(assembled, s.catalog, s.stock);
+              if (!grown) {
+                shiverRef.current();
+                tell({ kind: "noVariant" }, "stop");
+                return;
+              }
+              abandon();
+              const recipe = composeAssembly(grown, s.catalog, locale);
+              setChosen([recipe.key, ...keysOf(s.deck.slice(1))]);
+              tell({ kind: "variant", recipe }, "mutate");
+              return;
+            }
             const fit = s.deck[0];
             const next = fit
               ? nextVariant(s.ranked, fit, variantFrom.current)
@@ -348,7 +436,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "pushed":
             abandon();
             haptic("throw");
-            savePushed(withPushed(s.stored, s.stamp, e.key));
+            savePushed(withPushed(s.stored, s.stamp, pushKeyOf(e.key)));
             setChosen(s.chosen?.filter((key) => key !== e.key) ?? null);
             return;
           case "promote": {
@@ -389,6 +477,38 @@ export function DishScreen({ hour }: { hour?: number }) {
             if (write?.kind === "create") writer.create(write.item);
             if (write?.kind === "update")
               writer.update(write.clientId, write.patch);
+            return;
+          }
+          case "dropThrown": {
+            // Jeter une goutte d'assemblage la remplace par un autre élément du même rôle (D-147).
+            const current = s.deck[0]?.recipe.key;
+            const assembled = current
+              ? parseAssemblyKey(current, s.catalog)
+              : null;
+            const product = e.key.slice(DROP_PREFIX.length);
+            const next = assembled
+              ? replacePart(assembled, product, s.catalog, s.stock)
+              : null;
+            if (!next || !current || blocked()) {
+              haptic("stop");
+              setChosen(s.chosen ? [...s.chosen] : null);
+              return;
+            }
+            abandon();
+            haptic("throw");
+            thrownFrom.current = current;
+            setChosen([
+              composeAssembly(next, s.catalog, locale).key,
+              ...keysOf(s.deck.slice(1)),
+            ]);
+            return;
+          }
+          case "ghost": {
+            const before = thrownFrom.current;
+            thrownFrom.current = null;
+            if (!before) return;
+            haptic("take");
+            setChosen([before, ...keysOf(s.deck.slice(1))]);
             return;
           }
           case "agent":
@@ -497,16 +617,33 @@ export function DishScreen({ hour }: { hour?: number }) {
   const showRecipe = agent.session.showRecipe;
   useEffect(() => {
     if (!showRecipe) return;
-    if (!ranked.some((fit) => fit.recipe.key === showRecipe)) return;
     // Pendant un minuteur, la recette attend la fin de la séance (D-131).
     if (locked) return;
+    // Un assemblage nommé (« steak », « plutôt avec des pâtes ») : sa clé se complète (D-139).
+    const assembled = resolveAssemblyKey(showRecipe, catalog, stock);
+    const key = assembled
+      ? composeAssembly(assembled, catalog, locale).key
+      : showRecipe;
+    if (!assembled && !ranked.some((fit) => fit.recipe.key === key)) return;
     abandon();
-    unpush(showRecipe);
-    setChosen([showRecipe]);
+    unpush(key);
+    setChosen([key]);
     recipeShown();
-  }, [showRecipe, ranked, unpush, locked, abandon]);
+  }, [showRecipe, ranked, unpush, locked, abandon, catalog, stock, locale]);
   /** Une recette nommée sur le plat : au centre, même poussée, et la saisie se referme (D-105). */
   const showNamed = (key: string) => {
+    // Une base nommée amène son assemblage (D-139), comme une recette nommée (D-106).
+    const assembled = resolveAssemblyKey(key, catalog, stock);
+    if (assembled) {
+      if (blocked()) return;
+      const shown = composeAssembly(assembled, catalog, locale).key;
+      abandon();
+      haptic("take");
+      agent.close();
+      unpush(shown);
+      setChosen([shown, ...deck.slice(0, 2).map((f) => f.recipe.key)]);
+      return;
+    }
     const fit = ranked.find((f) => f.recipe.key === key);
     if (!fit || blocked()) return;
     abandon();
@@ -532,9 +669,24 @@ export function DishScreen({ hour }: { hour?: number }) {
       listed: false,
       accessibilityLabel: t("a11y.drop.showRecipe", { label: recipe.title }),
     });
+    const products = agentDrops(draft, items ?? [], catalog);
+    // Une base tapée propose d'abord son assemblage (D-139).
+    const bases = products
+      .filter(({ product }) => product.role === "base")
+      .map(({ product }) => {
+        const label = product.short?.[locale] ?? product.name[locale];
+        return {
+          key: `${RECIPE_DROP}assembly:${product.key}`,
+          label,
+          color: product.color,
+          listed: false,
+          accessibilityLabel: t("a11y.drop.showRecipe", { label }),
+        };
+      });
     return [
       ...named.map(recipeDrop),
-      ...agentDrops(draft, items ?? [], catalog).map(({ product, listed }) => {
+      ...bases,
+      ...products.map(({ product, listed }) => {
         const label = product.short?.[locale] ?? product.name[locale];
         return {
           key: product.key,
@@ -754,6 +906,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           scale={scale}
           originY={originY}
           onEvent={(e) => onEvents([e])}
+          cooking={!!cooking && cooking.dish.key === core?.recipe.key}
           onPush={controller.push}
           onAbsorb={controller.absorb}
           onSeed={controller.openSeed}
