@@ -42,33 +42,6 @@ export const source = v.union(
 
 const bilingual = v.object({ fr: v.string(), en: v.string() });
 
-/**
- * Un produit (D-063) : ce que l'agent reconnaît, ce qu'une recette utilise, ce qu'une bulle montre. Convex fait
- * foi ; l'agent complète et corrige ; le téléphone en garde une copie pour reconnaître hors ligne.
- */
-export const productFields = {
-  /** Identifiant stable, en anglais (camelCase) : la `catalogKey` des items et des recettes. */
-  key: v.string(),
-  aisle,
-  /** Où il vit chez toi (D-069) : un seul endroit par produit, que l'agent corrige. Obligatoire depuis D-089. */
-  place,
-  /** Couleur physique du produit (une bulle, une goutte). */
-  color: v.string(),
-  name: bilingual,
-  /** Le nom sur une bulle quand le nom complet est long. */
-  short: v.optional(bilingual),
-  /** Mots-clés de l'agent, cherchés dans les deux langues. */
-  keywords: v.object({ fr: v.array(v.string()), en: v.array(v.string()) }),
-  /** Réserve (placard, lait) : la bulle montre un niveau, pas une urgence. */
-  isReserve: v.optional(v.boolean()),
-  /** Toujours au placard (huile, sel, épices, D-064) : jamais compté comme manquant. */
-  staple: v.optional(v.boolean()),
-  /** Conservation en jours, si elle diffère de celle du rayon : elle donne l'échéance d'un item rangé (D-089). */
-  shelfLifeDays: v.optional(v.number()),
-};
-const productObject = v.object(productFields);
-export type SeedProduct = Infer<typeof productObject>;
-
 /** Unités d'un ingrédient (D-064) : `unit` = à la pièce (2 blancs, 1 boule). */
 export const unit = v.union(
   v.literal("g"),
@@ -82,15 +55,6 @@ export const unit = v.union(
   v.literal("clove"),
   v.literal("slice"),
   v.literal("pinch"),
-);
-
-/** Moments de la journée (src/design/light.ts) : ceux où une recette est servie en priorité (D-048). */
-export const moment = v.union(
-  v.literal("night"),
-  v.literal("morning"),
-  v.literal("midday"),
-  v.literal("dusk"),
-  v.literal("evening"),
 );
 
 /** Humeurs (D-051) : Flemme, Léger, Gourmand. */
@@ -115,6 +79,106 @@ export const visual = v.union(
 );
 
 /**
+ * Les postes de la partition (D-129, D-131) : une liste fermée, affichée par l'app dans la langue du téléphone.
+ * `pot` couvre la casserole et la cocotte.
+ */
+export const station = v.union(
+  v.literal("you"),
+  v.literal("pot"),
+  v.literal("pan"),
+  v.literal("oven"),
+  v.literal("riceCooker"),
+  v.literal("fridge"),
+);
+
+/** Le rôle d'un produit dans un assemblage (D-137, D-145) : base, féculent, légume ou garniture (l'œuf). */
+export const role = v.union(
+  v.literal("base"),
+  v.literal("starch"),
+  v.literal("vegetable"),
+  v.literal("topping"),
+);
+
+/**
+ * Une préparation d'un produit (D-137, D-144) : une façon de le cuisiner seul (purée, sautées), écrite pour un
+ * repas. Ses textes sont dans les deux langues, comme le nom du produit : un assemblage se lit dans la langue du
+ * téléphone. Ses étapes ont la forme d'une étape de recette ; `plannedStartSec` part du début de la préparation.
+ */
+export const prep = v.object({
+  /** Identifiant stable dans le produit (`mashed`), en anglais : il entre dans la clé de l'assemblage. */
+  key: v.string(),
+  name: bilingual,
+  /** La quantité du produit pour un repas. */
+  quantity: v.number(),
+  unit: v.optional(unit),
+  /** Les humeurs qu'elle apporte à un assemblage (la purée : `indulgent`). */
+  moods: v.array(mood),
+  /** Ce qu'elle consomme en plus du produit (l'ail et le beurre des haricots sautés), pour un repas. */
+  ingredients: v.array(
+    v.object({
+      catalogKey: v.string(),
+      quantity: v.optional(v.number()),
+      unit: v.optional(unit),
+    }),
+  ),
+  steps: v.array(
+    v.object({
+      text: bilingual,
+      timerSec: v.number(),
+      timerTag: bilingual,
+      plannedStartSec: v.number(),
+      workSec: v.number(),
+      station,
+      visual,
+      heat: bilingual,
+      ingredients: v.array(v.string()),
+    }),
+  ),
+});
+
+/**
+ * Un produit (D-063) : ce que l'agent reconnaît, ce qu'une recette utilise, ce qu'une bulle montre. Convex fait
+ * foi ; l'agent complète et corrige ; le téléphone en garde une copie pour reconnaître hors ligne.
+ */
+export const productFields = {
+  /** Identifiant stable, en anglais (camelCase) : la `catalogKey` des items et des recettes. */
+  key: v.string(),
+  aisle,
+  /** Où il vit chez toi (D-069) : un seul endroit par produit, que l'agent corrige. Obligatoire depuis D-089. */
+  place,
+  /** Couleur physique du produit (une bulle, une goutte). */
+  color: v.string(),
+  name: bilingual,
+  /** Le nom sur une bulle quand le nom complet est long. */
+  short: v.optional(bilingual),
+  /** Mots-clés de l'agent, cherchés dans les deux langues. */
+  keywords: v.object({ fr: v.array(v.string()), en: v.array(v.string()) }),
+  /** Réserve (placard, lait) : la bulle montre un niveau, pas une urgence. */
+  isReserve: v.optional(v.boolean()),
+  /** Toujours au placard (huile, sel, épices, D-064) : jamais compté comme manquant. */
+  staple: v.optional(v.boolean()),
+  /** Conservation en jours, si elle diffère de celle du rayon : elle donne l'échéance d'un item rangé (D-089). */
+  shelfLifeDays: v.optional(v.number()),
+  /** Ce qu'il est dans un assemblage (D-137, D-145) : absent, il ne se cuisine pas seul. */
+  role: v.optional(role),
+  /** Ses façons de se cuisiner seul (D-144), la première par défaut. Obligatoire avec un rôle. */
+  preps: v.optional(v.array(prep)),
+  /** Sur une base : les produits qui l'accompagnent, dans l'ordre de préférence (D-137, D-144, D-145). */
+  pairsWith: v.optional(v.array(v.string())),
+};
+const productObject = v.object(productFields);
+export type SeedProduct = Infer<typeof productObject>;
+
+/** Moments de la journée (src/design/light.ts) : ceux où une recette est servie en priorité (D-048). */
+export const moment = v.union(
+  v.literal("night"),
+  v.literal("morning"),
+  v.literal("midday"),
+  v.literal("dusk"),
+  v.literal("evening"),
+);
+
+/**
  * Une recette telle que l'importe un fichier (D-052) : tout sauf le compte et les dates. Les textes sont dans
  * la langue où la recette est écrite (`locale`, D-053) ; les ingrédients principaux ne sont nommés que par
  * leur clé du catalogue (`uses`, D-048).
@@ -129,6 +193,8 @@ export const recipeFields = {
   moods: v.array(mood),
   /** Le nombre de repas pour lequel la recette est écrite (D-064) : une quiche, c'est 2 ou 3 repas. */
   meals: v.number(),
+  /** Le nombre de repas se règle (D-124) : faux pour ce qui va dans un moule (quiche, gâteau). */
+  scalable: v.boolean(),
   /** Pas un plat (un dessert, un goûter) : « 4 parts » plutôt que « 4 repas » (D-096). Absent : un plat. */
   notADish: v.optional(v.boolean()),
   /**
@@ -174,8 +240,8 @@ export const recipeFields = {
       plannedStartSec: v.number(),
       /** Temps de travail actif. */
       workSec: v.number(),
-      /** Le poste (« toi », « poêle », « four »), dans la langue de la recette. */
-      lane: v.string(),
+      /** Le poste (D-129). */
+      station,
       visual,
       /** Le feu (« feu vif », « 190 °C »), vide si rien ne chauffe. */
       heat: v.string(),

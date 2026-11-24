@@ -24,8 +24,8 @@ describe("demoRecipes", () => {
     expect(en[0]!.steps.map((s) => s.plannedStartSec)).toEqual(
       fr[0]!.steps.map((s) => s.plannedStartSec),
     );
-    expect(en[0]!.steps[0]!.lane).toBe("rice cooker");
-    expect(en[0]!.steps[1]!.lane).toBe("you");
+    expect(en[0]!.steps[0]!.station).toBe("riceCooker");
+    expect(fr[0]!.steps[1]!.station).toBe("you");
   });
 
   it("takes the moments from deckByMoment", () => {

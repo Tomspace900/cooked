@@ -14,7 +14,7 @@ const step = (over: Partial<Step>): Step => ({
   timerTag: "",
   plannedStartSec: 0,
   workSec: 60,
-  lane: "toi",
+  station: "you",
   visual: "bowl",
   heat: "",
   ingredients: [],

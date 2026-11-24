@@ -140,6 +140,19 @@ async function recipesUsing(
     .map((r) => r.title);
 }
 
+/** Les clés qui sont des accompagnements connus (D-137, D-145), sans doublon ni la base elle-même, dans l'ordre. */
+async function sidesAmong(
+  ctx: MutationCtx,
+  keys: readonly string[],
+  base: string,
+): Promise<string[]> {
+  const unique = [...new Set(keys)].filter((key) => key !== base);
+  const roles = await Promise.all(
+    unique.map(async (key) => (await productByKey(ctx, key))?.role),
+  );
+  return unique.filter((_, i) => roles[i] !== undefined && roles[i] !== "base");
+}
+
 /** Un produit que l'agent a complété (D-086) : `validateProduct` en garde-fou, une clé qui n'existe pas encore. */
 export function productFromDraft(
   draft: ProductDraft,
@@ -303,6 +316,13 @@ export const execute = internalMutation({
       if (action.type === "updateProduct" || action.type === "setExpiry") {
         const product = await productByKey(ctx, action.product);
         if (product) {
+          // Les accords d'une base ne nomment que des accompagnements connus (D-137) : le reste est ignoré.
+          const pairs =
+            action.type === "updateProduct" &&
+            action.pairsWith !== null &&
+            product.role === "base"
+              ? await sidesAmong(ctx, action.pairsWith, product.key)
+              : null;
           const patch =
             action.type === "setExpiry"
               ? action.shelfLifeDays === null
@@ -316,6 +336,7 @@ export const execute = internalMutation({
                     ? {}
                     : { shelfLifeDays: action.shelfLifeDays }),
                   ...(action.staple === null ? {} : { staple: action.staple }),
+                  ...(pairs === null ? {} : { pairsWith: pairs }),
                   ...renamed(product, action),
                 };
           if (Object.keys(patch).length) {

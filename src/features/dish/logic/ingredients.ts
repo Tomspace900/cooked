@@ -5,7 +5,7 @@ import { type Locale, type MessageKey, translate } from "@/i18n/translate";
 
 /**
  * Quantités d'une recette pour un autre nombre de repas (D-064) : la recette est écrite pour `meals` repas, l'app
- * recalcule pour 1, 2 ou 4. Le geste de ce choix arrive avec la cuisine ; le calcul est prêt.
+ * recalcule pour 1, 2 ou 4 (la bulle des repas, D-124).
  */
 
 export type Ingredient = Recipe["ingredients"][number];
@@ -27,7 +27,13 @@ const STEP: Record<Unit, number> = {
 };
 const SMALL_GRAMS = 20;
 
-/** La quantité pour `meals` repas, arrondie au pas de l'unité, jamais à zéro. */
+/** Ce qui se compte à la pièce : une pièce entière ne se coupe pas quand le nombre de repas change (D-131). */
+const PIECES: (Unit | undefined)[] = [undefined, "unit", "clove", "slice"];
+
+/**
+ * La quantité pour `meals` repas, arrondie au pas de l'unité, jamais à zéro. Une pièce entière mise à l'échelle
+ * s'arrondit à l'entier (3 œufs pour 2 repas : 2 œufs pour 1, pas 1,5) ; ½ oignon reste ½ (D-131).
+ */
 export function scaleQuantity(
   quantity: number,
   unit: Unit | undefined,
@@ -35,8 +41,13 @@ export function scaleQuantity(
   meals: number,
 ): number {
   const raw = (quantity * meals) / recipeMeals;
-  const step =
-    (unit === "g" || unit === "ml") && raw < SMALL_GRAMS
+  const wholePiece =
+    PIECES.includes(unit) &&
+    Number.isInteger(quantity) &&
+    meals !== recipeMeals;
+  const step = wholePiece
+    ? 1
+    : (unit === "g" || unit === "ml") && raw < SMALL_GRAMS
       ? 1
       : STEP[unit ?? "unit"];
   return Math.max(step, Math.round(raw / step) * step);

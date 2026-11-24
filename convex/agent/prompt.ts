@@ -25,6 +25,10 @@ export type ContextProduct = {
   place: string;
   staple?: boolean;
   shelfLifeDays?: number;
+  /** Son rôle dans un assemblage (D-137), le nom de ses préparations (D-144), ses accords s'il est une base. */
+  role?: string;
+  preps?: string[];
+  pairsWith?: string[];
 };
 
 export type ContextRecipe = {
@@ -70,7 +74,7 @@ Actions:
 - removeFromList: take a product off the shopping list ("pas besoin de lait finalement").
 - shoppingDone: they finished their shopping; everything in the basket goes home.
 - setExpiry: the date of an item at home changes ("le jambon est ouvert depuis hier": set expiresOn, the day it should be finished), and/or the product's general shelf life ("les œufs tiennent 4 semaines": set shelfLifeDays, expiresOn null).
-- updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple). Fields that do not change are null. A renamed product starts with a capital letter ("Lait d'avoine"). shortFr and shortEn (the name on its bubble) stay null unless they say what the short name should be: the bubble then shows the new name.
+- updateProduct: correct a product (where it lives at home, aisle, shelf life, color, names, staple, and for a base what goes with it: pairsWith, the full new list of keys of starches, vegetables and toppings, best first; "le cordon bleu, pas avec du riz" removes rice). Fields that do not change are null. A renamed product starts with a capital letter ("Lait d'avoine"). shortFr and shortEn (the name on its bubble) stay null unless they say what the short name should be: the bubble then shows the new name.
 - writeRecipe: they ask to add a new recipe. Give its title in the language of the request, and in request everything the recipe writer must know from the thread (their answers to your questions). If they also ask to buy what it needs ("et ajoute les ingrédients au panier"), set listMissing: the app puts the missing ingredients on the list once the recipe is written. When the request leaves a real choice open that changes the recipe (a strawberry tart: homemade or ready-made pastry? with a pastry cream?), ask first, one question at a time, then write it once you know; do not ask what any good cook would decide alone.
   When the new recipe is a version of a recipe they already have (the same dish with a change: a speculoos tiramisu when they have a tiramisu, "en alternative au tiramisu"), set variantOf to that recipe's key: holding the dish then shows it. Otherwise null; a different dish is never a variant.
 - linkVariant, unlinkVariant: two existing recipes become variants of each other ("le tiramisu spéculoos est une variante du tiramisu"), or stop being ones ("ce n'est pas une variante"). A link works both ways; a recipe can have several variants.
@@ -102,6 +106,9 @@ function productLine(p: ContextProduct): string {
     `home: ${p.place}`,
     p.staple ? "staple" : "",
     p.shelfLifeDays ? `keeps ${p.shelfLifeDays} d` : "",
+    p.role ? `role: ${p.role}` : "",
+    p.preps?.length ? `cooked: ${p.preps.join(", ")}` : "",
+    p.pairsWith?.length ? `pairs with: ${p.pairsWith.join(", ")}` : "",
   ]
     .filter(Boolean)
     .join(" | ");
@@ -109,7 +116,7 @@ function productLine(p: ContextProduct): string {
 
 /** Les consignes et le catalogue : la partie stable de chaque appel. */
 export function systemOf(products: readonly ContextProduct[]): string {
-  return `${INSTRUCTIONS}\n\nCatalog (key | French / English | keywords | aisle | home place | staple | shelf life):\n${products.map(productLine).join("\n")}`;
+  return `${INSTRUCTIONS}\n\nCatalog (key | French / English | keywords | aisle | home place | staple | shelf life | role in a quick meal | ways it is cooked alone | what goes with it):\n${products.map(productLine).join("\n")}`;
 }
 
 /** Les consignes d'écriture d'une recette (D-085) et le catalogue : la partie stable du second appel. */

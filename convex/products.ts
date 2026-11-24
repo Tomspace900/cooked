@@ -42,11 +42,14 @@ export const list = query({
   },
 });
 
-/** Les clés connues, pour valider un fichier de recettes avant import. */
+/** Les clés connues et leur rôle, pour valider un fichier de recettes ou de produits avant import. */
 export const keys = internalQuery({
   args: {},
   handler: async (ctx) =>
-    (await ctx.db.query("products").take(MAX_PRODUCTS)).map((p) => p.key),
+    (await ctx.db.query("products").take(MAX_PRODUCTS)).map((p) => ({
+      key: p.key,
+      role: p.role,
+    })),
 });
 
 /**

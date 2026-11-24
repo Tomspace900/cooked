@@ -77,6 +77,9 @@ export const context = internalQuery({
         place: p.place,
         staple: p.staple,
         shelfLifeDays: p.shelfLifeDays,
+        role: p.role,
+        preps: p.preps?.map((prep) => prep.name.en),
+        pairsWith: p.pairsWith,
       })),
       recipes: recipes.map((r) => ({
         key: r.key,

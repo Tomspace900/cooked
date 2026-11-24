@@ -20,7 +20,7 @@ const COLOR =
   /^#[0-9a-fA-F]{6}$|^rgba\(\d{1,3},\s*\d{1,3},\s*\d{1,3},\s*(0|1|0?\.\d+)\)$/;
 const MOMENTS = ["night", "morning", "midday", "dusk", "evening"];
 const MOODS = ["lazy", "light", "indulgent"];
-const VISUALS = [
+export const VISUALS = [
   "pot",
   "rice",
   "pan",
@@ -31,6 +31,8 @@ const VISUALS = [
   "plate",
   "mixer",
 ];
+/** Les postes (D-129), mêmes clés que `station` dans convex/schema.ts. */
+export const STATIONS = ["you", "pot", "pan", "oven", "riceCooker", "fridge"];
 const MAX_MEALS = 12;
 const EM_DASH = "—";
 
@@ -46,7 +48,6 @@ function textProblems(recipe: RecipeInput): string[] {
     ["short", recipe.short],
     ...recipe.steps.flatMap((step, i): [string, string][] => [
       [`steps[${i}].text`, step.text],
-      [`steps[${i}].lane`, step.lane],
       [`steps[${i}].heat`, step.heat],
       [`steps[${i}].timerTag`, step.timerTag],
     ]),
@@ -54,7 +55,7 @@ function textProblems(recipe: RecipeInput): string[] {
   const required = new Set(["title", "short"]);
   return texts.flatMap(([field, text]) => [
     ...(text.includes(EM_DASH) ? [`${field} contains an em dash`] : []),
-    ...((required.has(field) || /\.(text|lane)$/.test(field)) && !text.trim()
+    ...((required.has(field) || /\.text$/.test(field)) && !text.trim()
       ? [`${field} is empty`]
       : []),
   ]);
@@ -142,6 +143,9 @@ function stepProblems(steps: RecipeInput["steps"]): string[] {
       ...(VISUALS.includes(step.visual)
         ? []
         : [`steps[${i}].visual is unknown`]),
+      ...(STATIONS.includes(step.station)
+        ? []
+        : [`steps[${i}].station is unknown`]),
     ]),
   ];
 }
@@ -156,6 +160,7 @@ export function validateRecipe(
     ...(recipe.locale === "fr" || recipe.locale === "en"
       ? []
       : ["locale must be fr or en"]),
+    ...(typeof recipe.scalable === "boolean" ? [] : ["scalable is missing"]),
     ...textProblems(recipe),
     ...recipe.moments
       .filter((moment) => !MOMENTS.includes(moment))

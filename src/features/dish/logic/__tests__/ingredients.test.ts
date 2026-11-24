@@ -8,13 +8,24 @@ describe("scaleQuantity (D-064)", () => {
     );
   });
 
-  it("counts pieces and spoons by halves, weighs small amounts to the gram, never down to zero", () => {
+  it("counts spoons by halves, weighs small amounts to the gram, never down to zero", () => {
     expect([
       scaleQuantity(1, "unit", 3, 1),
       scaleQuantity(3, "tbsp", 2, 1),
       scaleQuantity(10, "g", 1, 1.5),
       scaleQuantity(1, "clove", 4, 1),
-    ]).toEqual([0.5, 1.5, 15, 0.5]);
+    ]).toEqual([1, 1.5, 15, 1]);
+  });
+
+  it("rounds a whole piece to a whole number when the meals change, keeps a half (D-131)", () => {
+    expect([
+      scaleQuantity(3, "unit", 2, 1),
+      scaleQuantity(3, undefined, 2, 1),
+      scaleQuantity(2, "unit", 2, 3),
+      scaleQuantity(0.5, "unit", 1, 1),
+      scaleQuantity(0.5, "unit", 1, 3),
+      scaleQuantity(1, "unit", 1, 1),
+    ]).toEqual([2, 2, 3, 0.5, 1.5, 1]);
   });
 });
 
@@ -46,7 +57,7 @@ describe("ingredientLine", () => {
     ]).toEqual([
       "Riz basmati · 75 g",
       "Garlic · 2 cloves",
-      "Blancs de poulet · 0,5",
+      "Blancs de poulet · 1",
       "Sel",
     ]);
   });

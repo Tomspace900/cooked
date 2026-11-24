@@ -17,6 +17,7 @@ import type { RecipeInput } from "@/data/recipes";
 import { demoRecipes } from "@/features/dish/data/demoRecipes";
 import { validateRecipes } from "@/features/dish/logic/validateRecipe";
 import {
+  type CatalogEntry,
   type ProductInput,
   validateProduct,
 } from "@/features/fridge/logic/validateProduct";
@@ -63,15 +64,24 @@ const { products, recipes } = Array.isArray(content)
 const fileProducts = products ?? [];
 const fileRecipes = recipes ?? [];
 
-const known: string[] = JSON.parse(convexRun("products:keys", {}, true));
-const knownKeys = new Set([...known, ...fileProducts.map((p) => p.key)]);
+const fromConvex: CatalogEntry[] = JSON.parse(
+  convexRun("products:keys", {}, true),
+);
+// Un produit du fichier remplace celui de Convex de même clé.
+const catalog: CatalogEntry[] = [
+  ...fromConvex.filter((p) => !fileProducts.some((f) => f.key === p.key)),
+  ...fileProducts,
+];
+const knownKeys = new Set(catalog.map((p) => p.key));
 
 // Une donnée à qui il manque un champ fait échouer la validation elle-même : Convex dira lequel.
 const problems = (() => {
   try {
     return [
       ...fileProducts.flatMap((p) =>
-        validateProduct(p).map((problem) => `product ${p.key}: ${problem}`),
+        validateProduct(p, catalog).map(
+          (problem) => `product ${p.key}: ${problem}`,
+        ),
       ),
       ...validateRecipes(fileRecipes, knownKeys),
     ];

@@ -1361,3 +1361,61 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : fondue dans la Phase 4 · avant la Phase 4 · après la Phase 4 ; (maquette) : pas de maquette · une maquette courte
 - Décision (Thomas) : **les assemblages et les idées se font dans la réalisation de la Phase 4**, en une seule release à la fin. **Pas de maquette.**
 - Conséquences : le plan de réalisation de la Phase 4 change (`docs/bilans/phase-4b-decision.md`) : l'étape 0 ajoute rôles, préparations et accords et convertit steak-haricots ; une étape « assemblages au plat » vient après la vue cuisine ; les restes (étape 6) et l'agent en cuisine (étape 7) s'adaptent ; une étape « idées de l'agent » vient avant la fin de phase.
+
+## D-144 — Plusieurs préparations par produit ; maintenir les parcourt ; les accords nomment le produit (modifie D-137, D-138) (2026-11-24)
+
+- Contexte : mini-interview de la réalisation de la Phase 4. Le bilan 4B proposait une seule préparation par produit, la purée sur `potatoes`, et des humeurs sur le produit.
+- Options (la purée) : préparation des patates · produit à part ; (maintenir) : parcourt aussi les préparations · à la voix seulement ; (les accords) : nomment le produit · nomment une préparation
+- Décision (Thomas) :
+  - **un produit a plusieurs préparations** : « y'a plusieurs manières de faire des patates hein, patates sautées, purée, etc. Comme des haricots qui peuvent se faire à la casserole ou sautés avec de l'ail et du beurre à la poêle » ;
+  - **maintenir le noyau parcourt aussi les préparations**, comme un accompagnement : steak, riz → steak, pâtes → steak, purée → steak, patates sautées ;
+  - **les accords d'une base nomment le produit** : toutes ses préparations vont avec ;
+  - **les préparations sont de l'édito, pas du code** : « ça arrivera après avec les usages non ? le but c'est qu'il n'y ait rien dans l'app de base ». Pour commencer : la table du bilan 4B telle quelle, plus les patates (purée, sautées), les haricots verts (à l'eau, sautés ail et beurre) et les champignons à la crème.
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - `prep` devient `preps` : une liste de préparations, chacune avec sa clé, son nom (fr et en, une donnée, pas une clé de `translate()`), ses étapes (une à trois), sa quantité pour un repas, ses ingrédients secondaires (l'ail et le beurre des haricots sautés, la crème des champignons) et **ses humeurs** (purée et champignons à la crème `indulgent`, haricots à l'eau `light`) : les humeurs passent du produit à la préparation ;
+  - les ingrédients secondaires d'une préparation comptent comme ceux d'une recette : à la cuisine, à la faisabilité (une crème absente est un manquant) et à l'appel de fin ;
+  - la clé d'un assemblage nomme la préparation (`assembly:steak+potatoes.mashed`), et son titre le nom de la préparation (« Steak, purée ») ;
+  - les champignons gardent la poêle de la table et **gagnent** « à la crème » ;
+  - les préparations s'écrivent sur `dev` par une mutation interne ; rien n'est en dur dans `src/`. L'agent en ajoute ou en corrige ensuite à la voix (`updateProduct`).
+
+## D-145 — Les garnitures : un œuf s'ajoute sur un assemblage, à finir, à la voix ou avec Gourmand (précise D-137, D-138) (2026-11-24)
+
+- Contexte : le bilan 4B demandait si « œufs au plat, riz » était un assemblage.
+- Options (base) : œufs comme base · non ; (quand) : à finir ou à la voix · aussi avec Gourmand · à la voix seulement
+- Décision (Thomas) : les œufs ne sont pas une base. « C'est des ingrédients mais ça peut facilement s'ajouter sur un plat, par exemple sur un steak avec des haricots, ou dans des pâtes pour une recette. » **Un œuf s'ajoute sur un assemblage quand il est à finir, quand on le dit (« avec un œuf ») ou avec l'humeur Gourmand.**
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - un quatrième rôle, **garniture** (`topping`) : les œufs, avec une préparation (œuf au plat, poêle, 4 min) ;
+  - **une garniture au plus**, en plus des un ou deux accompagnements de D-137 ;
+  - **elle passe par les accords** de la base, comme un accompagnement : pas d'œuf sur le saumon si l'agent ne l'a pas écrit ;
+  - **pas de goutte pâle pour une garniture** : elle ne vient que si elle est chez toi ;
+  - **Gourmand dans une famille** choisit la préparation `indulgent` (la purée) et ajoute la garniture si elle est chez toi ; sans préparation `indulgent` ni garniture, il cherche ailleurs comme aujourd'hui ;
+  - sa goutte se jette comme celle d'un accompagnement (D-138) ; les recettes gardent les œufs comme ingrédient.
+
+## D-146 — Essais sur le Pixel à chaque étape (précise D-143) (2026-11-24)
+
+- Décision (Thomas) : **la réalisation pousse une release locale de Cooked dev sur le Pixel à la fin de chaque étape qui a des critères « sur le Pixel »**, et Thomas essaie quand il peut. La release de livraison reste celle de l'étape 8 (D-120, D-143).
+
+## D-147 — Un assemblage au plat : jeter une goutte la remplace, maintenir le noyau en ajoute une (modifie D-138, D-144 ; précise D-142, D-145) (2026-11-24)
+
+- Contexte : tranché par Thomas avec la session de décision de la 4B, après D-144 à D-146 ; transmis à la session de réalisation pour être consigné.
+- Ses mots :
+  - « Si je prends le cordon bleu, donc la bulle de l'ingrédient cordon bleu, et que je la dégage sur le côté, avec l'animation comme d'hab, la shadow pendant 5 secondes, je peux le faire revenir. Si je le dégage, ça me propose un assemblage où on garde tout le reste, mais ça remplace automatiquement par une autre base. »
+  - « Alors que si je maintiens, on garde la base et l'accompagnement, mais on peut en rajouter, par exemple ajouter des haricots ou ajouter un œuf. »
+- Décision (Thomas) :
+  - **jeter une goutte la remplace** par un autre élément du même rôle, et garde tout le reste ; la même règle vaut pour la base et pour les accompagnements :
+    - cordon bleu → une autre base dont les accords couvrent les accompagnements gardés ;
+    - riz → pâtes ou purée : le remplaçant se cherche parmi les produits et leurs préparations (D-144), ce qui est à finir d'abord, puis ce qui est chez toi, puis les placards, puis le manquant en goutte pâle (D-139) ;
+    - l'ombre reste 5 s : la toucher ramène l'élément d'avant ;
+    - enlever sans remplacer se dit à l'agent (« sans riz ») ;
+    - exception : une garniture (l'œuf, D-145) n'a pas d'équivalent, jeter l'enlève ;
+  - **maintenir le noyau ajoute un élément** de ses accords qui n'y est pas encore, ce qui est à finir d'abord, puis ce qui est chez toi (un légume, une garniture) ; un élément par maintien, jusqu'à six gouttes au plus (D-104) ; quand il n'y a plus rien à ajouter, l'agent invente une recette autour (D-142) ;
+  - sur une recette, rien ne change : maintenir montre les variantes, puis invente (D-105, D-142).
+- Conséquences :
+  - D-138 tombe sur deux points : « la base frémit » et « jeter un accompagnement l'enlève » ; sur un assemblage, maintenir ne parcourt plus « l'assemblage suivant » ni les préparations (D-138 et la partie « maintenir » de D-144 sont remplacées) ;
+  - recommandations de la session de décision, à corriger si besoin :
+    - le plafond « un féculent et un légume au plus » ne vaut plus pour les ajouts (des haricots en plus des courgettes) ; une seule garniture reste la règle (D-145) ;
+    - lâchée sur l'agent, une goutte revient toujours à sa place, elle ne finit rien au frigo (D-138) ;
+    - pendant qu'un minuteur tourne, jeter et maintenir sont refusés, comme tout changement de plat (D-122) ;
+    - TalkBack : chaque goutte a l'action « remplacer » (« enlever » pour une garniture), le noyau d'un assemblage a « ajouter » ;
+    - les humeurs (la famille d'abord, D-138 et D-145) ne changent pas ; pousser un assemblage pousse toujours sa base ;
+    - le bilan `docs/bilans/phase-4b-decision.md` décrit encore l'ancien maintien : D-147 fait foi.

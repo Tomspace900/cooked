@@ -98,6 +98,12 @@ export const actionSchema = z.discriminatedUnion("type", [
       .describe("Short name on its bubble when the name changes and is long"),
     shortEn: z.string().nullable(),
     staple: z.boolean().nullable(),
+    pairsWith: z
+      .array(z.string())
+      .nullable()
+      .describe(
+        "On a base: the whole new list of what goes with it, best first; null if unchanged",
+      ),
   }),
   z.object({
     type: z.literal("writeRecipe"),

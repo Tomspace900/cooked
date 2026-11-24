@@ -114,6 +114,17 @@ describe("validateRecipe", () => {
     ]);
   });
 
+  it("refuses a station outside the closed list (D-129) and a missing scalable (D-124)", () => {
+    expect(
+      withStep(0, {
+        station: "cocotte" as RecipeInput["steps"][number]["station"],
+      }),
+    ).toEqual(["steps[0].station is unknown"]);
+    expect(broken({ scalable: undefined as unknown as boolean })).toEqual([
+      "scalable is missing",
+    ]);
+  });
+
   it("refuses a recipe as its own variant, and a variant twice", () => {
     expect(
       validateRecipe(
