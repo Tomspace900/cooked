@@ -2,7 +2,7 @@
 
 Tu construis **Cooked**, une **app Android personnelle en React Native avec Expo** pour Thomas, développeur frontend React/TypeScript, sur un Pixel 11 Pro (D-022 ; le handoff parle encore d'un Pixel 9 Pro). Il lira ton code.
 
-**Cooked est l'interface d'un agent IA (D-062).** Toute donnée est structurée, Convex en fait foi, l'agent peut la lire et la modifier, un cache la garde lisible hors ligne : pas de liste figée dans l'APK, pas de texte libre là où une structure sert. Les règles fixes (classement des plats, matcher, validation) sont le filet hors ligne, les outils et les garde-fous de l'agent ; les minuteurs restent déterministes. Le handoff, qui pensait une app « viable sans IA », a tort sur ce point. Le modèle est Gemini 4 Hydrogen, réflexion `low` (D-077) ; `AGENT_MODEL` et `GEMINI_API_KEY` sont des variables d'environnement Convex, la clé posée par Thomas seul.
+**Cooked est l'interface d'un agent IA (D-062).** Toute donnée est structurée, Convex en fait foi, l'agent peut la lire et la modifier, un cache la garde lisible hors ligne : pas de liste figée dans l'APK, pas de texte libre là où une structure sert. Les règles fixes (classement des plats, matcher, validation) sont le filet hors ligne, les outils et les garde-fous de l'agent ; les minuteurs restent déterministes. Le handoff, qui pensait une app « viable sans IA », a tort sur ce point. Un plat est une recette, un reste ou un **assemblage** : une base et ses accompagnements, composés par l'app à partir des préparations des produits, sans recette enregistrée (D-137). Le modèle est Gemini 4 Hydrogen, réflexion `low` (D-077) ; `AGENT_MODEL` et `GEMINI_API_KEY` sont des variables d'environnement Convex, la clé posée par Thomas seul.
 
 Avant d'écrire la moindre ligne, lis dans `handoff/` :
 1. `handoff/README.md` ;
@@ -28,8 +28,9 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - glisser vers le bas **depuis le vide** = revenir, et le retour système Android fait la même chose ;
    - déposer ou lancer une bulle **vers l'agent** = vers toi : fini au frigo, acheté et rangé au magasin (D-026) ;
    - gauche-droite = pages ou étapes ;
-   - maintenir = action secondaire, avec un anneau de progression ;
-   - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ;
+   - maintenir = action secondaire, avec un anneau de progression ; sur le noyau, la variante suivante (l'assemblage suivant pour un assemblage), et l'agent en invente une quand il n'y en a pas ou au bout du cycle (D-138, D-142) ;
+   - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ; jeter la goutte d'un accompagnement l'enlève de l'assemblage, la base frémit ; lâchée sur l'agent, une goutte du plat revient à sa place (D-138) ;
+   - une humeur cherche d'abord dans la famille du plat au centre (variantes ou assemblages de la même base, D-138) ;
    - l'agent en bas = parler (maintenir : l'écoute commence dès l'appui ; tenu 2 s, il passe en mains libres ; glisser hors de la bulle puis relâcher = annuler), écrire (toucher bref), recevoir une bulle ; la voix est le mode principal (D-087, D-115) ;
    - agent ouvert = voile : le fond brunit et tout derrière est inactif, pareil sur les trois écrans (D-112) ; Entrée part toujours à l'agent, une goutte de suggestion ajoute en local (D-111) ;
    - confirmer une suppression demandée à l'agent = toucher ou jeter la goutte de confirmation ; garder = toucher en dehors ou toucher l'agent, puis la suivante (D-081, D-109, D-110) ;
