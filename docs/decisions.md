@@ -1216,3 +1216,46 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **arrondi** : une pièce entière mise à l'échelle s'arrondit à l'entier quand le nombre de repas change (3 œufs pour 2 repas donnent 2 œufs pour 1, pas 1,5) ; ½ oignon reste ½ ;
   - **portail pendant un minuteur** : une recette écrite ou corrigée par l'agent pendant une séance avec minuteur en cours attend : elle arrive au centre dès que la séance est finie ou abandonnée ;
   - **ordre** : la session de maquettage (D-130) passe d'abord ; la réalisation est lancée une fois les maquettes validées.
+
+## D-132 — La bulle des repas : sur l'axe sous l'arc, tirée par pas de 34 px (précise D-124, D-130) (2026-11-24)
+
+- Contexte : session de maquettage de la Phase 4 (`docs/bilans/phase-4-maquettes.md`, maquette `docs/maquettes/phase-4/01-bulle-repas.html`), validée telle quelle par Thomas.
+- Options (place) : sur l'axe sous l'arc des gouttes · dans l'arc ; (toucher bref) : rien · fait tourner les valeurs
+- Décision (Thomas) :
+  - **la bulle est sur l'axe, sous l'arc des gouttes** (centre 195, 542 dans un cadre 390 × 844), de 48 dp de diamètre, de la matière du plat, non fusionnée au noyau. L'accroche du plat descend de 56 px quand elle est là ;
+  - **tirer ↑ / ↓ change d'un repas tous les 34 px**, en direct ; la bulle suit le doigt, freinée, 22 px au plus ; **de 1 à 6**, et au-delà elle frémit avec une vibration ;
+  - **un toucher bref la fait seulement frémir** : le seul geste est tirer ;
+  - **pendant une séance gardée, elle reste visible et figée** ; la tirer la fait frémir. La pastille du minuteur se pose sur le haut du noyau ;
+  - « parts » pour un dessert (`notADish`) ; pas de bulle si la recette ne se multiplie pas.
+- Conséquences : priorité des cibles bulle, goutte, noyau, vide ; toucher ou tirer le noyau vers le bas ouvre toujours la cuisine (D-122) ; TalkBack : élément réglable de 1 à 6, un texte sans action quand elle est figée ; les valeurs vont dans `src/design/`.
+
+## D-133 — La fin de la recette : un écran de fin, le noyau se vide de ce qu'on a mangé, un seul appel (modifie D-123, D-125, D-126) (2026-11-24)
+
+- Contexte : maquette `02-bocal-restes.html`, refaite quatre fois avec Thomas. Le nom du fichier est resté, mais il n'y a plus de bocal.
+- Décision (Thomas) :
+  - **← sur la dernière étape ne termine plus** : il ouvre un écran de fin. « Sinon un slide en pensant voir l'étape d'après termine la recette, ce qui est frustrant » ;
+  - **l'écran de fin reprend la mise en page du plat**, sans satellites ni humeurs : le noyau au centre, les ingrédients en arc dessous (leur nom seul, sans quantité), la bulle de D-132 dessous ;
+  - **le noyau est du verre rempli du liquide du plat au niveau restes ÷ repas** ; la bulle dessous règle les restes ↑ / ↓, de 0 au nombre de repas, pré-réglée à repas − 1 ;
+  - **tirer le noyau vers l'agent confirme** (le geste qui ouvre la cuisine depuis le plat, même seuil), les gouttes suivent ; **toucher le noyau revient en cuisine**, sur la dernière étape. →, ↓ depuis le vide et le retour Android gardent leur sens ;
+  - **plus de bocal, plus de validation seule après 1,6 s** : « comme ça un seul appel, pas besoin de se précipiter, et un seul écran » ;
+  - **un seul appel à l'agent** porte la recette, le nombre de repas, les restes et le stock : **l'agent écrit le stock et les restes**, et la goutte de retour annule tout ;
+  - **à la réponse**, les ingrédients finis plongent dans l'agent l'un après l'autre, ceux qui baissent rapetissent, et la bulle des restes sort du noyau et file vers le point de chez toi. « J'adore l'animation avec les ingrédients qui se rangent » ;
+  - le nom reste « Restes de {nom court} » (« Restes de poulet curry-coco »).
+- Conséquences : D-123 (← sur la dernière étape termine) et le bocal de D-126 sont remplacés ; TalkBack : la bulle est réglable (« 1 portion à garder »), le noyau a deux actions, « terminer » et « revenir en cuisine » ; les dimensions et durées sont dans le bilan des maquettes. **Le plat cuisiné qui quitte le centre n'est pas pour la Phase 4** : il peut revenir au centre après la fin, et c'est accepté jusqu'à la mémoire des goûts (`deck.ts` ne change pas) ; ce que fait la goutte de retour du plat au centre attend la même phase.
+
+## D-134 — « Sans réseau » est une panne, pas un cas à prévoir (modifie D-125) (2026-11-24)
+
+- Contexte : D-125 prévoyait un message rouge « je n'ai rien retiré du stock » à une fin de cuisine hors ligne.
+- Décision (Thomas) : « continue de considérer que "sans réseau" c'est un bug, l'app peut être cassée ou quoi, on n'a pas besoin de prévoir "sans réseau". Quand on cuisine via cette app on est chez soi, et on a le wifi ou la 5G, toujours. Donc pas de code inutile pour prévoir des trucs qui n'arrivent pas. Donc pour moi on compte sur l'agent toujours ».
+- Conséquences : la fin de la cuisine n'a pas de branche hors ligne ; pas de code « au cas où ». Ce que le principe change ailleurs (file hors ligne au magasin D-005, cache à l'ouverture, marque hors ligne D-092, minuteurs) reste à trancher par Thomas ; d'ici là il ne vaut que pour la cuisine.
+
+## D-135 — Les restes au plat : plat entier ou ingrédient, l'agent juge et estime (modifie D-126, ajoute à la Phase 4) (2026-11-24)
+
+- Contexte : maquette `03-restes-au-plat.html`, faite à la demande de Thomas : « quand il y a des restes, l'agent doit estimer combien de temps ça peut se conserver au frigo et combien il y a de plats, et ça peut m'être proposé comme n'importe quelle autre recette ».
+- Décision (Thomas) :
+  - **deux sortes de restes** : le **plat entier** (« s'il me reste du poulet curry coco et riz, c'est un plat »), proposé comme une recette ; le **reste-ingrédient** (« des patates sautées, c'est un ingrédient pour accompagner un steak » ; « du poulet en sauce mais pas de riz »), qui devient une goutte d'une recette composée par l'agent ;
+  - **l'agent juge** à la fin d'une cuisine si c'est un plat entier ou un ingrédient (un plat entier par défaut), et **estime la conservation et le nombre de portions** : J+2 n'est plus fixe ;
+  - **au plat, une seule phrase, « Au frigo depuis x jours »**, sur le bas du noyau : « le fait qu'il soit mis en avant veut déjà dire qu'il faut le manger » ;
+  - **« à finir vite » est exactement le code d'un ingrédient** : liseré orange plein, braise, note orange, seuil `FRESHNESS.urgentDays` ;
+  - **toucher un plat entier de restes le réchauffe** : une étape écrite par l'agent, avec son minuteur, comme une petite cuisine ; **le tirer vers l'agent = mangé** (des portions retirées, comme « fini » au frigo) ; la bulle dessous dit combien de portions on mange ce soir.
+- Conséquences : `items` gagne la sorte (plat entier ou ingrédient) ; `leftoverOf` devient facultatif (des restes sans recette, avec un nom structuré et une couleur choisis par l'agent) ; le classement des plats propose les restes « plat entier » ; l'agent compose les recettes qui utilisent un reste-ingrédient (`writeRecipe`). Reste ouvert : quand dire « il reste du poulet mais plus de riz » (à l'agent sur l'écran de fin, ou plus tard depuis chez toi).

@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooked · Phase 4 · 01 · La bulle des repas</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<style>
+/* Maquette autonome (file://), JS vanilla. Géométrie du plat reprise de src/design/tokens.ts (DISH) et de dropPlaces ;
+   couleurs et courbes de handoff/maquettes/CopiloteSoir.dc.html. D-122, D-124, D-131. */
+*{box-sizing:border-box}
+body{margin:0;background:#E6E1D9;color:#2E1F16;font-family:'Outfit',system-ui,sans-serif}
+.page{display:flex;flex-wrap:wrap;gap:36px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
+.stage{position:relative;flex:none;width:calc(390px * var(--k,1));height:calc(844px * var(--k,1))}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;transform:scale(var(--k,1));border-radius:46px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 9px #141112,0 0 0 10px #3a3436,0 30px 80px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none;color:var(--ink)}
+.phone.shake{animation:shake 180ms linear}
+.buzz{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);font-size:12px;font-weight:600;color:#7a6a5c;opacity:0;transition:opacity .4s;white-space:nowrap}
+.buzz.on{opacity:1}
+.screen{position:absolute;inset:0;overflow:hidden;transition:opacity 420ms ease}
+.screen.off{opacity:0;pointer-events:none}
+.bg{position:absolute;inset:0;background:linear-gradient(180deg,var(--top) 0%,var(--bot) 100%)}
+.aura{position:absolute;inset:-90px;filter:blur(72px);pointer-events:none}
+.ab{position:absolute;width:380px;height:380px;border-radius:50%;transition:background 1400ms ease}
+.ab.a1{left:10px;top:130px;animation:drift1 17s ease-in-out infinite}
+.ab.a2{left:210px;top:470px;animation:drift2 21s ease-in-out infinite}
+.ab.a3{left:70px;top:820px;width:430px;height:300px;animation:drift3 13s ease-in-out infinite}
+.layer{position:absolute;inset:0;pointer-events:none}
+.pos{position:absolute;left:0;top:0;width:0;height:0}
+.bob{position:absolute;left:0;top:0}
+.bob.f{animation:floaty 6s ease-in-out infinite}
+.ball{position:absolute;border-radius:50%}
+.morph{animation:morph 9s ease-in-out infinite}
+.shv.go{animation:shiver 620ms cubic-bezier(.2,1.2,.3,1)}
+.title{position:absolute;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 72;font-weight:650;line-height:1.02;letter-spacing:-.01em;text-wrap:balance;pointer-events:none}
+.lab{position:absolute;width:110px;margin-left:-55px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
+.lab b{font-size:12px;font-weight:600;line-height:1.1;color:var(--ink);text-shadow:var(--shadow)}
+.lab i{font-style:normal;font-size:11px;font-weight:500;line-height:1.15;color:var(--sub);text-shadow:var(--shadow)}
+.lab i.u{color:var(--urgent)}
+.slab{position:absolute;width:130px;margin-left:-65px;text-align:center;font-size:12.5px;font-weight:500;line-height:1.2;color:var(--sub);text-shadow:var(--shadow);pointer-events:none}
+.reason{position:absolute;left:34px;right:34px;margin:0;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 18;font-style:italic;font-size:17px;line-height:1.42;color:var(--ink);text-shadow:var(--shadow);transition:top 420ms cubic-bezier(.2,1,.3,1)}
+.mlab{position:absolute;width:78px;margin-left:-39px;text-align:center;font-size:13px;font-weight:600;line-height:1.08;pointer-events:none}
+.clock{position:absolute;left:30px;top:30px;font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+.navdot{position:absolute;left:350px;top:34px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--fridge);box-shadow:0 0 18px var(--fridgeGlow)}
+.navdot::after{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;animation:seed 3.8s ease-in-out infinite}
+/* La bulle des repas */
+.meals{position:absolute;left:0;top:0;width:48px;height:48px;margin:-24px 0 0 -24px;outline:none;cursor:ns-resize}
+.meals .mb{position:absolute;inset:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform 520ms cubic-bezier(.2,1.4,.3,1);box-shadow:inset 0 5px 10px rgba(255,255,255,.28),inset 0 -6px 12px rgba(0,0,0,.16)}
+.meals.drag .mb{transition:none}
+.meals .n{font-size:19px;font-weight:700;line-height:.95;font-variant-numeric:tabular-nums}
+.meals .w{font-size:9.5px;font-weight:650;line-height:1;letter-spacing:.02em;margin-top:1px}
+.meals .n.pop{animation:pop 260ms cubic-bezier(.2,1.5,.3,1)}
+.meals:focus-visible{outline:2px dotted var(--ink);outline-offset:5px;border-radius:50%}
+.mglow{position:absolute;left:0;top:0;width:80px;height:80px;margin:-40px 0 0 -40px;border-radius:50%;filter:blur(16px);opacity:.55;pointer-events:none}
+.pill{position:absolute;height:28px;padding:0 11px;border-radius:14px;display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums;transform:translate(-50%,-50%);box-shadow:0 0 18px rgba(0,0,0,.18);animation:pop 500ms cubic-bezier(.2,1.4,.3,1) both}
+/* La cuisine (minimale : ce qui sert à montrer le nombre figé) */
+.eyebrow{position:absolute;left:24px;top:28px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+.ctitle{position:absolute;left:24px;right:24px;top:48px;margin:0;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 30;font-size:21px;line-height:1.2;color:var(--ink)}
+.step{position:absolute;left:30px;right:30px;top:470px;margin:0;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 30;font-size:25px;line-height:1.25;color:var(--ink);text-shadow:var(--shadow);text-wrap:balance}
+.ings{position:absolute;left:30px;right:30px;top:600px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:15px;font-weight:500;color:var(--ink);text-shadow:var(--shadow)}
+.ings span b{font-weight:650}
+.timer{position:absolute;left:195px;top:300px;width:170px;height:170px;margin:-85px 0 0 -85px}
+.timer .t{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:36px;font-weight:600;font-variant-numeric:tabular-nums}
+.timer .t small{font-size:13px;font-weight:600;color:var(--sub);margin-top:2px}
+.ringidle{animation:breathRing 2.6s ease-in-out infinite;transform-origin:85px 85px}
+/* L'agent */
+#agentOuter{position:absolute;left:-25px;top:765px;width:440px;height:280px}
+.breath{position:absolute;inset:0;animation:breathe 5.5s ease-in-out infinite}
+.abody{position:absolute;inset:0;border-radius:50%;background:var(--agent)}
+.rip{position:absolute;width:220px;height:220px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 54%,var(--ripple) 63%,transparent 74%);animation:ripA 1100ms cubic-bezier(.15,.7,.3,1) both}
+@keyframes morph{0%,100%{border-radius:52% 48% 46% 54%/50% 56% 44% 50%}25%{border-radius:45% 55% 57% 43%/57% 45% 55% 43%}50%{border-radius:57% 43% 47% 53%/43% 53% 47% 57%}75%{border-radius:47% 53% 55% 45%/53% 43% 57% 47%}}
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-4px)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,1.12)}}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,50px) scale(1.18)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-60px,-70px) scale(.92)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-40px)}}
+@keyframes seed{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.22);opacity:1}}
+@keyframes shiver{0%{transform:none}15%{transform:scale(1.08,.92)}35%{transform:scale(.95,1.05)}55%{transform:scale(1.03,.97)}75%{transform:scale(.99,1.01)}100%{transform:none}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes breathRing{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.03)}}
+@keyframes ripA{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@keyframes shake{0%,100%{transform:scale(var(--k,1))}25%{transform:scale(var(--k,1)) translateX(-1.5px)}75%{transform:scale(var(--k,1)) translateX(1.5px)}}
+@media (prefers-reduced-motion: reduce){.bob.f,.morph,.breath,.ab,.navdot::after,.ringidle{animation:none!important}}
+/* Panneau de démo, hors du téléphone */
+.panel{width:400px;flex:none;font-size:13.5px;line-height:1.45}
+.panel h1{font-size:19px;margin:0 0 2px;font-weight:650}
+.panel .sub{color:#7a6a5c;margin:0 0 14px;font-size:12.5px}
+.panel h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a7868;margin:18px 0 8px;font-weight:700}
+.scn{display:flex;flex-direction:column;gap:3px}
+.scn button{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;display:flex;gap:10px;align-items:baseline}
+.scn button:hover{background:rgba(0,0,0,.05)}
+.scn button.on{background:#2E1F16;color:#F5EFE7}
+.scn .n{font-weight:700;min-width:22px}
+.info{background:rgba(255,255,255,.55);border-radius:10px;padding:10px 12px}
+.info .dec{font-weight:700;font-size:12px;color:#A0441E;margin-bottom:4px}
+.info p{margin:0 0 6px}.info p:last-child{margin:0}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row label{min-width:130px;color:#5a4a3c}
+.seg{display:inline-flex;border:1px solid #cdbfb0;border-radius:8px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:4px 10px;font-size:12.5px}
+.seg button.on{background:#2E1F16;color:#F5EFE7}
+.tb{background:#20242b;color:#e8eef5;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.tb .say{font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:15px;color:#fff;margin:2px 0 8px}
+.tb code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9fd3ff}
+.tb .acts{display:flex;gap:6px;margin-top:8px}
+.tb .acts button{all:unset;cursor:pointer;background:#39414d;padding:4px 10px;border-radius:6px;font-size:12px}
+.tb .acts button:hover{background:#4a5462}
+.log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;max-height:200px;overflow:auto;background:rgba(255,255,255,.5);border-radius:10px;padding:8px 10px;white-space:pre-wrap}
+.log .h{color:#A0441E}.log .r{color:#2E6E9E}
+.small{font-size:12px;color:#7a6a5c}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="stage" id="stage">
+    <div class="phone" id="phone">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs>
+          <filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="12" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter>
+        </defs>
+      </svg>
+
+      <!-- Le plat -->
+      <section class="screen" id="dish" aria-label="Le plat">
+        <div class="bg"></div>
+        <div class="aura"><div class="ab a1" id="dA1"></div><div class="ab a2" id="dA2"></div><div class="ab a3" id="dA3"></div></div>
+        <div class="layer" id="dGlow" style="filter:blur(36px)"></div>
+        <div class="layer" id="dGoo" style="filter:url(#goo)"></div>
+        <div class="layer" id="dFront"></div>
+        <div class="clock" id="clock">Sam. 19:45</div>
+        <div class="navdot" aria-hidden="true"></div>
+      </section>
+
+      <!-- La cuisine -->
+      <section class="screen off" id="cook" aria-label="La cuisine">
+        <div class="bg"></div>
+        <div class="aura"><div class="ab a1" id="cA1"></div><div class="ab a2" id="cA2"></div><div class="ab a3" id="cA3"></div></div>
+        <div class="eyebrow" id="cEyebrow"></div>
+        <p class="ctitle" id="cTitle"></p>
+        <div class="timer" id="cTimer"></div>
+        <p class="step" id="cStep"></p>
+        <div class="ings" id="cIngs"></div>
+      </section>
+
+      <div class="layer" id="agentLayer">
+        <div id="agentOuter"><div class="breath"><div class="abody"></div></div></div>
+      </div>
+      <div class="layer" id="fx"></div>
+    </div>
+    <div class="buzz" id="buzz"></div>
+  </div>
+
+  <aside class="panel">
+    <h1>La bulle des repas</h1>
+    <p class="sub">Maquette Phase 4 · 01 · régler le nombre de repas sous le noyau (D-124, D-131), figé en cuisine (D-122)</p>
+    <h2>Scénarios</h2>
+    <div class="scn" id="scn"></div>
+    <h2>Ce que montre ce scénario</h2>
+    <div class="info" id="info"></div>
+    <h2>Réglages</h2>
+    <div class="row"><label>Place de la bulle</label><span class="seg" id="segPlace"><button data-v="A">A · sous les gouttes (retenue)</button><button data-v="B">B · dans l'arc (écartée)</button></span></div>
+    <div class="row"><label>Gouttes (curry)</label><span class="seg" id="segDrops"><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></span></div>
+    <div class="row"><label>Thème</label><span class="seg" id="segTheme"><button data-v="night">nuit</button><button data-v="milk">lait</button></span></div>
+    <h2>TalkBack (élément réglable)</h2>
+    <div class="tb" id="tb"></div>
+    <h2>Journal (règle déclenchée, haptique)</h2>
+    <div class="log" id="log"></div>
+    <p class="small">Souris ou doigt sur le téléphone. Tirer la bulle ↑ / ↓ ; tirer une goutte ; toucher ou tirer le noyau vers le bas ; glisser ↓ depuis le vide. Au clavier, la bulle prend le focus (Tab) et se règle aux flèches.</p>
+  </aside>
+</div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const G = (a, b, c, d) => `radial-gradient(circle at 42% 36%, ${a} 0%, ${b} 34%, ${c} 70%, ${d} 95%)`;
+const DG = (c) => `radial-gradient(circle at 36% 30%, rgba(255,255,255,.92) 0%, ${c} 46%, ${shade(c, -0.28)} 100%)`;
+function shade(hex, t) { const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)); return `rgb(${c.join(',')})`; }
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+/* ---------- Thèmes (src/design/tokens.ts, CopiloteSoir) ---------- */
+const THEMES = {
+  night: { top: '#181011', bot: '#2A1911', amb: '#FF843C', ink: '#F3EDF6', sub: '#C2BBD6', shadow: '0 1px 14px rgba(4,5,15,0.85)', agent: 'radial-gradient(ellipse at 50% 26%, #E4FCFF 0%, #86E6FF 24%, #5B6CFF 56%, #3A1F8F 88%)', urgent: '#FFB27A', ripple: 'rgba(160,230,255,0.6)', fridge: '#7FE6CF', fridgeGlow: 'rgba(127,230,207,0.55)', auraOp: 0.78, glowOp: 0.9 },
+  milk: { top: '#F5EFE6', bot: '#EADAC0', amb: '#E2972F', ink: '#2E1F16', sub: '#62503F', shadow: '0 1px 12px rgba(243,236,226,0.95)', agent: 'radial-gradient(ellipse at 50% 26%, #FFFFFF 0%, #FFE9DA 30%, #F7BA9E 66%, #E28A74 94%)', urgent: '#B4471A', ripple: 'rgba(214,120,92,0.5)', fridge: '#2E9C86', fridgeGlow: 'rgba(46,156,134,0.4)', auraOp: 0.5, glowOp: 0.38 }
+};
+
+/* ---------- Géométrie du plat (DISH, dropPlaces, dropRadius) ---------- */
+const DISH = { core: { x: 195, y: 330, r: 120 }, satellites: [{ x: 62, y: 182, r: 36 }, { x: 328, y: 172, r: 31 }], dropArc: { distance: 128, spacing: 40, span: 150, crowded: 5, crowdedScale: 0.85 }, dropR: 22, dropCalm: 0.8, moods: [{ x: 78, fromBottom: 154 }, { x: 195, fromBottom: 180 }, { x: 312, fromBottom: 152 }], moodR: 42, pitchTop: 522 };
+function arcPlaces(count, distance) {
+  const { spacing, span } = DISH.dropArc;
+  const step = count > 1 ? Math.min(spacing, span / (count - 1)) : 0;
+  return Array.from({ length: count }).map((_, i) => {
+    const a = ((90 + ((count - 1) / 2 - i) * step) * Math.PI) / 180;
+    return { x: DISH.core.x + (distance || DISH.dropArc.distance) * Math.cos(a), y: DISH.core.y + (distance || DISH.dropArc.distance) * Math.sin(a) };
+  });
+}
+const dropRadius = (orange, count) => DISH.dropR * (orange ? 1 : DISH.dropCalm) * (count >= DISH.dropArc.crowded ? DISH.dropArc.crowdedScale : 1);
+
+/* ---------- La bulle des repas : valeurs proposées (à reporter dans src/design/) ---------- */
+const MEALS = {
+  r: 24,              // 48 dp de diamètre : la cible minimale
+  a: { x: 195, y: 542, pitchShift: 56 }, // place A : sur l'axe, sous les gouttes ; l'accroche descend d'autant
+  bDistance: 150,     // place B : dans l'arc, un peu plus loin du noyau que les gouttes (128)
+  stepPx: 34,         // un repas tous les 34 px de doigt
+  travel: 22,         // la bulle suit le doigt, freinée, 22 px au plus : elle ne touche jamais le noyau ni l'agent
+  min: 1, max: 6,
+  slop: 6             // en dessous, c'est un toucher
+};
+
+/* ---------- Recettes (quantités : table de D-124, gardée par D-131) ---------- */
+const P = {
+  chicken: { name: 'poulet', color: '#F2B8A0' }, rice: { name: 'riz', color: '#EFE6CF' }, coco: { name: 'lait de coco', color: '#F4EEE2' }, onion: { name: 'oignon', color: '#E9C98F' },
+  zucchini: { name: 'courgette', color: '#9FCB72' }, mushrooms: { name: 'champignons', color: '#D9C7AE' }, cream: { name: 'crème', color: '#F3ECDA' },
+  choco: { name: 'chocolat', color: '#7A4630' }, eggs: { name: 'œufs', color: '#F2C14E' }
+};
+const drop = (k, note, extra) => Object.assign({ k, note, fill: 0.7, orange: false, missing: false }, P[k], extra || {});
+const DISHES = {
+  curry: {
+    title: 'Poulet curry-coco express', short: 'Poulet curry-coco', meals: 2, scalable: true, notADish: false,
+    bg: G('#FFF8D8', '#F7CF52', '#E39A16', '#A86A08'), a1: '#F2B629', a2: '#C2700C', ink: '#2A1A02',
+    reason: 'Ton poulet est à finir demain.',
+    drops: {
+      2: [drop('chicken', 'à finir demain', { orange: true, fill: 0.9 }), drop('rice', 'placard', { fill: 0.5 })],
+      3: [drop('chicken', 'à finir demain', { orange: true, fill: 0.9 }), drop('coco', 'placard', { fill: 1 }), drop('rice', 'placard', { fill: 0.5 })],
+      4: [drop('chicken', 'à finir demain', { orange: true, fill: 0.9 }), drop('coco', 'placard', { fill: 1 }), drop('rice', 'placard', { fill: 0.5 }), drop('onion', 'corbeille', { fill: 0.6 })]
+    },
+    // quantité pour 1 repas, unité, arrondi (D-131 : une pièce entière s'arrondit à l'entier)
+    perMeal: { riz: [100, 'g', 10], poulet: [1, '', 1], 'lait de coco': [20, 'cl', 1], oignon: [0.5, '', 1], curry: [1, 'c. à café', 0.5], huile: [0, '', 0] },
+    steps: [
+      { t: 'Riz dans le rice cooker, lance-le.', timer: 1200, tag: 'riz', ings: ['riz'] },
+      { t: 'Pendant ce temps : oignon émincé, poulet en dés, doré à la poêle.', timer: 360, tag: 'poulet', ings: ['oignon', 'poulet', 'huile'] },
+      { t: 'Curry, puis lait de coco. Laisse mijoter.', timer: 480, tag: 'curry', ings: ['curry', 'lait de coco'] },
+      { t: 'Sur le riz, bien nappé.', timer: 0, tag: '', ings: [] }
+    ],
+    ready: '20:05'
+  },
+  quiche: {
+    title: 'Quiche courgettes-champignons', short: 'Quiche courgettes', meals: 3, scalable: false, notADish: false,
+    bg: G('#FFF8E0', '#F2D48A', '#B9B45A', '#6F7A2E'), a1: '#D9C25E', a2: '#7FA046', ink: '#1E1A06',
+    reason: 'Il te manque juste les champignons.',
+    drops: { 3: [drop('cream', 'à finir jeudi', { orange: true, fill: 0.4 }), drop('mushrooms', 'manque', { missing: true, fill: 0 }), drop('zucchini', 'mardi', { fill: 0.8 })] }
+  },
+  mousse: {
+    title: 'Mousse au chocolat', short: 'Mousse au chocolat', meals: 4, scalable: true, notADish: true,
+    bg: G('#F3E2D3', '#B98060', '#7A4630', '#3E2014'), a1: '#9A5A3A', a2: '#5A2E1C', ink: '#FFF3E8',
+    reason: 'Tu as tout ce qu’il faut.',
+    drops: { 2: [drop('eggs', 'à finir lundi', { orange: true, fill: 0.6 }), drop('choco', 'placard', { fill: 0.7 })] }
+  }
+};
+const SATS = [{ short: 'Poulet miel-soja', bg: G('#FFF4D2', '#FFC24F', '#F27D1C', '#B9470B'), glow: '#FF8A1F' }, { short: 'Pâtes mozza', bg: G('#FFFFFF', '#FFF0D8', '#EBC995', '#B98B4E'), glow: '#F1D9A8' }];
+const MOODS = [{ label: 'Flemme', bg: G('#FFFCE4', '#FFE066', '#F5B700', '#C98A00'), ink: '#2A1D00' }, { label: 'Léger', bg: G('#F5FFE8', '#BDEC90', '#5DB462', '#2F7A4A'), ink: '#0F2A12' }, { label: 'Gourmand', bg: G('#FFEDD9', '#FFA05A', '#E8562A', '#A8311E'), ink: '#2A0E05' }];
+
+/* ---------- État ---------- */
+const S = { theme: 'night', place: 'A', nDrops: 3, dish: 'curry', meals: 2, view: 'dish', session: null, step: 0, scn: 0 };
+const th = () => THEMES[S.theme];
+const D = () => DISHES[S.dish];
+const word = (n, dish) => dish.notADish ? (n > 1 ? 'parts' : 'part') : 'repas';
+function drops() { const d = D(); return d.drops[S.dish === 'curry' ? S.nDrops : Object.keys(d.drops)[0]]; }
+const hasBubble = () => D().scalable;
+const frozen = () => !!S.session;
+
+/* ---------- Journal, haptique ---------- */
+function log(text, cls) { const el = $('#log'); const t = new Date(); const ts = String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0'); el.innerHTML += `<span class="${cls || ''}">${ts}  ${text}</span>\n`; el.scrollTop = el.scrollHeight; }
+let buzzT;
+function buzz(label, pattern) {
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+  const b = $('#buzz'); b.textContent = 'haptique : ' + label; b.classList.add('on'); clearTimeout(buzzT); buzzT = setTimeout(() => b.classList.remove('on'), 900);
+  if (label.startsWith('refus')) { const p = $('#phone'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
+}
+function shiver(el) { if (!el) return; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+function ripple(x, y) { const r = document.createElement('div'); r.className = 'rip'; r.style.left = x + 'px'; r.style.top = y + 'px'; $('#fx').appendChild(r); setTimeout(() => r.remove(), 1200); }
+
+/* ---------- Géométrie de la scène ---------- */
+function layout() {
+  const ds = drops();
+  const bubble = hasBubble();
+  let dropPos, bubblePos = null, crowdCount = ds.length;
+  if (bubble && S.place === 'B') {
+    const slots = arcPlaces(ds.length + 1);
+    const far = arcPlaces(ds.length + 1, MEALS.bDistance);
+    const bi = Math.floor((ds.length + 1) / 2);
+    bubblePos = far[bi];
+    dropPos = slots.filter((_, i) => i !== bi);
+    crowdCount = ds.length + 1;
+  } else {
+    dropPos = arcPlaces(ds.length);
+    if (bubble) bubblePos = { x: MEALS.a.x, y: MEALS.a.y };
+  }
+  const pitchTop = bubble && S.place === 'A' ? DISH.pitchTop + MEALS.a.pitchShift : DISH.pitchTop;
+  return { ds, dropPos, bubblePos, crowdCount, pitchTop };
+}
+
+/* ---------- Rendu du plat ---------- */
+const R = {}; // références vivantes
+function renderDish() {
+  const t = th(), d = D(), L = layout();
+  $('#dA1').style.background = d.a1; $('#dA2').style.background = d.a2; $('#dA3').style.background = t.amb;
+  $('#dish .aura').style.opacity = t.auraOp; $('#dGlow').style.opacity = t.glowOp;
+  const glow = [], goo = [], front = [];
+  // noyau
+  goo.push(`<div class="pos" id="coreG" style="transform:translate(${DISH.core.x}px,${DISH.core.y}px)"><div class="ball morph" style="left:-120px;top:-120px;width:240px;height:240px;background:${d.bg}"></div></div>`);
+  glow.push(`<div class="ball" style="left:${DISH.core.x - 120}px;top:${DISH.core.y - 120}px;width:240px;height:240px;background:${d.a1}"></div>`);
+  front.push(`<div class="pos" id="coreT" style="transform:translate(${DISH.core.x}px,${DISH.core.y}px)"><div class="title" style="left:-86px;top:-${d.title.length > 26 ? 48 : 34}px;width:172px;font-size:${d.title.length > 26 ? 27 : 30}px;color:${d.ink}">${d.title.replace(/-/g, '-​')}</div></div>`);
+  // satellites
+  DISH.satellites.forEach((s, i) => {
+    goo.push(`<div class="pos" style="transform:translate(${s.x}px,${s.y}px)"><div class="bob f" style="animation-delay:-${i * 2}s"><div class="ball morph" style="left:-${s.r}px;top:-${s.r}px;width:${2 * s.r}px;height:${2 * s.r}px;background:${SATS[i].bg}"></div></div></div>`);
+    glow.push(`<div class="ball" style="left:${s.x - 22}px;top:${s.y - 22}px;width:44px;height:44px;background:${SATS[i].glow}"></div>`);
+    front.push(`<div class="slab" style="left:${s.x}px;top:${s.y + s.r + 4}px">${SATS[i].short}</div>`);
+  });
+  // gouttes d'ingrédients
+  L.ds.forEach((dr, i) => {
+    const p = L.dropPos[i], r = dropRadius(dr.orange, L.crowdCount);
+    const fill = dr.missing ? 'transparent' : DG(dr.color);
+    if (!dr.missing) goo.push(`<div class="pos" id="dropG${i}" style="transform:translate(${p.x}px,${p.y}px)"><div class="bob f" style="animation-delay:-${i * 1.3}s"><div class="ball" style="left:-${r}px;top:-${r}px;width:${2 * r}px;height:${2 * r}px;background:${fill}"></div></div></div>`);
+    else front.push(`<div class="pos" id="dropG${i}" style="transform:translate(${p.x}px,${p.y}px)"><div class="bob f"><div class="ball" style="left:-${r}px;top:-${r}px;width:${2 * r}px;height:${2 * r}px;border:2px solid ${rgba(dr.color, 0.9)}"></div></div></div>`);
+    glow.push(`<div class="ball" style="left:${p.x - r}px;top:${p.y - r}px;width:${2 * r}px;height:${2 * r}px;background:${dr.color}"></div>`);
+    front.push(`<div class="lab" id="dropL${i}" style="left:${p.x}px;top:${p.y + r + 3}px"><b>${dr.name}</b><i class="${dr.orange ? 'u' : ''}">${dr.note}</i></div>`);
+  });
+  // humeurs
+  DISH.moods.forEach((m, i) => {
+    const y = 844 - m.fromBottom;
+    goo.push(`<div class="pos" style="transform:translate(${m.x}px,${y}px)"><div class="bob f" style="animation-delay:-${i * 1.7}s"><div class="ball morph" style="left:-42px;top:-42px;width:84px;height:84px;background:${MOODS[i].bg}"></div></div></div>`);
+    front.push(`<div class="mlab" style="left:${m.x}px;top:${y - 8}px;color:${MOODS[i].ink}">${MOODS[i].label}</div>`);
+  });
+  // accroche
+  front.push(`<p class="reason" style="top:${L.pitchTop}px">${d.reason}</p>`);
+  // pastilles d'une séance gardée (D-122), sur le haut du noyau, loin des gouttes et de la bulle
+  if (S.session) {
+    const a = (-128 * Math.PI) / 180;
+    const x = DISH.core.x + 124 * Math.cos(a), y = DISH.core.y + 124 * Math.sin(a);
+    front.push(`<div class="pill" id="pill" style="left:${x}px;top:${y}px;background:${rgba(d.a1, 0.94)};color:${d.ink}"><span>riz</span><span id="pillT"></span></div>`);
+  }
+  // la bulle des repas
+  if (L.bubblePos) {
+    const p = L.bubblePos, n = S.meals;
+    glow.push(`<div class="mglow" style="left:${p.x}px;top:${p.y}px;background:${d.a1}"></div>`);
+    front.push(`<div class="meals shv" id="meals" tabindex="0" role="slider" aria-label="Nombre de ${d.notADish ? 'parts' : 'repas'}" aria-valuemin="${MEALS.min}" aria-valuemax="${MEALS.max}" aria-valuenow="${n}" aria-valuetext="${n} ${word(n, d)}" ${frozen() ? 'aria-readonly="true"' : ''} style="left:${p.x}px;top:${p.y}px">
+      <div class="bob ${frozen() ? '' : 'f'}" style="position:absolute;inset:0;animation-delay:-2.2s"><div class="mb" id="mb" style="background:${d.bg};color:${d.ink}"><span class="n" id="mN">${n}</span><span class="w" id="mW">${word(n, d)}</span></div></div></div>`);
+  }
+  $('#dGlow').innerHTML = glow.join(''); $('#dGoo').innerHTML = goo.join(''); $('#dFront').innerHTML = front.join('');
+  R.L = L;
+  const m = $('#meals');
+  if (m) m.addEventListener('keydown', (e) => { if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); adjust(1, 'clavier ↑'); } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); adjust(-1, 'clavier ↓'); } });
+  tickPill();
+  renderTB();
+}
+function tickPill() { const el = $('#pillT'); if (!el || !S.session) return; const s = Math.max(0, Math.ceil((S.session.end - Date.now()) / 1000)); el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+setInterval(() => { tickPill(); tickCook(); }, 1000);
+
+/* ---------- Régler le nombre ---------- */
+function setMeals(n, why) {
+  const d = D();
+  S.meals = n;
+  const nEl = $('#mN'), wEl = $('#mW'), m = $('#meals');
+  if (nEl) { nEl.textContent = n; wEl.textContent = word(n, d); nEl.classList.remove('pop'); void nEl.offsetWidth; nEl.classList.add('pop'); }
+  if (m) { m.setAttribute('aria-valuenow', n); m.setAttribute('aria-valuetext', n + ' ' + word(n, d)); }
+  buzz('tic', 12);
+  log(`${why} → ${n} ${word(n, d)}`, 'r');
+  renderTB();
+}
+function refuse(why) { shiver($('#meals')); buzz('refus (frémit)', [18, 40, 18]); log(why, 'h'); }
+function adjust(delta, why) {
+  if (!hasBubble()) return;
+  if (frozen()) return refuse(`${why} : refusé, le nombre est figé pendant la séance (D-124)`);
+  const n = S.meals + delta;
+  if (n < MEALS.min || n > MEALS.max) return refuse(`${why} : refusé, borne ${n < MEALS.min ? 'basse ' + MEALS.min : 'haute ' + MEALS.max}`);
+  setMeals(n, why);
+}
+
+/* ---------- TalkBack ---------- */
+function renderTB() {
+  const d = D(), el = $('#tb');
+  if (!hasBubble()) { el.innerHTML = `<div>Pas de bulle : <b>${d.short}</b> ne se multiplie pas (<code>scalable: false</code>). TalkBack ne trouve rien sous le noyau, hors les gouttes.</div>`; return; }
+  const v = `${S.meals} ${word(S.meals, d)}`;
+  const label = `Nombre de ${d.notADish ? 'parts' : 'repas'}`;
+  if (frozen()) {
+    el.innerHTML = `<div>Focus sur la bulle :</div><div class="say">« ${label}, ${v}. Figé pendant la cuisine. »</div><code>accessibilityRole="text"</code> · <code>accessibilityValue={{ text: "${v}" }}</code><br><code>accessibilityActions=[]</code> · la reprise de la cuisine reste sur le noyau`;
+    return;
+  }
+  el.innerHTML = `<div>Focus sur la bulle :</div><div class="say">« ${label}, ${v}, réglable. Balaie vers le haut ou le bas pour régler. »</div>
+    <code>accessibilityRole="adjustable"</code> · <code>accessibilityLabel="${label}"</code><br><code>accessibilityValue={{ min: ${MEALS.min}, max: ${MEALS.max}, now: ${S.meals}, text: "${v}" }}</code><br><code>accessibilityActions=[increment, decrement]</code>
+    <div class="acts"><button id="tbUp">balayer ↑ (increment)</button><button id="tbDown">balayer ↓ (decrement)</button></div>`;
+  $('#tbUp').onclick = () => adjust(1, 'TalkBack increment');
+  $('#tbDown').onclick = () => adjust(-1, 'TalkBack decrement');
+}
+
+/* ---------- La cuisine (minimale) ---------- */
+function qty(name) {
+  const d = D(), q = d.perMeal[name];
+  if (!q || !q[0]) return name;
+  const raw = q[0] * S.meals;
+  let v = Math.max(q[2], Math.round(raw / q[2]) * q[2]);
+  return `${name} · <b>${String(Number(v.toFixed(2))).replace('.', ',')}${q[1] ? ' ' + q[1] : ''}</b>`;
+}
+function renderCook() {
+  const t = th(), d = D(), st = d.steps[S.step];
+  $('#cA1').style.background = d.a1; $('#cA2').style.background = d.a2; $('#cA3').style.background = t.amb;
+  $('#cook .aura').style.opacity = t.auraOp;
+  $('#cEyebrow').textContent = `Étape ${S.step + 1}/${d.steps.length} · prêt vers ${d.ready}`;
+  $('#cTitle').textContent = d.title;
+  $('#cStep').textContent = st.t;
+  $('#cIngs').innerHTML = st.ings.map((n) => `<span>${qty(n)}</span>`).join('');
+  const running = S.session && S.session.step === S.step;
+  if (st.timer) {
+    $('#cTimer').innerHTML = `<svg width="170" height="170" style="position:absolute;inset:0"><circle cx="85" cy="85" r="78" fill="${rgba(d.a1, running ? 0.28 : 0.1)}" stroke="${d.a1}" stroke-width="3" class="${running ? '' : 'ringidle'}"/></svg><div class="t"><span id="cT"></span><small>${st.tag}</small></div>`;
+    tickCook();
+  } else $('#cTimer').innerHTML = '';
+}
+function tickCook() {
+  const el = $('#cT'); if (!el) return;
+  const st = D().steps[S.step];
+  const s = S.session && S.session.step === S.step ? Math.max(0, Math.ceil((S.session.end - Date.now()) / 1000)) : st.timer;
+  el.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+function openCook(how) {
+  S.view = 'cook';
+  if (!S.session) S.step = 0;
+  log(`${how} → la cuisine s'ouvre pour ${S.meals} ${word(S.meals, D())} (D-122)`, 'r');
+  buzz('franc', 30);
+  ripple(DISH.core.x, DISH.core.y);
+  renderCook();
+  $('#dish').classList.add('off'); $('#cook').classList.remove('off');
+}
+function exitCook(how) {
+  S.view = 'dish';
+  log(`${how} → retour au plat${S.session ? ', séance gardée : la bulle est figée' : ''}`, 'r');
+  buzz('franc', 20);
+  renderDish();
+  $('#cook').classList.add('off'); $('#dish').classList.remove('off');
+}
+
+/* ---------- Gestes ---------- */
+const phone = $('#phone');
+function toFrame(e) { const r = phone.getBoundingClientRect(); const k = r.width / 390; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+let G0 = null;
+phone.addEventListener('pointerdown', (e) => {
+  const p = toFrame(e);
+  try { phone.setPointerCapture(e.pointerId); } catch (err) {}
+  if (p.y > 768) { G0 = { kind: 'agent', p }; return; }
+  if (S.view === 'cook') { G0 = { kind: 'cook', p }; return; }
+  const L = R.L;
+  if (L.bubblePos && dist(p, L.bubblePos) <= MEALS.r + 6) { G0 = { kind: 'meals', p, m0: S.meals, last: S.meals, refusedAt: null }; $('#meals').classList.add('drag'); return; }
+  const di = L.ds.findIndex((dr, i) => dist(p, L.dropPos[i]) <= Math.max(24, dropRadius(dr.orange, L.crowdCount) + 4));
+  if (di >= 0) { G0 = { kind: 'drop', p, i: di }; return; }
+  if (dist(p, DISH.core) <= DISH.core.r) { G0 = { kind: 'core', p }; return; }
+  G0 = { kind: 'void', p };
+});
+phone.addEventListener('pointermove', (e) => {
+  if (!G0) return;
+  const p = toFrame(e), dx = p.x - G0.p.x, dy = p.y - G0.p.y;
+  if (G0.kind === 'meals') {
+    const off = Math.sign(dy) * MEALS.travel * (1 - Math.exp(-Math.abs(dy) / 30));
+    const stretch = 1 + Math.min(0.1, Math.abs(off) / 220);
+    $('#mb').style.transform = `translateY(${off}px) scale(${1 / stretch},${stretch})`;
+    if (frozen()) return;
+    const want = G0.m0 + Math.trunc(-dy / MEALS.stepPx);
+    const n = Math.max(MEALS.min, Math.min(MEALS.max, want));
+    if (want !== n && G0.refusedAt !== want) { G0.refusedAt = want; refuse(`tirer ${dy < 0 ? '↑' : '↓'} : refusé, borne ${want < MEALS.min ? 'basse ' + MEALS.min : 'haute ' + MEALS.max}`); }
+    if (n !== G0.last) { G0.last = n; setMeals(n, `tirer la bulle ${dy < 0 ? '↑' : '↓'}`); }
+  } else if (G0.kind === 'drop') {
+    const g = $('#dropG' + G0.i), l = $('#dropL' + G0.i), q = R.L.dropPos[G0.i];
+    const k = 0.85, mx = Math.max(-70, Math.min(70, dx * k)), my = Math.max(-70, Math.min(70, dy * k));
+    g.style.transition = 'none'; l.style.transition = 'none';
+    g.style.transform = `translate(${q.x + mx}px,${q.y + my}px)`; l.style.transform = `translate(${mx}px,${my}px)`;
+  } else if (G0.kind === 'core') {
+    const y = Math.max(0, dy) * 0.55;
+    $('#coreG').style.transition = 'none'; $('#coreT').style.transition = 'none';
+    $('#coreG').style.transform = $('#coreT').style.transform = `translate(${DISH.core.x}px,${DISH.core.y + y}px)`;
+  }
+});
+function release(e) {
+  if (!G0) return;
+  const g = G0; G0 = null;
+  const p = toFrame(e), dx = p.x - g.p.x, dy = p.y - g.p.y, moved = Math.hypot(dx, dy) > MEALS.slop;
+  const spring = 'transform 520ms cubic-bezier(.2,1.4,.3,1)';
+  if (g.kind === 'meals') {
+    const m = $('#meals'); m.classList.remove('drag'); $('#mb').style.transform = '';
+    if (!moved) { shiver(m); buzz('léger', 8); log('toucher la bulle : rien qu’un frémissement (non défini par D-124, à trancher)', 'h'); }
+    else if (frozen()) refuse(`tirer la bulle ${dy < 0 ? '↑' : '↓'} : refusé, le nombre est figé pendant la séance (D-124)`);
+    else if (g.last === g.m0) log(`tirer la bulle ${dy < 0 ? '↑' : '↓'} de ${Math.round(Math.abs(dy))} px : sous le pas de ${MEALS.stepPx} px, rien`, '');
+  } else if (g.kind === 'drop') {
+    const gEl = $('#dropG' + g.i), l = $('#dropL' + g.i), q = R.L.dropPos[g.i];
+    gEl.style.transition = spring; l.style.transition = spring;
+    gEl.style.transform = `translate(${q.x}px,${q.y}px)`; l.style.transform = '';
+    log(moved ? `tirer la goutte « ${R.L.ds[g.i].name} » : elle revient à sa place (D-104)` : `toucher la goutte « ${R.L.ds[g.i].name} » : son pourquoi au bandeau (D-104)`, '');
+    buzz('léger', 8);
+  } else if (g.kind === 'core') {
+    $('#coreG').style.transition = spring; $('#coreT').style.transition = spring;
+    $('#coreG').style.transform = $('#coreT').style.transform = `translate(${DISH.core.x}px,${DISH.core.y}px)`;
+    if (!moved) openCook(S.session ? 'toucher le noyau (séance gardée)' : 'toucher le noyau');
+    else if (dy * 0.55 > 60 && Math.abs(dx) < dy) openCook('tirer le noyau ↓ (vers l’agent)');
+    else log('tirer le noyau : pas assez loin vers le bas, il revient', '');
+  } else if (g.kind === 'void') {
+    if (dy > 110 && Math.abs(dx) < dy) log('↓ depuis le vide : revenir. Le plat est l’accueil, rien à quitter', '');
+    else if (moved) log('glisser dans le vide : rien', '');
+  } else if (g.kind === 'agent') {
+    log('l’agent : hors de cette maquette', '');
+  } else if (g.kind === 'cook') {
+    const d = D(), st = d.steps[S.step];
+    if (dy > 110 && Math.abs(dx) < dy) return exitCook('↓ en cuisine');
+    if (dx < -60 && Math.abs(dy) < Math.abs(dx)) { if (S.step < d.steps.length - 1) { S.step++; buzz('franc', 20); log('← étape suivante', 'r'); renderCook(); } else { log('← sur la dernière étape : terminer (maquette 02)', 'h'); } return; }
+    if (dx > 60 && Math.abs(dy) < Math.abs(dx)) { if (S.step > 0) { S.step--; buzz('franc', 20); log('→ étape précédente', 'r'); renderCook(); } return; }
+    if (!moved) {
+      if (st.timer && !S.session) { S.session = { step: S.step, end: Date.now() + st.timer * 1000 }; buzz('franc', 30); log(`toucher : minuteur « ${st.tag} » lancé, la séance commence`, 'r'); renderCook(); }
+      else { shiver($('#cTimer')); buzz('refus (frémit)', [18, 40, 18]); log('toucher : rien à lancer ici, frémit', 'h'); }
+    }
+  }
+}
+phone.addEventListener('pointerup', release);
+phone.addEventListener('pointercancel', release);
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && S.view === 'cook') exitCook('retour Android (Échap)'); });
+
+/* ---------- Scénarios ---------- */
+const SCN = [
+  { n: '1', t: 'Curry-coco, la bulle « 2 repas »', go() { Object.assign(S, { dish: 'curry', meals: 2, session: null, view: 'dish' }); },
+    info: '<div class="dec">D-124 · D-131</div><p>La recette se multiplie (<code>scalable</code>) : une petite bulle de la matière du plat, avec son nombre, sous le noyau. Tire-la ↑ pour un repas de plus, ↓ pour un de moins : un repas tous les 34 px, un tic à chaque pas. Elle suit le doigt, freinée, 22 px au plus : elle ne touche jamais le noyau ni l’agent.</p><p>Compare les places A et B, et le nombre de gouttes : avec un nombre impair de gouttes, la place B tombe à côté de l’axe.</p>' },
+  { n: '2', t: 'Les bornes : 1 et 6', go() { Object.assign(S, { dish: 'curry', meals: 5, session: null, view: 'dish' }); },
+    info: '<div class="dec">Proposition</div><p>De 1 à 6 repas. Tirer au-delà d’une borne fait frémir la bulle avec une vibration, sans texte, comme les refus de D-122.</p>' },
+  { n: '3', t: 'La quiche : pas de bulle', go() { Object.assign(S, { dish: 'quiche', meals: 3, session: null, view: 'dish' }); },
+    info: '<div class="dec">D-124</div><p>« Tout ce qui se met dans un moule ne s’édite pas. » La quiche garde 3 repas, sans bulle ; rien ne bouge sous le noyau, l’accroche reste à sa place.</p>' },
+  { n: '4', t: 'Un dessert : « parts »', go() { Object.assign(S, { dish: 'mousse', meals: 4, session: null, view: 'dish' }); },
+    info: '<div class="dec">D-096 · D-124</div><p>Un dessert (<code>notADish</code>) compte en parts. <b>Recette fictive</b> : sur <code>dev</code>, tous les desserts vont dans un moule (cake, tiramisus) et n’ont donc pas de bulle. Une mousse en verrines, elle, se multiplierait.</p>' },
+  { n: '5', t: 'En cuisine : le nombre est figé', go() { Object.assign(S, { dish: 'curry', meals: 3, session: null, view: 'dish' }); setTimeout(() => openCook('scénario'), 50); },
+    info: '<div class="dec">D-122 · D-124 · D-131</div><p>La cuisine est ouverte pour 3 repas : les quantités suivent (riz 300 g, poulet 3, lait de coco 60 cl, oignon 2, curry 3 c. à café), et rien en cuisine ne règle le nombre. Change d’étape avec ← / →, touche pour lancer le riz, puis ↓ pour sortir.</p><p>Arrondi de D-131 : l’oignon (1 pour 2 repas) donne 2 pour 3 et 1 pour 1, jamais 1,5 ni ½.</p>' },
+  { n: '6', t: 'Séance gardée : pastille et bulle figée', go() { Object.assign(S, { dish: 'curry', meals: 3, session: { step: 0, end: Date.now() + 1100 * 1000 }, step: 0, view: 'dish' }); },
+    info: '<div class="dec">D-122 · D-124</div><p>Sorti avec le riz en cours : une pastille décompte sur le haut du noyau, loin des gouttes. La bulle garde « 3 repas » mais ne flotte plus ; la tirer la fait frémir, sans changer le nombre. Toucher le noyau reprend la cuisine.</p>' }
+];
+function play(i) {
+  S.scn = i; S.step = 0;
+  $('#cook').classList.add('off'); $('#dish').classList.remove('off');
+  SCN[i].go(); applyTheme(); renderDish();
+  document.querySelectorAll('#scn button').forEach((b, j) => b.classList.toggle('on', j === i));
+  $('#info').innerHTML = SCN[i].info;
+  log(`— scénario ${SCN[i].n} : ${SCN[i].t}`, 'h');
+}
+$('#scn').innerHTML = SCN.map((s, i) => `<button data-i="${i}"><span class="n">${s.n}</span><span>${s.t}</span></button>`).join('');
+$('#scn').onclick = (e) => { const b = e.target.closest('button'); if (b) play(+b.dataset.i); };
+
+function seg(id, key, cast) {
+  const el = $(id);
+  const sync = () => el.querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(S[key]) === b.dataset.v));
+  el.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S[key] = cast ? cast(b.dataset.v) : b.dataset.v; sync(); applyTheme(); if (S.view === 'cook') renderCook(); renderDish(); };
+  sync();
+}
+function applyTheme() { const t = th(); Object.entries({ top: t.top, bot: t.bot, ink: t.ink, sub: t.sub, shadow: t.shadow, agent: t.agent, urgent: t.urgent, ripple: t.ripple, fridge: t.fridge, fridgeGlow: t.fridgeGlow }).forEach(([k, v]) => phone.style.setProperty('--' + k, v)); $('#clock').textContent = S.theme === 'night' ? 'Sam. 19:45' : 'Sam. 12:30'; }
+seg('#segPlace', 'place'); seg('#segDrops', 'nDrops', Number); seg('#segTheme', 'theme');
+
+function fit() { const k = Math.min(1, (window.innerHeight - 70) / 844); document.documentElement.style.setProperty('--k', k); }
+window.addEventListener('resize', fit); fit();
+const q = new URLSearchParams(location.search);
+if (q.get('place')) S.place = q.get('place');
+if (q.get('theme')) S.theme = q.get('theme');
+seg('#segPlace', 'place'); seg('#segTheme', 'theme');
+play(+(q.get('s') || 1) - 1);
+</script>
+</body>
+</html>

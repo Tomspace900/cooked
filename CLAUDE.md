@@ -35,8 +35,9 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - confirmer une suppression demandée à l'agent = toucher ou jeter la goutte de confirmation ; garder = toucher en dehors ou toucher l'agent, puis la suivante (D-081, D-109, D-110) ;
    - la goutte de retour, sur l'épaule droite de l'agent, annule sa dernière action pendant 10 s, depuis n'importe quel écran (D-082) ;
    - les points en haut à droite = aller ailleurs ; il n'y en a pas en cuisine (D-122) ;
-   - en cuisine, les gestes se font sur tout l'écran, hors zone de l'agent et bords système : ← étape suivante (termine sur la dernière), → précédente, toucher = lancer le minuteur, maintenir 800 ms = l'arrêter, ↑ = +1 min ; ↓ sort et ne termine jamais (D-123) ;
-   - une bulle de réglage (repas sous le noyau, bocal des restes) se tire ↑ / ↓ : le geste part d'une bulle, pas du vide (D-124, D-126) ;
+   - en cuisine, les gestes se font sur tout l'écran, hors zone de l'agent et bords système : ← étape suivante, → précédente, toucher = lancer le minuteur, maintenir 800 ms = l'arrêter, ↑ = +1 min ; ↓ sort et ne termine jamais (D-123) ;
+   - ← sur la dernière étape ouvre l'écran de fin : tirer le noyau vers l'agent termine, toucher le noyau revient en cuisine (D-133) ;
+   - une bulle de réglage (repas sous le noyau, restes en fin de cuisine) se tire ↑ / ↓ et frémit au toucher : le geste part d'une bulle, pas du vide (D-124, D-132, D-133) ;
    - chaque geste a un retour haptique franc (D-044).
 4. **Fluidité et sobriété.** Viser 60 fps, 120 Hz si possible, sur le Pixel 11 Pro (le handoff craignait la chauffe du Pixel 9 Pro) :
    - la physique des bulles tourne en worklets Reanimated, sur le thread UI, jamais dans un état React à chaque image ;
@@ -73,6 +74,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 - Pas de code couleur arbitraire : chaque couleur a un sens physique (couleur du produit, lumière de l'heure, orange = à finir vite, rouge = ça ne marche pas, D-092) ou désigne une destination. Les seules icônes sont la marque hors ligne et la goutte de retour.
 - Ne jamais présenter une estimation comme une certitude. Le copilote dit d'où il sait quelque chose : « coché au magasin le 31/10 », « tu me l'as dit ». Les dates de conservation ne portent pas la mention « estimé » (D-041).
 - L'agent ne supprime rien sans confirmation, et aucun minuteur ne dépend du modèle : le modèle peut comprendre une commande de cuisine, mais l'app l'exécute et calcule les temps (D-062, D-081, D-128). Un minuteur fini est une alarme qui passe le silencieux (D-127).
+- Pas de branche « sans réseau » en cuisine : une coupure est une panne, pas un cas à prévoir (D-134).
 - Pas de fonctionnalité reportée (docs/09) sans accord de Thomas.
 
 ## Méthode

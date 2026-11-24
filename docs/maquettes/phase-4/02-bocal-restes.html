@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cooked · Phase 4 · 02 · La fin de la recette</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,300..900,0..100,0..1;1,9..144,300..900,0..100,0..1&family=Outfit:wght@300..700&display=swap" rel="stylesheet">
+<style>
+/* Maquette autonome (file://), JS vanilla. La fin de la recette se joue sur l'écran du plat lui-même (choix de Thomas) :
+   la bulle sous le noyau (maquette 01) passe des repas aux restes et se remplit ; tirer le noyau vers l'agent confirme.
+   Géométrie : src/design/tokens.ts (DISH, AGENT_DROPS) ; couleurs et courbes : CopiloteSoir. */
+*{box-sizing:border-box}
+body{margin:0;background:#E6E1D9;color:#2E1F16;font-family:'Outfit',system-ui,sans-serif}
+.page{display:flex;flex-wrap:wrap;gap:36px;justify-content:center;align-items:flex-start;padding:24px;min-height:100vh}
+.stage{position:relative;flex:none;width:calc(390px * var(--k,1));height:calc(844px * var(--k,1))}
+.phone{position:absolute;left:0;top:0;width:390px;height:844px;transform-origin:0 0;transform:scale(var(--k,1));border-radius:46px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 9px #141112,0 0 0 10px #3a3436,0 30px 80px rgba(0,0,0,.35);user-select:none;-webkit-user-select:none;touch-action:none;color:var(--ink)}
+.phone.shake{animation:shake 180ms linear}
+.buzz{position:absolute;left:50%;bottom:-34px;transform:translateX(-50%);font-size:12px;font-weight:600;color:#7a6a5c;opacity:0;transition:opacity .4s;white-space:nowrap}
+.buzz.on{opacity:1}
+.screen{position:absolute;inset:0;overflow:hidden;transition:opacity 420ms ease}
+.screen.off{opacity:0;pointer-events:none}
+.bg{position:absolute;inset:0;background:linear-gradient(180deg,var(--top) 0%,var(--bot) 100%)}
+.aura{position:absolute;inset:-90px;filter:blur(72px);pointer-events:none}
+.ab{position:absolute;width:380px;height:380px;border-radius:50%}
+.ab.a1{left:10px;top:130px;animation:drift1 17s ease-in-out infinite}
+.ab.a2{left:210px;top:470px;animation:drift2 21s ease-in-out infinite}
+.ab.a3{left:70px;top:820px;width:430px;height:300px;animation:drift3 13s ease-in-out infinite}
+.layer{position:absolute;inset:0;pointer-events:none}
+.pos{position:absolute;left:0;top:0;width:0;height:0}
+.bob{position:absolute;left:0;top:0}
+.bob.f{animation:floaty 6s ease-in-out infinite}
+.ball{position:absolute;border-radius:50%}
+.morph{animation:morph 9s ease-in-out infinite}
+.shv.go{animation:shiver 620ms cubic-bezier(.2,1.2,.3,1)}
+.fade{transition:opacity 420ms ease}
+.title{position:absolute;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'WONK' 1,'opsz' 72;font-weight:650;line-height:1.02;letter-spacing:-.01em;text-wrap:balance;pointer-events:none}
+.lab{position:absolute;width:120px;margin-left:-60px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:1px;pointer-events:none}
+.lab b{font-size:12px;font-weight:600;line-height:1.1;color:var(--ink);text-shadow:var(--shadow)}
+.lab i{font-style:normal;font-size:11px;font-weight:500;line-height:1.15;color:var(--sub);text-shadow:var(--shadow)}
+.lab i.u{color:var(--urgent)}
+.slab{position:absolute;width:130px;margin-left:-65px;text-align:center;font-size:12.5px;font-weight:500;line-height:1.2;color:var(--sub);text-shadow:var(--shadow);pointer-events:none}
+.reason{position:absolute;left:34px;right:34px;top:578px;margin:0;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 18;font-style:italic;font-size:17px;line-height:1.42;color:var(--ink);text-shadow:var(--shadow)}
+.mlab{position:absolute;width:78px;margin-left:-39px;text-align:center;font-size:13px;font-weight:600;line-height:1.08;pointer-events:none}
+.navdot{position:absolute;left:350px;top:34px;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--fridge);box-shadow:0 0 18px var(--fridgeGlow);transition:transform 300ms cubic-bezier(.2,1.5,.3,1)}
+.navdot::after{content:'';position:absolute;inset:0;border-radius:50%;background:inherit;animation:seed 3.8s ease-in-out infinite}
+.navdot.gulp{transform:scale(1.9)}
+/* Les gouttes d'ingrédients : elles se rangent à la réponse de l'agent */
+.drop{position:absolute;left:0;top:0;width:0;height:0;transition:transform 620ms cubic-bezier(.5,0,.7,.4),opacity 620ms ease}
+.drop .b{position:absolute;border-radius:50%;transition:transform 520ms cubic-bezier(.2,1.4,.3,1)}
+/* Le noyau en fin de cuisine : du verre, rempli des restes */
+.cglass{position:absolute;left:-120px;top:-120px;width:240px;height:240px;border-radius:50%;overflow:hidden;background:var(--jar)}
+.cliq{position:absolute;left:0;right:0;bottom:0;transition:height 600ms cubic-bezier(.2,1.3,.3,1)}
+.cwave{position:absolute;left:-30%;top:-14px;width:160%;height:170%;border-radius:44%;animation:spin 7s linear infinite}
+/* Le noyau tiré vers l'agent */
+.core{position:absolute;left:0;top:0;width:0;height:0;transition:transform 560ms cubic-bezier(.2,1.4,.3,1)}
+.core.drag{transition:none}
+/* La bulle sous le noyau : repas sur le plat, restes à la fin de la cuisine */
+.bub{position:absolute;left:195px;top:542px;width:48px;height:48px;margin:-24px 0 0 -24px;outline:none;cursor:ns-resize}
+.bub .in{position:absolute;inset:0;transition:transform 520ms cubic-bezier(.2,1.4,.3,1)}
+.bub.drag .in{transition:none}
+.bub .glass{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--jar);box-shadow:inset 0 5px 10px rgba(255,255,255,.22),inset 0 -6px 12px rgba(0,0,0,.16)}
+.bub .liq{position:absolute;left:0;right:0;bottom:0;transition:height 500ms cubic-bezier(.2,1.4,.3,1)}
+.bub.drag .liq{transition:none}
+.bub .wave{position:absolute;left:-40%;top:-5px;width:180%;height:200%;border-radius:44%;animation:spin 5s linear infinite}
+.bub .txt{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:color 300ms ease}
+.bub .n{font-size:19px;font-weight:700;line-height:.95;font-variant-numeric:tabular-nums}
+.bub .w{font-size:9.5px;font-weight:650;line-height:1;letter-spacing:.02em;margin-top:1px}
+.bub .n.pop{animation:pop 260ms cubic-bezier(.2,1.5,.3,1)}
+.bub:focus-visible{outline:2px dotted var(--ink);outline-offset:5px;border-radius:50%}
+.bglow{position:absolute;left:155px;top:502px;width:80px;height:80px;border-radius:50%;filter:blur(16px);opacity:.55}
+/* La bulle des restes qui part vers le point de chez toi */
+.left{position:absolute;left:0;top:0;width:0;height:0;transition:transform 760ms cubic-bezier(.5,0,.2,1),opacity 300ms ease}
+.left .b{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;box-shadow:inset 0 6px 12px rgba(255,255,255,.3),inset 0 -8px 14px rgba(0,0,0,.18)}
+.left .lab{top:28px;transition:opacity 200ms ease}
+/* Le bandeau */
+.band-bg{position:absolute;left:0;right:0;top:0;height:0;background:var(--band);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);-webkit-mask-image:linear-gradient(180deg,#000 76%,transparent 100%);mask-image:linear-gradient(180deg,#000 76%,transparent 100%);transition:height 420ms cubic-bezier(.2,1,.3,1)}
+.eyebrow{position:absolute;left:24px;top:24px;height:18px;display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--sub)}
+.band-text{position:absolute;left:24px;right:84px;top:48px;margin:0;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 30;font-size:18px;line-height:1.28;color:var(--ink);text-wrap:balance}
+.band-text.in{animation:riseA 420ms cubic-bezier(.2,1,.3,1) both}
+.band-text.cookTitle{font-size:21px;line-height:1.2}
+/* La cuisine, dernière étape */
+.step{position:absolute;left:30px;right:30px;top:470px;margin:0;text-align:center;font-family:'Fraunces',Georgia,serif;font-variation-settings:'SOFT' 100,'opsz' 30;font-size:25px;line-height:1.25;color:var(--ink);text-shadow:var(--shadow);text-wrap:balance}
+/* L'agent */
+#agentOuter{position:absolute;left:-25px;top:765px;width:440px;height:280px;transition:transform 600ms cubic-bezier(.2,1.35,.3,1)}
+#agentOuter.near{transform:scale(1.12,1.2)}
+.breath{position:absolute;inset:0;animation:breathe 5.5s ease-in-out infinite}
+.think .breath{animation-duration:1.3s}
+.abody{position:absolute;inset:0;border-radius:50%;overflow:hidden;background:var(--agent)}
+.swirl{position:absolute;inset:-35%;background:var(--swirl);filter:blur(16px);opacity:0;transition:opacity 600ms ease;animation:spin 2.4s linear infinite}
+.think .swirl{opacity:1}
+#undo{position:absolute;left:278px;top:729px;width:44px;height:44px;border-radius:50%;background:var(--undo);color:var(--agentInk);display:grid;place-items:center;font-size:21px;font-weight:600;pointer-events:auto;cursor:pointer;animation:undoIn 620ms cubic-bezier(.2,1.5,.3,1) both}
+#undo .u{transition:transform 10s linear;display:grid;place-items:center;width:100%;height:100%;border-radius:50%;background:inherit}
+#undo.sink{animation:undoOut 420ms cubic-bezier(.5,0,.7,.4) both}
+.rip{position:absolute;width:220px;height:220px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,transparent 54%,var(--ripple) 63%,transparent 74%);animation:ripA 1100ms cubic-bezier(.15,.7,.3,1) both}
+@keyframes morph{0%,100%{border-radius:52% 48% 46% 54%/50% 56% 44% 50%}25%{border-radius:45% 55% 57% 43%/57% 45% 55% 43%}50%{border-radius:57% 43% 47% 53%/43% 53% 47% 57%}75%{border-radius:47% 53% 55% 45%/53% 43% 57% 47%}}
+@keyframes floaty{0%,100%{transform:translate(0,0)}50%{transform:translate(0,-4px)}}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,1.12)}}
+@keyframes drift1{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(70px,50px) scale(1.18)}}
+@keyframes drift2{0%,100%{transform:translate(0,0) scale(1.1)}50%{transform:translate(-60px,-70px) scale(.92)}}
+@keyframes drift3{0%,100%{transform:translate(0,0)}50%{transform:translate(40px,-40px)}}
+@keyframes seed{0%,100%{transform:scale(1);opacity:.8}50%{transform:scale(1.22);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes shiver{0%{transform:none}15%{transform:scale(1.06,.94)}35%{transform:scale(.96,1.04)}55%{transform:scale(1.02,.98)}100%{transform:none}}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes riseA{0%{opacity:0;transform:translateY(14px);filter:blur(8px)}100%{opacity:1;transform:none;filter:blur(0)}}
+@keyframes undoIn{0%{transform:translateY(46px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+@keyframes undoOut{0%{transform:none;opacity:1}100%{transform:translateY(50px) scale(.3);opacity:0}}
+@keyframes ripA{0%{transform:translate(-50%,-50%) scale(.2);opacity:.95}100%{transform:translate(-50%,-50%) scale(3.4);opacity:0}}
+@keyframes shake{0%,100%{transform:scale(var(--k,1))}25%{transform:scale(var(--k,1)) translateX(-1.5px)}75%{transform:scale(var(--k,1)) translateX(1.5px)}}
+@media (prefers-reduced-motion: reduce){.bob.f,.morph,.breath,.ab,.navdot::after,.swirl,.bub .wave{animation:none!important}}
+/* Panneau */
+.panel{width:400px;flex:none;font-size:13.5px;line-height:1.45}
+.panel h1{font-size:19px;margin:0 0 2px;font-weight:650}
+.panel .sub{color:#7a6a5c;margin:0 0 14px;font-size:12.5px}
+.panel h2{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8a7868;margin:18px 0 8px;font-weight:700}
+.scn{display:flex;flex-direction:column;gap:3px}
+.scn button{all:unset;cursor:pointer;padding:6px 10px;border-radius:8px;display:flex;gap:10px;align-items:baseline}
+.scn button:hover{background:rgba(0,0,0,.05)}
+.scn button.on{background:#2E1F16;color:#F5EFE7}
+.scn .n{font-weight:700;min-width:22px}
+.info{background:rgba(255,255,255,.55);border-radius:10px;padding:10px 12px}
+.info .dec{font-weight:700;font-size:12px;color:#A0441E;margin-bottom:4px}
+.info p{margin:0 0 6px}.info p:last-child{margin:0}
+.row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.row label{min-width:130px;color:#5a4a3c}
+.row input[type=range]{flex:1}
+.row .v{min-width:42px;text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:inline-flex;border:1px solid #cdbfb0;border-radius:8px;overflow:hidden}
+.seg button{all:unset;cursor:pointer;padding:4px 10px;font-size:12.5px}
+.seg button.on{background:#2E1F16;color:#F5EFE7}
+.go{all:unset;cursor:pointer;font-weight:650;font-size:13px;color:#F5EFE7;background:#A0441E;border-radius:8px;padding:6px 12px;display:inline-block;margin-top:8px}
+.tb{background:#20242b;color:#e8eef5;border-radius:10px;padding:10px 12px;font-size:12.5px}
+.tb .say{font-family:'Fraunces',Georgia,serif;font-style:italic;font-size:15px;color:#fff;margin:2px 0 8px}
+.tb code{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;color:#9fd3ff}
+.tb .acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.tb .acts button{all:unset;cursor:pointer;background:#39414d;padding:4px 10px;border-radius:6px;font-size:12px}
+.log{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;line-height:1.5;max-height:210px;overflow:auto;background:rgba(255,255,255,.5);border-radius:10px;padding:8px 10px;white-space:pre-wrap}
+.log .h{color:#A0441E}.log .r{color:#2E6E9E}.log .x{color:#8a7868}
+.small{font-size:12px;color:#7a6a5c}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="stage">
+    <div class="phone" id="phone">
+      <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+        <defs><filter id="goo" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur in="SourceGraphic" stdDeviation="12" result="b"/><feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></defs>
+      </svg>
+
+      <!-- Le plat : le même écran, au repos ou à la fin de la cuisine -->
+      <section class="screen off" id="dish" aria-label="Le plat">
+        <div class="bg"></div>
+        <div class="aura"><div class="ab a1" id="dA1"></div><div class="ab a2" id="dA2"></div><div class="ab a3" id="dA3"></div></div>
+        <div class="layer" id="dGlow" style="filter:blur(36px)"></div>
+        <div class="layer" id="dGoo" style="filter:url(#goo)"></div>
+        <div class="layer" id="dFront"></div>
+        <div class="navdot" id="navdot" aria-hidden="true"></div>
+      </section>
+
+      <!-- Chez toi (le frigo seul, pour voir la bulle des restes) -->
+      <section class="screen off" id="home" aria-label="Chez toi">
+        <div class="bg"></div>
+        <div class="aura"><div class="ab" id="hA" style="left:40px;top:220px;width:420px;height:420px"></div></div>
+        <div class="layer" id="hGoo" style="filter:url(#goo)"></div>
+        <div class="layer" id="hFront"></div>
+      </section>
+
+      <!-- La cuisine, dernière étape -->
+      <section class="screen" id="cook" aria-label="La cuisine">
+        <div class="bg"></div>
+        <div class="aura"><div class="ab a1" id="cA1"></div><div class="ab a2" id="cA2"></div><div class="ab a3" id="cA3"></div></div>
+        <svg id="stepViz" width="200" height="200" viewBox="0 0 200 200" style="position:absolute;left:95px;top:210px" aria-hidden="true">
+          <ellipse cx="100" cy="118" rx="84" ry="40" fill="none" stroke="currentColor" stroke-width="3" opacity=".55"/>
+          <ellipse cx="100" cy="112" rx="58" ry="26" fill="none" stroke="currentColor" stroke-width="3" opacity=".8"/>
+          <path d="M62 108 q38 -30 76 0" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".9"/>
+        </svg>
+        <p class="step">Sur le riz, bien nappé.</p>
+      </section>
+
+      <!-- Le bandeau -->
+      <div class="layer" id="band">
+        <div class="band-bg" id="bandBg"></div>
+        <div class="eyebrow"><span id="eyeText"></span></div>
+        <p class="band-text" id="bandText" role="status" aria-live="polite"></p>
+      </div>
+
+      <div class="layer" id="agentLayer">
+        <div id="agentOuter"><div class="breath"><div class="abody"><div class="swirl"></div></div></div></div>
+      </div>
+      <div class="layer" id="fx"></div>
+    </div>
+    <div class="buzz" id="buzz"></div>
+  </div>
+
+  <aside class="panel">
+    <h1>La fin de la recette</h1>
+    <p class="sub">Maquette Phase 4 · 02 · sur l'écran du plat : la bulle des restes qui se remplit (D-126), le stock trié par l'agent (D-125)</p>
+    <h2>Scénarios</h2>
+    <div class="scn" id="scn"></div>
+    <a class="go" id="goNext" href="#">Panneau : ←, puis tirer le noyau vers l'agent</a>
+    <h2>Ce que montre ce scénario</h2>
+    <div class="info" id="info"></div>
+    <h2>Réglages</h2>
+    <div class="row"><label>Cuisiné pour</label><span class="seg" id="segMeals"><button data-v="1">1</button><button data-v="2">2</button><button data-v="3">3</button><button data-v="4">4</button></span><span class="small">repas</span></div>
+    <div class="row"><label>Thème</label><span class="seg" id="segTheme"><button data-v="night">nuit</button><button data-v="milk">lait</button></span></div>
+    <div class="row"><label>Réponse de l'agent</label><input type="range" id="lat" min="0.5" max="6" step="0.1"><span class="v" id="latV"></span></div>
+    <h2>TalkBack</h2>
+    <div class="tb" id="tb"></div>
+    <h2>Journal (règle déclenchée, haptique, appel)</h2>
+    <div class="log" id="log"></div>
+    <p class="small">Sur le téléphone : glisse ← sur l’étape. Tu arrives sur la fin de la cuisine : tire la petite bulle ↑ / ↓ pour régler les restes (le noyau se remplit d’autant), puis tire le noyau vers le bas, vers l’agent, pour confirmer. Toucher le noyau revient en cuisine. Après, touche le point en haut à droite pour voir les restes chez toi ; ↓ depuis le vide revient.</p>
+  </aside>
+</div>
+
+<script>
+'use strict';
+const $ = (s) => document.querySelector(s);
+const G = (a, b, c, d) => `radial-gradient(circle at 42% 36%, ${a} 0%, ${b} 34%, ${c} 70%, ${d} 95%)`;
+const DG = (c) => `radial-gradient(circle at 36% 30%, rgba(255,255,255,.92) 0%, ${c} 46%, ${shade(c, -0.28)} 100%)`;
+function shade(hex, t) { const n = parseInt(hex.slice(1), 16); const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(t < 0 ? v * (1 + t) : v + (255 - v) * t)); return `rgb(${c.join(',')})`; }
+function rgba(hex, a) { const n = parseInt(hex.slice(1), 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; }
+
+const THEMES = {
+  night: { top: '#181011', bot: '#2A1911', amb: '#FF843C', ink: '#F3EDF6', sub: '#C2BBD6', shadow: '0 1px 14px rgba(4,5,15,0.85)', band: 'rgba(14,11,22,0.84)', agent: 'radial-gradient(ellipse at 50% 26%, #E4FCFF 0%, #86E6FF 24%, #5B6CFF 56%, #3A1F8F 88%)', agentInk: '#0A0D2E', undo: 'radial-gradient(circle at 40% 30%, #E4FCFF 0%, #86E6FF 38%, #5B6CFF 100%)', swirl: 'conic-gradient(from 0deg, rgba(228,252,255,0) 0deg, rgba(228,252,255,.8) 50deg, rgba(91,108,255,0) 110deg, rgba(134,230,255,.7) 190deg, rgba(58,31,143,0) 250deg, rgba(255,255,255,.6) 310deg, rgba(228,252,255,0) 360deg)', urgent: '#FFB27A', ripple: 'rgba(160,230,255,0.6)', fridge: '#7FE6CF', fridgeGlow: 'rgba(127,230,207,0.55)', jar: 'rgba(255,255,255,0.10)', homeAura: '#4A3A6A', auraOp: 0.78, glowOp: 0.9, clock: 'Sam. 20:07' },
+  milk: { top: '#F5EFE6', bot: '#EADAC0', amb: '#E2972F', ink: '#2E1F16', sub: '#62503F', shadow: '0 1px 12px rgba(243,236,226,0.95)', band: 'rgba(247,241,233,0.88)', agent: 'radial-gradient(ellipse at 50% 26%, #FFFFFF 0%, #FFE9DA 30%, #F7BA9E 66%, #E28A74 94%)', agentInk: '#3A2014', undo: 'radial-gradient(circle at 40% 30%, #FFFFFF 0%, #FFE9DA 40%, #F2A98C 100%)', swirl: 'conic-gradient(from 0deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,.9) 50deg, rgba(226,138,116,0) 110deg, rgba(247,186,158,.8) 190deg, rgba(226,138,116,0) 250deg, rgba(255,255,255,.7) 310deg, rgba(255,255,255,0) 360deg)', urgent: '#B4471A', ripple: 'rgba(214,120,92,0.5)', fridge: '#2E9C86', fridgeGlow: 'rgba(46,156,134,0.4)', jar: 'rgba(51,35,26,0.10)', homeAura: '#F2D6BE', auraOp: 0.5, glowOp: 0.38, clock: 'Sam. 13:07' }
+};
+
+/* ---------- Valeurs proposées (à reporter dans src/design/) ---------- */
+const DISH = { core: { x: 195, y: 330, r: 120 }, satellites: [{ x: 62, y: 182, r: 36 }, { x: 328, y: 172, r: 31 }], drops: [[112.7, 428], [195, 458], [277.3, 428]] };
+const BUB = { x: 195, y: 542, r: 24, stepPx: 34, travel: 22 };   // la bulle de la maquette 01, place A
+const CORE = { dragY: 0.55, confirm: 60 };                       // DISH.coreDragY ; le seuil qui ouvre la cuisine (D-122) confirme ici la fin
+const END = { eatMs: 620, eatStaggerMs: 160, flyMs: 760, settleMs: 900 };
+const UNDO_MS = 10000, BAND_MS = 8000;
+
+const CURRY = {
+  title: 'Poulet curry-coco express', short: 'Poulet curry-coco', a1: '#F2B629', a2: '#C2700C', ink: '#2A1A02',
+  bg: G('#FFF8D8', '#F7CF52', '#E39A16', '#A86A08'), liquid: 'linear-gradient(180deg, #F7CF52 0%, #E39A16 55%, #A86A08 100%)', reason: 'Ton poulet est à finir demain.'
+};
+const SATS = [{ short: 'Poulet miel-soja', bg: G('#FFF4D2', '#FFC24F', '#F27D1C', '#B9470B'), glow: '#FF8A1F' }, { short: 'Pâtes mozza', bg: G('#FFFFFF', '#FFF0D8', '#EBC995', '#B98B4E'), glow: '#F1D9A8' }];
+const MOODS = [{ label: 'Flemme', x: 78, y: 690, bg: G('#FFFCE4', '#FFE066', '#F5B700', '#C98A00'), ink: '#2A1D00' }, { label: 'Léger', x: 195, y: 664, bg: G('#F5FFE8', '#BDEC90', '#5DB462', '#2F7A4A'), ink: '#0F2A12' }, { label: 'Gourmand', x: 312, y: 692, bg: G('#FFEDD9', '#FFA05A', '#E8562A', '#A8311E'), ink: '#2A0E05' }];
+/** Le plat suivant : le curry vient d'être cuisiné et mangé, le plat ne le repropose pas tout de suite (Thomas). */
+const NEXT = {
+  title: 'Pâtes à la mozza qui file', bg: G('#FFFFFF', '#FFF0D8', '#EBC995', '#B98B4E'), a1: '#F1D9A8', a2: '#E8A36A', ink: '#2A1A08', meals: 1, reason: 'Ta mozza est à finir demain.',
+  drops: [{ name: 'mozza', note: 'à finir demain', color: '#F2EFE7', orange: true }, { name: 'pâtes', note: 'placard', color: '#F1D9A0' }, { name: 'crème', note: 'jeudi', color: '#F3ECDA' }],
+  sats: [SATS[0], { short: 'Lentilles-saucisses', bg: G('#F6EDC9', '#C2BC72', '#7F7837', '#4A3F1C'), glow: '#9C9A3F' }]
+};
+const DROPS = [
+  { name: 'poulet', note: 'à finir demain', color: '#F2B8A0', orange: true, fate: 'finished' },
+  { name: 'lait de coco', note: 'placard', color: '#F4EEE2', fate: 'finished' },
+  { name: 'riz', note: 'placard', color: '#EFE6CF', fate: 'lower' }
+];
+const REPLY = 'Poulet et lait de coco finis, un peu moins de riz.';
+
+/* ---------- État ---------- */
+// phase : cook (dernière étape) → end (le plat, en fin de cuisine) → sent (appel en cours) → dish (le plat, au repos) → home
+const S = { theme: 'night', meals: 2, lat: 2.8, phase: 'cook', portions: 1, after: false, leftover: 0, scn: 0 };
+const th = () => THEMES[S.theme];
+const T = [];
+const later = (ms, f) => { const id = setTimeout(f, ms); T.push(id); return id; };
+function clearAll() { T.splice(0).forEach(clearTimeout); }
+function log(text, cls) { const el = $('#log'); const t = new Date(); const ts = String(t.getMinutes()).padStart(2, '0') + ':' + String(t.getSeconds()).padStart(2, '0') + '.' + String(Math.floor(t.getMilliseconds() / 100)); el.innerHTML += `<span class="${cls || ''}">${ts}  ${text}</span>\n`; el.scrollTop = el.scrollHeight; }
+let buzzT;
+function buzz(label, pattern) {
+  try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
+  const b = $('#buzz'); b.textContent = 'haptique : ' + label; b.classList.add('on'); clearTimeout(buzzT); buzzT = setTimeout(() => b.classList.remove('on'), 900);
+  if (label.startsWith('refus')) { const p = $('#phone'); p.classList.remove('shake'); void p.offsetWidth; p.classList.add('shake'); }
+}
+function shiver(el) { if (!el) return; el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+function ripple(x, y) { const r = document.createElement('div'); r.className = 'rip'; r.style.left = x + 'px'; r.style.top = y + 'px'; $('#fx').appendChild(r); setTimeout(() => r.remove(), 1200); }
+const portionWord = (n) => (n > 1 ? 'portions' : 'portion');
+const leftName = () => 'Restes de ' + CURRY.short.toLowerCase();
+
+/* ---------- Le bandeau ---------- */
+let bandT;
+function band({ eyebrow, text, title }) {
+  const t = $('#bandText');
+  if (eyebrow !== undefined) $('#eyeText').textContent = eyebrow;
+  if (text !== undefined) {
+    t.textContent = text || '';
+    t.className = 'band-text' + (title ? ' cookTitle' : '') + (text ? ' in' : '');
+    clearTimeout(bandT);
+    if (text && !title) bandT = setTimeout(() => band({ text: '' }), BAND_MS);
+  }
+  const h = t.textContent ? 48 + Math.ceil(t.textContent.length / 30) * 23 + 26 : 60;
+  $('#bandBg').style.height = h + 'px';
+}
+
+/* ---------- Le plat ---------- */
+function paintAuras() {
+  const t = th();
+  ['c', 'd'].forEach((p) => { $('#' + p + 'A1').style.background = CURRY.a1; $('#' + p + 'A2').style.background = CURRY.a2; $('#' + p + 'A3').style.background = t.amb; });
+  document.querySelectorAll('.screen .aura').forEach((a) => (a.style.opacity = t.auraOp));
+  $('#dGlow').style.opacity = t.glowOp;
+  $('#hA').style.background = t.homeAura;
+  $('#stepViz').style.color = t.ink;
+}
+/**
+ * Deux écrans, une mise en page : le plat au repos (la page d'accueil : satellites, humeurs, accroche) et la fin de la
+ * cuisine, un écran à part qui n'a que le plat, ses ingrédients et la bulle. En fin de cuisine, le noyau est du verre
+ * rempli des restes ; la bulle dessous, pleine, dit le nombre et se tire ↑ / ↓.
+ */
+function renderDish() {
+  const end = S.phase === 'end' || S.phase === 'sent';
+  const glow = [], goo = [], front = [];
+  const C = DISH.core;
+  if (end) {
+    front.push(`<div class="core" id="coreG" style="transform:translate(${C.x}px,${C.y}px)"><div class="cglass morph" style="box-shadow:inset 0 0 0 2px ${rgba(CURRY.a1, 0.6)},inset 0 10px 22px rgba(255,255,255,.14),inset 0 -14px 26px rgba(0,0,0,.18)"><div class="cliq" id="coreLiq" style="background:${CURRY.liquid}"><div class="cwave" style="background:${CURRY.liquid}"></div></div></div></div>`);
+  } else {
+    goo.push(`<div class="core" id="coreG" style="transform:translate(${C.x}px,${C.y}px)"><div class="ball morph" style="left:-120px;top:-120px;width:240px;height:240px;background:${CURRY.bg}"></div></div>`);
+  }
+  glow.push(`<div class="ball" style="left:75px;top:210px;width:240px;height:240px;background:${CURRY.a1}"></div>`);
+  front.push(`<div class="core" id="coreT" style="transform:translate(${C.x}px,${C.y}px)"><div class="title" id="coreTitle" style="left:-86px;top:-48px;width:172px;font-size:30px;color:${CURRY.ink}">Poulet curry-\u200Bcoco express</div></div>`);
+  if (!end) {
+    DISH.satellites.forEach((sat, i) => {
+      goo.push(`<div class="pos" style="transform:translate(${sat.x}px,${sat.y}px)"><div class="bob f" style="animation-delay:-${i * 2}s"><div class="ball morph" style="left:-${sat.r}px;top:-${sat.r}px;width:${2 * sat.r}px;height:${2 * sat.r}px;background:${SATS[i].bg}"></div></div></div>`);
+      front.push(`<div class="slab" style="left:${sat.x}px;top:${sat.y + sat.r + 4}px">${SATS[i].short}</div>`);
+    });
+    MOODS.forEach((m, i) => {
+      goo.push(`<div class="pos" style="transform:translate(${m.x}px,${m.y}px)"><div class="bob f" style="animation-delay:-${i * 1.7}s"><div class="ball morph" style="left:-42px;top:-42px;width:84px;height:84px;background:${m.bg}"></div></div></div>`);
+      front.push(`<div class="mlab" style="left:${m.x}px;top:${m.y - 8}px;color:${m.ink}">${m.label}</div>`);
+    });
+    front.push(`<p class="reason">${S.after ? 'Il te manque le poulet et le lait de coco.' : CURRY.reason}</p>`);
+  }
+  // les gouttes d'ingrédients, dans un calque qui suit le noyau quand on le tire (comme sur le plat)
+  const dg = [], df = [];
+  DROPS.forEach((d, i) => {
+    const [x, y] = DISH.drops[i], r = 22 * (d.orange ? 1 : 0.8);
+    const gone = S.after && d.fate === 'finished';
+    const note = S.after ? (d.fate === 'finished' ? 'manque' : d.note) : d.note;
+    if (gone) df.push(`<div class="ball" style="left:${x - r}px;top:${y - r}px;width:${2 * r}px;height:${2 * r}px;border:2px solid ${rgba(d.color, 0.9)}"></div>`);
+    else dg.push(`<div class="drop" id="drop${i}" style="transform:translate(${x}px,${y}px)"><div class="bob f" style="animation-delay:-${i * 1.3}s"><div class="b" id="dropB${i}" style="left:-${r}px;top:-${r}px;width:${2 * r}px;height:${2 * r}px;background:${DG(d.color)};${S.after && d.fate === 'lower' ? 'transform:scale(.72)' : ''}"></div></div></div>`);
+    // en fin de cuisine, le nom seul : la note n'apporte rien ici (Thomas)
+    df.push(`<div class="lab fade" id="dropL${i}" style="left:${x}px;top:${y + r + 3}px"><b>${d.name}</b>${end ? '' : `<i class="${d.orange && !S.after ? 'u' : ''}">${note}</i>`}</div>`);
+  });
+  goo.push(`<div class="layer" id="dropsG">${dg.join('')}</div>`);
+  front.push(`<div class="layer" id="dropsF">${df.join('')}</div>`);
+  // la bulle sous le noyau : toujours pleine, elle dit le nombre (repas au repos, portions en fin de cuisine)
+  glow.push(`<div class="bglow" style="background:${CURRY.a1}"></div>`);
+  front.push(`<div class="bub shv" id="bub" tabindex="0" role="slider"><div class="in" id="bubIn"><div class="bob f" style="position:absolute;inset:0;animation-delay:-2.2s">
+    <div class="ball" style="inset:0;background:${CURRY.bg};box-shadow:inset 0 5px 10px rgba(255,255,255,.28),inset 0 -6px 12px rgba(0,0,0,.16)"></div>
+    <div class="txt" style="color:${CURRY.ink}"><span class="n" id="bubN"></span><span class="w" id="bubW"></span></div></div></div></div>`);
+  $('#dGlow').innerHTML = glow.join(''); $('#dGoo').innerHTML = goo.join(''); $('#dFront').innerHTML = front.join('');
+  paintBubble(end ? S.portions : S.meals);
+  $('#bub').addEventListener('keydown', (e) => { if (S.phase !== 'end') return; if (e.key === 'ArrowUp') { e.preventDefault(); stepPortions(1, 'clavier ↑'); } else if (e.key === 'ArrowDown') { e.preventDefault(); stepPortions(-1, 'clavier ↓'); } });
+}
+/** Le plat au repos après la cuisine : un autre plat au centre, ses gouttes, ses satellites, les humeurs. */
+function renderNext() {
+  const n = NEXT, C = DISH.core, glow = [], goo = [], front = [];
+  ['#dA1', '#dA2'].forEach((sel, i) => { $(sel).style.transition = 'background 1400ms ease'; $(sel).style.background = i ? n.a2 : n.a1; });
+  goo.push(`<div class="core" style="transform:translate(${C.x}px,${C.y}px)"><div style="position:absolute;left:0;top:0;animation:pop 620ms cubic-bezier(.2,1.4,.3,1) both"><div class="ball morph" style="left:-120px;top:-120px;width:240px;height:240px;background:${n.bg}"></div></div></div>`);
+  glow.push(`<div class="ball" style="left:75px;top:210px;width:240px;height:240px;background:${n.a1}"></div>`);
+  front.push(`<div class="core" style="transform:translate(${C.x}px,${C.y}px)"><div class="title" style="left:-86px;top:-48px;width:172px;font-size:30px;color:${n.ink};animation:riseA 600ms ease 200ms both">${n.title}</div></div>`);
+  n.sats.forEach((sat, i) => {
+    const pl = DISH.satellites[i];
+    goo.push(`<div class="pos" style="transform:translate(${pl.x}px,${pl.y}px)"><div class="bob f" style="animation-delay:-${i * 2}s"><div class="ball morph" style="left:-${pl.r}px;top:-${pl.r}px;width:${2 * pl.r}px;height:${2 * pl.r}px;background:${sat.bg}"></div></div></div>`);
+    front.push(`<div class="slab" style="left:${pl.x}px;top:${pl.y + pl.r + 4}px">${sat.short}</div>`);
+  });
+  MOODS.forEach((m, i) => {
+    goo.push(`<div class="pos" style="transform:translate(${m.x}px,${m.y}px)"><div class="bob f" style="animation-delay:-${i * 1.7}s"><div class="ball morph" style="left:-42px;top:-42px;width:84px;height:84px;background:${m.bg}"></div></div></div>`);
+    front.push(`<div class="mlab" style="left:${m.x}px;top:${m.y - 8}px;color:${m.ink}">${m.label}</div>`);
+  });
+  n.drops.forEach((d, i) => {
+    const [x, y] = DISH.drops[i], r = 22 * (d.orange ? 1 : 0.8);
+    goo.push(`<div class="pos" style="transform:translate(${x}px,${y}px)"><div class="bob f" style="animation-delay:-${i * 1.3}s"><div class="ball" style="left:-${r}px;top:-${r}px;width:${2 * r}px;height:${2 * r}px;background:${DG(d.color)}"></div></div></div>`);
+    front.push(`<div class="lab" style="left:${x}px;top:${y + r + 3}px"><b>${d.name}</b><i class="${d.orange ? 'u' : ''}">${d.note}</i></div>`);
+  });
+  glow.push(`<div class="bglow" style="background:${n.a1}"></div>`);
+  front.push(`<div class="bub"><div class="in"><div class="bob f" style="position:absolute;inset:0"><div class="ball" style="inset:0;background:${n.bg};box-shadow:inset 0 5px 10px rgba(255,255,255,.28),inset 0 -6px 12px rgba(0,0,0,.16)"></div><div class="txt" style="color:${n.ink}"><span class="n">${n.meals}</span><span class="w">repas</span></div></div></div></div>`);
+  front.push(`<p class="reason">${n.reason}</p>`);
+  $('#dGlow').innerHTML = glow.join(''); $('#dGoo').innerHTML = goo.join(''); $('#dFront').innerHTML = front.join('');
+}
+/** La bulle dit le nombre ; en fin de cuisine, le noyau se remplit d'autant (restes ÷ repas). */
+function paintBubble(level) {
+  const end = S.phase === 'end' || S.phase === 'sent', n = Math.round(level), lv = S.meals ? level / S.meals : 0;
+  $('#bubN').textContent = n;
+  $('#bubW').textContent = end ? portionWord(n) : 'repas';
+  if (end) {
+    $('#coreLiq').style.height = lv * 100 + '%';
+    $('#coreTitle').style.color = lv >= 0.6 ? CURRY.ink : th().ink;
+    $('#coreTitle').style.textShadow = lv >= 0.6 ? 'none' : th().shadow;
+  }
+  const b = $('#bub');
+  b.setAttribute('aria-label', end ? leftName() : 'Nombre de repas');
+  b.setAttribute('aria-valuemin', end ? 0 : 1); b.setAttribute('aria-valuemax', end ? S.meals : 6); b.setAttribute('aria-valuenow', n);
+  b.setAttribute('aria-valuetext', end ? (n ? `${n} ${portionWord(n)} à garder` : 'rien à garder') : `${n} repas`);
+}
+function popNumber() { const n = $('#bubN'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+function stepPortions(delta, why) {
+  const n = S.portions + delta;
+  if (n < 0 || n > S.meals) { shiver($('#bub')); buzz('refus (frémit)', [18, 40, 18]); log(`${why} : refusé, borne ${n < 0 ? '0' : S.meals}`, 'h'); return; }
+  S.portions = n; paintBubble(n); popNumber(); buzz('tic', 12); log(`${why} → ${n} ${portionWord(n)} à garder`, 'r'); renderTB();
+}
+
+/* ---------- La cuisine → le plat en fin de cuisine ---------- */
+function enterCook() {
+  S.phase = 'cook';
+  $('#cook').classList.remove('off'); $('#dish').classList.add('off'); $('#home').classList.add('off');
+  $('#agentOuter').classList.remove('near', 'think');
+  band({ eyebrow: 'Étape 4/4 · prêt vers 20:05', text: CURRY.title, title: true });
+  renderTB();
+}
+function toEnd(how) {
+  S.phase = 'end';
+  S.portions = Math.max(0, S.meals - 1);
+  buzz('franc', 20);
+  log(`${how} sur la dernière étape → la fin de la cuisine, un écran à part. Rien n’est terminé ; la bulle passe aux restes : ${S.portions} ${portionWord(S.portions)} (${S.meals} repas − 1)`, 'r');
+  $('#cook').classList.add('off'); $('#dish').classList.remove('off');
+  band({ eyebrow: th().clock, text: '' });
+  renderDish();
+  // le noyau se vide de ce qu'on a mangé : plein au retour, puis au niveau des restes
+  paintBubble(S.meals); $('#bubN').textContent = S.portions; $('#bubW').textContent = portionWord(S.portions);
+  later(380, () => { paintBubble(S.portions); popNumber(); });
+  renderTB();
+}
+function backToCook(how) {
+  log(`${how} → retour en cuisine, sur la dernière étape (la séance est gardée, D-122)`, 'r');
+  buzz('franc', 20);
+  enterCook();
+}
+
+/* ---------- Confirmer : un seul appel, l'agent trie ---------- */
+function confirmEnd(how) {
+  if (S.phase !== 'end') return;
+  S.phase = 'sent'; S.leftover = S.portions;
+  buzz('franc', 30);
+  log(`${how} → la cuisine se termine avec ${S.leftover ? S.leftover + ' ' + portionWord(S.leftover) + ' à garder' : 'rien à garder'}`, 'r');
+  $('#agentOuter').classList.remove('near'); $('#agentOuter').classList.add('think');
+  ripple(195, 800);
+  log(`un seul appel agent:finishCooking : curry-coco, ${S.meals} repas, ${S.leftover} en restes, le stock chez toi. L’agent écrit les restes et le stock`, 'x');
+  later(S.lat * 1000, reply);
+  renderTB();
+}
+function reply() {
+  $('#agentOuter').classList.remove('think');
+  log(`réponse : finished(poulet), finished(lait de coco), setLevel(riz)${S.leftover ? `, leftover(coconutCurryChicken, ${S.leftover}, J+2)` : ''} → bandeau, et tout se range`, 'x');
+  band({ text: REPLY });
+  buzz('léger', 10);
+  let k = 0;
+  DROPS.forEach((d, i) => {
+    if (d.fate === 'finished') later(k++ * END.eatStaggerMs, () => { const e = $('#drop' + i); e.style.transform = 'translate(195px,830px) scale(.3)'; e.style.opacity = 0; $('#dropL' + i).style.opacity = 0; later(END.eatMs - 120, () => ripple(195, 800)); });
+    else if (d.fate === 'lower') $('#dropB' + i).style.transform = 'scale(.72)';
+  });
+  // les restes partent vers le point de chez toi
+  if (S.leftover) {
+    const el = document.createElement('div');
+    el.className = 'left';
+    el.style.transform = `translate(${DISH.core.x}px,${DISH.core.y + 40}px)`;
+    el.innerHTML = `<div class="b" style="background:${CURRY.bg}"></div><div class="lab" id="leftLab"><b>${leftName()}</b><i>${S.leftover} ${portionWord(S.leftover)} · à finir lundi</i></div>`;
+    $('#fx').appendChild(el);
+    $('#coreLiq').style.height = '0%';
+    later(700, () => {
+      $('#leftLab').style.opacity = 0;
+      el.style.transform = 'translate(350px,34px) scale(.3)';
+      later(END.flyMs, () => { el.style.opacity = 0; const d = $('#navdot'); d.classList.add('gulp'); ripple(350, 34); buzz('léger', 10); log('la bulle des restes rejoint le frigo (le point de chez toi)', 'r'); later(300, () => { d.classList.remove('gulp'); el.remove(); }); });
+    });
+  }
+  showUndo();
+  // puis retour au plat : le curry, cuisiné et mangé, s'écarte (comme un plat poussé, D-122) et un autre plat prend le centre
+  later(Math.max(END.settleMs, S.leftover ? 700 + END.flyMs + 200 : 0) + END.eatMs, () => {
+    ['#coreG', '#coreT', '#bub'].forEach((sel) => { const e = $(sel); if (!e) return; e.style.transition = 'transform 520ms cubic-bezier(.5,0,.7,.4),opacity 520ms ease'; e.style.opacity = 0; });
+    $('#coreG').style.transform = $('#coreT').style.transform = 'translate(445px,290px) scale(.3)';
+    ['#dropsG', '#dropsF'].forEach((sel) => { const e = $(sel); e.style.transition = 'opacity 400ms ease'; e.style.opacity = 0; });
+    log('le curry vient d’être mangé : il s’écarte, le plat ne le repropose pas tout de suite', 'r');
+  });
+  later(Math.max(END.settleMs, S.leftover ? 700 + END.flyMs + 200 : 0) + END.eatMs + 560, () => {
+    S.phase = 'dish'; S.after = true;
+    renderNext();
+    log('le plat revient au repos ; la bulle redit le nombre de repas', 'r');
+    renderTB();
+  });
+}
+function showUndo() {
+  const old = $('#undo'); if (old) old.remove();
+  const u = document.createElement('div');
+  u.id = 'undo'; u.setAttribute('role', 'button'); u.setAttribute('aria-label', 'Annuler la dernière action de l’agent');
+  u.innerHTML = '<div class="u">↺</div>';
+  $('#agentLayer').appendChild(u);
+  requestAnimationFrame(() => requestAnimationFrame(() => (u.querySelector('.u').style.transform = 'scale(.45)')));
+  const t = later(UNDO_MS, () => { u.classList.add('sink'); later(420, () => u.remove()); });
+  u.addEventListener('pointerdown', (e) => {
+    e.stopPropagation(); clearTimeout(t);
+    S.leftover = 0;
+    band({ text: 'Annulé.' }); buzz('franc', 20);
+    log('goutte de retour → le stock revient comme avant et les restes disparaissent : c’était un seul appel (D-082). Le plat au centre ne change pas', 'r');
+    u.classList.add('sink'); later(420, () => u.remove());
+  });
+}
+
+/* ---------- Chez toi : le frigo ---------- */
+function openHome() {
+  S.phase = 'home';
+  ripple(350, 34);
+  const fr = [
+    { n: 'Crème', w: 'jeudi', c: '#F3ECDA', x: 92, y: 214, r: 30 },
+    { n: 'Mozza', w: 'mardi', c: '#F2EFE7', x: 196, y: 196, r: 32 },
+    { n: 'Œufs', w: '9 jours', c: '#F2C14E', x: 286, y: 238, r: 30 }
+  ];
+  const goo = [], front = [`<div style="position:absolute;left:0;right:0;top:120px;text-align:center;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.92">Frigo</div>`];
+  fr.forEach((b) => { goo.push(`<div class="ball morph" style="left:${b.x - b.r}px;top:${b.y - b.r}px;width:${2 * b.r}px;height:${2 * b.r}px;background:${DG(b.c)}"></div>`); front.push(`<div class="lab" style="left:${b.x}px;top:${b.y + b.r + 3}px"><b>${b.n}</b><i>${b.w}</i></div>`); });
+  if (S.leftover) {
+    goo.push(`<div class="ball morph" style="left:${150 - 34}px;top:${310 - 34}px;width:68px;height:68px;background:${CURRY.bg}"></div>`);
+    front.push(`<div class="lab" style="left:150px;top:${310 + 37}px"><b>${leftName()}</b><i class="u">à finir lundi</i></div>`);
+  }
+  $('#hGoo').innerHTML = goo.join(''); $('#hFront').innerHTML = front.join('');
+  $('#dish').classList.add('off'); $('#home').classList.remove('off');
+  band({ eyebrow: 'Chez toi' });
+  buzz('franc', 20);
+  log(S.leftover ? 'chez toi : la bulle des restes est au frigo, de la couleur du plat, à finir lundi (J+2)' : 'chez toi : pas de restes', 'r');
+  renderTB();
+}
+
+/* ---------- TalkBack ---------- */
+function renderTB() {
+  const el = $('#tb');
+  if (S.phase === 'cook') { el.innerHTML = 'Sur la dernière étape, l’action « étape suivante » ouvre la fin de la cuisine, comme ←. Rien n’est terminé.<div class="acts"><button id="tbNext">étape suivante</button></div>'; $('#tbNext').onclick = () => toEnd('TalkBack étape suivante'); return; }
+  if (S.phase !== 'end') { el.innerHTML = 'Plus rien à régler : la cuisine est finie.'; return; }
+  const v = S.portions ? `${S.portions} ${portionWord(S.portions)} à garder` : 'rien à garder';
+  el.innerHTML = `<div>Focus sur la bulle :</div><div class="say">« ${leftName()}, ${v}, réglable. »</div>
+    <code>accessibilityRole="adjustable"</code> · <code>accessibilityValue={{ min: 0, max: ${S.meals}, now: ${S.portions}, text: "${v}" }}</code>
+    <div>Focus sur le noyau :</div><div class="say">« Poulet curry-coco express. Actions disponibles : terminer, revenir en cuisine. »</div>
+    <code>accessibilityActions=[{ name: "finish", label: "terminer" }, { name: "activate", label: "revenir en cuisine" }]</code>
+    <div class="acts"><button id="tbUp">bulle : increment</button><button id="tbDown">bulle : decrement</button><button id="tbFin">noyau : terminer</button></div>`;
+  $('#tbUp').onclick = () => stepPortions(1, 'TalkBack increment');
+  $('#tbDown').onclick = () => stepPortions(-1, 'TalkBack decrement');
+  $('#tbFin').onclick = () => confirmEnd('TalkBack terminer');
+}
+
+/* ---------- Gestes ---------- */
+const phone = $('#phone');
+function toFrame(e) { const r = phone.getBoundingClientRect(); const k = r.width / 390; return { x: (e.clientX - r.left) / k, y: (e.clientY - r.top) / k }; }
+const dist = (p, x, y) => Math.hypot(p.x - x, p.y - y);
+let G0 = null;
+phone.addEventListener('pointerdown', (e) => {
+  const p = toFrame(e);
+  try { phone.setPointerCapture(e.pointerId); } catch (err) {}
+  if (p.y > 768) { G0 = { kind: 'agent', p }; return; }
+  if ((S.phase === 'dish') && dist(p, 350, 34) < 30) { G0 = { kind: 'dot', p }; return; }
+  if (S.phase === 'end' && dist(p, BUB.x, BUB.y) <= BUB.r + 6) { G0 = { kind: 'bub', p, p0: S.portions, last: S.portions, refused: null }; $('#bub').classList.add('drag'); return; }
+  if (S.phase === 'end' && dist(p, DISH.core.x, DISH.core.y) <= DISH.core.r) { G0 = { kind: 'core', p }; return; }
+  G0 = { kind: 'surface', p };
+});
+phone.addEventListener('pointermove', (e) => {
+  if (!G0) return;
+  const p = toFrame(e), dx = p.x - G0.p.x, dy = p.y - G0.p.y;
+  if (G0.kind === 'bub') {
+    const off = Math.sign(dy) * BUB.travel * (1 - Math.exp(-Math.abs(dy) / 30));
+    const stretch = 1 + Math.min(0.1, Math.abs(off) / 220);
+    $('#bubIn').style.transform = `translateY(${off}px) scale(${1 / stretch},${stretch})`;
+    const want = G0.p0 + Math.trunc(-dy / BUB.stepPx);
+    const n = Math.max(0, Math.min(S.meals, want));
+    if (want !== n && G0.refused !== want) { G0.refused = want; shiver($('#bub')); buzz('refus (frémit)', [18, 40, 18]); log(`tirer ${dy < 0 ? '↑' : '↓'} : refusé, borne ${want < 0 ? '0' : S.meals}`, 'h'); }
+    if (n !== G0.last) { G0.last = n; S.portions = n; paintBubble(n); popNumber(); buzz('tic', 12); log(`tirer la bulle ${dy < 0 ? '↑' : '↓'} → ${n} ${portionWord(n)} à garder`, 'r'); }
+  } else if (G0.kind === 'core') {
+    const y = Math.max(0, dy) * CORE.dragY;
+    ['#coreG', '#coreT'].forEach((s) => { $(s).classList.add('drag'); $(s).style.transform = `translate(${DISH.core.x}px,${DISH.core.y + y}px)`; });
+    ['#dropsG', '#dropsF'].forEach((s) => { $(s).style.transition = 'none'; $(s).style.transform = `translateY(${y}px)`; });
+    const near = y > CORE.confirm;
+    if (near !== !!G0.near) { G0.near = near; $('#agentOuter').classList.toggle('near', near); if (near) buzz('léger', 8); }
+  }
+});
+function release(e) {
+  if (!G0) return;
+  const g = G0; G0 = null;
+  const p = toFrame(e), dx = p.x - g.p.x, dy = p.y - g.p.y, moved = Math.hypot(dx, dy) > 6;
+  if (g.kind === 'bub') {
+    $('#bub').classList.remove('drag'); $('#bubIn').style.transform = '';
+    if (!moved) { shiver($('#bub')); buzz('léger', 8); log('toucher la bulle : rien, elle frémit', 'x'); }
+    renderTB();
+  } else if (g.kind === 'core') {
+    ['#coreG', '#coreT'].forEach((s) => { $(s).classList.remove('drag'); $(s).style.transform = `translate(${DISH.core.x}px,${DISH.core.y}px)`; });
+    ['#dropsG', '#dropsF'].forEach((s) => { $(s).style.transition = 'transform 560ms cubic-bezier(.2,1.4,.3,1)'; $(s).style.transform = ''; });
+    if (!moved) return backToCook('toucher le noyau');
+    if (Math.max(0, dy) * CORE.dragY > CORE.confirm && Math.abs(dx) < dy) return confirmEnd('tirer le noyau vers l’agent (vers toi = fini, D-026)');
+    $('#agentOuter').classList.remove('near');
+    log('le noyau lâché avant l’agent : il revient, rien n’est fini', 'x');
+  } else if (g.kind === 'dot') {
+    openHome();
+  } else if (g.kind === 'surface') {
+    if (S.phase === 'cook') {
+      if (dx < -60 && Math.abs(dy) < Math.abs(dx)) toEnd('←');
+      else if (dx > 60 && Math.abs(dy) < Math.abs(dx)) { buzz('franc', 20); log('→ étape précédente (hors maquette)', 'x'); }
+      else if (dy > 110 && Math.abs(dx) < dy) log('↓ : sortir sans finir (D-123 : ↓ ne termine jamais)', 'h');
+      else if (!moved) { buzz('refus (frémit)', [18, 40, 18]); log('toucher : pas de minuteur sur cette étape, frémit', 'h'); }
+    } else if (S.phase === 'home') {
+      if (dy > 110 && Math.abs(dx) < dy) { S.phase = 'dish'; $('#home').classList.add('off'); $('#dish').classList.remove('off'); band({ eyebrow: th().clock }); buzz('franc', 20); log('↓ depuis le vide : retour au plat', 'r'); }
+    } else if (moved) log('glisser dans le vide : rien', 'x');
+  }
+}
+phone.addEventListener('pointerup', release);
+phone.addEventListener('pointercancel', release);
+window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' && S.phase === 'cook') toEnd('← (clavier)'); else if (e.key === 'Enter' && S.phase === 'end') confirmEnd('Entrée (clavier)'); });
+
+/* ---------- Scénarios ---------- */
+const SCN = [
+  { n: '1', t: 'Curry pour 2 : 1 portion à garder', set: { meals: 2, lat: 2.8 },
+    info: '<div class="dec">Le déroulé complet</div><p><b>1.</b> Tu es sur la dernière étape du curry. Glisse ← : tu arrives sur la fin de la cuisine, un écran à part qui reprend la mise en page du plat : le noyau, ses ingrédients, la bulle dessous. Rien n’est terminé.</p><p><b>2.</b> Le noyau se vide de ce que tu as mangé : il reste à moitié plein, et la bulle dessous dit « 1 portion ». Tire la bulle ↑ / ↓ pour régler les restes, comme les repas : le noyau se remplit ou se vide.</p><p><b>3.</b> Pour confirmer, tire le noyau vers le bas, vers l’agent, comme pour lancer la cuisine. Toucher le noyau, lui, revient en cuisine.</p><p><b>4.</b> Un seul appel. À la réponse, le poulet et le lait de coco plongent dans l’agent, le riz rapetisse, les restes filent vers le point de chez toi, le bandeau le dit, et ↺ annule tout 10 s. Puis retour au plat : le curry, qui vient d’être mangé, s’écarte, et un autre plat (les pâtes mozza) prend le centre.</p>' },
+  { n: '2', t: 'Curry pour 3 : régler les restes', set: { meals: 3, lat: 3 },
+    info: '<div class="dec">La bulle des restes</div><p>Cuisiné pour 3 : le noyau reste aux deux tiers, 2 portions. Elle se règle de 0 à 3, un tic par portion (34 px, comme les repas), un frémissement aux bornes. Rien ne part tant que tu n’as pas tiré le noyau : pas besoin de se presser.</p>' },
+  { n: '3', t: 'Rien à garder : curry pour 1', set: { meals: 1, lat: 2.8 },
+    info: '<div class="dec">0 portion</div><p>Pour 1 repas, le noyau se vide entièrement : « 0 portion ». Le noyau tiré vers l’agent finit la cuisine sans restes. Tire la bulle ↑ d’abord pour en garder une.</p>' }
+];
+function play(i, keep) {
+  clearAll(); G0 = null;
+  S.scn = i; Object.assign(S, SCN[i].set, keep || {}, { after: false, leftover: 0 });
+  const u = $('#undo'); if (u) u.remove(); $('#fx').innerHTML = '';
+  syncSegs(); applyTheme(); paintAuras(); enterCook();
+  document.querySelectorAll('#scn button').forEach((b, j) => b.classList.toggle('on', j === i));
+  $('#info').innerHTML = SCN[i].info + '<p style="margin-top:8px;color:#7a6a5c">Pas de variante hors ligne : Thomas considère l’absence de réseau comme une panne, pas comme un cas à prévoir.</p>';
+  log(`— scénario ${SCN[i].n} : ${SCN[i].t}`, 'h');
+}
+$('#scn').innerHTML = SCN.map((s, i) => `<button data-i="${i}"><span class="n">${s.n}</span><span>${s.t}</span></button>`).join('');
+$('#scn').onclick = (e) => { const b = e.target.closest('button'); if (b) play(+b.dataset.i); };
+$('#goNext').onclick = (e) => { e.preventDefault(); if (S.phase === 'cook') toEnd('← (panneau)'); else if (S.phase === 'end') confirmEnd('tirer le noyau vers l’agent (panneau)'); else play(S.scn); };
+const segs = [['#segMeals', 'meals', Number], ['#segTheme', 'theme', null]];
+function syncSegs() { segs.forEach(([id, key]) => $(id).querySelectorAll('button').forEach((b) => b.classList.toggle('on', String(S[key]) === b.dataset.v))); $('#lat').value = S.lat; $('#latV').textContent = S.lat.toFixed(1).replace('.', ',') + ' s'; }
+segs.forEach(([id, key, cast]) => { $(id).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; S[key] = cast ? cast(b.dataset.v) : b.dataset.v; syncSegs(); if (key === 'theme') { applyTheme(); paintAuras(); if (S.phase === 'dish' && S.after) renderNext(); else if (S.phase === 'end' || S.phase === 'dish') renderDish(); } else play(S.scn, { [key]: S[key] }); }; });
+$('#lat').oninput = (e) => { S.lat = +e.target.value; $('#latV').textContent = S.lat.toFixed(1).replace('.', ',') + ' s'; };
+function applyTheme() { const t = th(); ['top', 'bot', 'ink', 'sub', 'shadow', 'band', 'agent', 'agentInk', 'undo', 'swirl', 'urgent', 'ripple', 'fridge', 'fridgeGlow', 'jar'].forEach((k) => phone.style.setProperty('--' + k, t[k])); if (S.phase === 'dish' || S.phase === 'end') band({ eyebrow: t.clock }); }
+
+function fit() { const k = Math.min(1, (window.innerHeight - 70) / 844); document.documentElement.style.setProperty('--k', k); }
+window.addEventListener('resize', fit); fit();
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) S.theme = q.get('theme');
+play(+(q.get('s') || 1) - 1);
+</script>
+</body>
+</html>
