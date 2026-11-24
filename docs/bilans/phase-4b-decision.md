@@ -71,7 +71,7 @@ Un module `assembly.ts` dans `src/features/dish/logic/`, sans React ni Convex :
 
 - **Maintenir le noyau** d'un assemblage parcourt sa famille, comme `nextVariant` parcourt les variantes ; au bout, une variante inventée (D-142).
 - **Jeter une goutte d'accompagnement** : un lancer au-delà d'un seuil de vitesse (à régler sur le Pixel, valeur dans `src/design/`), vers le haut ou le côté. La goutte part, son ombre reste 5 s, et l'assemblage se recompose sans elle (nouvelle clé). Lâchée sur l'agent ou tirée lentement, elle revient à sa place (D-104). La base frémit, avec une vibration. Sur une recette, rien ne change.
-- **L'humeur, la famille d'abord** : `moodChoices` cherche d'abord dans la famille du noyau (variantes d'une recette, ou combinaisons d'une base) le mieux classé qui porte l'étiquette, puis dans toute la base comme aujourd'hui. La couleur de l'humeur suit le plat qu'elle amènerait (D-051).
+- **L'humeur, la famille d'abord** : `moodChoices` cherche d'abord dans la famille du noyau (variantes d'une recette, ou combinaisons d'une base) le mieux classé qui porte l'étiquette, puis dans toute la base comme aujourd'hui. La couleur de l'humeur suit le plat qu'elle amènerait (D-051). Dans une famille d'assemblages, toutes les combinaisons portent `lazy` : **Flemme y choisit la combinaison la plus courte** (durée totale), Gourmand celle qui porte `indulgent`, Léger celle qui porte `light`. Hors de la famille, l'étiquette `lazy` amène un assemblage comme toute recette de flemme.
 - **TalkBack** (D-059) : le noyau garde « variante suivante », libellé « assemblage suivant » sur un assemblage ; une goutte d'accompagnement gagne « enlever » ; la base n'en a pas. Libellés fr et en, testés en Jest.
 
 ### La cuisine (D-140)
@@ -83,7 +83,7 @@ Un module `assembly.ts` dans `src/features/dish/logic/`, sans React ni Convex :
 ### Les restes (D-141)
 
 - À l'écran de fin, l'appel de l'agent rend, pour le produit du reste : sa sorte (`dish` ou `ingredient`, D-136), son **rôle** (base, féculent, légume ou aucun) et sa **préparation de réchauffage**. Le pas de réchauffage n'est plus sur l'item (recommandation de D-136 remplacée).
-- Un reste-plat entier : rôle `base`, pas d'accords. Toucher son noyau ouvre une cuisine d'une étape (D-135).
+- Un reste-plat entier : rôle `base`, pas d'accords. Il garde les gestes de D-135 : toucher son noyau ouvre une cuisine d'une étape (le réchauffage) ; le tirer vers l'agent veut dire « mangé », en local, et non « ouvrir la cuisine » (D-122) ; la bulle dessous dit les portions mangées ce soir.
 - Un reste-ingrédient au rôle simple : il entre dans les assemblages. Sans accords écrits sur lui, un féculent ou un légume en reste est cherché dans les accords des bases ; un reste qui est une base reçoit ses accords de l'agent dans le même appel.
 - Un reste-ingrédient sans rôle : l'idée de l'agent (D-142) le prend en charge, et cette recette est éphémère (D-136 : elle porte la clé du produit du reste et s'efface quand il n'est plus chez toi).
 
@@ -94,7 +94,7 @@ Un module `assembly.ts` dans `src/features/dish/logic/`, sans React ni Convex :
 - **L'appel** : `purpose: "idea"` dans `agentCalls` ; le contexte est celui d'une recette écrite (produits, chez toi, recettes) avec la consigne de finir ce produit, avec ce qui est chez toi et au plus 1 ou 2 petits ingrédients à acheter, au format de D-064 (`station`, `scalable`, quantités d'homme actif, D-124). Le chemin de `writeRecipe` valide (`validateRecipe`, un essai de plus, D-078). Le plafond de D-079 coupe comme pour le reste.
 - **L'arrivée** : la recette entre dans le cache et se classe (elle sauve un produit orange, donc souvent au centre). Recommandation : si le plat est à l'écran, elle attend la donne suivante plutôt que de remplacer le noyau sous le doigt.
 - **Le bandeau** dit d'où vient le plat tant qu'il n'a jamais été cuisiné : « Une idée pour finir les courgettes. » (fr et en ; CLAUDE.md : le copilote dit d'où il sait).
-- **Maintenir pour inventer** : quand `nextVariant` rend `null` ou revient au plat de départ, l'app appelle `agent:inventVariant` (le plat au centre et le frigo). La recette écrite porte `variantOf` (le plat de départ, s'il s'agit d'une recette ; rien pour un assemblage, qui n'a pas de document) et arrive au centre par le portail (D-085). L'agent s'anime pendant l'attente (D-088). TalkBack : l'action « variante suivante » s'appelle « nouvelle idée » quand elle inventera.
+- **Maintenir pour inventer** : quand `nextVariant` rend `null` ou revient au plat de départ, l'app appelle `agent:inventVariant` (le plat au centre et le frigo). La recette écrite porte `variantOf` (le plat de départ, s'il s'agit d'une recette ; rien pour un assemblage, qui n'a pas de document) et arrive au centre par le portail (D-085). L'agent s'anime pendant l'attente (D-088). TalkBack : l'action « variante suivante » s'appelle « nouvelle idée » quand elle inventera. Tant qu'un minuteur tourne, maintenir pour inventer est refusé comme tout changement de plat (D-122) : le noyau frémit, aucun appel ne part.
 - **Gardée** : une idée est une recette comme les autres. Seule une idée qui nomme un produit de reste est éphémère (D-136).
 
 ## Changements au plan de réalisation de la Phase 4

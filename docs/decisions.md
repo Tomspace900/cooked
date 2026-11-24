@@ -1284,7 +1284,7 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **l'agent écrit les accords sur chaque base**, une fois, quand il complète le produit (D-086) : « poisson pané : purée, riz, pâtes, courgettes ». On les corrige à la voix (« le cordon bleu, pas avec du riz »). Ensuite l'app compose seule, sans appel ;
   - **les recettes qui ne sont que deux produits cuits chacun de leur côté deviennent des assemblages** : `steakGreenBeans` disparaît, le steak et les haricots verts gagnent leur préparation et leur accord. Une vraie recette garde une sauce, un mélange ou un ordre qui compte (curry-coco, riz sauté) ;
   - **un assemblage est « une recette de flemme »** : « un assemblage au final c'est un peu comme une recette de flemme ».
-- Conséquences :
+- Conséquences (recommandations de la session, à corriger si besoin) :
   - le produit gagne un rôle, une préparation et, sur une base, ses accords ; l'agent les écrit et les corrige (`updateProduct`), `validateProduct` les vérifie. Les quantités par repas suivent la table de D-131 (riz 100 g, pâtes 150 g) ;
   - un assemblage prend la forme d'une recette, calculée sur le téléphone par une fonction pure : clé stable faite de ses composants, nom fait de leurs noms courts (« Poisson pané, riz »), couleurs tirées des produits, la base au noyau. Le classement, le plat, la cuisine et l'écran de fin s'en servent sans le distinguer d'une recette ;
   - il se multiplie toujours (pas de moule, D-124), 1 repas par défaut ; il porte toujours l'humeur Flemme, plus celles de ses accompagnements (D-138).
@@ -1298,7 +1298,7 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **jeter la goutte d'un accompagnement l'enlève** (poisson pané, courgettes, riz → sans le riz), avec son ombre 5 s pour annuler ; la goutte de la base ne se jette pas, elle frémit : enlever la base, c'est pousser le plat ;
   - **une humeur cherche d'abord dans la famille du plat au centre**, puis ailleurs comme aujourd'hui, pour les recettes comme pour les assemblages : Léger sur poisson pané riz → poisson pané, courgettes, riz (« si sur le poisson pané je glisse la bulle un peu plus healthy, hop, ça rajoute des courgettes ») ; Léger sur le tiramisu → tiramisu aux fraises. Les trois humeurs jouent : Flemme, l'accompagnement le plus rapide ; Gourmand, la purée ;
   - **pas de maquette** : les gestes sont ceux qui existent ; le seuil du lancer d'une goutte et l'arrivée d'un légume se règlent sur le Pixel.
-- Conséquences :
+- Conséquences (recommandations de la session, à corriger si besoin) :
   - D-051 change : une humeur ne prend plus le mieux classé de toute la base, mais d'abord celui de la famille du noyau (ses variantes, ou les assemblages de sa base) qui porte l'étiquette ;
   - D-104 change : une goutte d'accompagnement lancée **vers le haut ou le côté**, au-delà d'un seuil de vitesse, est enlevée ; tirée puis lâchée, elle revient à sa place ; **lâchée sur l'agent, elle revient aussi** (le geste « vers toi » veut dire « fini » au frigo, il ne doit pas finir un produit depuis le plat). Sur une recette, une goutte lancée revient à sa place ;
   - TalkBack : le noyau d'un assemblage garde l'action de la variante (« assemblage suivant ») ; une goutte d'accompagnement gagne « enlever » ; la base n'en a pas ;
@@ -1311,7 +1311,7 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Décision (Thomas) :
   - **un assemblage par produit à finir**, base ou accompagnement. Ses mots : « si un accompagnement reste en orange, et qu'il y a pas de recette avec, on lui trouve une base, et si j'en ai pas, on propose avec ingrédient manquant, genre cordon bleu, poisson pané, steak » ;
   - **même quand rien n'est à finir, un assemblage autour d'une base présente** peut venir, classé comme une recette : « même quand aucun produit n'est forcément à finir, on peut montrer un assemblage autour d'une base présente oui ».
-- Conséquences :
+- Conséquences (recommandations de la session, à corriger si besoin) :
   - les assemblages entrent dans le classement de D-048 comme des recettes ; **à rang égal, une recette passe devant un assemblage** (un critère avant le moment et la clé) : « s'il y a pas de recette avec » ;
   - un accompagnement à finir cherche sa base par les accords (les bases qui le nomment) : une base présente d'abord, sinon une base manquante, en goutte pâle (D-049, au plus 2 manquants) ;
   - taper ou dire le nom d'une base (« steak », « steak pâtes ») met son assemblage au centre, comme une recette nommée (D-106) ;
@@ -1321,7 +1321,7 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 
 - Options : entrelacées par l'app · une étape par composant, sans calage · écrites par l'agent à l'ouverture de la cuisine
 - Décision (Thomas) : **l'app ordonne les préparations pour que tout soit prêt en même temps** : le riz d'abord, les courgettes à 10 min de la fin, le poisson pané à 8 min. Aucun appel ; le chef d'orchestre et « prêt vers » marchent comme pour une recette.
-- Conséquences :
+- Conséquences (recommandations de la session, à corriger si besoin) :
   - une fonction pure fabrique les étapes (départs prévus, postes, minuteurs) à partir des préparations et du nombre de repas ; les quantités se multiplient, jamais les temps (D-124) ;
   - chaque étape fabriquée garde la clé du produit dont elle vient : « c'est plutôt 12 min » en cuisine corrige la **préparation du produit** (`updateProduct`), pour toujours, comme une recette (D-121, D-128) ;
   - l'écran de fin et l'appel de fin (D-133) marchent tels quels : l'assemblage a ses ingrédients. Il n'a pas de `lastCookedAt` : la mémoire des goûts dira où le noter.
@@ -1331,10 +1331,11 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Contexte : l'exemple de Thomas, « quand tu as le poisson pané à finir, ils te proposent de l'accompagner avec un reste du frigo (des patates sautées) », est le reste-ingrédient de D-135 et D-136, pour qui l'agent devait écrire une recette éphémère.
 - Options : il entre dans un assemblage · les deux · on garde D-136
 - Décision (Thomas) : **les deux**. Un reste qui a un rôle simple (base, féculent, légume) entre dans un assemblage : patates sautées (reste) et steak ; poulet en sauce sans riz et riz. Sinon, l'agent compose une recette éphémère, comme D-136.
-- Conséquences :
+- Conséquences (recommandations de la session, à corriger si besoin) :
   - à l'écran de fin, l'agent donne au produit du reste son rôle (ou aucun) et sa **préparation, qui est son réchauffage** : le pas de réchauffage passe de l'item (recommandation de D-136) au produit ;
   - **un reste « plat entier » est un assemblage d'un seul composant**, sa base, sans accompagnement : il se classe comme un produit à finir (D-136), et toucher le noyau le réchauffe ;
   - un reste-ingrédient sans rôle simple reçoit une idée de l'agent (D-142), éphémère parce qu'elle nomme le produit du reste ; elle disparaît avec lui (D-136).
+  - l'assemblage d'un reste-plat entier garde les gestes de D-135 : toucher le réchauffe, le tirer vers l'agent veut dire « mangé » (pas « ouvrir la cuisine », D-122), et la bulle dessous dit les portions mangées ce soir.
 
 ## D-142 — Les idées de l'agent : une recette pour finir un produit, gardée ; maintenir invente une variante (précise D-062, D-139 ; lève les réserves de D-083 et D-105 ; modifie D-105) (2026-11-24)
 
@@ -1346,12 +1347,13 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **une idée est toujours gardée** dans la base : « de toute manière la phase suivante sur la mémoire retiendra les recettes qui me plaisent et celles moins ». Seule exception, **une idée qui nomme un reste est éphémère** (D-136, D-141) ;
   - **maintenir invente une variante sur tout plat** : maintenir montre d'abord les variantes faisables (D-105) ; quand il n'y en a pas, ou au bout du cycle, l'agent invente une variante avec le frigo, liée au plat et gardée. Recettes, idées et assemblages compris ;
   - **dans la 4B**, donc dans la Phase 4.
-- Conséquences :
+- Conséquences (recommandations de la session, à corriger si besoin) :
   - les réserves « variantes générées » (D-083) et « la variante inventée en direct » (D-105) sont levées ;
   - D-105 change : au bout du cycle, maintenir ne revient plus au plat de départ, il en invente une nouvelle ; le cycle suivant repasse par le plat de départ, puisque la nouvelle variante entre dans la famille ;
   - « aucune recette ne peut le finir » : aucune recette de la base (les assemblages ne comptent pas) qui l'utilise et à qui il manque au plus 2 ingrédients (D-049). L'idée suit le même seuil : au plus 1 ou 2 petits ingrédients à acheter ;
   - l'idée est une recette complète, écrite par le chemin de `writeRecipe` et validée par `validateRecipe`. Elle arrive au plat quand elle est prête, sans attente. Une fois gardée, la prochaine fois que le produit est à finir, une recette le finit déjà : pas de nouvel appel ;
   - une variante inventée en maintenant attend la réponse de l'agent (environ 10 s, D-088), puis arrive au centre par le portail (D-085) ;
+  - maintenir pour inventer est refusé tant qu'un minuteur tourne, comme appeler un autre plat (D-122) : le noyau frémit, sans appel ni coût ;
   - chaque appel s'inscrit dans `agentCalls` et compte dans le plafond de D-079.
 
 ## D-143 — La 4B se fond dans la Phase 4, sans maquette (précise D-130, D-131) (2026-11-24)
