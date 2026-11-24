@@ -28,8 +28,8 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
    - glisser vers le bas **depuis le vide** = revenir, et le retour système Android fait la même chose ;
    - déposer ou lancer une bulle **vers l'agent** = vers toi : fini au frigo, acheté et rangé au magasin (D-026) ;
    - gauche-droite = pages ou étapes ;
-   - maintenir = action secondaire, avec un anneau de progression ; sur le noyau, la variante suivante (l'assemblage suivant pour un assemblage), et l'agent en invente une quand il n'y en a pas ou au bout du cycle (D-138, D-142) ;
-   - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ; jeter la goutte d'un accompagnement l'enlève de l'assemblage, la base frémit ; lâchée sur l'agent, une goutte du plat revient à sa place (D-138) ;
+   - maintenir = action secondaire, avec un anneau de progression ; sur le noyau d'une recette, la variante suivante, et l'agent en invente une quand il n'y en a pas ou au bout du cycle ; sur le noyau d'un assemblage, un élément de ses accords en plus (D-142, D-147) ;
+   - jeter = enlever, avec une ombre qui permet d'annuler pendant 5 s ; jeter une goutte d'un assemblage la remplace par un élément du même rôle (une garniture s'enlève) ; lâchée sur l'agent, une goutte du plat revient à sa place (D-138, D-147) ;
    - une humeur cherche d'abord dans la famille du plat au centre (variantes ou assemblages de la même base, D-138) ;
    - l'agent en bas = parler (maintenir : l'écoute commence dès l'appui ; tenu 2 s, il passe en mains libres ; glisser hors de la bulle puis relâcher = annuler), écrire (toucher bref), recevoir une bulle ; la voix est le mode principal (D-087, D-115) ;
    - agent ouvert = voile : le fond brunit et tout derrière est inactif, pareil sur les trois écrans (D-112) ; Entrée part toujours à l'agent, une goutte de suggestion ajoute en local (D-111) ;
