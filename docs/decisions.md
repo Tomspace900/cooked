@@ -1274,3 +1274,88 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - la recette éphémère porte la clé du produit du reste ; Convex l'efface quand plus aucun item de ce produit n'est chez toi. Ce n'est pas une suppression demandée à l'agent : D-081 ne s'applique pas ; le classement ne la propose que si le reste est chez toi ;
   - au classement, un plat entier est une recette dont le seul ingrédient est le produit du reste, avec l'échéance de son item (D-048) ; le critère « pas mangé au repas juste avant » attend la phase de la mémoire ;
   - réchauffer suit D-122 (une seule séance à la fois) ; ← sur l'unique étape revient au plat, et tirer les restes vers l'agent vaut « mangé », en local.
+
+## D-137 — Les assemblages : une préparation sur le produit, composée par l'app (session de décision 4B) (2026-11-24)
+
+- Contexte : demande de Thomas (roadmap, ligne 4B). Ses mots : « il y a un entre-deux : des recettes qui ne sont pas vraiment des recettes. Steak pâtes, cordon bleu pâtes, riz poulet, poisson pané purée : tu associes juste 2 ingrédients. On ne va pas enregistrer la recette poisson pané purée, poisson pané riz, poisson pané pâtes […] je trouve ça dommage d'appeler ça des recettes. Il faut que ce soient des trucs proposés assez facilement, qui sont des variantes les uns des autres. » Sur `dev`, `steakGreenBeans` est déjà un assemblage enregistré comme recette. Coûts mesurés sur `dev` : une recette écrite par l'agent, environ 0,023 € et 10 s (p90 12 s) ; une réponse, environ 0,0125 € et 3 s (D-079 : plafond 10 € par mois).
+- Options (le modèle) : une préparation sur le produit, assemblage calculé · des assemblages enregistrés (une base et sa liste) · des recettes « simples » liées en variantes · une recette éphémère de l'agent à chaque fois ; (les accords) : l'agent les écrit sur chaque base · une règle par rôle · l'agent à chaque proposition ; (les recettes qui ne sont que deux produits cuits à part) : converties · gardées
+- Décision (Thomas) :
+  - **un assemblage n'est pas une recette enregistrée** : chaque produit sait se cuisiner seul (sa **préparation** : une à trois étapes, avec poste, feu, minuteur, et sa quantité par repas) et porte un **rôle** : base, féculent ou légume. L'app compose un assemblage à partir du frigo : **une base et un ou deux accompagnements**. Rien n'est enregistré ; c'est instantané et lisible depuis le cache ;
+  - **l'agent écrit les accords sur chaque base**, une fois, quand il complète le produit (D-086) : « poisson pané : purée, riz, pâtes, courgettes ». On les corrige à la voix (« le cordon bleu, pas avec du riz »). Ensuite l'app compose seule, sans appel ;
+  - **les recettes qui ne sont que deux produits cuits chacun de leur côté deviennent des assemblages** : `steakGreenBeans` disparaît, le steak et les haricots verts gagnent leur préparation et leur accord. Une vraie recette garde une sauce, un mélange ou un ordre qui compte (curry-coco, riz sauté) ;
+  - **un assemblage est « une recette de flemme »** : « un assemblage au final c'est un peu comme une recette de flemme ».
+- Conséquences :
+  - le produit gagne un rôle, une préparation et, sur une base, ses accords ; l'agent les écrit et les corrige (`updateProduct`), `validateProduct` les vérifie. Les quantités par repas suivent la table de D-131 (riz 100 g, pâtes 150 g) ;
+  - un assemblage prend la forme d'une recette, calculée sur le téléphone par une fonction pure : clé stable faite de ses composants, nom fait de leurs noms courts (« Poisson pané, riz »), couleurs tirées des produits, la base au noyau. Le classement, le plat, la cuisine et l'écran de fin s'en servent sans le distinguer d'une recette ;
+  - il se multiplie toujours (pas de moule, D-124), 1 repas par défaut ; il porte toujours l'humeur Flemme, plus celles de ses accompagnements (D-138).
+
+## D-138 — Au plat : maintenir change l'assemblage, jeter une goutte l'enlève, l'humeur cherche d'abord dans la famille (précise D-137 ; modifie D-051, D-104) (2026-11-24)
+
+- Options (changer d'accompagnement) : maintenir le noyau et maintenir une goutte · maintenir le noyau seul · maintenir une goutte seule ; (enlever un accompagnement) : jeter la goutte · pas de geste ; (une humeur sur un assemblage) : la famille d'abord, partout · seulement sur un assemblage · seulement Léger
+- Décision (Thomas) :
+  - **un assemblage se montre comme un plat** : le noyau aux couleurs de la base, une goutte par composant dans l'arc (D-104), son nom fait des produits ;
+  - **maintenir le noyau passe à l'assemblage suivant** de la même base, le plus faisable d'abord (riz → pâtes → patates sautées du frigo), comme une variante (D-105). Pas de geste sur une goutte pour changer un seul accompagnement : à la voix, « plutôt avec des pâtes » ;
+  - **jeter la goutte d'un accompagnement l'enlève** (poisson pané, courgettes, riz → sans le riz), avec son ombre 5 s pour annuler ; la goutte de la base ne se jette pas, elle frémit : enlever la base, c'est pousser le plat ;
+  - **une humeur cherche d'abord dans la famille du plat au centre**, puis ailleurs comme aujourd'hui, pour les recettes comme pour les assemblages : Léger sur poisson pané riz → poisson pané, courgettes, riz (« si sur le poisson pané je glisse la bulle un peu plus healthy, hop, ça rajoute des courgettes ») ; Léger sur le tiramisu → tiramisu aux fraises. Les trois humeurs jouent : Flemme, l'accompagnement le plus rapide ; Gourmand, la purée ;
+  - **pas de maquette** : les gestes sont ceux qui existent ; le seuil du lancer d'une goutte et l'arrivée d'un légume se règlent sur le Pixel.
+- Conséquences :
+  - D-051 change : une humeur ne prend plus le mieux classé de toute la base, mais d'abord celui de la famille du noyau (ses variantes, ou les assemblages de sa base) qui porte l'étiquette ;
+  - D-104 change : une goutte d'accompagnement lancée **vers le haut ou le côté**, au-delà d'un seuil de vitesse, est enlevée ; tirée puis lâchée, elle revient à sa place ; **lâchée sur l'agent, elle revient aussi** (le geste « vers toi » veut dire « fini » au frigo, il ne doit pas finir un produit depuis le plat). Sur une recette, une goutte lancée revient à sa place ;
+  - TalkBack : le noyau d'un assemblage garde l'action de la variante (« assemblage suivant ») ; une goutte d'accompagnement gagne « enlever » ; la base n'en a pas ;
+  - l'assemblage choisi (avec un accompagnement enlevé) vit avec le plat du moment, sur le téléphone, comme un plat choisi (D-050) ; sa clé suit ses composants.
+
+## D-139 — Au deck : un assemblage par produit à finir, et un autour d'une base présente (précise D-048, D-049, D-137) (2026-11-24)
+
+- Contexte : les pâtes et le riz sont des placards (jamais manquants, D-064) : chaque base du frigo donne un assemblage sans manquant, qui battrait vite les recettes.
+- Options (combien) : un au plus · un par base à finir · classés comme des recettes sans limite ; (un accompagnement à finir) : il fait venir un assemblage · les bases seules ; (un steak frais) : à la demande seulement · un en plus si rien n'urge · steak-haricots reste une recette
+- Décision (Thomas) :
+  - **un assemblage par produit à finir**, base ou accompagnement. Ses mots : « si un accompagnement reste en orange, et qu'il y a pas de recette avec, on lui trouve une base, et si j'en ai pas, on propose avec ingrédient manquant, genre cordon bleu, poisson pané, steak » ;
+  - **même quand rien n'est à finir, un assemblage autour d'une base présente** peut venir, classé comme une recette : « même quand aucun produit n'est forcément à finir, on peut montrer un assemblage autour d'une base présente oui ».
+- Conséquences :
+  - les assemblages entrent dans le classement de D-048 comme des recettes ; **à rang égal, une recette passe devant un assemblage** (un critère avant le moment et la clé) : « s'il y a pas de recette avec » ;
+  - un accompagnement à finir cherche sa base par les accords (les bases qui le nomment) : une base présente d'abord, sinon une base manquante, en goutte pâle (D-049, au plus 2 manquants) ;
+  - taper ou dire le nom d'une base (« steak », « steak pâtes ») met son assemblage au centre, comme une recette nommée (D-106) ;
+  - D-133 disait que `deck.ts` ne change pas en Phase 4 : il change, pour les assemblages et les restes.
+
+## D-140 — La cuisine d'un assemblage : des étapes entrelacées par l'app (précise D-121, D-128, D-137) (2026-11-24)
+
+- Options : entrelacées par l'app · une étape par composant, sans calage · écrites par l'agent à l'ouverture de la cuisine
+- Décision (Thomas) : **l'app ordonne les préparations pour que tout soit prêt en même temps** : le riz d'abord, les courgettes à 10 min de la fin, le poisson pané à 8 min. Aucun appel ; le chef d'orchestre et « prêt vers » marchent comme pour une recette.
+- Conséquences :
+  - une fonction pure fabrique les étapes (départs prévus, postes, minuteurs) à partir des préparations et du nombre de repas ; les quantités se multiplient, jamais les temps (D-124) ;
+  - chaque étape fabriquée garde la clé du produit dont elle vient : « c'est plutôt 12 min » en cuisine corrige la **préparation du produit** (`updateProduct`), pour toujours, comme une recette (D-121, D-128) ;
+  - l'écran de fin et l'appel de fin (D-133) marchent tels quels : l'assemblage a ses ingrédients. Il n'a pas de `lastCookedAt` : la mémoire des goûts dira où le noter.
+
+## D-141 — Restes : un reste au rôle simple entre dans un assemblage, sinon une recette éphémère (modifie D-136) (2026-11-24)
+
+- Contexte : l'exemple de Thomas, « quand tu as le poisson pané à finir, ils te proposent de l'accompagner avec un reste du frigo (des patates sautées) », est le reste-ingrédient de D-135 et D-136, pour qui l'agent devait écrire une recette éphémère.
+- Options : il entre dans un assemblage · les deux · on garde D-136
+- Décision (Thomas) : **les deux**. Un reste qui a un rôle simple (base, féculent, légume) entre dans un assemblage : patates sautées (reste) et steak ; poulet en sauce sans riz et riz. Sinon, l'agent compose une recette éphémère, comme D-136.
+- Conséquences :
+  - à l'écran de fin, l'agent donne au produit du reste son rôle (ou aucun) et sa **préparation, qui est son réchauffage** : le pas de réchauffage passe de l'item (recommandation de D-136) au produit ;
+  - **un reste « plat entier » est un assemblage d'un seul composant**, sa base, sans accompagnement : il se classe comme un produit à finir (D-136), et toucher le noyau le réchauffe ;
+  - un reste-ingrédient sans rôle simple reçoit une idée de l'agent (D-142), éphémère parce qu'elle nomme le produit du reste ; elle disparaît avec lui (D-136).
+
+## D-142 — Les idées de l'agent : une recette pour finir un produit, gardée ; maintenir invente une variante (précise D-062, D-139 ; lève les réserves de D-083 et D-105 ; modifie D-105) (2026-11-24)
+
+- Contexte : à la question sur un accompagnement à finir, Thomas ajoute : « s'il reste des courgettes depuis 24h au frigo, on peut proposer une quiche aux courgettes (même si y'a pas la recette), un cake courgettes mozzarella, des pâtes aux courgettes et parmesan, tu vois ce genre de choses ? comment faire ? faut l'agent pour ça ». D-083 réservait les « variantes générées » et D-105 « la variante inventée en direct », chacune pour une interview à venir.
+- Options (quand) : en fond, une fois par produit · à l'ouverture du plat · à la demande seulement ; (combien) : une, et maintenir en demande une autre · trois d'un coup · une seule ; (que devient-elle) : éphémère sauf si on la garde · gardée si cuisinée · toujours gardée ; (maintenir pour une autre) : tout plat sans autre variante · seulement sur une idée ; (quand) : dans la 4B · plus tard
+- Décision (Thomas) :
+  - **en fond, quand un produit est à finir et qu'aucune recette ne peut le finir** : « pour essayer de trouver une recette avec ce qu'on a chez soi pour le finir (voire acheter 1 ou 2 petits ingrédients en plus, ça permet de découvrir des recettes), sinon à la demande vocale » ;
+  - **une idée par produit** ; **maintenir le noyau en demande une autre** ;
+  - **une idée est toujours gardée** dans la base : « de toute manière la phase suivante sur la mémoire retiendra les recettes qui me plaisent et celles moins ». Seule exception, **une idée qui nomme un reste est éphémère** (D-136, D-141) ;
+  - **maintenir invente une variante sur tout plat** : maintenir montre d'abord les variantes faisables (D-105) ; quand il n'y en a pas, ou au bout du cycle, l'agent invente une variante avec le frigo, liée au plat et gardée. Recettes, idées et assemblages compris ;
+  - **dans la 4B**, donc dans la Phase 4.
+- Conséquences :
+  - les réserves « variantes générées » (D-083) et « la variante inventée en direct » (D-105) sont levées ;
+  - D-105 change : au bout du cycle, maintenir ne revient plus au plat de départ, il en invente une nouvelle ; le cycle suivant repasse par le plat de départ, puisque la nouvelle variante entre dans la famille ;
+  - « aucune recette ne peut le finir » : aucune recette de la base (les assemblages ne comptent pas) qui l'utilise et à qui il manque au plus 2 ingrédients (D-049). L'idée suit le même seuil : au plus 1 ou 2 petits ingrédients à acheter ;
+  - l'idée est une recette complète, écrite par le chemin de `writeRecipe` et validée par `validateRecipe`. Elle arrive au plat quand elle est prête, sans attente. Une fois gardée, la prochaine fois que le produit est à finir, une recette le finit déjà : pas de nouvel appel ;
+  - une variante inventée en maintenant attend la réponse de l'agent (environ 10 s, D-088), puis arrive au centre par le portail (D-085) ;
+  - chaque appel s'inscrit dans `agentCalls` et compte dans le plafond de D-079.
+
+## D-143 — La 4B se fond dans la Phase 4, sans maquette (précise D-130, D-131) (2026-11-24)
+
+- Options : fondue dans la Phase 4 · avant la Phase 4 · après la Phase 4 ; (maquette) : pas de maquette · une maquette courte
+- Décision (Thomas) : **les assemblages et les idées se font dans la réalisation de la Phase 4**, en une seule release à la fin. **Pas de maquette.**
+- Conséquences : le plan de réalisation de la Phase 4 change (`docs/bilans/phase-4b-decision.md`) : l'étape 0 ajoute rôles, préparations et accords et convertit steak-haricots ; une étape « assemblages au plat » vient après la vue cuisine ; les restes (étape 6) et l'agent en cuisine (étape 7) s'adaptent ; une étape « idées de l'agent » vient avant la fin de phase.
