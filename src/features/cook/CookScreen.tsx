@@ -387,7 +387,9 @@ export function CookScreen({ step }: { step?: number }) {
   }, [recipes, catalog, locale]);
 
   if (!session || !view) return null;
-  const ink = session.dish.colors.ink;
+  // Le texte de la cuisine s'écrit sur la lumière de l'heure : l'encre du thème, pas celle du plat (faite pour son
+  // noyau), qui disparaissait sur le fond de nuit.
+  const ink = THEMES[daylight.theme].ink;
   const ringing = ringingTimers(session, now);
   const score = scoreOf(session, now, locale);
   const current = session.dish.steps[session.current]!;

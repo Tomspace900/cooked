@@ -55,7 +55,11 @@ import {
 import { countdown, levelOf } from "@/features/cook/logic/cookView";
 import { useNow } from "@/features/cook/useNow";
 import { agentDrops } from "@/features/fridge/logic/agentEntry";
-import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
+import {
+  isAlreadyListed,
+  matchProducts,
+  resolveTyped,
+} from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import type { MessageKey } from "@/i18n/translate";
@@ -270,9 +274,13 @@ export function DishScreen({ hour }: { hour?: number }) {
     );
     return () => clearTimeout(timer);
   }, [fresh]);
+  // Des restes plat entier n'ont pas d'ingrédients à montrer (D-135) : seulement depuis quand ils sont au frigo.
   const drops = useMemo(
-    () => (core ? hangingDrops(core, items ?? [], now, freshKeys) : []),
-    [core, items, now, freshKeys],
+    () =>
+      core && !leftoverDishOf(core.recipe.key, catalog)
+        ? hangingDrops(core, items ?? [], now, freshKeys)
+        : [],
+    [core, items, now, freshKeys, catalog],
   );
   // Une humeur cherche d'abord dans la famille du plat au centre (D-138).
   const family = useMemo(
@@ -432,7 +440,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           i.state === "have" &&
           i.removedAt === undefined,
       );
-      if (!item) return;
+      if (!item) return false;
       const left = (item.portions ?? 1) - count;
       haptic("absorb");
       writer.update(
@@ -440,6 +448,7 @@ export function DishScreen({ hour }: { hour?: number }) {
         left > 0 ? { portions: left } : { removedAt: Date.now() },
       );
       say(t("dish.say.eaten", { count }));
+      return left <= 0;
     },
     [items, writer, say, t],
   );
@@ -464,7 +473,11 @@ export function DishScreen({ hour }: { hour?: number }) {
               ? leftoverDishOf(fit.recipe.key, s.catalog)
               : null;
             if (fit && leftover) {
-              eat(leftover.key, s.meals);
+              // Les dernières portions mangées : les restes quittent le centre.
+              if (eat(leftover.key, s.meals))
+                setChosen(
+                  s.chosen?.filter((key) => key !== fit.recipe.key) ?? null,
+                );
               return;
             }
             openCooking();
@@ -792,9 +805,11 @@ export function DishScreen({ hour }: { hour?: number }) {
     });
     const products = agentDrops(draft, items ?? [], catalog);
     // Une base tapée propose d'abord son assemblage (D-139).
-    const bases = products
-      .filter(({ product }) => product.role === "base")
-      .map(({ product }) => {
+    // Les restes aussi (D-141) : ils ne se rachètent pas, mais leur plat se montre.
+    const bases = matchProducts(draft, catalog)
+      .filter((product) => product.role === "base")
+      .slice(0, MAX_SUGGESTIONS)
+      .map((product) => {
         const label = product.short?.[locale] ?? product.name[locale];
         return {
           key: `${RECIPE_DROP}assembly:${product.key}`,
@@ -934,7 +949,11 @@ export function DishScreen({ hour }: { hour?: number }) {
             key={core.recipe.key}
             count={meals}
             max={leftoverItem ? (leftoverItem.portions ?? 1) : undefined}
-            word={mealsWord(locale, meals, !!core.recipe.notADish)}
+            word={
+              leftoverItem
+                ? t(meals === 1 ? "end.word.one" : "end.word.many")
+                : mealsWord(locale, meals, !!core.recipe.notADish)
+            }
             ink={titleInk(core.recipe.colors)}
             aura={core.recipe.colors.aura}
             stops={core.recipe.colors.gradients[0]?.stops ?? []}
