@@ -1,0 +1,185 @@
+# Bilan de la session de réalisation — Phase 4 (la cuisine, le chef d'orchestre, les restes, et la 4B)
+
+Session du 2026-11-24 au 2026-11-25. Elle a ouvert la réalisation par une mini-interview de Thomas (D-144 à D-146), consigné D-147 à la demande de la session de décision de la 4B, posé la question de l'alarme au point d'arrêt de l'étape 3 (D-148), puis réalisé les étapes 0 à 7 du plan, 2b et 6b comprises. Chaque étape est commitée et poussée sur `main`, avec Biome, `tsc` et Jest verts (363 tests à la fin).
+
+**Ce qui n'est pas fait, et attend Thomas :**
+- la checklist manuelle des deux bilans, sur le Pixel (plus bas) ;
+- la mesure de chauffe de l'étape 8 ;
+- la relecture du coût des appels dans `agentCalls` après usage (aucun appel `cooking` ni `idea` n'a encore été fait : rien n'a tourné sur le Pixel depuis l'étape 3) ;
+- l'installation de la dernière release : elle est construite sur le Mac, mais le Pixel n'était plus joignable par adb à la fin de la session. La release de l'étape 3 y est installée ; celle des étapes 4 à 7 attend.
+
+## Commits
+
+| Étape | Commit    | Contenu                                                                                                                                                                           |
+| ----- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | `6c4936c` | `station` en liste fermée, `scalable`, rôles, préparations et accords des produits ; `dev` migré (22 recettes, 18 produits, poisson pané, steak-haricots retirée) ; D-144 à D-147 |
+| 1     | `07df417` | `schedule()` et la séance (`cookSession`), gardée dans MMKV, oubliée après 12 h                                                                                                   |
+| 2     | `8b8cfc8` | la vue cuisine `/cook`, ses gestes, le liquide du minuteur, l'écran allumé, les pastilles autour du noyau, le plat verrouillé pendant un minuteur                                 |
+| 2b    | `381a9f7` | les assemblages : `assembly.ts`, `family.ts`, le deck, jeter et son ombre, maintenir qui ajoute, `showAssembly`                                                                   |
+| 3     | `48303d7` | les minuteurs en alarme (`expo-notifications`, D-148)                                                                                                                             |
+| 4     | `c483910` | les neuf visuels en Skia et la partition                                                                                                                                          |
+| 5     | `1385e7a` | la bulle des repas                                                                                                                                                                |
+| 6     | `b266593` | l'écran de fin, `agent:finishCooking`, les restes au plat                                                                                                                         |
+| 6b    | `a242035` | les idées de l'agent et la variante inventée                                                                                                                                      |
+| 7     | `b431195` | l'agent en cuisine : `cook`, `cookCommand`, `prepTimer`, le recalage                                                                                                              |
+
+## Ce qui est livré
+
+**Données (étape 0).** `recipes.steps[].station` (`you`, `pot`, `pan`, `oven`, `riceCooker`, `fridge`) remplace `lane` ; `recipes.scalable` est obligatoire. Les produits gagnent `role` (`base`, `starch`, `vegetable`, `topping`), `preps` (plusieurs préparations, chacune avec ses étapes bilingues, sa quantité pour un repas, ses ingrédients en plus et ses humeurs) et `pairsWith`. `validateProduct` et `validateRecipe` les vérifient. Sur `dev` : les quantités de D-131, le poisson pané (`fishFingers`), les préparations de la table du bilan 4B, plus les patates (purée, sautées), les haricots (à l'eau, sautés ail et beurre) et les champignons à la crème. Une pièce entière s'arrondit à l'entier quand le nombre de repas change (D-131). Les données importées sont gardées dans les notes partagées (`phase-4-etape-0/`) pour la future session « populate ».
+
+**Le chef d'orchestre et la séance (étape 1).** `src/features/cook/logic/schedule.ts` (`schedule`, `timerEnd`) et `cookSession.ts` (lancer, changer d'étape, écran de fin, lancer, +1 min, arrêter, relancer, acquitter, recaler). La séance vit dans MMKV (`cookSessionStore`).
+
+**La vue cuisine (étape 2).** Route `/cook` (`CookScreen`, `CookPage`, `CookCanvas`, `TimerRing`, `CookBand`) :
+- les gestes de D-123 sur tout l'écran, hors bords système et zone de l'agent (`cookGestureOf`, `startsOnSystemEdge`) ;
+- aucune consigne écrite ; un refus fait frémir le minuteur, avec une vibration ;
+- le liquide du minuteur qui mène descend avec le temps restant, orange la dernière minute ;
+- `expo-keep-awake` pendant la cuisine ;
+- l'agent est là, avec son voile ;
+- sur le plat : toucher ou tirer le noyau ouvre ou reprend la cuisine ; des pastilles décomptent autour du noyau (`TimerPills`) ; pendant un minuteur, le plat est verrouillé (pousser, humeur, satellite, maintien) et une recette de l'agent attend la fin de la séance (D-131).
+
+**Les assemblages (étape 2b).** `src/features/dish/logic/assembly.ts` :
+- `composeAssembly` : clé `assembly:steak.panFried+potatoes.mashed`, titre fr et en, couleurs, ingrédients pour un repas, Flemme et les humeurs des préparations ;
+- `assemblySteps` : étapes entrelacées pour finir ensemble (D-140), chacune avec `fromProduct` ;
+- `defaultAssembly`, `replacePart` (jeter, D-147), `addPart` (maintenir, D-147), `moodAssembly` (D-138, D-145), `proposedAssemblies` (D-139), `resolveAssemblyKey`.
+
+Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendant 5 s, et lâchée sur l'agent elle revient. Maintenir le noyau ajoute un élément ; une humeur cherche d'abord dans la famille (`family.ts`). Pousser un assemblage pousse sa base (`pushKeyOf`). Taper une base propose son assemblage, et l'agent gagne `showAssembly`.
+
+**L'alarme (étape 3, D-148).** `src/engine/timerAlarms.ts` : le canal `cook-timers-v1` (son par défaut en usage « alarme », `bypassDnd`, vibration) et une notification par minuteur à l'heure exacte (`delivery: 'alarmClock'`). `useTimerAlarms`, monté à la racine, fait suivre la séance au système (`alarmPlan`, pur). Au premier plan, une alarme qui sonne vibre jusqu'au toucher, n'importe où dans l'app, et ce toucher ne lance rien d'autre. Toucher la notification rouvre la cuisine sur l'étape de son minuteur. La goutte de retour relance un minuteur arrêté. Permissions Android : `USE_EXACT_ALARM`, `ACCESS_NOTIFICATION_POLICY`, `POST_NOTIFICATIONS`, `VIBRATE`.
+
+**Les visuels et la partition (étape 4).** `stepVisuals.ts` et `StepVisual.tsx` : les huit visuels de la maquette traduits du SVG, plus le batteur. Ils ne s'animent que pendant le minuteur de leur étape. La partition (`score.ts`, `CookScore.tsx`) a une ligne par poste, « toi » d'abord, et deux lignes pour deux éléments d'un assemblage au même poste.
+
+**La bulle des repas (étape 5).** `MealsBubble`, `MealsBall` et `DISH.meals`, tels que la maquette 01 : tirer ↑ / ↓ par pas de 34 px, de 1 à 6, « parts » pour un dessert. Elle est figée pendant une séance, et TalkBack la lit comme un élément réglable.
+
+**La fin (étape 6).**
+- **L'écran de fin** (`EndScreen`, `EndStage`, `EndMatter`) : le noyau en verre au niveau restes ÷ repas, les ingrédients en arc par leur nom, la bulle des restes de 0 au nombre de repas, réglée à repas − 1. Tirer le noyau vers l'agent confirme ; le toucher revient en cuisine.
+- **Un seul appel**, `agent:finishCooking` (`convex/agent/finish.ts`, `tools.finishWrite`) : l'agent juge le stock (fini, ou un niveau plus bas) et les restes (plat entier ou ingrédient, rôle, nom, couleur, conservation, réchauffage). Tout entre dans une seule entrée du journal, et `lastCookedAt` est écrit pour une recette.
+- **L'animation de rangement** : les finis plongent dans l'agent, ceux qui baissent rapetissent, les restes filent vers chez toi.
+- **Les restes au plat** : un reste plat entier est un assemblage de sa seule base (`leftoverDishOf`), avec « Au frigo depuis 2 jours ». Le toucher le réchauffe ; ← sur l'unique étape revient au plat ; le tirer vers l'agent veut dire « mangé » (`corePull`, portions retirées en local). Un reste féculent ou légume chez toi va avec toute base.
+
+**Les idées (étape 6b).** `itemsNeedingIdea` (pur), `useIdeas`, `items.claimIdea` (`ideaAskedAt`), et le chemin `agent:recipe` avec `idea` (`purpose: "idea"`, `ideaFor`, `forLeftover`). Une idée autour d'un reste s'efface quand il n'est plus chez toi (`convex/ephemeral.ts`). Le bandeau du plat dit « Une idée pour finir : courgettes. » tant qu'elle n'a pas été cuisinée. Maintenir sans variante, ou au bout du cycle, fait inventer une variante (`agent.invent`) ; TalkBack nomme cette action « nouvelle idée ».
+
+**L'agent en cuisine (étape 7).** Le contexte de la cuisine part avec chaque phrase (`cookingContext`, écran `cook`). Les actions `cook`, `cookCommand` et `prepTimer` passent par `agentSession.cook`, et la commande s'exécute comme un geste (`runCookCommand`, pur). La séance se recale quand la recette ou une préparation change (`correctedSteps`). « C'est fini » ouvre l'écran de fin ; dit sur l'écran de fin, il termine avec la précision sur les restes.
+
+## Écarts
+
+- **L'alarme** sonne une fois, sans écran plein verrouillé (D-148) ; au premier plan, elle vibre jusqu'au toucher.
+- **« Au frigo depuis x jours »** s'écrit à la place de l'accroche, droit, et non sur le cercle autour du noyau. Il n'est pas orange quand c'est à finir vite.
+- **L'écran de fin** dessine ses gouttes en verre simple, sans le gluant du plat. L'agent ne gonfle pas au passage du seuil de confirmation.
+- **Les pastilles du plat** sont posées à leur place fixe sur le haut du noyau ; elles ne suivent pas le noyau tiré.
+- **La partition** se recalcule une fois par seconde, sans la transition de 700 ms des barres de la maquette.
+- **Le batteur** (`mixer`) n'existe pas dans la maquette : il est dessiné dans le même esprit.
+- **Une idée qui arrive pendant qu'on regarde le plat** peut prendre le centre tout de suite ; la recommandation du bilan 4B (attendre la donne suivante) n'est pas faite.
+- **`claimIdea` pose `ideaAskedAt` avant l'appel** : si l'écriture échoue, l'idée n'est pas redemandée pour cet item.
+- **L'agent écrit les accords** (`updateProduct.pairsWith`) et le temps d'une préparation (`prepTimer`), mais il ne crée ni ne corrige à la voix le rôle ou les étapes d'une préparation, ni ceux d'un produit qu'il complète (D-086).
+- **« Arrête » dit à l'agent** arrête le minuteur sans la goutte de retour du geste.
+- **La précision dite sur l'écran de fin** passe par la phrase comprise par l'agent (`cookCommand.note`), et non par l'audio envoyé tel quel à `finishCooking`.
+- **Le produit d'un reste** est rangé au rayon épicerie, au frigo.
+- **Les types de routes d'expo-router** (`.expo/types/router.d.ts`, ignoré par git) ont été complétés à la main pour `/cook` ; ils se régénèrent au prochain `expo start`.
+
+## Décisions consignées
+
+- **D-144** : plusieurs préparations par produit ; maintenir les parcourt ; les accords nomment le produit ; les préparations sont de l'édito. Le maintien est ensuite remplacé par D-147.
+- **D-145** : les garnitures, un œuf sur un assemblage, à finir, à la voix ou avec Gourmand.
+- **D-146** : une release sur le Pixel à chaque étape qui a des critères sur le Pixel.
+- **D-147** : jeter une goutte la remplace, maintenir le noyau en ajoute une (tranché avec la session de décision 4B).
+- **D-148** : `expo-notifications` pour l'instant, le module natif plus tard.
+
+## Dette
+
+1. **Le module natif de l'alarme** (D-148) : son répété jusqu'au toucher, écran plein verrouillé.
+2. **L'agent et les préparations** : créer ou corriger à la voix le rôle et les étapes d'une préparation, et compléter un nouveau produit avec son rôle et ses préparations (D-086).
+3. **L'idée qui attend la donne suivante** quand le plat est à l'écran ; et redemander une idée après un échec.
+4. **« Au frigo depuis »** sur le cercle, en orange quand c'est à finir vite ; et le gluant de l'écran de fin.
+5. **La goutte de retour d'un « arrête » dit.**
+6. **`lastCookedAt` d'un assemblage**, et le plat cuisiné qui revient au centre : phase de la mémoire (D-133, D-140).
+7. **Le coût de maintenir** : chaque bout de cycle invente une variante gardée (bilan 4B, questions ouvertes), à relire au bout de quelques semaines.
+
+## Chauffe
+
+Pas mesurée : le Pixel n'était pas joignable. À faire sur la release de l'étape 7 : 10 min en cuisine avec un minuteur en cours et des gestes, comparées à la référence de D-040 (+5,0 °C). C'est non bloquant (D-118).
+
+## Coût des appels
+
+Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisation, seulement 2 appels `reply` (0,034 €) ; aucun `cooking` ni `idea`. Le mois de novembre est à 2,57 €. À relire après la checklist : coût d'une fin de cuisine, d'une idée et d'une variante inventée (bilan 4B : sous 1 € pour les idées sur la durée de la phase).
+
+## Checklist manuelle (à cocher par Thomas sur le Pixel)
+
+**Avant :** accorder à Cooked dev l'accès « Ne pas déranger » (Paramètres → Applications → Accès spéciaux des applis → Accès « Ne pas déranger »), et accepter les notifications au premier minuteur.
+
+**Entrer et sortir**
+- [ ] Toucher le noyau ouvre la cuisine ; le tirer vers le bas aussi.
+- [ ] ↓ depuis le vide et le retour Android ramènent au plat ; il n'y a pas de point en cuisine.
+- [ ] Sorti avec un minuteur en cours : des pastilles décomptent autour du noyau, et toucher le noyau reprend à la bonne étape.
+- [ ] Pousser le plat, ou appeler un autre plat, avec un minuteur en cours : refusé (frémissement, vibration).
+- [ ] Sorti sans minuteur, puis un autre plat appelé : la séance est abandonnée, et le stock n'a pas bougé.
+
+**Gestes**
+- [ ] ← et → changent d'étape ; ← sur la dernière étape ouvre l'écran de fin.
+- [ ] Toucher lance le minuteur ; maintenir 800 ms l'arrête, avec l'anneau ; la goutte de retour le relance là où il en était.
+- [ ] ↑ ajoute 1 min, et « prêt vers » se recale.
+- [ ] Un glissé parti du bord fait le retour Android ; un ↑ parti du bas fait l'accueil.
+- [ ] Aucune consigne écrite, et chaque geste vibre franchement.
+
+**Minuteurs**
+- [ ] Un minuteur de 20 min, écran verrouillé, sonne à l'heure.
+- [ ] Il sonne en silencieux, puis en Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher.
+- [ ] Toucher la notification ouvre la cuisine sur l'étape du minuteur ; deux minuteurs sonnent chacun.
+- [ ] L'app tuée pendant un minuteur : l'alarme sonne, et la séance revient au relancement.
+- [ ] L'écran ne s'éteint pas en cuisine ; il s'éteint normalement sur le plat.
+
+**Repas, fin, restes**
+- [ ] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; le nombre est figé en cuisine.
+- [ ] La quiche n'a pas de bulle.
+- [ ] L'écran de fin : le noyau à moitié pour un curry pour 2 ; la bulle règle les restes ; toucher le noyau revient en cuisine.
+- [ ] Tirer le noyau vers l'agent : le stock retiré est dit au bandeau, les ingrédients se rangent, les restes filent vers chez toi ; la goutte de retour annule tout.
+- [ ] « Restes de poulet curry-coco » est chez toi ; au plat, « Au frigo depuis… », toucher le réchauffe, le tirer vers l'agent le mange.
+
+**Assemblages (4B)**
+- [ ] Un poisson pané à finir : « Poisson pané, riz » au centre.
+- [ ] Maintenir le noyau ajoute un élément (des courgettes, un œuf).
+- [ ] Jeter la goutte du riz la remplace (pâtes, purée), et son ombre l'annule pendant 5 s.
+- [ ] Jeter la goutte de la base la remplace par une autre base ; lâcher une goutte sur l'agent la fait revenir, sans rien finir au frigo.
+- [ ] Glisser Léger ajoute des courgettes ; Léger sur le tiramisu amène le tiramisu aux fraises.
+- [ ] Des courgettes à finir sans base : un assemblage avec une base en goutte pâle.
+- [ ] Taper « steak » : son assemblage vient au centre ; dire « plutôt avec des pâtes » change le féculent.
+- [ ] Cuisiner « Poisson pané, courgettes et riz » pour 2 : le riz part d'abord, et tout est prêt ensemble ; « c'est plutôt 10 min » sur le poisson corrige sa préparation.
+
+**Idées et agent**
+- [ ] Des courgettes à finir, aucune recette ne les finit : une idée arrive sans rien demander, et le bandeau dit « Une idée pour finir : courgettes. ».
+- [ ] Maintenir un plat sans variante : l'agent invente une variante, qui arrive au centre.
+- [ ] Dits en maintenant l'agent : « suivant », « lance le riz », « +1 min », « arrête », « sortir », « c'est fini ».
+- [ ] Sur le plat, « on fait le curry pour 2 repas » ouvre la cuisine pour 2.
+- [ ] « C'est plutôt 25 min » pendant le riz recale sa fin et corrige la recette ; une question du moment reçoit une réponse au bandeau.
+
+**Visuels et sobriété**
+- [ ] Les neuf visuels se dessinent ; ils ne s'animent que pendant leur minuteur ; mouvement réduit : tout est figé.
+- [ ] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
+- [ ] Comparaison à la main avec les captures 05 et 06.
+- [ ] Chauffe en cuisine mesurée.
+
+## Ce que l'orchestrateur doit mettre à jour
+
+**Roadmap :**
+- **Phase 4 et 4B** : réalisées (étapes 0 à 7) ; checklist, chauffe et coût à relire avec Thomas ; release de l'étape 7 à installer.
+- **Dette** : le module natif de l'alarme (D-148), à placer, peut-être avec la phase des sons (D-117).
+
+**`CLAUDE.md` :**
+- la phrase sur les minuteurs : un minuteur fini sonne une fois, à l'heure exacte, en usage « alarme », et passe Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher ; le son répété et l'écran plein attendent un module natif (D-148) ;
+- la grammaire : tirer des restes vers l'agent = « mangé » (D-135) ; toucher n'importe où fait taire une alarme qui sonne, et ce toucher ne lance rien d'autre.
+
+**Glossaire, avec les noms du code :**
+- poste : `station` (remplace `lane`), `STATIONS` ;
+- se multiplie : `scalable` ;
+- séance : `CookSession`, `cookSessionStore` (MMKV) ; chef d'orchestre : `schedule`, `sessionSchedule` ;
+- partition : `scoreOf`, `CookScore` ;
+- visuels : `STEP_VISUALS`, `StepVisual` ;
+- alarme : `timerAlarms.ts`, `useTimerAlarms`, `alarmPlan`, canal `cook-timers-v1` ;
+- pastilles : `TimerPills` ;
+- bulle des repas : `MealsBubble`, `DISH.meals` ;
+- écran de fin : `EndScreen`, `EndStage`, `EndMatter`, `DISH.end` ; appel de fin : `agent:finishCooking`, `finishSchema`, `finishWrite`, `purpose: "cooking"` ;
+- restes : produit `leftover`, `leftoverOf`, rôle et préparation `reheat` ; item `portions`, `leftoverKind` (`dish`, `ingredient`) ; reste plat entier : `leftoverDishOf` ;
+- préparation : `preps` ; rôle : `role` (`base`, `starch`, `vegetable`, `topping`) ; accords : `pairsWith` ; garniture : `topping` ;
+- assemblage : `assembly.ts`, clé `assembly:<base>.<prep>+…`, `composeAssembly`, `proposedAssemblies`, `replacePart`, `addPart`, `moodAssembly`, `pushKeyOf` ; famille : `familyMoods` ;
+- idée : `ideaFor`, `forLeftover`, `ideaAskedAt`, `items.claimIdea`, `itemsNeedingIdea`, `useIdeas`, `purpose: "idea"` ; variante inventée : `agent.invent` ;
+- commandes de cuisine : `cook`, `cookCommand`, `prepTimer`, `runCookCommand`, `cookingContext` ;
+- montrer un assemblage : `showAssembly`.
