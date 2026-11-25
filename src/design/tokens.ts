@@ -745,6 +745,31 @@ export const DISH = {
   morph: 0.04,
   /** Anneau du maintien : écart au bord du noyau et épaisseur (px du cadre). */
   ring: { gap: 9, width: 3 },
+  /**
+   * La bulle des repas (D-132, maquette 01) : sur l'axe, sous l'arc des gouttes ; tirée ↑ / ↓, un repas tous les
+   * `stepPx`, elle suit le doigt freinée (`travel` au plus, amortie sur `soften`) et s'étire jusqu'à `stretchMax` ;
+   * l'accroche descend de `pitchShift`. Halo de l'aura derrière (`glow` × le rayon, flou `blur`).
+   */
+  meals: {
+    x: 195,
+    y: 542,
+    r: 24,
+    stepPx: 34,
+    travel: 22,
+    soften: 30,
+    stretchMax: 0.1,
+    stretchPer: 220,
+    min: 1,
+    max: 6,
+    pitchShift: 56,
+    number: 19,
+    word: 9.5,
+    glow: 1.7,
+    glowAlpha: 0.55,
+    blur: 16,
+    shiver: { distance: 4, ms: 70, times: 3 },
+    pop: 1.18,
+  },
   /** L'ombre d'une goutte lancée (D-147), comme celle de chez toi : pointillés, à sa place, 5 s. */
   ghost: { width: 2, alpha: 0.75, dash: [5, 5] },
   /** Aura du plat sur le fond (handoff/docs/03) : deux grandes taches aux couleurs `aura` et `aura2`. */

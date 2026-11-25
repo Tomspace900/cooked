@@ -6,6 +6,7 @@ import {
   DISH_GESTURES,
   dropA11y,
   hourA11y,
+  mealsA11y,
   moodA11y,
   satelliteA11y,
 } from "../dishA11y";
@@ -32,6 +33,10 @@ function elements(
     hour: [hourA11y(locale, "19:45", false), hourA11y(locale, "12:30", true)],
     satellite: [satelliteA11y(locale, fit)],
     mood: [moodA11y(locale, "lazy", fit)],
+    meals: [
+      mealsA11y(locale, 2, false, false),
+      mealsA11y(locale, 4, true, false),
+    ],
     assemblyDrop: [
       dropA11y(
         locale,
@@ -141,5 +146,17 @@ describe("dish accessibility (D-059)", () => {
       coreA11y("en", assembled, "").actions.find((a) => a.name === "variant")
         ?.label,
     ).toBe("add a side");
+  });
+
+  it("reads the meals bubble as adjustable, a plain text while cooking (D-132)", () => {
+    expect(mealsA11y("fr", 2, false, false)).toMatchObject({
+      label: "Nombre de repas",
+      value: "2 repas",
+    });
+    expect(mealsA11y("en", 1, true, true)).toEqual({
+      label: "Number of portions",
+      value: "1 portion",
+      actions: [],
+    });
   });
 });

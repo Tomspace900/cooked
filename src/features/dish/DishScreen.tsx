@@ -59,6 +59,7 @@ import { useLocale } from "@/i18n/useLocale";
 import { AgentLayer } from "@/ui/AgentLayer";
 import { Band } from "@/ui/Band";
 import { DishLabels } from "@/ui/DishLabels";
+import { MealsBubble } from "@/ui/MealsBubble";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { PortalFade } from "@/ui/PortalFade";
@@ -66,6 +67,7 @@ import { TimerPills } from "@/ui/TimerPills";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DishA11yLayer } from "./DishA11yLayer";
+import { mealsA11y, mealsWord } from "./dishA11y";
 import {
   type DishNotice,
   dishNoticeText,
@@ -145,6 +147,10 @@ export function DishScreen({ hour }: { hour?: number }) {
   const writer = useItemWriter();
   const [stored, savePushed] = usePushedDishes();
   const [chosen, setChosen] = useState<string[] | null>(null);
+  /** Le nombre de repas réglé pour le plat du moment (D-124) : il revient à celui de la recette quand le plat change. */
+  const [mealsFor, setMealsFor] = useState<{ key: string; n: number } | null>(
+    null,
+  );
   const [notice, setNotice] = useState<{ text: string; id: number } | null>(
     null,
   );
@@ -214,6 +220,16 @@ export function DishScreen({ hour }: { hour?: number }) {
     [ranked, dealt, chosen, pushed],
   );
   const core = deck[0] ?? null;
+  // Le nombre de repas (D-124, D-132) : figé à celui de la séance, sinon le choix fait pour ce plat, sinon la recette.
+  const cookingHere = !!cooking && cooking.dish.key === core?.recipe.key;
+  const meals = !core
+    ? 1
+    : cookingHere
+      ? cooking.meals
+      : mealsFor?.key === core.recipe.key
+        ? mealsFor.n
+        : core.recipe.meals;
+  const showMeals = !!core && core.recipe.scalable;
   // Les ingrédients qu'une correction de l'agent vient d'ajouter pendent d'abord au plat, 10 s (D-096).
   const fresh = useAgentSession().addedIngredients;
   const [freshTick, setFreshTick] = useState(0);
@@ -316,6 +332,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     chosen,
     catalog,
     stock,
+    meals,
   });
   state.current = {
     deck,
@@ -327,6 +344,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     chosen,
     catalog,
     stock,
+    meals,
   };
   const shiverRef = useRef<() => void>(() => undefined);
   const agentRef = useRef<() => void>(() => undefined);
@@ -387,11 +405,7 @@ export function DishScreen({ hour }: { hour?: number }) {
                 return;
               }
               cookSessionStore.set(
-                startSession(
-                  cookDishOf(fit.recipe),
-                  fit.recipe.meals,
-                  Date.now(),
-                ),
+                startSession(cookDishOf(fit.recipe), s.meals, Date.now()),
               );
             }
             haptic("take");
@@ -774,6 +788,7 @@ export function DishScreen({ hour }: { hour?: number }) {
                 controller={controller}
                 labels={scene.labels}
                 pitch={core ? { key: core.recipe.key, reason } : null}
+                pitchShift={showMeals ? DISH.meals.pitchShift : 0}
                 theme={daylight.theme}
                 calm={calm}
                 scale={scale}
@@ -783,6 +798,37 @@ export function DishScreen({ hour }: { hour?: number }) {
           </PortalFade>
         </View>
       </GestureDetector>
+
+      {core && showMeals && agent.session.mode === "idle" ? (
+        <PortalFade portal={controller.portal}>
+          <MealsBubble
+            key={core.recipe.key}
+            count={meals}
+            word={mealsWord(locale, meals, !!core.recipe.notADish)}
+            ink={core.recipe.colors.ink}
+            aura={core.recipe.colors.aura}
+            stops={core.recipe.colors.gradients[0]?.stops ?? []}
+            frozen={cookingHere}
+            calm={calm}
+            scale={scale}
+            originY={originY}
+            onChange={(n) => {
+              haptic("tick");
+              setMealsFor({ key: core.recipe.key, n });
+            }}
+            onRefuse={() => haptic("stop")}
+            onTap={() => haptic("tap")}
+            accessibilityLabel={
+              mealsA11y(locale, meals, !!core.recipe.notADish, cookingHere)
+                .label
+            }
+            accessibilityValue={
+              mealsA11y(locale, meals, !!core.recipe.notADish, cookingHere)
+                .value
+            }
+          />
+        </PortalFade>
+      ) : null}
 
       {cooking && timersShown && agent.session.mode === "idle" ? (
         <PortalFade portal={controller.portal}>

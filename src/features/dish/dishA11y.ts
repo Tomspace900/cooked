@@ -1,5 +1,5 @@
 import type { Product } from "@/data/products";
-import { type Locale, translate } from "@/i18n/translate";
+import { type Locale, type MessageKey, translate } from "@/i18n/translate";
 import { ingredientName, moodLabel } from "./dishMessages";
 import { isAssemblyKey } from "./logic/assembly";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
@@ -25,6 +25,8 @@ export const DISH_GESTURES = {
   /** Une goutte d'assemblage se jette aussi : remplacée, ou enlevée pour une garniture (D-147). */
   assemblyDrop: { touch: "activate", throw: "throw" },
   agent: { touch: "activate" },
+  /** La bulle des repas (D-132) : un élément réglable. */
+  meals: { pullUp: "increment", pullDown: "decrement" },
   hour: { dragRight: "increment", dragLeft: "decrement", touch: "now" },
 } as const;
 
@@ -185,5 +187,42 @@ function dropElement(
     actions: [
       { name: "activate", label: translate(locale, "a11y.action.addToList") },
     ],
+  };
+}
+
+/** Le mot sous le nombre : « repas », ou « parts » pour un dessert (D-096, D-132). */
+export function mealsWord(
+  locale: Locale,
+  count: number,
+  notADish: boolean,
+): string {
+  const kind = notADish ? "portions" : "meals";
+  return translate(
+    locale,
+    `meals.${kind}.${count > 1 ? "many" : "one"}` as MessageKey,
+  );
+}
+
+/**
+ * La bulle des repas (D-132) : réglable de 1 à 6, « 2 repas » ; figée pendant une séance, un texte sans action.
+ */
+export function mealsA11y(
+  locale: Locale,
+  count: number,
+  notADish: boolean,
+  frozen: boolean,
+): A11yElement & { value: string } {
+  return {
+    label: translate(
+      locale,
+      notADish ? "a11y.meals.portions" : "a11y.meals.meals",
+    ),
+    value: `${count} ${mealsWord(locale, count, notADish)}`,
+    actions: frozen
+      ? []
+      : [
+          { name: "increment", label: translate(locale, "a11y.action.more") },
+          { name: "decrement", label: translate(locale, "a11y.action.less") },
+        ],
   };
 }
