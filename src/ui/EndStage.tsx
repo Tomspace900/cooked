@@ -109,10 +109,12 @@ export function EndStage({
     .minDistance(0)
     .enabled(!waiting && !outro)
     .onUpdate((ev) => {
+      "worklet";
       offsetX.value = (ev.translationX / k) * DISH.coreDragY * 0.5;
       offsetY.value = Math.max(0, (ev.translationY / k) * DISH.coreDragY);
     })
     .onFinalize((ev) => {
+      "worklet";
       const moved = Math.hypot(ev.translationX, ev.translationY) / k;
       const pulled = offsetY.value >= e.confirmY;
       offsetX.value = calm ? 0 : withSpring(0, SPRING);
@@ -121,6 +123,7 @@ export function EndStage({
       else if (moved < GESTURES.tapMaxMove) scheduleOnRN(onBack);
     })
     .onStart(() => {
+      "worklet";
       scheduleOnRN(onLift);
     });
 

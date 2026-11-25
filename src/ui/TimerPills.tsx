@@ -89,8 +89,12 @@ export function TimerPills({
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {pills.map((p, i) => {
+        // La première au sommet, les suivantes de part et d'autre.
+        const side = i % 2 === 1 ? 1 : -1;
         const angle =
-          ((TIMER_PILLS.angle + i * TIMER_PILLS.step) * Math.PI) / 180;
+          ((TIMER_PILLS.angle + side * Math.ceil(i / 2) * TIMER_PILLS.step) *
+            Math.PI) /
+          180;
         const x = place.cx + Math.cos(angle) * TIMER_PILLS.distance;
         const y = place.cy + Math.sin(angle) * TIMER_PILLS.distance;
         return (

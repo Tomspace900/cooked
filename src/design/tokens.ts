@@ -819,7 +819,9 @@ export const DISH = {
  * `cookExitY`, `holdTimerStop`).
  */
 export const COOK = {
-  pad: { top: 54, side: 28, bottom: 104 },
+  pad: { top: 54, side: 28, bottom: 134 },
+  /** La zone de l'agent en bas (et sa goutte de retour) : les gestes de la cuisine ne la prennent pas. */
+  agentZone: 130,
   gap: 12,
   edge: 28,
   bottom: 32,
@@ -869,8 +871,9 @@ export const COOK = {
 
 /** Les pastilles des minuteurs autour du noyau du plat, quand on est sorti de la cuisine (D-122, D-132). */
 export const TIMER_PILLS = {
-  angle: -128,
-  step: 26,
+  /** Sur le haut du noyau, entre les deux satellites et leurs noms ; les suivantes de part et d'autre. */
+  angle: -90,
+  step: 24,
   distance: 124,
   /** La largeur où une pastille se centre sur sa place : assez pour « riz · 12:34 » sur une ligne. */
   anchorWidth: 200,

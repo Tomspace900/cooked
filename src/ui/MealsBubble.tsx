@@ -97,10 +97,12 @@ export function MealsBubble({
   const pull = Gesture.Pan()
     .minDistance(0)
     .onBegin(() => {
+      "worklet";
       start.value = shown.value;
       stepped.value = 0;
     })
     .onUpdate((e) => {
+      "worklet";
       const dy = e.translationY / k;
       // Elle suit le doigt, freinée : jamais plus de 22 px.
       offset.value =
@@ -118,6 +120,7 @@ export function MealsBubble({
       scheduleOnRN(onChange, want);
     })
     .onFinalize((e) => {
+      "worklet";
       offset.value = calm ? 0 : withSpring(0, SPRING);
       const moved = Math.hypot(e.translationX, e.translationY) / k;
       if (moved < GESTURES.tapMaxMove) {

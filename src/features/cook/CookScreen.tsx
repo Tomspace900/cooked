@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newClientId, useItems, useItemWriter } from "@/data/items";
 import { useProducts } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
-import { COOK, FRAME, GESTURES, MOTION } from "@/design/tokens";
+import { COOK, DISH, FRAME, GESTURES, MOTION } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import { askAlarmPermission } from "@/engine/timerAlarms";
 import { agentA11y } from "@/features/agent/agentA11y";
@@ -217,9 +217,31 @@ export function CookScreen({ step }: { step?: number }) {
     );
   };
 
+  /**
+   * Les touches qui ne sont pas à la cuisine (D-123) : la zone de l'agent en bas (goutte de retour comprise), et sur
+   * l'écran de fin le noyau et la bulle, qui ont leurs propres gestes. La surface échoue tout de suite : elle ne
+   * leur prend pas le toucher.
+   */
+  const notMine = (x: number, y: number): boolean => {
+    const fx = x / scale;
+    const fy = (y - originY) / scale;
+    if (fy > frameHeight - COOK.agentZone) return true;
+    if (!cookSessionStore.get()?.ending) return false;
+    return (
+      Math.hypot(fx - DISH.core.x, fy - DISH.core.y) < DISH.core.r ||
+      Math.hypot(fx - DISH.meals.x, fy - DISH.meals.y) <
+        DISH.meals.r + DISH.meals.travel
+    );
+  };
   const surface = Gesture.Pan()
     .runOnJS(true)
     .minDistance(0)
+    .manualActivation(true)
+    .onTouchesDown((e, manager) => {
+      const t = e.changedTouches[0];
+      if (!t || notMine(t.absoluteX, t.absoluteY)) manager.fail();
+      else manager.activate();
+    })
     .onBegin((e) => {
       const ignored = startsOnSystemEdge(
         e.absoluteX,

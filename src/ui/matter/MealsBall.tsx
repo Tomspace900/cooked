@@ -19,7 +19,8 @@ type Props = {
 export function MealsBall({ stops, aura, scale: k }: Props) {
   const m = DISH.meals;
   const glow = m.r * m.glow * k;
-  const size = glow * 2 + m.blur * 2 * k;
+  // Le halo flou déborde de trois fois son flou : un canevas plus petit le coupe net, en rectangle.
+  const size = glow * 2 + m.blur * 6 * k;
   const c = size / 2;
   return (
     <Canvas style={{ width: size, height: size }} pointerEvents="none">

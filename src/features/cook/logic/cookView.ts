@@ -144,11 +144,8 @@ export function cookView(
       ready: clockAt(plan.ready),
     }),
     delay:
-      delayMin === 0
-        ? null
-        : t("cook.delay", {
-            min: `${delayMin > 0 ? "+" : "−"}${Math.abs(delayMin)}`,
-          }),
+      // Seul un retard se dit (bilan de la Phase 4) : une avance n'apporte rien (D-073).
+      delayMin <= 0 ? null : t("cook.delay", { min: `+${delayMin}` }),
     title: dish.title,
     heat: step.heat,
     ingredients,
