@@ -41,8 +41,8 @@ type Props = {
 const SPRING = { damping: 12, stiffness: 220 } as const;
 
 /**
- * La bulle des repas sous le noyau (D-124, D-132) : tirer ↑ ajoute un repas, ↓ en retire un, un pas tous les
- * 34 px, de 1 à 6. Le seul geste est tirer ; un toucher bref la fait frémir. TalkBack : un élément réglable.
+ * La bulle des repas sous le noyau (D-124, D-132, D-149) : tirer ↑ ajoute un repas, ↓ en retire un, un seul pas
+ * par geste, quelle que soit la hauteur, de 1 à 6. Le seul geste est tirer ; un toucher bref la fait frémir. TalkBack : un élément réglable.
  */
 export function MealsBubble({
   count,
@@ -67,7 +67,7 @@ export function MealsBubble({
   const shake = useSharedValue(0);
   const start = useSharedValue(count);
   const shown = useSharedValue(count);
-  const refusedAt = useSharedValue(0);
+  const stepped = useSharedValue(0);
   const pop = useSharedValue(1);
 
   useEffect(() => {
@@ -98,22 +98,20 @@ export function MealsBubble({
     .minDistance(0)
     .onBegin(() => {
       start.value = shown.value;
-      refusedAt.value = 0;
+      stepped.value = 0;
     })
     .onUpdate((e) => {
       const dy = e.translationY / k;
       // Elle suit le doigt, freinée : jamais plus de 22 px.
       offset.value =
         Math.sign(dy) * m.travel * (1 - Math.exp(-Math.abs(dy) / m.soften));
-      if (Math.abs(dy) < GESTURES.tapMaxMove) return;
-      const want = start.value + Math.trunc(-dy / m.stepPx);
-      if (want === shown.value) return;
+      // Un geste = un pas (D-149), quelle que soit la hauteur : il compte dès qu'il dépasse `stepPx`.
+      if (Math.abs(dy) < m.stepPx || stepped.value !== 0) return;
+      const want = start.value + (dy < 0 ? 1 : -1);
+      stepped.value = 1;
       if (frozen || want < min || want > max) {
-        if (refusedAt.value !== want) {
-          refusedAt.value = want;
-          shiver();
-          scheduleOnRN(onRefuse);
-        }
+        shiver();
+        scheduleOnRN(onRefuse);
         return;
       }
       shown.value = want;

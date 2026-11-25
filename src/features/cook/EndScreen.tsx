@@ -6,6 +6,7 @@ import { DISH, THEMES, type ThemeName } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
 import { errorLine } from "@/features/agent/agentMessages";
 import { freshUndo, update } from "@/features/agent/agentSession";
+import { titleInk } from "@/features/dish/logic/ink";
 import { useLocale } from "@/i18n/useLocale";
 import { EndStage } from "@/ui/EndStage";
 import { MealsBubble } from "@/ui/MealsBubble";
@@ -158,7 +159,7 @@ export function EndScreen({
       height={height}
       calm={calm}
       title={session.dish.title}
-      dishInk={session.dish.colors.ink}
+      dishInk={titleInk(session.dish.colors)}
       themeInk={THEMES[theme].ink}
       liquid={stops.map((s) => s.color)}
       aura={session.dish.colors.aura}
@@ -181,7 +182,7 @@ export function EndScreen({
           <MealsBubble
             count={leftovers}
             word={word}
-            ink={session.dish.colors.ink}
+            ink={titleInk(session.dish.colors)}
             aura={session.dish.colors.aura}
             stops={stops}
             frozen={false}

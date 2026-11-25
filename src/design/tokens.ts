@@ -692,6 +692,11 @@ export const DISH = {
     { x: 312, fromBottom: 152 },
   ],
   moodR: 42,
+  /**
+   * L'encre du titre dans le noyau : claire, sauf sur un noyau clair (luminance moyenne du corps au-delà de
+   * `lightCore`, arrêts à partir de `from`, après le reflet).
+   */
+  titleInk: { light: "#FFFFFF", dark: "#2A1205", lightCore: 0.5, from: 0.25 },
   /** Accroche et raison, sous les gouttes ; son interligne (× la taille). */
   pitchTop: 522,
   pitchLineHeight: 1.42,
@@ -755,7 +760,8 @@ export const DISH = {
     x: 195,
     y: 542,
     r: 24,
-    stepPx: 34,
+    /** Un geste compte un pas dès qu'il dépasse cette hauteur (D-149). */
+    stepPx: 18,
     travel: 22,
     soften: 30,
     stretchMax: 0.1,

@@ -17,6 +17,7 @@ import { type Locale, translate } from "@/i18n/translate";
 import type { DishLabel } from "@/ui/DishLabels";
 import { ingredientName, moodLabel } from "./dishMessages";
 import { type DishFit, type HangingDrop, MOODS, type Mood } from "./logic/deck";
+import { titleInk } from "./logic/ink";
 
 /**
  * Ce que la matière du plat montre : une goutte et un texte par plat du deck, goutte du frigo et humeur. Pur :
@@ -150,7 +151,7 @@ export function dishScene(input: {
       key: fit.recipe.key,
       role,
       text: breakable(i === 0 ? fit.recipe.title : fit.recipe.short),
-      ink: i === 0 ? fit.recipe.colors.ink : th.sub,
+      ink: i === 0 ? titleInk(fit.recipe.colors) : th.sub,
     });
   });
 

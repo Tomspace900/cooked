@@ -50,11 +50,3 @@ export function ideaRequest(
 ): string {
   return `Invent a recipe that uses up ${product.name.en} (${product.key}), which must be finished soon. Use what is at home (${atHome.join(", ")}), with at most one or two small ingredients to buy. A real dish a good home cook would make; quantities for a hungry active man.`;
 }
-
-/** La demande d'une variante inventée en maintenant le plat (D-142) : le plat au centre, avec ce qu'il y a chez toi. */
-export function variantRequest(
-  title: string,
-  atHome: readonly string[],
-): string {
-  return `Invent a new version of "${title}": the same dish, changed in a way worth trying, with what is at home (${atHome.join(", ")}), at most one or two small ingredients to buy.`;
-}

@@ -35,8 +35,6 @@ type Props = {
   onEvent: (event: DishEvent) => void;
   /** Une séance est gardée pour ce plat : toucher le noyau reprend la cuisine (D-122). */
   cooking: boolean;
-  /** Maintenir le noyau fera inventer l'agent (D-142). */
-  invents: boolean;
   onPush: (key: string) => void;
   onAbsorb: (key: string) => void;
   onSeed: () => void;
@@ -74,7 +72,6 @@ export function DishA11yLayer(props: Props) {
               reason,
               props.cooking,
               !!leftoverDishOf(core.recipe.key, props.catalog),
-              props.invents,
             ),
             run: (action: string) => {
               if (action === "variant")

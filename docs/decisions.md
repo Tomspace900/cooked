@@ -1426,3 +1426,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : un petit module natif local · une librairie (type Notifee) · `expo-notifications` seul, une alarme moins insistante
 - Décision (Thomas) : « expo notification pour l'instant, on notera pour plus tard le module natif spécial ».
 - Conséquences : un minuteur fini sonne une fois, à l'heure exacte, avec le son du système en usage « alarme », passe le silencieux et Ne pas déranger (accès accordé par Thomas), en notification prioritaire ; l'app au premier plan, elle, vibre jusqu'au toucher. Le son répété jusqu'au toucher et l'écran plein verrouillé attendent un module natif, à reprendre plus tard (avec la phase des sons, D-117, si Thomas le veut).
+
+## D-149 — Après le premier essai sur le Pixel : maintenir n'invente plus, la bulle compte un pas par geste, le titre du noyau en clair (modifie D-132, D-142) (2026-11-26)
+
+- Contexte : premier essai de la réalisation de la Phase 4 sur le Pixel.
+- Décision (Thomas) :
+  - **maintenir sans variante n'appelle plus l'agent** : « le fait de maintenir si y'a pas de variant ça t'appelle direct l'agent, j'aime pas finalement ». Le noyau frémit et le bandeau dit qu'il n'y a pas d'autre version ; au bout du cycle, maintenir revient au plat de départ (D-105). Sur un assemblage, quand plus rien ne s'ajoute, il frémit aussi ;
+  - **la bulle des repas compte un pas par geste** : « j'aimerais le fonctionnement où ça incrémente/décrémente de 1 en 1 à chaque geste, peu importe la hauteur tu vois ? là c'est trop sensible ». Tirer ↑ ajoute un, ↓ retire un, dès que le geste dépasse quelques pixels ; la bulle des restes de l'écran de fin fait pareil ;
+  - **le titre du noyau s'écrit en clair** : « sur la recette du butter chicken par exemple le texte noir ne se voit pas, faut qu'il soit blanc ».
+- Conséquences : D-142 garde les idées en fond pour finir un produit ; la variante inventée ne vient plus que de la voix (« invente une autre version du curry », `writeRecipe` avec `variantOf`). D-132 perd le pas de 34 px. Le titre prend une encre claire, sauf sur un noyau clair (une crème, des pâtes), où il garde une encre sombre (`titleInk`).
