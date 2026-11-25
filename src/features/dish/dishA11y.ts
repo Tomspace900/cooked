@@ -70,6 +70,8 @@ export function coreA11y(
   cooking = false,
   /** Des restes au centre (D-135) : le tirer vers l'agent veut dire « mangé ». */
   leftover = false,
+  /** Maintenir fera inventer l'agent (D-142) : l'action s'appelle « nouvelle idée ». */
+  invents = false,
 ): A11yElement {
   return {
     label: translate(locale, "a11y.dish.core", {
@@ -88,9 +90,11 @@ export function coreA11y(
         name: "variant",
         label: translate(
           locale,
-          isAssemblyKey(fit.recipe.key)
-            ? "a11y.action.addSide"
-            : "a11y.action.variant",
+          invents
+            ? "a11y.action.newIdea"
+            : isAssemblyKey(fit.recipe.key)
+              ? "a11y.action.addSide"
+              : "a11y.action.variant",
         ),
       },
       { name: "next", label: translate(locale, "a11y.action.nextDish") },

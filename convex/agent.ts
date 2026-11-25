@@ -237,6 +237,15 @@ export const recipe = action({
     listMissing: v.boolean(),
     /** La recette dont la nouvelle est une variante (D-105), donnée par le premier appel. */
     variantOf: v.union(v.string(), v.null()),
+    /** Une idée de l'agent (D-142), en fond pour finir un produit, ou une variante inventée en maintenant. */
+    idea: v.optional(
+      v.object({
+        /** Le produit à finir, `null` pour une variante inventée. */
+        product: v.union(v.string(), v.null()),
+        /** Le produit est un reste : l'idée est éphémère (D-136). */
+        leftover: v.boolean(),
+      }),
+    ),
   },
   handler: async (ctx, args): Promise<RecipeResult> => {
     const userId = await getAuthUserId(ctx);
@@ -299,8 +308,8 @@ export const recipe = action({
           await ctx.runMutation(internal.agent.calls.record, {
             userId,
             model,
-            purpose: "recipe",
-            intent: value ? args.kind : "",
+            purpose: args.idea ? "idea" : "recipe",
+            intent: value ? (args.idea ? "idea" : args.kind) : "",
             usage: result?.usage ?? {
               inputTokens: 0,
               cachedTokens: 0,
@@ -314,7 +323,12 @@ export const recipe = action({
         },
       );
       if (!draft) return { ok: false, reason: "failed" };
-      const fields = recipeOf(draft);
+      const product = args.idea?.product ?? null;
+      const fields = {
+        ...recipeOf(draft),
+        ...(product ? { ideaFor: product } : {}),
+        ...(product && args.idea?.leftover ? { forLeftover: product } : {}),
+      };
       const saved: {
         actionId: Id<"agentActions">;
         key: string;

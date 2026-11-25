@@ -21,6 +21,7 @@ import type * as agent_schemas from "../agent/schemas.js";
 import type * as agent_tools from "../agent/tools.js";
 import type * as auth from "../auth.js";
 import type * as demo from "../demo.js";
+import type * as ephemeral from "../ephemeral.js";
 import type * as http from "../http.js";
 import type * as items from "../items.js";
 import type * as products from "../products.js";
@@ -48,6 +49,7 @@ declare const fullApi: ApiFromModules<{
   "agent/tools": typeof agent_tools;
   auth: typeof auth;
   demo: typeof demo;
+  ephemeral: typeof ephemeral;
   http: typeof http;
   items: typeof items;
   products: typeof products;

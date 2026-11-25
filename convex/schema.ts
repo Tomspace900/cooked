@@ -220,6 +220,10 @@ export const recipeFields = {
    * d'un seul côté (`variantKeysOf`) ; une clé qui n'existe plus est ignorée.
    */
   variantKeys: v.optional(v.array(v.string())),
+  /** Une idée de l'agent (D-142) : le produit qu'elle finit ; le bandeau le dit tant qu'elle n'a pas été cuisinée. */
+  ideaFor: v.optional(v.string()),
+  /** Une idée autour d'un reste (D-136, D-141) : éphémère, effacée quand ce reste n'est plus chez toi. */
+  forLeftover: v.optional(v.string()),
   colors: v.object({
     aura: v.string(),
     aura2: v.string(),
@@ -284,6 +288,8 @@ export default defineSchema({
     expiryTold: v.optional(v.boolean()),
     /** Phrase écrite une fois, dans la langue du moment (D-033). */
     why: v.string(),
+    /** Une idée a été demandée pour finir cet item (D-142) : une seule fois. */
+    ideaAskedAt: v.optional(v.number()),
     /** Des restes (D-135, D-136) : les portions qui restent, et s'ils font un plat entier ou un ingrédient. */
     portions: v.optional(v.number()),
     leftoverKind: v.optional(

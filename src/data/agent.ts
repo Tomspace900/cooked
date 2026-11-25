@@ -126,6 +126,8 @@ export function useAgentServer() {
         requestId: string;
         listMissing: boolean;
         variantOf: string | null;
+        /** Une idée de l'agent (D-142) : le produit à finir, ou `null` pour une variante inventée. */
+        idea?: { product: string | null; leftover: boolean };
       }): Promise<RecipeResult> =>
         within(recipeAction(args), MOTION.dur.recipeWait).catch(
           (): RecipeResult => ({ ok: false, reason: "server" }),
@@ -166,5 +168,14 @@ export function useFinishCooking(): (
         (): FinishCookingResult => ({ ok: false, reason: "server" }),
       ),
     [finish],
+  );
+}
+
+/** Demander une idée pour un item, une seule fois (D-142) : vrai si cette demande est la première. */
+export function useClaimIdea(): (clientId: string) => Promise<boolean> {
+  const claim = useMutation(api.items.claimIdea);
+  return useMemo(
+    () => (clientId: string) => claim({ clientId }).catch(() => false),
+    [claim],
   );
 }

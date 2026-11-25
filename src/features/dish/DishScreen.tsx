@@ -107,9 +107,11 @@ import {
 } from "./logic/deck";
 import { familyMoods } from "./logic/family";
 import { clockText } from "./logic/hourScrub";
+import { variantRequest } from "./logic/ideas";
 import { matchRecipes } from "./logic/recipeSearch";
 import { useDemoRecipes } from "./useDemoRecipes";
 import { useHourScrub } from "./useHourScrub";
+import { useIdeas } from "./useIdeas";
 
 const WEEKDAY_LETTERS = 3;
 /** Une goutte de suggestion qui nomme une recette, et non un produit. */
@@ -157,6 +159,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     null,
   );
   useDemoRecipes(locale);
+  useIdeas(items, recipes, catalog, staples, locale);
   // La séance de cuisine (D-122) : son plat reste au centre ; un minuteur qui tourne verrouille le plat.
   const cooking = useCookSession();
   const locked = !!cooking && hasActiveTimer(cooking);
@@ -266,6 +269,14 @@ export function DishScreen({ hour }: { hour?: number }) {
     [ranked, pushed, family],
   );
   const throwable = !!core && isAssemblyKey(core.recipe.key);
+  // Maintenir le noyau fera-t-il inventer l'agent (D-142) ? Pour TalkBack, « nouvelle idée ».
+  const invents = (() => {
+    if (!core) return false;
+    const assembled = parseAssemblyKey(core.recipe.key, catalog);
+    if (assembled) return addPart(assembled, catalog, stock) === null;
+    const next = nextVariant(ranked, core, null);
+    return !next || next.fit.recipe.key === next.origin;
+  })();
   const scene = useMemo(
     () =>
       dishScene({
@@ -350,6 +361,9 @@ export function DishScreen({ hour }: { hour?: number }) {
   };
   const shiverRef = useRef<() => void>(() => undefined);
   const agentRef = useRef<() => void>(() => undefined);
+  const inventRef = useRef<(recipe: Recipe, variantOf: string | null) => void>(
+    () => undefined,
+  );
   /** Le plat d'où part le cycle des variantes (D-105) : maintenir encore passe à la suivante. */
   const variantFrom = useRef<string | null>(null);
   /** L'assemblage d'avant une goutte jetée : toucher son ombre le ramène (D-147). */
@@ -465,8 +479,9 @@ export function DishScreen({ hour }: { hour?: number }) {
             if (assembled) {
               const grown = addPart(assembled, s.catalog, s.stock);
               if (!grown) {
-                shiverRef.current();
-                tell({ kind: "noVariant" }, "stop");
+                // Plus rien à ajouter : l'agent invente une recette autour (D-142, D-147).
+                haptic("mutate");
+                inventRef.current(s.deck[0]!.recipe, null);
                 return;
               }
               abandon();
@@ -479,11 +494,21 @@ export function DishScreen({ hour }: { hour?: number }) {
             const next = fit
               ? nextVariant(s.ranked, fit, variantFrom.current)
               : null;
-            if (!next) {
-              shiverRef.current();
-              tell({ kind: "noVariant" }, "stop");
+            // Pas de variante, ou le bout du cycle : l'agent en invente une, liée au plat de départ (D-142).
+            if (
+              fit &&
+              (!next ||
+                (next.fit.recipe.key === next.origin &&
+                  fit.recipe.key !== next.origin))
+            ) {
+              haptic("mutate");
+              const origin =
+                s.ranked.find((f) => f.recipe.key === next?.origin)?.recipe ??
+                fit.recipe;
+              inventRef.current(origin, origin.key);
               return;
             }
+            if (!next) return;
             abandon();
             variantFrom.current = next.origin;
             unpush(next.fit.recipe.key);
@@ -672,6 +697,20 @@ export function DishScreen({ hour }: { hour?: number }) {
       pending.kind === "recipe" && pending.key === core?.recipe.key,
   });
   agentRef.current = agent.open;
+  inventRef.current = (recipe, variantOf) => {
+    const atHome = [
+      ...new Set(
+        (items ?? [])
+          .filter((i) => i.state === "have" && i.removedAt === undefined)
+          .flatMap((i) => (i.catalogKey ? [i.catalogKey] : [])),
+      ),
+    ];
+    agent.invent(
+      recipe.short,
+      variantRequest(recipe.title, atHome),
+      isAssemblyKey(recipe.key) ? null : variantOf,
+    );
+  };
   // Une recette que l'agent vient d'écrire ou de corriger arrive au centre du plat, dès qu'elle est là (D-085).
   const showRecipe = agent.session.showRecipe;
   useEffect(() => {
@@ -782,11 +821,18 @@ export function DishScreen({ hour }: { hour?: number }) {
           i.removedAt === undefined,
       )
     : undefined;
+  // Une idée de l'agent, jamais cuisinée : le bandeau dit d'où vient le plat (D-142).
+  const ideaFor =
+    core?.recipe.ideaFor && core.recipe.lastCookedAt === undefined
+      ? catalog.find((p) => p.key === core.recipe.ideaFor)
+      : undefined;
   const reason = !core
     ? ""
-    : leftoverItem
-      ? leftoverSince(locale, leftoverItem, leftoverBase?.shelfLifeDays, now)
-      : dishReason(locale, core, now, today, catalog);
+    : ideaFor
+      ? t("dish.idea", { product: ideaFor.name[locale] })
+      : leftoverItem
+        ? leftoverSince(locale, leftoverItem, leftoverBase?.shelfLifeDays, now)
+        : dishReason(locale, core, now, today, catalog);
   const whisper = ambientVoice(
     locale,
     dishWhisper(locale, recipes?.length ? deck.length : 0),
@@ -1016,6 +1062,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           originY={originY}
           onEvent={(e) => onEvents([e])}
           cooking={!!cooking && cooking.dish.key === core?.recipe.key}
+          invents={invents}
           onPush={controller.push}
           onAbsorb={controller.absorb}
           onSeed={controller.openSeed}

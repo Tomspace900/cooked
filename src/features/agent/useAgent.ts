@@ -281,6 +281,8 @@ export function useAgent(screen: AgentScreen) {
       task: Extract<AgentAction, { type: "writeRecipe" | "editRecipe" }>,
       result: Extract<AskResult, { ok: true }>,
       requestId: string,
+      /** Une variante inventée en maintenant le plat (D-142) : un échec referme l'agent, sans rouvrir la saisie. */
+      idea?: { product: string | null; leftover: boolean },
     ) => {
       screen.showItems(result.items);
       const now = Date.now();
@@ -309,6 +311,7 @@ export function useAgent(screen: AgentScreen) {
               requestId,
               listMissing: task.listMissing,
               variantOf: task.variantOf,
+              idea,
             }
           : {
               kind: "edit",
@@ -325,7 +328,7 @@ export function useAgent(screen: AgentScreen) {
         haptic("stop");
         update((s) => ({
           ...s,
-          mode: "composing",
+          mode: idea ? "idle" : "composing",
           sentence: null,
           draft: text, // la demande revient dans le champ (D-093)
           band: said_(
@@ -756,10 +759,56 @@ export function useAgent(screen: AgentScreen) {
     say({ text: confirmDetail(locale, pending, names), error: false });
   }, [locale, names, say]);
 
+  /**
+   * Maintenir un plat sans autre variante, ou au bout du cycle (D-142) : l'agent invente une variante avec le frigo.
+   * Il réfléchit (D-088), puis elle arrive au centre par le portail ; gardée, liée au plat de départ.
+   */
+  const invent = useCallback(
+    (title: string, request: string, variantOf: string | null) => {
+      if (getSession().mode !== "idle") return;
+      const now = Date.now();
+      update((s) => ({
+        ...s,
+        mode: "thinking",
+        sentence: null,
+        band: said_(
+          {
+            text: translate(locale, "agent.say.inventing", { title }),
+            error: false,
+          },
+          now,
+        ),
+      }));
+      void writeRecipe(
+        "",
+        {
+          type: "writeRecipe",
+          title,
+          request,
+          listMissing: false,
+          variantOf,
+        },
+        {
+          ok: true,
+          actions: [],
+          actionId: null,
+          effects: [],
+          pending: [],
+          refused: [],
+          items: [],
+        },
+        newClientId(),
+        { product: null, leftover: false },
+      );
+    },
+    [locale, writeRecipe],
+  );
+
   return useMemo(
     () => ({
       session,
       online,
+      invent,
       open,
       close: closeAgent,
       tapOutside,
@@ -778,6 +827,7 @@ export function useAgent(screen: AgentScreen) {
       talk,
     }),
     [
+      invent,
       talk,
       addLocal,
       session,

@@ -7,6 +7,7 @@ import {
   query,
 } from "./_generated/server";
 import { demoAllowed, MAX_ROWS } from "./demo";
+import { dropEphemeral } from "./ephemeral";
 import { productForText } from "./products";
 import { aisle, itemState, source } from "./schema";
 
@@ -101,6 +102,9 @@ export const update = mutation({
       ...(removedAt === undefined ? {} : { removedAt: removedAt ?? undefined }),
       updatedAt,
     });
+    // Un reste fini ou jeté : les idées autour de lui s'effacent (D-136).
+    if (removedAt !== undefined || patch.state !== undefined)
+      await dropEphemeral(ctx, userId);
     return null;
   },
 });
@@ -126,5 +130,25 @@ export const playDemo = mutation({
       ),
     );
     return null;
+  },
+});
+
+/**
+ * Demander une idée pour finir un item (D-142) : une seule fois par item, même si deux rendus ou deux téléphones
+ * la demandent. Rend vrai si cette demande est la première.
+ */
+export const claimIdea = mutation({
+  args: { clientId: v.string() },
+  handler: async (ctx, { clientId }) => {
+    const userId = await requireUser(ctx);
+    const item = await ctx.db
+      .query("items")
+      .withIndex("by_userId_and_clientId", (q) =>
+        q.eq("userId", userId).eq("clientId", clientId),
+      )
+      .unique();
+    if (!item || item.ideaAskedAt !== undefined) return false;
+    await ctx.db.patch("items", item._id, { ideaAskedAt: Date.now() });
+    return true;
   },
 });

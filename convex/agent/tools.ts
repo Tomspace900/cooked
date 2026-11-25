@@ -14,6 +14,7 @@ import {
   type QueryCtx,
 } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
+import { dropEphemeral } from "../ephemeral";
 import type { FinishDraft } from "./finish";
 import {
   type Change,
@@ -453,6 +454,8 @@ export const execute = internalMutation({
       if (planned.effect) effects.push(planned.effect);
     }
 
+    // Un reste fini ou jeté par l'agent : les idées autour de lui s'effacent (D-136).
+    await dropEphemeral(ctx, userId);
     const actionId =
       log.changes.length || pending.length
         ? await ctx.db.insert("agentActions", {
