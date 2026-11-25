@@ -105,13 +105,20 @@ function FollowLabel({
       : label.role === "satellite"
         ? FONTS.ui
         : FONTS.uiSemiBold;
+  // Le titre clair du noyau garde une ombre douce : il se lit aussi sur un noyau orange clair.
+  const lightTitle = label.role === "core" && label.ink === DISH.titleInk.light;
   const shadow =
     label.role === "satellite" || label.role === "drop"
       ? {
           textShadowColor: th.textShadow.color,
           textShadowRadius: th.textShadow.radius,
         }
-      : null;
+      : lightTitle
+        ? {
+            textShadowColor: DISH.titleInk.shadow,
+            textShadowRadius: DISH.titleInk.shadowRadius,
+          }
+        : null;
 
   return (
     <Animated.View

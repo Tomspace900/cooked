@@ -71,49 +71,52 @@ export function TimerRing({ state, ink, holding, calm, size }: Props) {
       : 0;
   }, [holding, fill]);
 
-  const scaleTransform = useDerivedValue(() => [
-    { scale: k * (1 + ring.breathe * breathe.value) },
+  // La respiration part du centre de l'anneau : depuis le coin, elle le rognait à droite.
+  const breatheTransform = useDerivedValue(() => [
+    { scale: 1 + ring.breathe * breathe.value },
   ]);
   const end = useDerivedValue(() => fill.value);
   const track = hexAlpha(ink, ring.trackAlpha);
 
   return (
     <Canvas style={{ width: size, height: size }}>
-      <Group transform={scaleTransform} origin={{ x: 0, y: 0 }}>
-        <Circle
-          cx={center}
-          cy={center}
-          r={ring.r}
-          color={state === "ready" ? ink : track}
-          style="stroke"
-          strokeWidth={ring.track}
-        />
-        {state === "running" ? (
-          <>
-            <Group
-              transform={[{ rotate: -Math.PI / 2 }]}
-              origin={{ x: center, y: center }}
-            >
-              <Path
-                path={CIRCLE}
-                color={ink}
-                style="stroke"
-                strokeWidth={ring.fill}
-                strokeCap="round"
-                start={0}
-                end={end}
+      <Group transform={[{ scale: k }]} origin={{ x: 0, y: 0 }}>
+        <Group transform={breatheTransform} origin={{ x: center, y: center }}>
+          <Circle
+            cx={center}
+            cy={center}
+            r={ring.r}
+            color={state === "ready" ? ink : track}
+            style="stroke"
+            strokeWidth={ring.track}
+          />
+          {state === "running" ? (
+            <>
+              <Group
+                transform={[{ rotate: -Math.PI / 2 }]}
+                origin={{ x: center, y: center }}
+              >
+                <Path
+                  path={CIRCLE}
+                  color={ink}
+                  style="stroke"
+                  strokeWidth={ring.fill}
+                  strokeCap="round"
+                  start={0}
+                  end={end}
+                />
+              </Group>
+              <RoundedRect
+                x={center - 7}
+                y={center - 7}
+                width={14}
+                height={14}
+                r={3}
+                color={hexAlpha(ink, holding ? 1 : 0.35)}
               />
-            </Group>
-            <RoundedRect
-              x={center - 7}
-              y={center - 7}
-              width={14}
-              height={14}
-              r={3}
-              color={hexAlpha(ink, holding ? 1 : 0.35)}
-            />
-          </>
-        ) : null}
+            </>
+          ) : null}
+        </Group>
       </Group>
     </Canvas>
   );

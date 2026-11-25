@@ -148,7 +148,12 @@ export function CookPage({
         </View>
         <View style={[styles.side, { gap: COOK.ingredient.gap * k }]}>
           {heat ? (
-            <Text style={[styles.heat, color, { fontSize: COOK.heat * k }]}>
+            <Text
+              numberOfLines={2}
+              adjustsFontSizeToFit
+              minimumFontScale={COOK.heatMinScale}
+              style={[styles.heat, color, { fontSize: COOK.heat * k }]}
+            >
               {heat}
             </Text>
           ) : null}

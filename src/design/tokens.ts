@@ -696,7 +696,15 @@ export const DISH = {
    * L'encre du titre dans le noyau : claire, sauf sur un noyau clair (luminance moyenne du corps au-delà de
    * `lightCore`, arrêts à partir de `from`, après le reflet).
    */
-  titleInk: { light: "#FFFFFF", dark: "#2A1205", lightCore: 0.5, from: 0.25 },
+  titleInk: {
+    light: "#FFFFFF",
+    dark: "#2A1205",
+    lightCore: 0.5,
+    from: 0.25,
+    /** L'ombre du titre clair : brun du plat, douce. */
+    shadow: "rgba(60,25,5,0.55)",
+    shadowRadius: 10,
+  },
   /** Accroche et raison, sous les gouttes ; son interligne (× la taille). */
   pitchTop: 522,
   pitchLineHeight: 1.42,
@@ -829,12 +837,14 @@ export const COOK = {
   title: { size: 24, width: 240, lineHeight: 1.02 },
   visual: { width: 164, height: 140, gap: 16 },
   heat: 30,
+  /** Un feu long (« frémissement ») se réduit plutôt que de se couper au milieu d'un mot. */
+  heatMinScale: 0.6,
   ingredient: { size: 14, lineHeight: 1.25, gap: 6 },
   now: { size: 10.5, tracking: 0.22 },
   text: { size: 28, lineHeight: 1.14 },
   timer: { idle: 15, running: 58, gap: 14 },
   /** Anneau du minuteur : prêt à lancer, il respire ; maintenu, il se remplit (D-123). */
-  ring: { size: 46, r: 22, track: 3, fill: 4, breathe: 0.08, trackAlpha: 0.28 },
+  ring: { size: 46, r: 20, track: 3, fill: 4, breathe: 0.08, trackAlpha: 0.28 },
   next: { size: 14, lineHeight: 1.35 },
   /** Les autres minuteurs, en haut à droite : les toucher ramène sur leur étape. */
   pills: {
