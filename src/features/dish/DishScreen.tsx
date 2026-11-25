@@ -19,6 +19,7 @@ import {
   FRESHNESS,
   MOTION,
   THEMES,
+  TYPE,
 } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import type { DishEvent } from "@/engine/physics/dishStage";
@@ -124,6 +125,17 @@ const DROP_PREFIX = "drop:";
 const MAX_SUGGESTIONS = 3;
 /** Les noms du plat sous le voile de l'agent : à peine visibles, comme les bulles. */
 const VEILED_TEXT = 0.25;
+
+/** Les lignes de l'accroche qui tiennent entre sa place et le haut des humeurs (au moins une). */
+function pitchLines(frameHeight: number, shift: number): number {
+  const moodsTop =
+    frameHeight - Math.max(...DISH.moods.map((m) => m.fromBottom)) - DISH.moodR;
+  const room = moodsTop - (DISH.pitchTop + shift);
+  return Math.max(
+    1,
+    Math.floor(room / (TYPE.dishPitch * DISH.pitchLineHeight)),
+  );
+}
 
 /** La copie d'une recette pour la séance (D-128) : la séance garde ses étapes, même si la recette change. */
 function cookDishOf(recipe: Recipe): CookDish {
@@ -933,6 +945,10 @@ export function DishScreen({ hour }: { hour?: number }) {
                 labels={scene.labels}
                 pitch={core ? { key: core.recipe.key, reason } : null}
                 pitchShift={showMeals ? DISH.meals.pitchShift : 0}
+                pitchLines={pitchLines(
+                  frameHeight,
+                  showMeals ? DISH.meals.pitchShift : 0,
+                )}
                 theme={daylight.theme}
                 calm={calm}
                 scale={scale}

@@ -692,8 +692,9 @@ export const DISH = {
     { x: 312, fromBottom: 152 },
   ],
   moodR: 42,
-  /** Accroche et raison, sous les gouttes. */
+  /** Accroche et raison, sous les gouttes ; son interligne (× la taille). */
   pitchTop: 522,
+  pitchLineHeight: 1.42,
   pitchSide: 34,
   /** Titre dans le noyau, nom sous un satellite, libellé d'une humeur, nom sous une goutte. */
   titleWidth: 172,
@@ -865,6 +866,8 @@ export const TIMER_PILLS = {
   angle: -128,
   step: 26,
   distance: 124,
+  /** La largeur où une pastille se centre sur sa place : assez pour « riz · 12:34 » sur une ligne. */
+  anchorWidth: 200,
   height: 34,
   padX: 12,
   size: 13,

@@ -99,7 +99,11 @@ export function TimerPills({
             pointerEvents="box-none"
             style={[
               styles.anchor,
-              { left: x * k, top: originY + y * k - height / 2 },
+              {
+                left: (x - TIMER_PILLS.anchorWidth / 2) * k,
+                width: TIMER_PILLS.anchorWidth * k,
+                top: originY + y * k - height / 2,
+              },
             ]}
           >
             {pill(p, styles.centered)}
@@ -112,7 +116,7 @@ export function TimerPills({
 
 const styles = StyleSheet.create({
   column: { position: "absolute", alignItems: "flex-end" },
-  anchor: { position: "absolute", width: 0, alignItems: "center" },
+  anchor: { position: "absolute", alignItems: "center" },
   pill: {
     borderRadius: 999,
     alignItems: "center",

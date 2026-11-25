@@ -34,6 +34,8 @@ type Props = {
   pitch: { key: string; reason: string } | null;
   /** La bulle des repas est là : l'accroche descend d'autant (D-132). */
   pitchShift?: number;
+  /** Les lignes de l'accroche qui tiennent au-dessus des humeurs. */
+  pitchLines?: number;
   theme: ThemeName;
   calm: boolean;
   scale: number;
@@ -187,12 +189,13 @@ export function DishLabels(props: Props) {
         >
           <Text
             importantForAccessibility="no"
+            numberOfLines={props.pitchLines}
             style={[
               styles.text,
               {
                 fontFamily: FONTS.voiceItalic,
                 fontSize: TYPE.dishPitch * scale,
-                lineHeight: TYPE.dishPitch * 1.42 * scale,
+                lineHeight: TYPE.dishPitch * DISH.pitchLineHeight * scale,
                 color: th.ink,
                 textShadowColor: th.textShadow.color,
                 textShadowRadius: th.textShadow.radius,
