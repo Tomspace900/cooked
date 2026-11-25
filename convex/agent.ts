@@ -305,7 +305,7 @@ export const recipe = action({
     const known = new Set(data.products.map((p) => p.key));
     const text =
       args.kind === "write"
-        ? `Write this recipe: ${args.request}\nApp language: ${args.locale}.`
+        ? `Write this recipe: ${args.request}\nApp language: ${args.locale}.${args.idea ? ` Write every text in ${args.locale === "fr" ? "French" : "English"} (locale ${args.locale}).` : ""}`
         : `Change this recipe: ${args.request}\nKeep its key, its language and everything that is not asked. The recipe:\n${JSON.stringify(current.recipe)}`;
     try {
       const draft = await askWithRetry(

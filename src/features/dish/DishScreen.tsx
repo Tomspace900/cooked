@@ -37,6 +37,7 @@ import {
 } from "@/features/agent/agentView";
 import { useAgent } from "@/features/agent/useAgent";
 import {
+  cookScreen,
   cookSessionStore,
   useCookSession,
 } from "@/features/cook/cookSessionStore";
@@ -733,8 +734,9 @@ export function DishScreen({ hour }: { hour?: number }) {
   const cookRequest = agent.session.cook;
   useEffect(() => {
     if (!cookRequest) return;
+    // Une commande de cuisine est à la cuisine ; dite ailleurs, elle s'efface.
     if (cookRequest.kind !== "cook") {
-      cookDone();
+      if (!cookScreen.open) cookDone();
       return;
     }
     cookDone();

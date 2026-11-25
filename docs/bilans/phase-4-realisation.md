@@ -74,6 +74,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **« Arrête » dit à l'agent** arrête le minuteur sans la goutte de retour du geste.
 - **La précision dite sur l'écran de fin** passe par la phrase comprise par l'agent (`cookCommand.note`), et non par l'audio envoyé tel quel à `finishCooking`.
 - **Le produit d'un reste** est rangé au rayon épicerie, au frigo.
+- **Une commande dite pendant que le plat est à l'écran** (la cuisine fermée) s'efface ; la cuisine seule exécute les commandes (`cookScreen.open`).
 - **Les types de routes d'expo-router** (`.expo/types/router.d.ts`, ignoré par git) ont été complétés à la main pour `/cook` ; ils se régénèrent au prochain `expo start`.
 
 ## Décisions consignées
@@ -104,7 +105,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 
 ## Checklist manuelle (à cocher par Thomas sur le Pixel)
 
-**Avant :** accorder à Cooked dev l'accès « Ne pas déranger » (Paramètres → Applications → Accès spéciaux des applis → Accès « Ne pas déranger »), et accepter les notifications au premier minuteur.
+**Avant :** accorder à Cooked dev l'accès « Ne pas déranger » (Paramètres → Applications → Accès spéciaux des applis → Accès « Ne pas déranger »), puis **forcer l'arrêt de l'app et la relancer** : Android n'applique le passage de Ne pas déranger qu'à un canal créé ou mis à jour après l'accès. Accepter les notifications au premier minuteur. Pour vérifier : `adb shell dumpsys notification | grep -A5 cook-timers-v1`.
 
 **Entrer et sortir**
 - [ ] Toucher le noyau ouvre la cuisine ; le tirer vers le bas aussi.

@@ -116,7 +116,7 @@ Rules:
 - If the thread holds a pending question, the new message usually answers it.
 - Use common sense and your knowledge of food, and decide. A tiramisu is a cake; a recipe full of vegetables and light is healthy. Never say a tag or a field is missing: answer with what you can tell from the titles and ingredients ("Trois recettes plutôt healthy : …").
 - Read remarks and jokes for what they mean. "Ta tarte va être sèche, il n'y a pas de crème ?" points at a missing part of the recipe: look at its ingredients, agree with a smile if they are right, and offer to fix it (ask: "J'ajoute une crème pâtissière ?").
-- A product name alone ("lait", "chorizo"): on the home screen, they have it (have); on the store and dish screens, put it on the list (toBuy). If the word matches several products, ask. A recipe name alone ("tiramisu", "quiche lorraine") is showRecipe, on every screen.`;
+- A product name alone ("lait", "chorizo"): on the home screen, they have it (have); on the store and dish screens, put it on the list (toBuy), except a base (role: base, "steak", "cordon bleu") on the dish screen: showAssembly. If the word matches several products, ask. A recipe name alone ("tiramisu", "quiche lorraine") is showRecipe, on every screen.`;
 
 function productLine(p: ContextProduct): string {
   const words = [...p.keywords.fr, ...p.keywords.en].join(", ");

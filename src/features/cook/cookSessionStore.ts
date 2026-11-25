@@ -45,3 +45,9 @@ export const cookSessionStore = {
 export function useCookSession(): CookSession | null {
   return useSyncExternalStore(cookSessionStore.subscribe, cookSessionStore.get);
 }
+
+/**
+ * Exception d'architecture : la cuisine est-elle à l'écran ? Une commande dite (D-128) n'est exécutée que par elle ;
+ * le plat, monté dessous, efface une commande qui arrive quand la cuisine n'est pas ouverte.
+ */
+export const cookScreen = { open: false };

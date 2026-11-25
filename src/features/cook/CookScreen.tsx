@@ -33,7 +33,11 @@ import { TimerPills } from "@/ui/TimerPills";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { type CookActionName, cookA11y } from "./cookA11y";
-import { cookSessionStore, useCookSession } from "./cookSessionStore";
+import {
+  cookScreen,
+  cookSessionStore,
+  useCookSession,
+} from "./cookSessionStore";
 import { EndScreen } from "./EndScreen";
 import { ringingTimers } from "./logic/alarmPlan";
 import {
@@ -98,6 +102,13 @@ export function CookScreen({ step }: { step?: number }) {
     if (router.canGoBack()) router.back();
     else router.replace("/");
   }, [router]);
+
+  useEffect(() => {
+    cookScreen.open = true;
+    return () => {
+      cookScreen.open = false;
+    };
+  }, []);
 
   // Sans séance (finie, abandonnée), la cuisine n'a rien à montrer.
   useEffect(() => {
