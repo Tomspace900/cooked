@@ -184,3 +184,25 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 - idée : `ideaFor`, `forLeftover`, `ideaAskedAt`, `items.claimIdea`, `itemsNeedingIdea`, `useIdeas`, `purpose: "idea"` ; variante inventée : `agent.invent` ;
 - commandes de cuisine : `cook`, `cookCommand`, `prepTimer`, `runCookCommand`, `cookingContext` ;
 - montrer un assemblage : `showAssembly`.
+
+## Après le premier essai sur le Pixel (2026-11-26)
+
+Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min, arrêt, goutte de retour), l'écran de fin jusqu'à l'appel `finishCooking` (0,015 €, 5,4 s), les restes (réchauffer, « mangé »), chez toi.
+
+**Décidé par Thomas (D-149)** : maintenir sans variante n'appelle plus l'agent ; la bulle des repas compte un pas par geste ; le titre du noyau en clair. Les minuteurs en cours sont des bulles de verre, sur le plat et en cuisine.
+
+**Corrigé :**
+- les gestes de la bulle des repas et du noyau de l'écran de fin ne répondaient pas (worklets non marqués) ;
+- la surface de la cuisine prenait le toucher de la goutte de retour : elle laisse maintenant la zone de l'agent, et le noyau et la bulle de l'écran de fin ;
+- le texte de la cuisine prend l'encre du thème (brun illisible sur le fond de nuit pour des restes) ;
+- l'avance ne s'affiche plus au bandeau, seulement le retard ;
+- les pastilles se coupaient lettre par lettre, puis chevauchaient le nom d'un satellite ; elles sont devenues des bulles sur le sommet du noyau ;
+- le halo de la bulle des repas coupé en rectangle, l'anneau du minuteur rogné, un feu long coupé au milieu du mot ;
+- les listes du bandeau (« À finir vite ») tiennent en trois éléments, puis « et 12 autres » ;
+- des restes plat entier : plus de goutte d'ingrédient, leur bulle compte des portions, ils quittent le centre une fois mangés ; leur bulle chez toi porte le nom court du plat ; taper leur nom propose leur plat.
+
+**Encore ouvert, à trancher par Thomas :**
+- **l'accroche du plat sous la bulle des repas** : sur le Pixel 11 Pro, l'écran visible est plus court que le cadre de la maquette (environ 806 px au lieu de 844) ; descendue de 56 px, l'accroche n'a plus qu'une ligne avant les humeurs, et touche « Léger » ;
+- **un rectangle gris derrière la date**, en haut à gauche, pendant que l'agent est ouvert (vu pendant une question) ;
+- **les idées partent en rafale** : six idées en 30 s pour six produits à finir (environ 0,15 €) ; les données de `dev`, où presque tout est « à finir aujourd'hui », l'accentuent ;
+- **une alarme finie depuis longtemps vibre sans fin** à l'ouverture de l'app, jusqu'au toucher (D-127 tel quel).
