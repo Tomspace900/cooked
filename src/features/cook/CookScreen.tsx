@@ -24,7 +24,9 @@ import { useLocale } from "@/i18n/useLocale";
 import { AgentLayer } from "@/ui/AgentLayer";
 import { CookBand } from "@/ui/CookBand";
 import { CookPage } from "@/ui/CookPage";
+import { CookScore } from "@/ui/CookScore";
 import { CookCanvas } from "@/ui/matter/CookCanvas";
+import { StepVisual } from "@/ui/matter/StepVisual";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { TimerPills } from "@/ui/TimerPills";
 import { useDaylight } from "@/ui/useDaylight";
@@ -45,6 +47,7 @@ import {
   timerOf,
 } from "./logic/cookSession";
 import { cookView } from "./logic/cookView";
+import { scoreOf } from "./logic/score";
 import { useNow } from "./useNow";
 import { silencedSince } from "./useTimerAlarms";
 
@@ -277,6 +280,8 @@ export function CookScreen({ step }: { step?: number }) {
   if (!session || !view) return null;
   const ink = session.dish.colors.ink;
   const ringing = ringingTimers(session, now);
+  const score = scoreOf(session, now, locale);
+  const current = session.dish.steps[session.current]!;
   const a11y = cookA11y(locale, view, session.current);
 
   return (
@@ -326,6 +331,27 @@ export function CookScreen({ step }: { step?: number }) {
                     text: view.next.text,
                   }
                 : null
+            }
+            visual={
+              <StepVisual
+                visual={current.visual}
+                ink={ink}
+                playing={view.timer.kind === "running"}
+                calm={calm}
+                width={COOK.visual.width * scale}
+                height={COOK.visual.height * scale}
+              />
+            }
+            score={
+              <CookScore
+                lanes={score.lanes}
+                now={score.now}
+                start={score.start}
+                ready={score.ready}
+                readyLabel={t("cook.readyAt")}
+                ink={ink}
+                scale={scale}
+              />
             }
             stepKey={String(session.current)}
             holding={holding}

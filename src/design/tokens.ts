@@ -793,6 +793,21 @@ export const COOK = {
   /** Une étape qui change monte en place ; un refus fait frémir le minuteur. */
   rise: { distance: 18, ms: 520 },
   shiver: { distance: 6, ms: 60, times: 3 },
+  /** La partition (capture 05) : une ligne par poste, sa légende à gauche, la tête de lecture. */
+  score: {
+    top: 4,
+    gap: 5,
+    label: 11,
+    labelWidth: 62,
+    labelGap: 10,
+    row: 14,
+    bar: 10,
+    alpha: { current: 0.42, past: 0.14, future: 0.24 },
+    fillAlpha: 0.55,
+    head: 3,
+    headOver: 4,
+    footer: 16,
+  },
 } as const;
 
 /** Les pastilles des minuteurs autour du noyau du plat, quand on est sorti de la cuisine (D-122, D-132). */
@@ -808,6 +823,9 @@ export const TIMER_PILLS = {
 
 /** Un minuteur fini (D-127, D-148) : la vibration du canal d'alarme, et celle de l'app au premier plan, en boucle. */
 export const TIMER_ALARM = { vibration: [0, 700, 400, 700, 400, 700] } as const;
+
+/** La résistance du four qui chauffe (visuel `oven`, maquette CopiloteSoir). */
+export const COOK_HEAT = "#FF5A1F";
 
 /** La dernière minute d'un minuteur : orange, comme ce qui est à finir vite (D-092). */
 export const COOK_URGENT = "rgba(255,92,24,0.30)";
