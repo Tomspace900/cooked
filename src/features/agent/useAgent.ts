@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { Keyboard } from "react-native";
+import type { CookingContext } from "@/data/agent";
 import {
   type AgentAction,
   type AskResult,
@@ -28,6 +29,7 @@ import {
 } from "./agentMessages";
 import {
   type AgentSession,
+  type CookRequest,
   freshUndo,
   getSession,
   update,
@@ -64,7 +66,7 @@ const mic: { owner: symbol | null; sending: boolean } = {
 /** Ce qu'un écran prête à l'agent : où l'on est, et comment montrer ce qui change. */
 export type AgentScreen = {
   locale: Locale;
-  screen: "dish" | "home" | "store";
+  screen: "dish" | "home" | "store" | "cook";
   centerRecipe: string | null;
   names: AgentNames;
   /** L'endroit d'un produit chez toi, pour dire où il est rangé. */
@@ -78,6 +80,8 @@ export type AgentScreen = {
   showItems: (touched: Touched[]) => void;
   /** Ce qu'on garde est-il à l'écran ? Le bandeau se tait alors (D-094). */
   visible: (pending: Pending) => boolean;
+  /** En cuisine : l'étape en cours part avec chaque phrase (D-127, D-128). */
+  cooking?: () => CookingContext | null;
 };
 
 const said_ = (line: BandLine, now: number) => ({ ...line, at: now });
@@ -89,6 +93,22 @@ const said_ = (line: BandLine, now: number) => ({ ...line, at: now });
 /** « steak » et « potatoes.mashed » : une clé d'assemblage que le plat complète (`resolveAssemblyKey`). */
 function looseAssemblyKey(base: string, parts: readonly string[]): string {
   return `assembly:${[base, ...parts].join("+")}`;
+}
+
+/** Une commande de cuisine, ou cuisiner un plat (D-128) : l'app l'exécute comme un geste. */
+function cookRequestOf(actions: readonly AgentAction[]): CookRequest | null {
+  const cook = actions.find((a) => a.type === "cook");
+  if (cook?.type === "cook")
+    return { kind: "cook", recipe: cook.recipe, meals: cook.meals };
+  const command = actions.find((a) => a.type === "cookCommand");
+  if (command?.type === "cookCommand")
+    return {
+      kind: "command",
+      command: command.command,
+      timerTag: command.timerTag,
+      note: command.note,
+    };
+  return null;
 }
 
 export function useAgent(screen: AgentScreen) {
@@ -454,6 +474,7 @@ export function useAgent(screen: AgentScreen) {
           undo: undoDrop,
           thread: close(answered(s.thread, line.text, null), now),
           // Un assemblage montré (D-139) : sa clé, préparations comprises ou non ; le plat la complète.
+          cook: cookRequestOf(result.actions) ?? s.cook,
           showRecipe:
             shown?.type === "showRecipe"
               ? shown.recipe
@@ -523,6 +544,7 @@ export function useAgent(screen: AgentScreen) {
         locale,
         screen: screen.screen,
         centerRecipe: screen.centerRecipe,
+        cooking: screen.cooking?.() ?? null,
         thread,
       });
       afterResult(spoken ? "" : input, result, requestId);

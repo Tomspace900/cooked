@@ -9,6 +9,7 @@ import type {
   RecipeResult,
 } from "../../convex/agent";
 import type { Effect } from "../../convex/agent/plan";
+import type { CookingContext } from "../../convex/agent/prompt";
 import type { AgentAction } from "../../convex/agent/schemas";
 import type { Execution, Touched } from "../../convex/agent/tools";
 import { convex } from "./client";
@@ -31,8 +32,10 @@ export type AskArgs = {
   text: string | null;
   audio: { data: string; mimeType: string } | null;
   locale: "fr" | "en";
-  screen: "dish" | "home" | "store";
+  screen: "dish" | "home" | "store" | "cook";
   centerRecipe: string | null;
+  /** La cuisine en cours (D-128). */
+  cooking: CookingContext | null;
   thread: {
     turns: { by: "you" | "agent"; text: string }[];
     question: { text: string; options: string[] } | null;
@@ -179,3 +182,5 @@ export function useClaimIdea(): (clientId: string) => Promise<boolean> {
     [claim],
   );
 }
+
+export type { CookingContext };

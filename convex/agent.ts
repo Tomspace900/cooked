@@ -81,8 +81,36 @@ export const ask = action({
       v.null(),
     ),
     locale: v.union(v.literal("fr"), v.literal("en")),
-    screen: v.union(v.literal("dish"), v.literal("home"), v.literal("store")),
+    screen: v.union(
+      v.literal("dish"),
+      v.literal("home"),
+      v.literal("store"),
+      v.literal("cook"),
+    ),
     centerRecipe: v.union(v.string(), v.null()),
+    /** La cuisine en cours, avec chaque phrase dite en cuisine (D-127, D-128). */
+    cooking: v.optional(
+      v.union(
+        v.object({
+          recipe: v.string(),
+          title: v.string(),
+          assembly: v.boolean(),
+          step: v.number(),
+          steps: v.number(),
+          text: v.string(),
+          fromProduct: v.union(v.string(), v.null()),
+          timers: v.array(
+            v.object({
+              tag: v.string(),
+              left: v.string(),
+              step: v.union(v.number(), v.null()),
+            }),
+          ),
+          ending: v.boolean(),
+        }),
+        v.null(),
+      ),
+    ),
     thread: v.union(thread, v.null()),
     /** Créé sur le téléphone : la même phrase reçue deux fois ne s'exécute qu'une fois. */
     requestId: v.string(),
@@ -121,6 +149,7 @@ export const ask = action({
         today: todayOf(now),
         screen: args.screen,
         centerRecipe: args.centerRecipe,
+        cooking: args.cooking ?? null,
         products: data.products,
         recipes: data.recipes,
         items: data.items.map((item) => ({

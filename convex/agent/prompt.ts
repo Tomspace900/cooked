@@ -7,7 +7,23 @@ import type { Part } from "./gemini";
  * langue de l'app.
  */
 
-export type Screen = "dish" | "home" | "store";
+export type Screen = "dish" | "home" | "store" | "cook";
+
+/** La cuisine en cours (D-127, D-128) : ce que l'app envoie avec chaque phrase dite en cuisine. */
+export type CookingContext = {
+  recipe: string;
+  title: string;
+  /** Un assemblage : ses étapes viennent des préparations des produits (D-140). */
+  assembly: boolean;
+  step: number;
+  steps: number;
+  text: string;
+  /** Le produit et la préparation dont vient l'étape d'un assemblage. */
+  fromProduct: string | null;
+  timers: { tag: string; left: string; step: number | null }[];
+  /** L'écran de fin est ouvert (D-133). */
+  ending: boolean;
+};
 export type Locale = "fr" | "en";
 
 /** Le fil de l'échange (D-080) : il vit sur le téléphone et repart avec chaque appel. */
@@ -59,6 +75,8 @@ export type AgentContext = {
   screen: Screen;
   /** Le plat au centre, sur l'écran du plat. */
   centerRecipe: string | null;
+  /** La cuisine en cours, sur l'écran de la cuisine. */
+  cooking?: CookingContext | null;
   products: ContextProduct[];
   recipes: ContextRecipe[];
   items: ContextItem[];
@@ -80,6 +98,9 @@ Actions:
 - linkVariant, unlinkVariant: two existing recipes become variants of each other ("le tiramisu spéculoos est une variante du tiramisu"), or stop being ones ("ce n'est pas une variante"). A link works both ways; a recipe can have several variants.
 - showRecipe: they want to see one of their recipes ("montre-moi la quiche lorraine", "j'ai envie d'un tiramisu", or a recipe name alone): the app brings it to the center of the dish screen, from any screen. For "a dessert" or a mood, pick the recipe that fits best with what they have at home.
 - showAssembly: a quick meal of a base and what goes with it, not a saved recipe ("steak", "steak pâtes", "poisson pané purée"; on the dish screen, "plutôt avec des pâtes" changes the quick meal at the center). base is a product with role base; with lists the starches, vegetables or topping asked, each a catalog key with "pairs with" in the base's line, optionally .prep for a way it is cooked (potatoes.mashed); empty for the usual. A base name alone ("steak", "cordon bleu") is showAssembly.
+- cook: they want to cook a dish now ("on fait le curry pour 2 repas", "on fait le steak avec des pâtes"): the recipe key, or an assembly key (assembly:base+side) for a quick meal; meals when said.
+- cookCommand: while cooking (screen cook), a command for the kitchen: next ("suivant"), previous, startTimer ("lance le riz", with timerTag), addMinute ("+1 min", "encore une minute"), stopTimer ("arrête"), exit ("sortir", "je reviens"), finish ("c'est fini", "on a fini"; on the end screen, "il reste du poulet mais plus de riz" is finish with that note). The app runs it; never invent times.
+- prepTimer: while cooking a quick meal (an assembly), a cooking time is corrected for good ("c'est plutôt 12 min" on a step that comes from a product): that product's way of cooking, its new time in seconds. For a saved recipe, a correction is editRecipe on the recipe being cooked.
 - editRecipe: they change an existing recipe. On the dish screen, it is the recipe at the center unless they name another. Elsewhere, the named recipe; if none is named and only one recipe fits (for an oven temperature, the only recipe that uses the oven), take it.
 - deleteProduct, deleteRecipe: only when they explicitly ask to delete it. A product used by a recipe cannot be deleted; still return the action, the app will say why.
 - answer: a question about their stock or recipes ("il me reste du riz ?", "qu'est-ce qui est à finir ?"). Nothing changes. Also use it, briefly, when you did not understand or cannot help.
@@ -159,6 +180,7 @@ export function partsOf(
     `Recipes (key | title | dessert | oven | ingredients, main ones with * | variants):\n${recipes || "(none)"}`,
     `Items (product | state: have = at home, buy = on the list, taken = in the basket | date):\n${items || "(none)"}`,
     `Today: ${context.today}. App language: ${context.locale}. Screen: ${context.screen}${context.centerRecipe ? `, recipe at the center: ${context.centerRecipe}` : ""}.`,
+    context.cooking ? cookingLine(context.cooking) : "",
     thread ? `Thread so far:\n${thread}` : "",
   ]
     .filter(Boolean)
@@ -184,4 +206,17 @@ export function todayOf(at: number): string {
     weekday: "long",
   }).format(new Date(at));
   return `${date} (${weekday})`;
+}
+
+/** La cuisine en cours, pour une commande ou une question du moment (D-085, D-128). */
+function cookingLine(c: CookingContext): string {
+  return [
+    `Cooking now: ${c.title} (${c.recipe}${c.assembly ? ", a quick meal assembled from products" : ""}).`,
+    c.ending
+      ? "The end screen is open: they set the leftovers and finish."
+      : `Step ${c.step}/${c.steps}: ${c.text}${c.fromProduct ? ` (from ${c.fromProduct})` : ""}.`,
+    c.timers.length
+      ? `Timers: ${c.timers.map((t) => `${t.tag} ${t.left} left${t.step === null ? "" : ` (step ${t.step})`}`).join(", ")}.`
+      : "No timer running.",
+  ].join(" ");
 }

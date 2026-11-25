@@ -150,6 +150,48 @@ export const actionSchema = z.discriminatedUnion("type", [
         "What goes with it: catalog keys of starches, vegetables or a topping, optionally with a way it is cooked (potatoes.mashed); empty for the usual",
       ),
   }),
+  z.object({
+    type: z.literal("cook"),
+    recipe: z
+      .string()
+      .describe(
+        "Key of the recipe to cook, or an assembly like assembly:steak+pasta for a quick meal",
+      ),
+    meals: z
+      .number()
+      .nullable()
+      .describe("How many meals they asked for (pour 2 repas), else null"),
+  }),
+  z.object({
+    type: z.literal("cookCommand"),
+    command: z.enum([
+      "next",
+      "previous",
+      "startTimer",
+      "addMinute",
+      "stopTimer",
+      "exit",
+      "finish",
+    ]),
+    timerTag: z
+      .string()
+      .nullable()
+      .describe("The timer named (lance le riz: riz), else null"),
+    note: z
+      .string()
+      .nullable()
+      .describe(
+        "With finish: what they said about the leftovers (il reste du poulet mais plus de riz), else null",
+      ),
+  }),
+  z.object({
+    type: z.literal("prepTimer"),
+    product: z
+      .string()
+      .describe("Catalog key of the product whose way of cooking changes"),
+    prep: z.string().describe("Key of its way of cooking (prep key)"),
+    timerSec: z.number().describe("The new cooking time, in seconds"),
+  }),
   z.object({ type: z.literal("deleteProduct"), product }),
   z.object({
     type: z.literal("deleteRecipe"),

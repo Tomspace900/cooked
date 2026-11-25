@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useFinishCooking } from "@/data/agent";
 import { newClientId } from "@/data/items";
 import { useProducts } from "@/data/products";
@@ -26,6 +26,8 @@ type Props = {
   width: number;
   height: number;
   calm: boolean;
+  /** « C'est fini, il reste du poulet mais plus de riz » dit sur cet écran : la fin part avec cette précision (D-136). */
+  finishNote: { note: string | null; at: number } | null;
 };
 
 type Outcome = {
@@ -48,6 +50,7 @@ export function EndScreen({
   width,
   height,
   calm,
+  finishNote,
 }: Props) {
   const { locale, t } = useLocale();
   const catalog = useProducts();
@@ -69,58 +72,66 @@ export function EndScreen({
     cookSessionStore.set(previous);
   }, []);
 
-  const confirm = useCallback(async () => {
-    if (phase !== "idle") return;
-    haptic("confirm");
-    setPhase("waiting");
-    update((s) => ({ ...s, mode: "thinking", sentence: null }));
-    const result = await finish({
-      recipeKey: session.dish.key,
-      title: session.dish.title,
-      locale,
-      meals: session.meals,
-      portions: leftovers,
-      ingredients: cookedIngredients(session),
-      note: null,
-      audio: null,
-      requestId: newClientId(),
-    });
-    const now = Date.now();
-    if (!result.ok) {
-      haptic("stop");
+  const confirm = useCallback(
+    async (note: string | null = null) => {
+      if (phase !== "idle") return;
+      haptic("confirm");
+      setPhase("waiting");
+      update((s) => ({ ...s, mode: "thinking", sentence: null }));
+      const result = await finish({
+        recipeKey: session.dish.key,
+        title: session.dish.title,
+        locale,
+        meals: session.meals,
+        portions: leftovers,
+        ingredients: cookedIngredients(session),
+        note,
+        audio: null,
+        requestId: newClientId(),
+      });
+      const now = Date.now();
+      if (!result.ok) {
+        haptic("stop");
+        update((s) => ({
+          ...s,
+          mode: "idle",
+          band: {
+            ...errorLine(
+              locale,
+              result.reason === "budget" ? "budget" : "failed",
+              now,
+            ),
+            at: now,
+          },
+        }));
+        setPhase("idle");
+        return;
+      }
+      haptic("answer");
       update((s) => ({
         ...s,
         mode: "idle",
-        band: {
-          ...errorLine(
-            locale,
-            result.reason === "budget" ? "budget" : "failed",
-            now,
-          ),
-          at: now,
-        },
+        band: { text: result.summary, error: false, at: now },
+        undo: result.actionId
+          ? freshUndo({ kind: "server", actionId: result.actionId })
+          : s.undo,
       }));
-      setPhase("idle");
-      return;
-    }
-    haptic("answer");
-    update((s) => ({
-      ...s,
-      mode: "idle",
-      band: { text: result.summary, error: false, at: now },
-      undo: result.actionId
-        ? freshUndo({ kind: "server", actionId: result.actionId })
-        : s.undo,
-    }));
-    setOutcome({
-      finished: result.finished,
-      lowered: result.lowered,
-      leftover: result.leftover?.color ?? null,
-    });
-    setPhase("done");
-    // Le temps de voir les ingrédients se ranger, puis la séance se ferme : le plat revient.
-    setTimeout(() => cookSessionStore.set(null), DISH.end.leaveAfter);
-  }, [phase, finish, session, locale, leftovers]);
+      setOutcome({
+        finished: result.finished,
+        lowered: result.lowered,
+        leftover: result.leftover?.color ?? null,
+      });
+      setPhase("done");
+      // Le temps de voir les ingrédients se ranger, puis la séance se ferme : le plat revient.
+      setTimeout(() => cookSessionStore.set(null), DISH.end.leaveAfter);
+    },
+    [phase, finish, session, locale, leftovers],
+  );
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: une fois par phrase dite.
+  useEffect(() => {
+    if (finishNote) void confirm(finishNote.note);
+  }, [finishNote]);
 
   const drops = ingredients.map((drop) => {
     const order = outcome?.finished.indexOf(drop.product) ?? -1;

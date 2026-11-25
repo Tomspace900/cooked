@@ -25,6 +25,7 @@ import type { DishEvent } from "@/engine/physics/dishStage";
 import { useDishStage } from "@/engine/useDishStage";
 import { agentA11y } from "@/features/agent/agentA11y";
 import {
+  cookDone,
   quietAgent,
   recipeShown,
   useAgentSession,
@@ -728,6 +729,45 @@ export function DishScreen({ hour }: { hour?: number }) {
     setChosen([key]);
     recipeShown();
   }, [showRecipe, ranked, unpush, locked, abandon, catalog, stock, locale]);
+  // « On fait le curry pour 2 repas » (D-121, D-128) : le plat vient au centre et la cuisine s'ouvre pour 2.
+  const cookRequest = agent.session.cook;
+  useEffect(() => {
+    if (!cookRequest) return;
+    if (cookRequest.kind !== "cook") {
+      cookDone();
+      return;
+    }
+    cookDone();
+    if (blocked()) return;
+    const assembled = resolveAssemblyKey(cookRequest.recipe, catalog, stock);
+    const recipe = assembled
+      ? composeAssembly(assembled, catalog, locale)
+      : recipes?.find((r) => r.key === cookRequest.recipe);
+    if (!recipe) return;
+    const meals = recipe.scalable
+      ? Math.min(
+          DISH.meals.max,
+          Math.max(DISH.meals.min, cookRequest.meals ?? recipe.meals),
+        )
+      : recipe.meals;
+    abandon();
+    unpush(recipe.key);
+    setChosen([recipe.key]);
+    cookSessionStore.set(startSession(cookDishOf(recipe), meals, Date.now()));
+    haptic("take");
+    router.push("/cook");
+  }, [
+    cookRequest,
+    blocked,
+    abandon,
+    unpush,
+    catalog,
+    stock,
+    locale,
+    recipes,
+    router,
+  ]);
+
   /** Une recette nommée sur le plat : au centre, même poussée, et la saisie se referme (D-105). */
   const showNamed = (key: string) => {
     // Une base nommée amène son assemblage (D-139), comme une recette nommée (D-106).

@@ -11,7 +11,7 @@ import { COOK, FRAME, GESTURES, MOTION } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import { askAlarmPermission } from "@/engine/timerAlarms";
 import { agentA11y } from "@/features/agent/agentA11y";
-import { freshUndo, update } from "@/features/agent/agentSession";
+import { cookDone, freshUndo, update } from "@/features/agent/agentSession";
 import {
   agentNames,
   layerState,
@@ -36,9 +36,15 @@ import { type CookActionName, cookA11y } from "./cookA11y";
 import { cookSessionStore, useCookSession } from "./cookSessionStore";
 import { EndScreen } from "./EndScreen";
 import { ringingTimers } from "./logic/alarmPlan";
+import {
+  cookingContext,
+  correctedSteps,
+  runCookCommand,
+} from "./logic/cookAgent";
 import { cookGestureOf, startsOnSystemEdge } from "./logic/cookGestures";
 import {
   addMinute,
+  applyCorrection,
   type CookSession,
   goToStep,
   nextStep,
@@ -282,8 +288,13 @@ export function CookScreen({ step }: { step?: number }) {
   );
   const agent = useAgent({
     locale,
-    screen: "dish",
+    screen: "cook",
     centerRecipe: session?.dish.key ?? null,
+    // L'étape en cours part avec chaque phrase (D-127, D-128).
+    cooking: () => {
+      const s = cookSessionStore.get();
+      return s ? cookingContext(s, Date.now()) : null;
+    },
     names: nameOf,
     home: (key) =>
       homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
@@ -293,6 +304,46 @@ export function CookScreen({ step }: { step?: number }) {
   });
   const agentLine = useAgentLine(agent.session);
   const agentMatter = useAgentMatter();
+
+  // Une commande dite (D-128) : l'agent l'a comprise, la cuisine l'exécute comme un geste.
+  const [finishNote, setFinishNote] = useState<{
+    note: string | null;
+    at: number;
+  } | null>(null);
+  const request = agent.session.cook;
+  useEffect(() => {
+    if (request?.kind !== "command") return;
+    cookDone();
+    const current = cookSessionStore.get();
+    if (!current) return;
+    const outcome = runCookCommand(
+      current,
+      request.command,
+      request.timerTag,
+      Date.now(),
+    );
+    if (outcome.kind === "exit") exit();
+    if (outcome.kind === "finish")
+      setFinishNote({ note: request.note, at: Date.now() });
+    if (outcome.kind === "refused") {
+      haptic("stop");
+      setShiver((n) => n + 1);
+    }
+    if (outcome.kind === "session") {
+      haptic("take");
+      cookSessionStore.set(outcome.session);
+    }
+  }, [request, exit]);
+
+  // La recette ou une préparation corrigée pendant la cuisine (D-128, D-140) : la séance prend les nouvelles
+  // étapes, les minuteurs se recalent.
+  useEffect(() => {
+    const current = cookSessionStore.get();
+    if (!current) return;
+    const steps = correctedSteps(current, recipes ?? [], catalog, locale);
+    if (steps)
+      cookSessionStore.set(applyCorrection(current, steps, Date.now()));
+  }, [recipes, catalog, locale]);
 
   if (!session || !view) return null;
   const ink = session.dish.colors.ink;
@@ -381,6 +432,7 @@ export function CookScreen({ step }: { step?: number }) {
       {session.ending ? (
         <EndScreen
           session={session}
+          finishNote={finishNote}
           theme={daylight.theme}
           scale={scale}
           originY={originY}

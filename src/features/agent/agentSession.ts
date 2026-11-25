@@ -69,7 +69,28 @@ export type AgentSession = {
   showRecipe: string | null;
   /** Les ingrédients secondaires qu'une correction vient d'ajouter, montrés en goutte 10 s (D-096). */
   addedIngredients: { recipe: string; keys: string[]; until: number } | null;
+  /**
+   * Une demande de cuisine comprise par l'agent (D-128) : cuisiner un plat, ou une commande que la cuisine exécute
+   * elle-même, comme un geste. L'écran qui l'exécute l'efface.
+   */
+  cook: CookRequest | null;
 };
+
+export type CookRequest =
+  | { kind: "cook"; recipe: string; meals: number | null }
+  | {
+      kind: "command";
+      command:
+        | "next"
+        | "previous"
+        | "startTimer"
+        | "addMinute"
+        | "stopTimer"
+        | "exit"
+        | "finish";
+      timerTag: string | null;
+      note: string | null;
+    };
 
 const INITIAL: AgentSession = {
   mode: "idle",
@@ -81,6 +102,7 @@ const INITIAL: AgentSession = {
   confirm: null,
   showRecipe: null,
   addedIngredients: null,
+  cook: null,
 };
 
 let session: AgentSession = INITIAL;
@@ -170,4 +192,9 @@ export function quietAgent() {
 /** Le plat a mis la recette au centre : la demande s'efface. */
 export function recipeShown() {
   if (session.showRecipe) update((s) => ({ ...s, showRecipe: null }));
+}
+
+/** La cuisine a exécuté la demande : elle s'efface. */
+export function cookDone() {
+  if (session.cook) update((s) => ({ ...s, cook: null }));
 }

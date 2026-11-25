@@ -318,6 +318,38 @@ export const execute = internalMutation({
           });
         }
       }
+      // « C'est plutôt 12 min » sur une étape d'assemblage : la préparation du produit, pour toujours (D-140).
+      if (action.type === "prepTimer") {
+        const product = await productByKey(ctx, action.product);
+        const preps = product?.preps;
+        const prep = preps?.find((p) => p.key === action.prep) ?? preps?.[0];
+        const timed = prep?.steps.findLastIndex((step) => step.timerSec > 0);
+        if (product && preps && prep && timed !== undefined && timed >= 0) {
+          const seconds = Math.max(1, Math.round(action.timerSec));
+          log.note("products", product.key, strip(product));
+          await ctx.db.patch("products", product._id, {
+            preps: preps.map((p) =>
+              p.key !== prep.key
+                ? p
+                : {
+                    ...p,
+                    steps: p.steps.map((step, i) =>
+                      i === timed ? { ...step, timerSec: seconds } : step,
+                    ),
+                  },
+            ),
+            updatedAt: now,
+          });
+          effects.push({
+            kind: "product",
+            product: product.key,
+            place: null,
+            shelfLifeDays: null,
+            name: null,
+          });
+        }
+        continue;
+      }
       if (action.type === "updateProduct" || action.type === "setExpiry") {
         const product = await productByKey(ctx, action.product);
         if (product) {
