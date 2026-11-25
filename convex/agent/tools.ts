@@ -14,6 +14,7 @@ import {
   type QueryCtx,
 } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
+import type { FinishDraft } from "./finish";
 import {
   type Change,
   type Effect,
@@ -21,10 +22,13 @@ import {
   itemWritesFor,
   type PlanItem,
   reexpire,
+  shortDate,
   type Table,
   undoStep,
 } from "./plan";
 import type { AgentAction, ProductDraft } from "./schemas";
+
+const DAY_MS = 86_400_000;
 
 /**
  * Les outils de l'agent (D-062, D-081) : des mutations internes qui appliquent les actions validées, notent l'état
@@ -796,4 +800,223 @@ export const recipeContext = internalQuery({
     } = recipe;
     return { recipe: fields };
   },
+});
+
+/** Ce que la fin d'une cuisine a écrit (D-133) : la matière de l'écran de fin le montre. */
+export type FinishResult = {
+  actionId: Id<"agentActions"> | null;
+  finished: string[];
+  lowered: string[];
+  /** L'item des restes, s'il y en a. */
+  leftover: { clientId: string; product: string; color: string } | null;
+  items: Touched[];
+};
+
+/**
+ * La fin d'une cuisine (D-125, D-133, D-136, D-141) : le stock que l'agent a jugé (fini, ou un niveau plus bas), le
+ * produit des restes et son item, la date de cuisine d'une recette. Une seule entrée du journal : la goutte de
+ * retour annule tout, stock et restes.
+ */
+export const finishWrite = internalMutation({
+  args: {
+    userId: v.id("users"),
+    locale: v.union(v.literal("fr"), v.literal("en")),
+    /** La recette cuisinée ; un assemblage n'a pas de document (D-140). */
+    recipeKey: v.string(),
+    /** Validé par zod et `finishProblems` dans l'action `agent:finishCooking` (D-078). */
+    draft: v.any(),
+    portions: v.number(),
+    requestId: v.string(),
+  },
+  handler: async (
+    ctx,
+    { userId, locale, recipeKey, draft, portions, requestId },
+  ): Promise<FinishResult> => {
+    const done = await doneRequest(ctx, requestId);
+    if (done)
+      return {
+        actionId: done._id,
+        finished: [],
+        lowered: [],
+        leftover: null,
+        items: [],
+      };
+    const now = Date.now();
+    const log = journal();
+    const result = draft as FinishDraft;
+    const finished: string[] = [];
+    const lowered: string[] = [];
+    let ids = 0;
+    const newId = () => `agent-${now.toString(36)}-${ids++}`;
+
+    // Exception au style (`forEach`) : chaque écriture voit l'état laissé par la précédente.
+    for (const change of result.stock) {
+      const items = await itemsOf(ctx, userId);
+      const products = await ctx.db.query("products").take(MAX_ROWS * 4);
+      if (change.finished) {
+        const planned = itemWritesFor(
+          { type: "finished", product: change.product },
+          { now, locale, items: items as PlanItem[], products, newId },
+        );
+        await writeItems(ctx, userId, items, planned.writes, now, log.note);
+        if (planned.writes.length) finished.push(change.product);
+        continue;
+      }
+      const item = items
+        .filter(
+          (i) =>
+            i.catalogKey === change.product &&
+            i.state === "have" &&
+            i.removedAt === undefined,
+        )
+        .sort((a, b) => (a.expiresAt ?? 0) - (b.expiresAt ?? 0))[0];
+      if (!item || change.level === null) continue;
+      const level = Math.min(item.quantity, Math.max(0, change.level));
+      await writeItems(
+        ctx,
+        userId,
+        items,
+        [
+          {
+            kind: "patch",
+            clientId: item.clientId,
+            patch: { quantity: level },
+          },
+        ],
+        now,
+        log.note,
+      );
+      lowered.push(change.product);
+    }
+
+    // Les restes : un produit (D-136), sa préparation est son réchauffage (D-141), et un item au frigo.
+    let leftover: FinishResult["leftover"] = null;
+    if (result.leftover && portions > 0) {
+      const l = result.leftover;
+      const existing = await productByKey(ctx, l.key);
+      const key = existing && !existing.leftover ? `${l.key}Leftover` : l.key;
+      const product = {
+        key,
+        aisle: "grocery" as const,
+        place: "fridge" as const,
+        color: l.color,
+        name: { fr: l.nameFr, en: l.nameEn },
+        short: { fr: l.nameFr, en: l.nameEn },
+        keywords: { fr: [], en: [] },
+        shelfLifeDays: l.shelfLifeDays,
+        leftover: true,
+        ...(recipeKey.startsWith("assembly:") ? {} : { leftoverOf: recipeKey }),
+        ...(l.role ? { role: l.role } : {}),
+        preps: [
+          {
+            key: "reheat",
+            name: { fr: "Réchauffé", en: "Reheated" },
+            quantity: 1,
+            unit: "unit" as const,
+            moods: [],
+            ingredients: [],
+            steps: [
+              {
+                text: { fr: l.reheat.textFr, en: l.reheat.textEn },
+                timerSec: Math.max(0, Math.round(l.reheat.timerSec)),
+                timerTag: { fr: l.reheat.tagFr, en: l.reheat.tagEn },
+                plannedStartSec: 0,
+                workSec: 30,
+                station: l.reheat.station,
+                visual: l.reheat.visual,
+                heat: { fr: l.reheat.heatFr, en: l.reheat.heatEn },
+                ingredients: [key],
+              },
+            ],
+          },
+        ],
+      };
+      const current = await productByKey(ctx, key);
+      log.note("products", key, current ? strip(current) : null);
+      if (current)
+        await ctx.db.replace("products", current._id, {
+          ...product,
+          updatedAt: now,
+        });
+      else await ctx.db.insert("products", { ...product, updatedAt: now });
+      const clientId = newId();
+      const items = await itemsOf(ctx, userId);
+      await writeItems(
+        ctx,
+        userId,
+        items,
+        [
+          {
+            kind: "create",
+            item: {
+              clientId,
+              catalogKey: key,
+              aisle: "grocery",
+              state: "have",
+              color: l.color,
+              quantity: 1,
+              isReserve: false,
+              expiresAt: now + l.shelfLifeDays * DAY_MS,
+              why: translate(locale, "why.cookedOn", { date: shortDate(now) }),
+              source: "recipe",
+              portions,
+              leftoverKind: l.kind,
+            },
+          },
+        ],
+        now,
+        log.note,
+      );
+      leftover = { clientId, product: key, color: l.color };
+    }
+
+    // La dernière cuisine d'une recette (D-127) ; un assemblage n'a pas de document (D-140).
+    const recipe = await recipeByKey(ctx, userId, recipeKey);
+    if (recipe) {
+      log.note("recipes", recipe.key, strip(recipe));
+      await ctx.db.patch("recipes", recipe._id, { lastCookedAt: now });
+    }
+
+    const actionId = log.changes.length
+      ? await ctx.db.insert("agentActions", {
+          userId,
+          at: now,
+          changes: log.changes,
+          pending: [],
+          undone: false,
+          requestId,
+        })
+      : null;
+    return {
+      actionId,
+      finished,
+      lowered,
+      leftover,
+      items: await touchedItems(ctx, userId, log.changes),
+    };
+  },
+});
+
+/** Les items chez toi des ingrédients d'une cuisine, avec leur taille ou leur niveau (D-125). */
+export const finishContext = internalQuery({
+  args: { userId: v.id("users"), products: v.array(v.string()) },
+  handler: async (ctx, { userId, products }) =>
+    (
+      await ctx.db
+        .query("items")
+        .withIndex("by_userId", (q) => q.eq("userId", userId))
+        .take(MAX_ROWS)
+    )
+      .filter(
+        (item) =>
+          item.state === "have" &&
+          item.removedAt === undefined &&
+          item.catalogKey !== undefined &&
+          products.includes(item.catalogKey),
+      )
+      .map((item) => ({
+        product: item.catalogKey!,
+        quantity: item.quantity,
+        reserve: item.isReserve,
+      })),
 });

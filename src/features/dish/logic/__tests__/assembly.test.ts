@@ -5,6 +5,7 @@ import {
   assemblyKey,
   composeAssembly,
   defaultAssembly,
+  leftoverDishOf,
   parseAssemblyKey,
   replacePart,
   type Stock,
@@ -152,5 +153,24 @@ describe("addPart (D-147)", () => {
     const two = addPart(one, COOKING, stock)!;
     expect(two.topping).toEqual({ product: "eggs", prep: "fried" });
     expect(addPart(two, COOKING, stock)).toBeNull();
+  });
+});
+
+describe("leftoverDishOf (D-141)", () => {
+  it("reads a whole-dish leftover as an assembly of its base alone", () => {
+    const curry = {
+      ...product("steak"),
+      key: "curryLeftover",
+      leftover: true,
+      pairsWith: undefined,
+    };
+    const catalog = [...COOKING, curry];
+    expect(
+      leftoverDishOf("assembly:curryLeftover.panFried", catalog)?.key,
+    ).toBe("curryLeftover");
+    expect(
+      leftoverDishOf("assembly:curryLeftover.panFried+rice.cooker", catalog),
+    ).toBeNull();
+    expect(leftoverDishOf("assembly:steak.panFried", catalog)).toBeNull();
   });
 });

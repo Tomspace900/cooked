@@ -165,6 +165,12 @@ export const productFields = {
   preps: v.optional(v.array(prep)),
   /** Sur une base : les produits qui l'accompagnent, dans l'ordre de préférence (D-137, D-144, D-145). */
   pairsWith: v.optional(v.array(v.string())),
+  /**
+   * Un reste (D-136, D-141) : un produit créé par l'agent à la fin d'une cuisine, écarté des suggestions de la saisie
+   * et du magasin ; `leftoverOf` : la recette d'où il vient, s'il y en a une. Sa préparation est son réchauffage.
+   */
+  leftover: v.optional(v.boolean()),
+  leftoverOf: v.optional(v.string()),
 };
 const productObject = v.object(productFields);
 export type SeedProduct = Infer<typeof productObject>;
@@ -278,6 +284,11 @@ export default defineSchema({
     expiryTold: v.optional(v.boolean()),
     /** Phrase écrite une fois, dans la langue du moment (D-033). */
     why: v.string(),
+    /** Des restes (D-135, D-136) : les portions qui restent, et s'ils font un plat entier ou un ingrédient. */
+    portions: v.optional(v.number()),
+    leftoverKind: v.optional(
+      v.union(v.literal("dish"), v.literal("ingredient")),
+    ),
     source,
     /** Enlevé (fini, retiré) : annulable 5 s, puis purgé. */
     removedAt: v.optional(v.number()),
@@ -319,6 +330,10 @@ export default defineSchema({
       v.literal("reply"),
       v.literal("recipe"),
       v.literal("product"),
+      /** La fin d'une cuisine : le stock et les restes (D-133). */
+      v.literal("cooking"),
+      /** Une idée de l'agent pour finir un produit, ou une variante inventée (D-142). */
+      v.literal("idea"),
     ),
     /** Les types d'actions rendus (« finished,toBuy »), vide si l'appel a échoué. */
     intent: v.string(),

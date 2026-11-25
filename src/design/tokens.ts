@@ -770,6 +770,31 @@ export const DISH = {
     shiver: { distance: 4, ms: 70, times: 3 },
     pop: 1.18,
   },
+  /**
+   * L'écran de fin (D-133, maquette 02) : le noyau en verre rempli du liquide du plat au niveau restes ÷ repas ; il
+   * arrive plein et descend à son niveau. Tirer le noyau vers l'agent confirme au-delà de `confirmY` de
+   * déplacement du noyau ; à la réponse, les ingrédients finis plongent dans l'agent l'un après l'autre, ceux qui
+   * baissent rapetissent, et les restes filent vers le point de chez toi.
+   */
+  end: {
+    jar: { night: "rgba(255,255,255,0.10)", milk: "rgba(51,35,26,0.10)" },
+    rimAlpha: 0.6,
+    rimWidth: 2,
+    levelInMs: 380,
+    levelMs: 600,
+    /** Le titre prend l'encre du plat quand le liquide le couvre, sinon celle du thème. */
+    inkLevel: 0.6,
+    wave: { amplitude: 4, periodMs: 7000 },
+    confirmY: 60,
+    plungeMs: 620,
+    plungeGap: 160,
+    shrink: 0.72,
+    flyDelay: 700,
+    flyMs: 760,
+    leftoverR: 24,
+    /** Après la réponse, le temps de voir les ingrédients se ranger avant de revenir au plat. */
+    leaveAfter: 2200,
+  },
   /** L'ombre d'une goutte lancée (D-147), comme celle de chez toi : pointillés, à sa place, 5 s. */
   ghost: { width: 2, alpha: 0.75, dash: [5, 5] },
   /** Aura du plat sur le fond (handoff/docs/03) : deux grandes taches aux couleurs `aura` et `aura2`. */

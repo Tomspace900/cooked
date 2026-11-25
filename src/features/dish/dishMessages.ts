@@ -192,3 +192,23 @@ export function dropTap(
     write: { kind: "create", item },
   };
 }
+
+const DAY = 86_400_000;
+
+/**
+ * « Au frigo depuis 2 jours » (D-135) : des restes au plat, une seule phrase. Le jour de cuisine se lit sur
+ * l'échéance de l'item et la conservation estimée par l'agent ; sans elles, rien n'est dit.
+ */
+export function leftoverSince(
+  locale: Locale,
+  item: { expiresAt?: number },
+  shelfLifeDays: number | undefined,
+  now: number,
+): string {
+  if (item.expiresAt === undefined || shelfLifeDays === undefined) return "";
+  const cooked = item.expiresAt - shelfLifeDays * DAY;
+  const days = Math.max(0, Math.floor((now - cooked) / DAY));
+  if (days === 0) return translate(locale, "dish.leftoverSince.today");
+  if (days === 1) return translate(locale, "dish.leftoverSince.one");
+  return translate(locale, "dish.leftoverSince.many", { days });
+}

@@ -18,6 +18,8 @@ export type ItemPatch = {
   why?: string;
   source?: Item["source"];
   removedAt?: number | null;
+  /** Des restes mangés (D-135) : les portions qui restent. */
+  portions?: number;
 };
 
 /** Le frigo et la liste : Convex, ou ce que le téléphone a gardé (D-036) ; `undefined` si rien n'est encore connu. */

@@ -33,6 +33,9 @@ type Props = {
   onTap: () => void;
   accessibilityLabel: string;
   accessibilityValue: string;
+  /** Les bornes : de 1 à 6 repas (D-132), de 0 au nombre de repas pour les restes (D-133). */
+  min?: number;
+  max?: number;
 };
 
 const SPRING = { damping: 12, stiffness: 220 } as const;
@@ -56,6 +59,8 @@ export function MealsBubble({
   onTap,
   accessibilityLabel,
   accessibilityValue,
+  min = DISH.meals.min,
+  max = DISH.meals.max,
 }: Props) {
   const m = DISH.meals;
   const offset = useSharedValue(0);
@@ -103,7 +108,7 @@ export function MealsBubble({
       if (Math.abs(dy) < GESTURES.tapMaxMove) return;
       const want = start.value + Math.trunc(-dy / m.stepPx);
       if (want === shown.value) return;
-      if (frozen || want < m.min || want > m.max) {
+      if (frozen || want < min || want > max) {
         if (refusedAt.value !== want) {
           refusedAt.value = want;
           shiver();
@@ -146,7 +151,7 @@ export function MealsBubble({
         accessibilityValue={
           frozen
             ? { text: accessibilityValue }
-            : { min: m.min, max: m.max, now: count, text: accessibilityValue }
+            : { min, max, now: count, text: accessibilityValue }
         }
         accessibilityActions={
           frozen ? [] : [{ name: "increment" }, { name: "decrement" }]
@@ -154,7 +159,7 @@ export function MealsBubble({
         onAccessibilityAction={(e) => {
           const next =
             count + (e.nativeEvent.actionName === "increment" ? 1 : -1);
-          if (next < m.min || next > m.max) onRefuse();
+          if (next < min || next > max) onRefuse();
           else onChange(next);
         }}
         style={[

@@ -101,6 +101,8 @@ export type DishEvent =
   | { kind: "holdStart" }
   /** Toucher ou tirer vers le bas le noyau (D-056). */
   | { kind: "coreTap"; key: string }
+  /** Le noyau tiré vers l'agent (D-122) ; sur des restes, « mangé » (D-135). */
+  | { kind: "corePull"; key: string }
   /** Maintenir le noyau : la variante (D-051). */
   | { kind: "coreHold"; key: string }
   | { kind: "pushed"; key: string; dir: -1 | 1 }
@@ -648,8 +650,9 @@ export function endTouch(
       pushCore(stage, blob.key, dx > 0 ? 1 : -1);
       return;
     }
-    if (tap || dy > GESTURES.coreOpenY)
-      stage.events.push({ kind: "coreTap", key: blob.key });
+    if (tap) stage.events.push({ kind: "coreTap", key: blob.key });
+    else if (dy > GESTURES.coreOpenY)
+      stage.events.push({ kind: "corePull", key: blob.key });
     return;
   }
   if ((blob.role === "satellite" || blob.role === "mood") && stage.locked) {

@@ -3,7 +3,11 @@ import { useMemo, useSyncExternalStore } from "react";
 import { MOTION } from "@/design/tokens";
 import { api } from "../../convex/_generated/api";
 import type { Id } from "../../convex/_generated/dataModel";
-import type { AskResult, RecipeResult } from "../../convex/agent";
+import type {
+  AskResult,
+  FinishCookingResult,
+  RecipeResult,
+} from "../../convex/agent";
 import type { Effect } from "../../convex/agent/plan";
 import type { AgentAction } from "../../convex/agent/schemas";
 import type { Execution, Touched } from "../../convex/agent/tools";
@@ -133,5 +137,34 @@ export function useAgentServer() {
       undo: (actionId: AgentActionId) => undo({ actionId }),
     }),
     [askAction, recipeAction, confirm, keep, undo],
+  );
+}
+
+export type { FinishCookingResult };
+
+/** Ce que l'app envoie à la fin d'une cuisine (D-133). */
+export type FinishCookingArgs = {
+  recipeKey: string;
+  title: string;
+  locale: "fr" | "en";
+  meals: number;
+  portions: number;
+  ingredients: { product: string; amount: string }[];
+  note: string | null;
+  audio: { data: string; mimeType: string } | null;
+  requestId: string;
+};
+
+/** La fin d'une cuisine : un seul appel à l'agent, qui écrit le stock et les restes (D-133). */
+export function useFinishCooking(): (
+  args: FinishCookingArgs,
+) => Promise<FinishCookingResult> {
+  const finish = useAction(api.agent.finishCooking);
+  return useMemo(
+    () => (args: FinishCookingArgs) =>
+      within(finish(args), MOTION.dur.agentWait).catch(
+        (): FinishCookingResult => ({ ok: false, reason: "server" }),
+      ),
+    [finish],
   );
 }

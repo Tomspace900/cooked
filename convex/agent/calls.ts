@@ -28,6 +28,8 @@ export const record = internalMutation({
       v.literal("reply"),
       v.literal("recipe"),
       v.literal("product"),
+      v.literal("cooking"),
+      v.literal("idea"),
     ),
     intent: v.string(),
     usage: v.object({

@@ -310,7 +310,17 @@ function candidates(
   catalog: readonly Product[],
   stock: Stock,
 ): Part[] {
-  return (base.pairsWith ?? [])
+  // Un reste au rôle simple chez toi va avec toute base, sans accord écrit (D-141).
+  const leftovers = catalog
+    .filter(
+      (p) =>
+        p.leftover &&
+        p.role === role &&
+        !base.pairsWith?.includes(p.key) &&
+        availability(p.key, stock) <= 1,
+    )
+    .map((p) => p.key);
+  return [...(base.pairsWith ?? []), ...leftovers]
     .flatMap((key, order) => {
       const product = productOf(catalog, key);
       if (!product || product.role !== role) return [];
@@ -621,4 +631,18 @@ export function resolveAssemblyKey(
     }),
     topping: rest.find((part) => roleOf(part) === "topping") ?? null,
   };
+}
+
+/**
+ * Des restes « plat entier » au plat (D-141) : un assemblage d'un seul composant, sa base, un produit de reste.
+ * Toucher le réchauffe ; le tirer vers l'agent veut dire « mangé » (D-135).
+ */
+export function leftoverDishOf(
+  key: string,
+  catalog: readonly Product[],
+): Product | null {
+  const assembly = parseAssemblyKey(key, catalog);
+  if (!assembly || assembly.sides.length || assembly.topping) return null;
+  const base = productOf(catalog, assembly.base.product);
+  return base?.leftover ? base : null;
 }

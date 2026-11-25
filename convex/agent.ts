@@ -5,6 +5,11 @@ import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { action, mutation } from "./_generated/server";
 import { budgetOf, isCutOff } from "./agent/cost";
+import {
+  FINISH_INSTRUCTIONS,
+  finishProblems,
+  finishSchema,
+} from "./agent/finish";
 import { ModelError, structured } from "./agent/gemini";
 import { partsOf, recipeSystemOf, systemOf, todayOf } from "./agent/prompt";
 import {
@@ -19,6 +24,7 @@ import {
   confirmDeletion,
   draftProblems,
   type Execution,
+  type FinishResult,
   keepDeletion,
   pendingValidator,
   undoAction,
@@ -333,6 +339,137 @@ export const recipe = action({
         listed: saved.listed,
         variantOf: saved.variantOf,
       };
+    } catch (error) {
+      if (error instanceof ModelError) return { ok: false, reason: "server" };
+      throw error;
+    }
+  },
+});
+
+/** Ce que l'app reçoit de la fin d'une cuisine. */
+export type FinishCookingResult =
+  | ({ ok: true; summary: string } & FinishResult)
+  | { ok: false; reason: "budget" | "failed" | "server" };
+
+/**
+ * La fin d'une cuisine (D-125, D-133, D-136, D-141) : un seul appel porte la recette, le nombre de repas, les restes
+ * et le stock chez toi ; l'agent juge ce qui est fini, ce qui baisse, et ce que sont les restes ; l'app écrit tout
+ * en une entrée du journal. Ce qu'on a dit sur l'écran de fin (« il reste du poulet mais plus de riz ») part avec
+ * l'appel (D-136). Pas de branche hors ligne (D-134).
+ */
+export const finishCooking = action({
+  args: {
+    recipeKey: v.string(),
+    title: v.string(),
+    locale: v.union(v.literal("fr"), v.literal("en")),
+    meals: v.number(),
+    /** Les portions qui restent, réglées par la bulle (D-136). */
+    portions: v.number(),
+    /** Les ingrédients pour ce nombre de repas : « rice 200 g ». */
+    ingredients: v.array(v.object({ product: v.string(), amount: v.string() })),
+    /** Ce qui a été dit sur l'écran de fin, tapé, ou dit (audio brut, D-087). */
+    note: v.union(v.string(), v.null()),
+    audio: v.union(
+      v.object({ data: v.string(), mimeType: v.string() }),
+      v.null(),
+    ),
+    requestId: v.string(),
+  },
+  handler: async (ctx, args): Promise<FinishCookingResult> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) throw new ConvexError("signedOut");
+    if (
+      await ctx.runQuery(internal.agent.tools.requestDone, {
+        requestId: args.requestId,
+      })
+    )
+      return { ok: false, reason: "failed" };
+    const now = Date.now();
+    const spent = await ctx.runQuery(internal.agent.calls.spentThisMonth, {
+      at: now,
+    });
+    if (isCutOff(spent, budgetOf(process.env.AGENT_BUDGET_EUR)))
+      return { ok: false, reason: "budget" };
+    const model = process.env.AGENT_MODEL;
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!model || !apiKey) return { ok: false, reason: "server" };
+
+    const data = await ctx.runQuery(internal.agent.calls.context, { userId });
+    const atHome = await ctx.runQuery(internal.agent.tools.finishContext, {
+      userId,
+      products: args.ingredients.map((i) => i.product),
+    });
+    const text = [
+      `Dish cooked: ${args.title} (${args.recipeKey}), for ${args.meals} meal(s).`,
+      `Ingredients used: ${args.ingredients.map((i) => `${i.product} ${i.amount}`).join(", ")}.`,
+      `At home before cooking (product | size or level 0..1 | reserve): ${atHome.map((i) => `${i.product} | ${i.quantity.toFixed(2)}${i.reserve ? " | reserve" : ""}`).join("; ") || "(none)"}.`,
+      `Portions left: ${args.portions}.`,
+      `Today: ${todayOf(now)}. App language: ${args.locale}.`,
+      args.note ? `What they said about it: ${args.note}` : "",
+      args.audio ? "What they said about it: the audio that follows." : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    try {
+      const draft = await askWithRetry(
+        structured({ model, apiKey, thinking: "low" }),
+        {
+          system: recipeSystemOf(FINISH_INSTRUCTIONS, data.products),
+          parts: [
+            { type: "text", text },
+            ...(args.audio
+              ? [
+                  {
+                    type: "audio" as const,
+                    data: args.audio.data,
+                    mime_type: args.audio.mimeType,
+                  },
+                ]
+              : []),
+          ],
+          schema: modelSchema(finishSchema),
+          deadlineAt: now + REPLY_DEADLINE_MS,
+        },
+        finishSchema,
+        (value) =>
+          finishProblems(
+            value,
+            new Set(atHome.map((i) => i.product)),
+            args.portions,
+          ),
+        async ({ result, value, error }) => {
+          await ctx.runMutation(internal.agent.calls.record, {
+            userId,
+            model,
+            purpose: "cooking",
+            intent: value
+              ? `stock:${value.stock.length}${value.leftover ? `,leftover:${value.leftover.kind}` : ""}`
+              : "",
+            usage: result?.usage ?? {
+              inputTokens: 0,
+              cachedTokens: 0,
+              audioTokens: 0,
+              outputTokens: 0,
+              thoughtTokens: 0,
+            },
+            latencyMs: result?.latencyMs ?? 0,
+            error,
+          });
+        },
+      );
+      if (!draft) return { ok: false, reason: "failed" };
+      const written: FinishResult = await ctx.runMutation(
+        internal.agent.tools.finishWrite,
+        {
+          userId,
+          locale: args.locale,
+          recipeKey: args.recipeKey,
+          draft,
+          portions: args.portions,
+          requestId: args.requestId,
+        },
+      );
+      return { ok: true, summary: draft.summary, ...written };
     } catch (error) {
       if (error instanceof ModelError) return { ok: false, reason: "server" };
       throw error;

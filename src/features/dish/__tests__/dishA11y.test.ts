@@ -29,6 +29,7 @@ function elements(
 ): Record<keyof typeof DISH_GESTURES, A11yElement[]> {
   return {
     core: [coreA11y(locale, fit, "Tu as tout.")],
+    leftoverCore: [coreA11y(locale, fit, "Au frigo depuis hier", false, true)],
     agent: [agentA11y(locale)],
     hour: [hourA11y(locale, "19:45", false), hourA11y(locale, "12:30", true)],
     satellite: [satelliteA11y(locale, fit)],

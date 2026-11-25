@@ -74,6 +74,7 @@ import {
   dishReason,
   dishWhisper,
   dropTap,
+  leftoverSince,
 } from "./dishMessages";
 import { dishScene } from "./dishScene";
 import { HourScrubZone } from "./HourScrubZone";
@@ -81,6 +82,7 @@ import {
   addPart,
   composeAssembly,
   isAssemblyKey,
+  leftoverDishOf,
   parseAssemblyKey,
   proposedAssemblies,
   replacePart,
@@ -381,6 +383,47 @@ export function DishScreen({ hour }: { hour?: number }) {
     if (current && !hasActiveTimer(current)) cookSessionStore.set(null);
   }, []);
 
+  /** Ouvrir la cuisine du plat au centre, ou reprendre sa séance (D-122). */
+  const openCooking = useCallback(() => {
+    const s = state.current;
+    const fit = s.deck[0];
+    if (!fit) return;
+    const current = cookSessionStore.get();
+    if (current?.dish.key !== fit.recipe.key) {
+      if (current && hasActiveTimer(current)) {
+        refuse();
+        return;
+      }
+      cookSessionStore.set(
+        startSession(cookDishOf(fit.recipe), s.meals, Date.now()),
+      );
+    }
+    haptic("take");
+    router.push("/cook");
+    return;
+  }, [refuse, router]);
+
+  /** Des restes mangés (D-135) : les portions de la bulle sont retirées, en local, comme « fini » au frigo. */
+  const eat = useCallback(
+    (product: string, count: number) => {
+      const item = (items ?? []).find(
+        (i) =>
+          i.catalogKey === product &&
+          i.state === "have" &&
+          i.removedAt === undefined,
+      );
+      if (!item) return;
+      const left = (item.portions ?? 1) - count;
+      haptic("absorb");
+      writer.update(
+        item.clientId,
+        left > 0 ? { portions: left } : { removedAt: Date.now() },
+      );
+      say(t("dish.say.eaten", { count }));
+    },
+    [items, writer, say, t],
+  );
+
   const onEvents = useCallback(
     (events: DishEvent[]) => {
       const s = state.current;
@@ -394,24 +437,22 @@ export function DishScreen({ hour }: { hour?: number }) {
           case "enter":
             haptic("tick");
             return;
-          case "coreTap": {
-            // Toucher le noyau, ou le tirer vers l'agent, ouvre la cuisine ; la séance gardée reprend (D-122).
+          case "corePull": {
+            // Des restes tirés vers l'agent : « mangé », les portions de la bulle sont retirées, en local (D-135).
             const fit = s.deck[0];
-            if (!fit) return;
-            const current = cookSessionStore.get();
-            if (current?.dish.key !== fit.recipe.key) {
-              if (current && hasActiveTimer(current)) {
-                refuse();
-                return;
-              }
-              cookSessionStore.set(
-                startSession(cookDishOf(fit.recipe), s.meals, Date.now()),
-              );
+            const leftover = fit
+              ? leftoverDishOf(fit.recipe.key, s.catalog)
+              : null;
+            if (fit && leftover) {
+              eat(leftover.key, s.meals);
+              return;
             }
-            haptic("take");
-            router.push("/cook");
+            openCooking();
             return;
           }
+          case "coreTap":
+            openCooking();
+            return;
           case "refused":
             haptic("stop");
             return;
@@ -549,9 +590,10 @@ export function DishScreen({ hour }: { hour?: number }) {
       tell,
       writer,
       unpush,
-      refuse,
       abandon,
       blocked,
+      openCooking,
+      eat,
     ],
   );
 
@@ -730,7 +772,21 @@ export function DishScreen({ hour }: { hour?: number }) {
     }, [unlock, resetHour]),
   );
 
-  const reason = core ? dishReason(locale, core, now, today, catalog) : "";
+  // Des restes au plat (D-135) : une seule phrase, depuis quand ils sont au frigo.
+  const leftoverBase = core ? leftoverDishOf(core.recipe.key, catalog) : null;
+  const leftoverItem = leftoverBase
+    ? (items ?? []).find(
+        (i) =>
+          i.catalogKey === leftoverBase.key &&
+          i.state === "have" &&
+          i.removedAt === undefined,
+      )
+    : undefined;
+  const reason = !core
+    ? ""
+    : leftoverItem
+      ? leftoverSince(locale, leftoverItem, leftoverBase?.shelfLifeDays, now)
+      : dishReason(locale, core, now, today, catalog);
   const whisper = ambientVoice(
     locale,
     dishWhisper(locale, recipes?.length ? deck.length : 0),
@@ -804,6 +860,7 @@ export function DishScreen({ hour }: { hour?: number }) {
           <MealsBubble
             key={core.recipe.key}
             count={meals}
+            max={leftoverItem ? (leftoverItem.portions ?? 1) : undefined}
             word={mealsWord(locale, meals, !!core.recipe.notADish)}
             ink={core.recipe.colors.ink}
             aura={core.recipe.colors.aura}

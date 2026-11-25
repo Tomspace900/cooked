@@ -20,6 +20,7 @@ function patched(item: Item, patch: ItemPatch, updatedAt: number): Item {
   if (patch.state !== undefined) next.state = patch.state;
   if (patch.aisle !== undefined) next.aisle = patch.aisle;
   if (patch.quantity !== undefined) next.quantity = patch.quantity;
+  if (patch.portions !== undefined) next.portions = patch.portions;
   if (patch.why !== undefined) next.why = patch.why;
   if (patch.source !== undefined) next.source = patch.source;
   if (patch.expiresAt !== undefined)

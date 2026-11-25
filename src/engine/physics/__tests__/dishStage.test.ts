@@ -296,6 +296,15 @@ describe("dish stage", () => {
     ]);
   });
 
+  it("tells a core pulled toward the agent from a touch (D-122, D-135)", () => {
+    const stage = settled();
+    beginTouch(stage, DISH.core.x, DISH.core.y, 0, 24);
+    moveTouch(stage, DISH.core.x, DISH.core.y + 80);
+    moveTouch(stage, DISH.core.x, DISH.core.y + 160);
+    endTouch(stage, DISH.core.x, DISH.core.y + 160, 300);
+    expect(stage.events.at(-1)?.kind).toBe("corePull");
+  });
+
   it("brings a tapped mood into the core before changing the dish", () => {
     const stage = settled();
     tap(stage, MOOD.x, MOOD.y);

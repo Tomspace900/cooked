@@ -33,6 +33,8 @@ const itemPatch = v.object({
   why: v.optional(v.string()),
   source: v.optional(source),
   removedAt: v.optional(v.union(v.number(), v.null())),
+  /** Des restes mangés (D-135) : les portions qui restent. */
+  portions: v.optional(v.number()),
 });
 
 export async function requireUser(ctx: QueryCtx | MutationCtx) {

@@ -19,7 +19,7 @@ import {
   satelliteA11y,
 } from "./dishA11y";
 import { dropPlaces, moodPlace } from "./dishScene";
-import { isAssemblyKey } from "./logic/assembly";
+import { isAssemblyKey, leftoverDishOf } from "./logic/assembly";
 import type { DishFit, HangingDrop, Mood } from "./logic/deck";
 
 type Props = {
@@ -66,11 +66,19 @@ export function DishA11yLayer(props: Props) {
           {
             key: core.recipe.key,
             ...DISH.core,
-            element: coreA11y(locale, core, reason, props.cooking),
+            element: coreA11y(
+              locale,
+              core,
+              reason,
+              props.cooking,
+              !!leftoverDishOf(core.recipe.key, props.catalog),
+            ),
             run: (action: string) => {
               if (action === "variant")
                 props.onEvent({ kind: "coreHold", key: core.recipe.key });
               else if (action === "next") props.onPush(core.recipe.key);
+              else if (action === "eat")
+                props.onEvent({ kind: "corePull", key: core.recipe.key });
               else props.onEvent({ kind: "coreTap", key: core.recipe.key });
             },
           },

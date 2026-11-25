@@ -22,7 +22,9 @@ export function agentDrops(
   catalog: readonly Product[],
 ): AgentDrop[] {
   if (!query.trim()) return [];
+  // Un reste (D-136) ne se rachète pas : il n'est pas proposé à la saisie.
   return matchProducts(query, catalog)
+    .filter((product) => !product.leftover)
     .slice(0, MAX_DROPS)
     .map((product) => ({
       product,

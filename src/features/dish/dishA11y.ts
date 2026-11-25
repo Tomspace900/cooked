@@ -25,6 +25,8 @@ export const DISH_GESTURES = {
   /** Une goutte d'assemblage se jette aussi : remplacée, ou enlevée pour une garniture (D-147). */
   assemblyDrop: { touch: "activate", throw: "throw" },
   agent: { touch: "activate" },
+  /** Des restes au centre (D-135) : toucher les réchauffe, les tirer vers l'agent veut dire « mangé ». */
+  leftoverCore: { touch: "activate", pullDown: "eat" },
   /** La bulle des repas (D-132) : un élément réglable. */
   meals: { pullUp: "increment", pullDown: "decrement" },
   hour: { dragRight: "increment", dragLeft: "decrement", touch: "now" },
@@ -66,6 +68,8 @@ export function coreA11y(
   fit: DishFit,
   reason: string,
   cooking = false,
+  /** Des restes au centre (D-135) : le tirer vers l'agent veut dire « mangé ». */
+  leftover = false,
 ): A11yElement {
   return {
     label: translate(locale, "a11y.dish.core", {
@@ -90,6 +94,9 @@ export function coreA11y(
         ),
       },
       { name: "next", label: translate(locale, "a11y.action.nextDish") },
+      ...(leftover
+        ? [{ name: "eat", label: translate(locale, "a11y.action.eaten") }]
+        : []),
     ],
   };
 }

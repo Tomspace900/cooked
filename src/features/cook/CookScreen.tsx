@@ -18,6 +18,7 @@ import {
   useAgentLine,
 } from "@/features/agent/agentView";
 import { useAgent } from "@/features/agent/useAgent";
+import { leftoverDishOf } from "@/features/dish/logic/assembly";
 import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { useLocale } from "@/i18n/useLocale";
@@ -33,6 +34,7 @@ import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { type CookActionName, cookA11y } from "./cookA11y";
 import { cookSessionStore, useCookSession } from "./cookSessionStore";
+import { EndScreen } from "./EndScreen";
 import { ringingTimers } from "./logic/alarmPlan";
 import { cookGestureOf, startsOnSystemEdge } from "./logic/cookGestures";
 import {
@@ -76,6 +78,8 @@ export function CookScreen({ step }: { step?: number }) {
   const items = useItems();
   const writer = useItemWriter();
   const now = useNow(MOTION.dur.cookTick);
+  const catalogRef = useRef(catalog);
+  catalogRef.current = catalog;
   const [holding, setHolding] = useState(false);
   const [shiver, setShiver] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
@@ -149,7 +153,20 @@ export function CookScreen({ step }: { step?: number }) {
 
   const act = useCallback(
     (name: CookActionName) => {
-      if (name === "next") run(nextStep, "take");
+      if (name === "next") {
+        // Des restes réchauffés (D-136) : ← sur l'unique étape revient au plat, les restes au centre.
+        const current = cookSessionStore.get();
+        if (
+          current &&
+          current.current >= current.dish.steps.length - 1 &&
+          leftoverDishOf(current.dish.key, catalogRef.current)
+        ) {
+          haptic("take");
+          cookSessionStore.set(null);
+          return;
+        }
+        run(nextStep, "take");
+      }
       if (name === "previous") run(previousStep, "take");
       // La permission des notifications se demande au premier minuteur lancé (D-127).
       if (name === "startTimer" && run(startTimer, "confirm"))
@@ -291,7 +308,7 @@ export function CookScreen({ step }: { step?: number }) {
         light={daylight.light}
         aura={[session.dish.colors.aura, session.dish.colors.aura2]}
         ink={ink}
-        liquid={view.liquid}
+        liquid={session.ending ? null : view.liquid}
         calm={calm}
         width={width}
         height={height}
@@ -311,54 +328,67 @@ export function CookScreen({ step }: { step?: number }) {
             act(e.nativeEvent.actionName as CookActionName)
           }
         >
-          <CookPage
-            scale={scale}
-            originY={originY}
-            ink={ink}
-            calm={calm}
-            eyebrow={view.eyebrow}
-            delay={view.delay}
-            title={view.title}
-            heat={view.heat}
-            ingredients={view.ingredients}
-            now={view.now}
-            text={view.text}
-            timer={view.timer}
-            next={
-              view.next
-                ? {
-                    label: t("cook.next", { at: view.next.at }),
-                    text: view.next.text,
-                  }
-                : null
-            }
-            visual={
-              <StepVisual
-                visual={current.visual}
-                ink={ink}
-                playing={view.timer.kind === "running"}
-                calm={calm}
-                width={COOK.visual.width * scale}
-                height={COOK.visual.height * scale}
-              />
-            }
-            score={
-              <CookScore
-                lanes={score.lanes}
-                now={score.now}
-                start={score.start}
-                ready={score.ready}
-                readyLabel={t("cook.readyAt")}
-                ink={ink}
-                scale={scale}
-              />
-            }
-            stepKey={String(session.current)}
-            holding={holding}
-            shiver={shiver}
-          />
+          {session.ending ? null : (
+            <CookPage
+              scale={scale}
+              originY={originY}
+              ink={ink}
+              calm={calm}
+              eyebrow={view.eyebrow}
+              delay={view.delay}
+              title={view.title}
+              heat={view.heat}
+              ingredients={view.ingredients}
+              now={view.now}
+              text={view.text}
+              timer={view.timer}
+              next={
+                view.next
+                  ? {
+                      label: t("cook.next", { at: view.next.at }),
+                      text: view.next.text,
+                    }
+                  : null
+              }
+              visual={
+                <StepVisual
+                  visual={current.visual}
+                  ink={ink}
+                  playing={view.timer.kind === "running"}
+                  calm={calm}
+                  width={COOK.visual.width * scale}
+                  height={COOK.visual.height * scale}
+                />
+              }
+              score={
+                <CookScore
+                  lanes={score.lanes}
+                  now={score.now}
+                  start={score.start}
+                  ready={score.ready}
+                  readyLabel={t("cook.readyAt")}
+                  ink={ink}
+                  scale={scale}
+                />
+              }
+              stepKey={String(session.current)}
+              holding={holding}
+              shiver={shiver}
+            />
+          )}
         </View>
       </GestureDetector>
+      {session.ending ? (
+        <EndScreen
+          session={session}
+          theme={daylight.theme}
+          scale={scale}
+          originY={originY}
+          width={width}
+          height={height}
+          calm={calm}
+        />
+      ) : null}
       <TimerPills
         pills={view.pills.map((p) => ({
           id: p.id,

@@ -5,6 +5,7 @@ import {
   dishReason,
   dishWhisper,
   dropTap,
+  leftoverSince,
 } from "../dishMessages";
 import { type HangingDrop, rankDishes } from "../logic/deck";
 import { CATALOG, item, NOW, recipe, STAPLES, TODAY } from "./fixtures";
@@ -149,5 +150,19 @@ describe("dropTap", () => {
     expect(
       dropTap({ kind: "missing", catalogKey: "leeks", listed: typed }, ctx),
     ).toEqual({ message: "Poireaux : déjà sur ta liste.", write: null });
+  });
+});
+
+describe("leftoverSince (D-135)", () => {
+  const DAY = 86_400_000;
+  it("says how long the leftovers have been in the fridge", () => {
+    const cooked = NOW - 2 * DAY;
+    expect(leftoverSince("fr", { expiresAt: cooked + 3 * DAY }, 3, NOW)).toBe(
+      "Au frigo depuis 2 jours",
+    );
+    expect(leftoverSince("en", { expiresAt: NOW + 2 * DAY }, 3, NOW)).toBe(
+      "In the fridge since yesterday",
+    );
+    expect(leftoverSince("fr", {}, 3, NOW)).toBe("");
   });
 });
