@@ -30,7 +30,13 @@ export type TimerView =
 export type CookPill = {
   id: string;
   step: number | null;
+  /** « riz · 12:34 », pour TalkBack. */
   text: string;
+  tag: string;
+  /** Le temps restant, ou « prêt ». */
+  left: string;
+  /** La part de temps restant (0..1) : le liquide de sa bulle. */
+  level: number;
   ringing: boolean;
 };
 
@@ -94,7 +100,7 @@ function timerView(session: CookSession, now: number): TimerView {
 }
 
 /** La part de temps restant d'un minuteur (1 au lancement, 0 à la fin). */
-function levelOf(timer: SessionTimer, now: number): number {
+export function levelOf(timer: SessionTimer, now: number): number {
   const total = timerEnd(timer) - timer.start;
   return total > 0
     ? Math.min(1, Math.max(0, (timerEnd(timer) - now) / total))
@@ -161,6 +167,11 @@ export function cookView(
         id: timer.id,
         step: timer.step,
         ringing: isRinging(timer, now),
+        tag: timer.tag,
+        left: isRinging(timer, now)
+          ? t("cook.pillReady")
+          : countdown(remainingSec(timer, now)),
+        level: isRinging(timer, now) ? 0 : levelOf(timer, now),
         text: t("cook.pill", {
           tag: timer.tag,
           left: isRinging(timer, now)

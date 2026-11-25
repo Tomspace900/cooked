@@ -404,6 +404,8 @@ export const finishCooking = action({
   args: {
     recipeKey: v.string(),
     title: v.string(),
+    /** Le nom court du plat (D-064) : celui de la bulle des restes. */
+    short: v.string(),
     locale: v.union(v.literal("fr"), v.literal("en")),
     meals: v.number(),
     /** Les portions qui restent, réglées par la bulle (D-136). */
@@ -509,6 +511,7 @@ export const finishCooking = action({
           recipeKey: args.recipeKey,
           draft,
           portions: args.portions,
+          shortName: args.short,
           requestId: args.requestId,
         },
       );

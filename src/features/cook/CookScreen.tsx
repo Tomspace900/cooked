@@ -7,7 +7,15 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { newClientId, useItems, useItemWriter } from "@/data/items";
 import { useProducts } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
-import { COOK, DISH, FRAME, GESTURES, MOTION } from "@/design/tokens";
+import {
+  COOK,
+  DISH,
+  FRAME,
+  GESTURES,
+  MOTION,
+  THEMES,
+  TIMER_BUBBLES,
+} from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
 import { askAlarmPermission } from "@/engine/timerAlarms";
 import { agentA11y } from "@/features/agent/agentA11y";
@@ -29,7 +37,7 @@ import { CookScore } from "@/ui/CookScore";
 import { CookCanvas } from "@/ui/matter/CookCanvas";
 import { StepVisual } from "@/ui/matter/StepVisual";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
-import { TimerPills } from "@/ui/TimerPills";
+import { TimerBubbles } from "@/ui/TimerBubbles";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { type CookActionName, cookA11y } from "./cookA11y";
@@ -474,14 +482,20 @@ export function CookScreen({ step }: { step?: number }) {
           calm={calm}
         />
       ) : null}
-      <TimerPills
-        pills={view.pills.map((p) => ({
+      <TimerBubbles
+        bubbles={view.pills.map((p) => ({
           id: p.id,
-          text: p.text,
-          ringing: p.ringing,
+          tag: p.tag,
+          left: p.left,
+          level: p.level,
           accessibilityLabel: t("a11y.cook.pill", { text: p.text }),
         }))}
-        ink={ink}
+        liquid={(session.dish.colors.gradients[0]?.stops ?? []).map(
+          (stop) => stop.color,
+        )}
+        aura={session.dish.colors.aura}
+        jar={TIMER_BUBBLES.jar[daylight.theme]}
+        ink={THEMES[daylight.theme].ink}
         scale={scale}
         originY={originY}
         place="cook"

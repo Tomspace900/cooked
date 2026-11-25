@@ -82,6 +82,7 @@ export function EndScreen({
       const result = await finish({
         recipeKey: session.dish.key,
         title: session.dish.title,
+        short: session.dish.short,
         locale,
         meals: session.meals,
         portions: leftovers,

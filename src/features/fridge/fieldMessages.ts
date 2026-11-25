@@ -3,9 +3,9 @@ import { type FieldItem, isUrgent } from "@/engine/physics/field";
 import type { BubbleSnapshot, FieldNotice } from "@/engine/useField";
 import type { ItemNames } from "@/features/fridge/logic/fieldItems";
 import {
-  joinList,
   type Locale,
   type MessageKey,
+  shortList,
   translate,
 } from "@/i18n/translate";
 
@@ -187,12 +187,14 @@ export function fridgeWhisper(
   if (urgent.length)
     parts.push(
       translate(locale, "fridge.whisper.urgent", {
-        items: joinList(locale, urgent),
+        items: shortList(locale, urgent),
       }),
     );
   if (low.length)
     parts.push(
-      translate(locale, "fridge.whisper.low", { items: joinList(locale, low) }),
+      translate(locale, "fridge.whisper.low", {
+        items: shortList(locale, low),
+      }),
     );
   return parts.length ? parts.join(" ") : null;
 }

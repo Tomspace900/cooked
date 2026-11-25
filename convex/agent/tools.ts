@@ -861,11 +861,13 @@ export const finishWrite = internalMutation({
     /** Validé par zod et `finishProblems` dans l'action `agent:finishCooking` (D-078). */
     draft: v.any(),
     portions: v.number(),
+    /** Le nom court du plat : celui de la bulle des restes, chez toi (le nom complet déborde). */
+    shortName: v.string(),
     requestId: v.string(),
   },
   handler: async (
     ctx,
-    { userId, locale, recipeKey, draft, portions, requestId },
+    { userId, locale, recipeKey, draft, portions, shortName, requestId },
   ): Promise<FinishResult> => {
     const done = await doneRequest(ctx, requestId);
     if (done)
@@ -936,7 +938,7 @@ export const finishWrite = internalMutation({
         place: "fridge" as const,
         color: l.color,
         name: { fr: l.nameFr, en: l.nameEn },
-        short: { fr: l.nameFr, en: l.nameEn },
+        short: { fr: shortName, en: shortName },
         keywords: { fr: [], en: [] },
         shelfLifeDays: l.shelfLifeDays,
         leftover: true,

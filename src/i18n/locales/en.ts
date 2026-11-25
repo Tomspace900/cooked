@@ -63,6 +63,7 @@ export const en: Record<MessageKey, string> = {
   "store.eyebrow": "At the store",
   "fridge.whisper.urgent": "Finish soon: {items}.",
   "fridge.whisper.low": "Almost out of {items}.",
+  "list.more": "{count} more",
   "list.and": " and ",
 
   "aisle.produce": "Fruit & veg",

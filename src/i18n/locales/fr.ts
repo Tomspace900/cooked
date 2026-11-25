@@ -64,6 +64,7 @@ export const fr = {
   "store.eyebrow": "Au magasin",
   "fridge.whisper.urgent": "À finir vite : {items}.",
   "fridge.whisper.low": "Presque plus de {items}.",
+  "list.more": "{count} autres",
   "list.and": " et ",
 
   "aisle.produce": "Fruits & légumes",

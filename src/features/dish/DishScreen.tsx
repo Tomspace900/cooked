@@ -19,6 +19,7 @@ import {
   FRESHNESS,
   MOTION,
   THEMES,
+  TIMER_BUBBLES,
   TYPE,
 } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
@@ -51,7 +52,7 @@ import {
   remainingSec,
   startSession,
 } from "@/features/cook/logic/cookSession";
-import { countdown } from "@/features/cook/logic/cookView";
+import { countdown, levelOf } from "@/features/cook/logic/cookView";
 import { useNow } from "@/features/cook/useNow";
 import { agentDrops } from "@/features/fridge/logic/agentEntry";
 import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
@@ -66,7 +67,7 @@ import { MealsBubble } from "@/ui/MealsBubble";
 import { DishCanvas } from "@/ui/matter/DishCanvas";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import { PortalFade } from "@/ui/PortalFade";
-import { TimerPills } from "@/ui/TimerPills";
+import { TimerBubbles } from "@/ui/TimerBubbles";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { DishA11yLayer } from "./DishA11yLayer";
@@ -961,25 +962,31 @@ export function DishScreen({ hour }: { hour?: number }) {
 
       {cooking && timersShown && agent.session.mode === "idle" ? (
         <PortalFade portal={controller.portal}>
-          <TimerPills
-            pills={cooking.timers.filter(isActive).map((timer) => {
-              const text = t("cook.pill", {
-                tag: timer.tag,
-                left: isRinging(timer, tick)
-                  ? t("cook.pillReady")
-                  : countdown(remainingSec(timer, tick)),
-              });
+          <TimerBubbles
+            bubbles={cooking.timers.filter(isActive).map((timer) => {
+              const ringing = isRinging(timer, tick);
+              const left = ringing
+                ? t("cook.pillReady")
+                : countdown(remainingSec(timer, tick));
               return {
                 id: timer.id,
-                text,
-                ringing: isRinging(timer, tick),
-                accessibilityLabel: t("a11y.cook.pill", { text }),
+                tag: timer.tag,
+                left,
+                level: ringing ? 0 : levelOf(timer, tick),
+                accessibilityLabel: t("a11y.cook.pill", {
+                  text: t("cook.pill", { tag: timer.tag, left }),
+                }),
               };
             })}
+            liquid={(cooking.dish.colors.gradients[0]?.stops ?? []).map(
+              (stop) => stop.color,
+            )}
+            aura={cooking.dish.colors.aura}
+            jar={TIMER_BUBBLES.jar[daylight.theme]}
             ink={th.ink}
             scale={scale}
             originY={originY}
-            place={{ cx: DISH.core.x, cy: DISH.core.y }}
+            place="dish"
             onPress={(id) => {
               const step = cooking.timers.find(
                 (timer) => timer.id === id,

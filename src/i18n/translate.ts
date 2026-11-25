@@ -32,3 +32,16 @@ export function joinList(locale: Locale, items: readonly string[]): string {
   if (items.length < 2) return items.join("");
   return `${items.slice(0, -1).join(", ")}${translate(locale, "list.and")}${items[items.length - 1]}`;
 }
+
+/** Les listes du bandeau restent courtes : les `max` premiers, puis « et 12 autres » (D-073). */
+export function shortList(
+  locale: Locale,
+  items: readonly string[],
+  max = 3,
+): string {
+  if (items.length <= max) return joinList(locale, items);
+  return joinList(locale, [
+    ...items.slice(0, max),
+    translate(locale, "list.more", { count: items.length - max }),
+  ]);
+}

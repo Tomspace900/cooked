@@ -151,6 +151,7 @@ export type { FinishCookingResult };
 export type FinishCookingArgs = {
   recipeKey: string;
   title: string;
+  short: string;
   locale: "fr" | "en";
   meals: number;
   portions: number;

@@ -869,18 +869,24 @@ export const COOK = {
   },
 } as const;
 
-/** Les pastilles des minuteurs autour du noyau du plat, quand on est sorti de la cuisine (D-122, D-132). */
-export const TIMER_PILLS = {
-  /** Sur le haut du noyau, entre les deux satellites et leurs noms ; les suivantes de part et d'autre. */
+/**
+ * Les minuteurs en cours, en bulles de verre (Thomas, 2026-11-26) : sur le plat, au-dessus du noyau entre les
+ * satellites (`angle`, `distance` du centre du noyau, les suivantes écartées de `step` degrés) ; en cuisine, en
+ * colonne en haut à droite. Le halo déborde de `halo` × le diamètre.
+ */
+export const TIMER_BUBBLES = {
   angle: -90,
-  step: 24,
-  distance: 124,
-  /** La largeur où une pastille se centre sur sa place : assez pour « riz · 12:34 » sur une ligne. */
-  anchorWidth: 200,
-  height: 34,
-  padX: 12,
-  size: 13,
-  alpha: 0.2,
+  step: 40,
+  distance: 156,
+  dishR: 30,
+  cookR: 28,
+  halo: 0.35,
+  glowAlpha: 0.45,
+  rimAlpha: 0.6,
+  rim: 1.5,
+  tag: 9.5,
+  left: 13,
+  jar: { night: "rgba(255,255,255,0.10)", milk: "rgba(51,35,26,0.10)" },
 } as const;
 
 /** Un minuteur fini (D-127, D-148) : la vibration du canal d'alarme, et celle de l'app au premier plan, en boucle. */

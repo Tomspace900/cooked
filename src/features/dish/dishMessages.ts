@@ -13,7 +13,7 @@ import {
   type Write,
 } from "@/features/fridge/logic/fieldItems";
 import { productName } from "@/features/fridge/logic/matcher";
-import { joinList, type Locale, translate } from "@/i18n/translate";
+import { type Locale, shortList, translate } from "@/i18n/translate";
 import {
   type DishFit,
   type HangingDrop,
@@ -61,14 +61,14 @@ export function dishReason(
     ...(orange.length
       ? [
           translate(locale, "fridge.whisper.urgent", {
-            items: joinList(locale, orange),
+            items: shortList(locale, orange),
           }),
         ]
       : []),
     ...(missing.length
       ? [
           translate(locale, "dish.reason.missing", {
-            items: joinList(locale, missing),
+            items: shortList(locale, missing),
           }),
         ]
       : []),
