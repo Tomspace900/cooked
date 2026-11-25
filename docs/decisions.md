@@ -1419,3 +1419,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
     - TalkBack : chaque goutte a l'action « remplacer » (« enlever » pour une garniture), le noyau d'un assemblage a « ajouter » ;
     - les humeurs (la famille d'abord, D-138 et D-145) ne changent pas ; pousser un assemblage pousse toujours sa base ;
     - le bilan `docs/bilans/phase-4b-decision.md` décrit encore l'ancien maintien : D-147 fait foi.
+
+## D-148 — L'alarme des minuteurs : expo-notifications pour l'instant, le module natif plus tard (précise D-127) (2026-11-24)
+
+- Contexte : point d'arrêt de l'étape 3 de la réalisation. Le code natif d'`expo-notifications` 58.1.9 sait programmer une alarme exacte (`setExactAndAllowWhileIdle`, ou `setAlarmClock`), donner au canal l'usage audio « alarme » et passer Ne pas déranger (`bypassDnd`), mais pas répéter le son jusqu'au toucher (`FLAG_INSISTENT`) ni ouvrir un écran plein quand le téléphone est verrouillé (`fullScreenIntent`).
+- Options : un petit module natif local · une librairie (type Notifee) · `expo-notifications` seul, une alarme moins insistante
+- Décision (Thomas) : « expo notification pour l'instant, on notera pour plus tard le module natif spécial ».
+- Conséquences : un minuteur fini sonne une fois, à l'heure exacte, avec le son du système en usage « alarme », passe le silencieux et Ne pas déranger (accès accordé par Thomas), en notification prioritaire ; l'app au premier plan, elle, vibre jusqu'au toucher. Le son répété jusqu'au toucher et l'écran plein verrouillé attendent un module natif, à reprendre plus tard (avec la phase des sons, D-117, si Thomas le veut).

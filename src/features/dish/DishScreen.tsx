@@ -39,6 +39,7 @@ import {
   cookSessionStore,
   useCookSession,
 } from "@/features/cook/cookSessionStore";
+import { ringingTimers } from "@/features/cook/logic/alarmPlan";
 import {
   type CookDish,
   hasActiveTimer,
@@ -153,6 +154,8 @@ export function DishScreen({ hour }: { hour?: number }) {
   const locked = !!cooking && hasActiveTimer(cooking);
   const timersShown = !!cooking && cooking.timers.some(isActive);
   const tick = useNow(MOTION.dur.cookTick, timersShown);
+  // Un minuteur fini sonne : le bandeau le dit, sur le plat aussi (D-127).
+  const ringing = ringingTimers(cooking, tick);
 
   const th = THEMES[daylight.theme];
   const scale = width / FRAME.width;
@@ -825,10 +828,13 @@ export function DishScreen({ hour }: { hour?: number }) {
           eyebrow={{ text: `${weekday}. ${time}`, page: 0, pages: 0 }}
           message={
             agentLine?.text ??
+            (ringing.length
+              ? t("cook.ready", { tags: ringing.map((r) => r.tag).join(", ") })
+              : null) ??
             notice?.text ??
             (agent.session.mode === "idle" ? whisper : null)
           }
-          emphasis={agentLine !== null || notice !== null}
+          emphasis={agentLine !== null || notice !== null || ringing.length > 0}
           error={agentLine?.error ?? false}
           offline={agent.online ? null : t("a11y.offline")}
         />

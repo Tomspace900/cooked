@@ -9,7 +9,9 @@ import { useProducts } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
 import { COOK, FRAME, GESTURES, MOTION } from "@/design/tokens";
 import { type HapticName, haptic } from "@/engine/haptics";
+import { askAlarmPermission } from "@/engine/timerAlarms";
 import { agentA11y } from "@/features/agent/agentA11y";
+import { freshUndo, update } from "@/features/agent/agentSession";
 import {
   agentNames,
   layerState,
@@ -29,6 +31,7 @@ import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { type CookActionName, cookA11y } from "./cookA11y";
 import { cookSessionStore, useCookSession } from "./cookSessionStore";
+import { ringingTimers } from "./logic/alarmPlan";
 import { cookGestureOf, startsOnSystemEdge } from "./logic/cookGestures";
 import {
   addMinute,
@@ -36,12 +39,17 @@ import {
   goToStep,
   nextStep,
   previousStep,
+  resumeTimer,
   startTimer,
   stopTimer,
   timerOf,
 } from "./logic/cookSession";
 import { cookView } from "./logic/cookView";
 import { useNow } from "./useNow";
+import { silencedSince } from "./useTimerAlarms";
+
+/** Le toucher qui fait taire l'alarme peut arriver juste avant le début du geste. */
+const SILENCE_SLACK_MS = 100;
 
 /** Une action de la séance : la nouvelle séance, ou `null` si elle est refusée. */
 type Step = (session: CookSession, now: number) => CookSession | null;
@@ -116,20 +124,46 @@ export function CookScreen({ step }: { step?: number }) {
     leave();
   }, [leave]);
 
+  /** Arrêter : la goutte de retour le relance là où il en était, 10 s (D-123, D-082). */
+  const stop = useCallback(() => {
+    const id = (() => {
+      const s = cookSessionStore.get();
+      return s ? timerOf(s, s.current)?.id : undefined;
+    })();
+    if (!run(stopTimer, "stop") || !id) return;
+    update((s) => ({
+      ...s,
+      undo: freshUndo({
+        kind: "local",
+        undo: () => {
+          const current = cookSessionStore.get();
+          const resumed = current && resumeTimer(current, id, Date.now());
+          if (resumed) cookSessionStore.set(resumed);
+        },
+      }),
+    }));
+  }, [run]);
+
   const act = useCallback(
     (name: CookActionName) => {
       if (name === "next") run(nextStep, "take");
       if (name === "previous") run(previousStep, "take");
-      if (name === "startTimer") run(startTimer, "confirm");
+      // La permission des notifications se demande au premier minuteur lancé (D-127).
+      if (name === "startTimer" && run(startTimer, "confirm"))
+        void askAlarmPermission();
       if (name === "addMinute") run(addMinute, "tick");
-      if (name === "stopTimer") run(stopTimer, "stop");
+      if (name === "stopTimer") stop();
       if (name === "exit") exit();
     },
-    [run, exit],
+    [run, exit, stop],
   );
 
   // Le maintien : il ne compte que si le minuteur de l'étape tourne, et seulement sans bouger (D-123).
-  const touch = useRef<{ ignored: boolean; held: boolean } | null>(null);
+  const touch = useRef<{
+    ignored: boolean;
+    held: boolean;
+    at: number;
+  } | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelHold = useCallback(() => {
     if (holdTimer.current) clearTimeout(holdTimer.current);
@@ -160,13 +194,13 @@ export function CookScreen({ step }: { step?: number }) {
           bottom: COOK.bottom + insets.bottom,
         },
       );
-      touch.current = { ignored, held: false };
+      touch.current = { ignored, held: false, at: Date.now() };
       if (ignored || !runningHere()) return;
       setHolding(true);
       holdTimer.current = setTimeout(() => {
         if (touch.current) touch.current.held = true;
         setHolding(false);
-        run(stopTimer, "stop");
+        stop();
       }, GESTURES.holdTimerStop);
     })
     .onUpdate((e) => {
@@ -181,6 +215,8 @@ export function CookScreen({ step }: { step?: number }) {
       touch.current = null;
       cancelHold();
       if (!current || current.ignored || current.held) return;
+      // Le toucher qui a fait taire une alarme ne fait rien d'autre.
+      if (silencedSince(current.at - SILENCE_SLACK_MS)) return;
       const gesture = cookGestureOf(
         e.translationX / scale,
         e.translationY / scale,
@@ -240,6 +276,7 @@ export function CookScreen({ step }: { step?: number }) {
 
   if (!session || !view) return null;
   const ink = session.dish.colors.ink;
+  const ringing = ringingTimers(session, now);
   const a11y = cookA11y(locale, view, session.current);
 
   return (
@@ -317,7 +354,12 @@ export function CookScreen({ step }: { step?: number }) {
       <CookBand
         theme={daylight.theme}
         scale={scale}
-        message={agentLine?.text ?? notice}
+        message={
+          agentLine?.text ??
+          (ringing.length
+            ? t("cook.ready", { tags: ringing.map((r) => r.tag).join(", ") })
+            : notice)
+        }
         error={agentLine?.error ?? false}
       />
       <AgentLayer

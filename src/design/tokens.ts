@@ -806,6 +806,9 @@ export const TIMER_PILLS = {
   alpha: 0.2,
 } as const;
 
+/** Un minuteur fini (D-127, D-148) : la vibration du canal d'alarme, et celle de l'app au premier plan, en boucle. */
+export const TIMER_ALARM = { vibration: [0, 700, 400, 700, 400, 700] } as const;
+
 /** La dernière minute d'un minuteur : orange, comme ce qui est à finir vite (D-092). */
 export const COOK_URGENT = "rgba(255,92,24,0.30)";
 
