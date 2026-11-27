@@ -1435,3 +1435,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **la bulle des repas compte un pas par geste** : « j'aimerais le fonctionnement où ça incrémente/décrémente de 1 en 1 à chaque geste, peu importe la hauteur tu vois ? là c'est trop sensible ». Tirer ↑ ajoute un, ↓ retire un, dès que le geste dépasse quelques pixels ; la bulle des restes de l'écran de fin fait pareil ;
   - **le titre du noyau s'écrit en clair** : « sur la recette du butter chicken par exemple le texte noir ne se voit pas, faut qu'il soit blanc ».
 - Conséquences : D-142 garde les idées en fond pour finir un produit ; la variante inventée ne vient plus que de la voix (« invente une autre version du curry », `writeRecipe` avec `variantOf`). D-132 perd le pas de 34 px. Le titre prend une encre claire, sauf sur un noyau clair (une crème, des pâtes), où il garde une encre sombre (`titleInk`).
+
+## D-150 — Sous la bulle des repas, l'accroche se masque (modifie D-132) (2026-11-27)
+
+- Contexte : sur le Pixel 11 Pro, l'écran visible du plat est plus court que le cadre des maquettes (environ 806 px au lieu de 844). Descendue de 56 px sous la bulle des repas (D-132), l'accroche n'avait plus qu'une ligne coupée, qui touchait l'humeur Léger.
+- Options : masquer l'accroche · remonter les humeurs
+- Décision (Thomas) : **masquer l'accroche** quand la bulle des repas est là.
+- Conséquences : sans bulle (une recette dans un moule, des restes d'une seule portion), l'accroche reste à sa place, sur les lignes qui tiennent au-dessus des humeurs ; des restes d'une seule portion n'ont plus de bulle, il n'y a rien à régler, et « Au frigo depuis… » se lit (D-135). TalkBack lit toujours la raison du plat sur le noyau.

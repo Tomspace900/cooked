@@ -32,8 +32,6 @@ type Props = {
   labels: readonly DishLabel[];
   /** La raison du plat au centre, tirée du frigo (D-067), sous les gouttes. */
   pitch: { key: string; reason: string } | null;
-  /** La bulle des repas est là : l'accroche descend d'autant (D-132). */
-  pitchShift?: number;
   /** Les lignes de l'accroche qui tiennent au-dessus des humeurs. */
   pitchLines?: number;
   theme: ThemeName;
@@ -190,7 +188,7 @@ export function DishLabels(props: Props) {
             {
               left: DISH.pitchSide * scale,
               right: DISH.pitchSide * scale,
-              top: originY + (DISH.pitchTop + (props.pitchShift ?? 0)) * scale,
+              top: originY + DISH.pitchTop * scale,
             },
           ]}
         >

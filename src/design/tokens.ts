@@ -762,7 +762,7 @@ export const DISH = {
   /**
    * La bulle des repas (D-132, maquette 01) : sur l'axe, sous l'arc des gouttes ; tirée ↑ / ↓, un repas tous les
    * `stepPx`, elle suit le doigt freinée (`travel` au plus, amortie sur `soften`) et s'étire jusqu'à `stretchMax` ;
-   * l'accroche descend de `pitchShift`. Halo de l'aura derrière (`glow` × le rayon, flou `blur`).
+   * l'accroche se masque quand elle est là (D-150). Halo de l'aura derrière (`glow` × le rayon, flou `blur`).
    */
   meals: {
     x: 195,
@@ -776,7 +776,6 @@ export const DISH = {
     stretchPer: 220,
     min: 1,
     max: 6,
-    pitchShift: 56,
     number: 19,
     word: 9.5,
     glow: 1.7,

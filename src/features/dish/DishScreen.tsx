@@ -132,10 +132,10 @@ const MAX_SUGGESTIONS = 3;
 const VEILED_TEXT = 0.25;
 
 /** Les lignes de l'accroche qui tiennent entre sa place et le haut des humeurs (au moins une). */
-function pitchLines(frameHeight: number, shift: number): number {
+function pitchLines(frameHeight: number): number {
   const moodsTop =
     frameHeight - Math.max(...DISH.moods.map((m) => m.fromBottom)) - DISH.moodR;
-  const room = moodsTop - (DISH.pitchTop + shift);
+  const room = moodsTop - DISH.pitchTop;
   return Math.max(
     1,
     Math.floor(room / (TYPE.dishPitch * DISH.pitchLineHeight)),
@@ -864,6 +864,9 @@ export function DishScreen({ hour }: { hour?: number }) {
     core?.recipe.ideaFor && core.recipe.lastCookedAt === undefined
       ? catalog.find((p) => p.key === core.recipe.ideaFor)
       : undefined;
+  // La bulle des repas sous le noyau ; des restes d'une seule portion n'ont rien à régler (D-150).
+  const mealsBubble =
+    showMeals && !(leftoverItem && (leftoverItem.portions ?? 1) <= 1);
   const reason = !core
     ? ""
     : ideaFor
@@ -927,12 +930,11 @@ export function DishScreen({ hour }: { hour?: number }) {
               <DishLabels
                 controller={controller}
                 labels={scene.labels}
-                pitch={core ? { key: core.recipe.key, reason } : null}
-                pitchShift={showMeals ? DISH.meals.pitchShift : 0}
-                pitchLines={pitchLines(
-                  frameHeight,
-                  showMeals ? DISH.meals.pitchShift : 0,
-                )}
+                // Sous la bulle des repas, l'accroche n'a plus la place : elle se masque (D-150).
+                pitch={
+                  core && !mealsBubble ? { key: core.recipe.key, reason } : null
+                }
+                pitchLines={pitchLines(frameHeight)}
                 theme={daylight.theme}
                 calm={calm}
                 scale={scale}
@@ -943,7 +945,7 @@ export function DishScreen({ hour }: { hour?: number }) {
         </View>
       </GestureDetector>
 
-      {core && showMeals && agent.session.mode === "idle" ? (
+      {core && mealsBubble && agent.session.mode === "idle" ? (
         <PortalFade portal={controller.portal}>
           <MealsBubble
             key={core.recipe.key}
