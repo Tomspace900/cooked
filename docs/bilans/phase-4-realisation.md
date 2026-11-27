@@ -29,7 +29,7 @@ Session du 2026-11-24 au 2026-11-25. Elle a ouvert la réalisation par une mini-
 
 **Le chef d'orchestre et la séance (étape 1).** `src/features/cook/logic/schedule.ts` (`schedule`, `timerEnd`) et `cookSession.ts` (lancer, changer d'étape, écran de fin, lancer, +1 min, arrêter, relancer, acquitter, recaler). La séance vit dans MMKV (`cookSessionStore`).
 
-**La vue cuisine (étape 2).** Route `/cook` (`CookScreen`, `CookPage`, `CookCanvas`, `TimerRing`, `CookBand`) :
+**La vue cuisine (étape 2).** Route `/cook` (`CookScreen`, `CookPage`, `CookCanvas`, `CookBand` ; l'anneau `TimerRing` est remplacé par la bulle de l'étape, D-151) :
 - les gestes de D-123 sur tout l'écran, hors bords système et zone de l'agent (`cookGestureOf`, `startsOnSystemEdge`) ;
 - aucune consigne écrite ; un refus fait frémir le minuteur, avec une vibration ;
 - le liquide du minuteur qui mène descend avec le temps restant, orange la dernière minute ;
@@ -46,7 +46,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 
 **L'alarme (étape 3, D-148).** `src/engine/timerAlarms.ts` : le canal `cook-timers-v1` (son par défaut en usage « alarme », `bypassDnd`, vibration) et une notification par minuteur à l'heure exacte (`delivery: 'alarmClock'`). `useTimerAlarms`, monté à la racine, fait suivre la séance au système (`alarmPlan`, pur). Au premier plan, une alarme qui sonne vibre jusqu'au toucher, n'importe où dans l'app, et ce toucher ne lance rien d'autre. Toucher la notification rouvre la cuisine sur l'étape de son minuteur. La goutte de retour relance un minuteur arrêté. Permissions Android : `USE_EXACT_ALARM`, `ACCESS_NOTIFICATION_POLICY`, `POST_NOTIFICATIONS`, `VIBRATE`.
 
-**Les visuels et la partition (étape 4).** `stepVisuals.ts` et `StepVisual.tsx` : les huit visuels de la maquette traduits du SVG, plus le batteur. Ils ne s'animent que pendant le minuteur de leur étape. La partition (`score.ts`, `CookScore.tsx`) a une ligne par poste, « toi » d'abord, et deux lignes pour deux éléments d'un assemblage au même poste.
+**Les visuels et la partition (étape 4).** `stepVisuals.ts` et `StepVisual.tsx` : les huit visuels de la maquette traduits du SVG, plus le batteur. Ils s'animent en boucle à l'écran (D-151). La partition (`score.ts`, `CookScore.tsx`) a une ligne par poste, « toi » d'abord, et deux lignes pour deux éléments d'un assemblage au même poste.
 
 **La bulle des repas (étape 5).** `MealsBubble`, `MealsBall` et `DISH.meals`, tels que la maquette 01 : tirer ↑ / ↓ par pas de 34 px, de 1 à 6, « parts » pour un dessert. Elle est figée pendant une séance, et TalkBack la lit comme un élément réglable.
 
@@ -84,6 +84,8 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-146** : une release sur le Pixel à chaque étape qui a des critères sur le Pixel.
 - **D-147** : jeter une goutte la remplace, maintenir le noyau en ajoute une (tranché avec la session de décision 4B).
 - **D-148** : `expo-notifications` pour l'instant, le module natif plus tard.
+- **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
+- **D-151** : en cuisine, le minuteur de l'étape est une bulle, le liquide est celui de l'étape à l'écran, les visuels s'animent en boucle, le plat s'ouvre par un portail, la page se resserre.
 
 ## Dette
 
@@ -108,15 +110,17 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 **Avant :** accorder à Cooked dev l'accès « Ne pas déranger » (Paramètres → Applications → Accès spéciaux des applis → Accès « Ne pas déranger »), puis **forcer l'arrêt de l'app et la relancer** : Android n'applique le passage de Ne pas déranger qu'à un canal créé ou mis à jour après l'accès. Accepter les notifications au premier minuteur. Pour vérifier : `adb shell dumpsys notification | grep -A5 cook-timers-v1`.
 
 **Entrer et sortir**
-- [ ] Toucher le noyau ouvre la cuisine ; le tirer vers le bas aussi.
+- [ ] Toucher le noyau ouvre la cuisine par un portail à la couleur du plat ; le tirer vers le bas aussi ; au retour, le plat reprend ses gestes.
 - [ ] ↓ depuis le vide et le retour Android ramènent au plat ; il n'y a pas de point en cuisine.
-- [ ] Sorti avec un minuteur en cours : des pastilles décomptent autour du noyau, et toucher le noyau reprend à la bonne étape.
+- [ ] Sorti avec un minuteur en cours : des bulles décomptent sur le noyau, et toucher le noyau reprend à la bonne étape.
 - [ ] Pousser le plat, ou appeler un autre plat, avec un minuteur en cours : refusé (frémissement, vibration).
 - [ ] Sorti sans minuteur, puis un autre plat appelé : la séance est abandonnée, et le stock n'a pas bougé.
 
 **Gestes**
 - [ ] ← et → changent d'étape ; ← sur la dernière étape ouvre l'écran de fin.
-- [ ] Toucher lance le minuteur ; maintenir 800 ms l'arrête, avec l'anneau ; la goutte de retour le relance là où il en était.
+- [ ] La bulle de l'étape, en haut à droite, est vide à sa durée ; toucher n'importe où la remplit et elle descend ; maintenir 800 ms ferme l'anneau autour d'elle et la vide ; la goutte de retour la relance là où elle en était.
+- [ ] Le liquide de la page est celui de l'étape à l'écran : d'une étape à l'autre, il se verse ou se vide en douceur.
+- [ ] Le nom du plat tient sur deux lignes, il n'y a plus d'« ensuite », et « 250 g » ne se coupe pas.
 - [ ] ↑ ajoute 1 min, et « prêt vers » se recale.
 - [ ] Un glissé parti du bord fait le retour Android ; un ↑ parti du bas fait l'accueil.
 - [ ] Aucune consigne écrite, et chaque geste vibre franchement.
@@ -147,13 +151,13 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 
 **Idées et agent**
 - [ ] Des courgettes à finir, aucune recette ne les finit : une idée arrive sans rien demander, et le bandeau dit « Une idée pour finir : courgettes. ».
-- [ ] Maintenir un plat sans variante : l'agent invente une variante, qui arrive au centre.
+- [ ] Maintenir un plat sans variante : le noyau frémit, l'agent n'est pas appelé (D-149).
 - [ ] Dits en maintenant l'agent : « suivant », « lance le riz », « +1 min », « arrête », « sortir », « c'est fini ».
 - [ ] Sur le plat, « on fait le curry pour 2 repas » ouvre la cuisine pour 2.
 - [ ] « C'est plutôt 25 min » pendant le riz recale sa fin et corrige la recette ; une question du moment reçoit une réponse au bandeau.
 
 **Visuels et sobriété**
-- [ ] Les neuf visuels se dessinent ; ils ne s'animent que pendant leur minuteur ; mouvement réduit : tout est figé.
+- [ ] Les neuf visuels se dessinent et s'animent en boucle à l'écran ; mouvement réduit : tout est figé.
 - [ ] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
 - [ ] Comparaison à la main avec les captures 05 et 06.
 - [ ] Chauffe en cuisine mesurée.
@@ -161,12 +165,13 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 ## Ce que l'orchestrateur doit mettre à jour
 
 **Roadmap :**
-- **Phase 4 et 4B** : réalisées (étapes 0 à 7) ; checklist, chauffe et coût à relire avec Thomas ; release de l'étape 7 à installer.
+- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après deux essais sur le Pixel (D-149 à D-151) ; checklist, chauffe et coût à relire avec Thomas.
 - **Dette** : le module natif de l'alarme (D-148), à placer, peut-être avec la phase des sons (D-117).
 
 **`CLAUDE.md` :**
 - la phrase sur les minuteurs : un minuteur fini sonne une fois, à l'heure exacte, en usage « alarme », et passe Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher ; le son répété et l'écran plein attendent un module natif (D-148) ;
-- la grammaire : tirer des restes vers l'agent = « mangé » (D-135) ; toucher n'importe où fait taire une alarme qui sonne, et ce toucher ne lance rien d'autre.
+- la grammaire : tirer des restes vers l'agent = « mangé » (D-135) ; toucher n'importe où fait taire une alarme qui sonne, et ce toucher ne lance rien d'autre ; maintenir le noyau d'une recette sans variante ne fait que frémir (D-149) ;
+- la cuisine : le minuteur de l'étape est une bulle en haut à droite, maintenir 800 ms ferme son anneau ; toucher le noyau ouvre la cuisine par un portail (D-151).
 
 **Glossaire, avec les noms du code :**
 - poste : `station` (remplace `lane`), `STATIONS` ;
@@ -175,7 +180,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 - partition : `scoreOf`, `CookScore` ;
 - visuels : `STEP_VISUALS`, `StepVisual` ;
 - alarme : `timerAlarms.ts`, `useTimerAlarms`, `alarmPlan`, canal `cook-timers-v1` ;
-- pastilles : `TimerPills` ;
+- bulles des minuteurs : `TimerBubbles`, `TimerBubbleMatter`, `TIMER_BUBBLES` (la bulle de l'étape : `stepTimer`) ; portail de la cuisine : `openCookPortal`, `openCooking` ;
 - bulle des repas : `MealsBubble`, `DISH.meals` ;
 - écran de fin : `EndScreen`, `EndStage`, `EndMatter`, `DISH.end` ; appel de fin : `agent:finishCooking`, `finishSchema`, `finishWrite`, `purpose: "cooking"` ;
 - restes : produit `leftover`, `leftoverOf`, rôle et préparation `reheat` ; item `portions`, `leftoverKind` (`dish`, `ingredient`) ; reste plat entier : `leftoverDishOf` ;
@@ -206,3 +211,11 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 - **un rectangle gris derrière la date**, en haut à gauche, pendant que l'agent est ouvert (vu pendant une question) ;
 - **les idées partent en rafale** : six idées en 30 s pour six produits à finir (environ 0,15 €) ; les données de `dev`, où presque tout est « à finir aujourd'hui », l'accentuent ;
 - **une alarme finie depuis longtemps vibre sans fin** à l'ouverture de l'app, jusqu'au toucher (D-127 tel quel).
+
+## Après le deuxième essai sur le Pixel (2026-11-27)
+
+**Décidé par Thomas (D-150, D-151)** : l'accroche se masque sous la bulle des repas ; en cuisine, le minuteur de l'étape devient une bulle en tête de la colonne (toucher la remplit, maintenir la vide), le liquide de la page suit l'étape à l'écran, les visuels s'animent en boucle, toucher le plat ouvre la cuisine par un portail, la page se resserre (nom du plat sur deux lignes, plus d'« ensuite »), et un nombre ne quitte plus son unité.
+
+**Vu sur le Pixel** (release installée) : le portail à la couleur du plat, la bulle vide puis pleine au toucher, l'anneau du maintien et la bulle qui se vide, l'étape suivante avec sa propre bulle et le liquide vidé, le retour au plat.
+
+**Remarqué en passant, non corrigé** : une séance reprise longtemps après, sans minuteur lancé, montrait « prêt vers 16:24 » et « maintenant · 16:13 » à 16:46 ; le retard (+20 min) ne s'est recalé qu'au minuteur lancé. Avec un retard, l'en-tête passe sur deux lignes.

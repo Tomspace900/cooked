@@ -112,7 +112,7 @@ function stepTimerOf(
   if (!step || timer.kind === "none") return null;
   const left = timer.kind === "ringing" ? t("cook.pillReady") : timer.text;
   return {
-    id: `step-${session.current}`,
+    id: "here",
     step: session.current,
     text: t("cook.pill", { tag: step.timerTag, left }),
     tag: step.timerTag,
