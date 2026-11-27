@@ -1454,3 +1454,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **la page se resserre** : « il y a un peu trop de texte à l'écran, ou alors il y a des espaces qui sont pas trop exploités ». Le nom du plat tient sur deux lignes au plus et va jusqu'à la colonne des minuteurs ; l'étape suit le visuel au lieu d'être poussée en bas ; **« ensuite » disparaît** : « si je veux voir l'étape d'après, je fais juste un glissement » ;
   - **un nombre ne quitte pas son unité** : « 250 grammes, parfois le G se met à la ligne. On pourrait mettre juste un espace insécable ».
 - Conséquences : l'anneau du minuteur sous l'étape (`TimerRing`) disparaît ; le visuel et ses ingrédients commencent sous la colonne des bulles quand elle est longue. TalkBack lit le minuteur de l'étape sur la page, comme avant. Le portail vers la cuisine ne part que d'un geste sur le noyau ; une cuisine demandée à l'agent s'ouvre sans portail.
+
+## D-152 — En cuisine, le minuteur se touche sur sa bulle ; toucher à droite ou à gauche change d'étape (modifie D-123, D-151) (2026-11-27)
+
+- Contexte : après avoir joué avec la bulle du minuteur de D-151 sur le Pixel.
+- Décision (Thomas) :
+  - **toucher la bulle lance le minuteur, la maintenir l'arrête** : « je préférerais un tap sur la bulle du minuteur, tout simplement, et un maintien sur la bulle du minuteur pour l'arrêter » ; le liquide qui descend sur l'écran reste ;
+  - **toucher à droite ou à gauche change d'étape**, « comme sur des stories Instagram » : à droite l'étape suivante, à gauche la précédente ; « le slide doit toujours marcher » ;
+  - **une bulle vide n'a pas de halo** : « le halo de la couleur du plat qui est derrière le minuteur, quand la bulle est vide, il devrait ne pas exister pour laisser vraiment une bulle vide ».
+- Conséquences : la grammaire de la cuisine devient ← ou toucher à droite = étape suivante, → ou toucher à gauche = précédente, toucher la bulle de l'étape = lancer, la maintenir 800 ms = arrêter, ↑ = +1 min, ↓ = sortir. Toucher à droite sur la dernière étape ouvre l'écran de fin, comme ←. Toucher la bulle d'une autre étape y mène, sans rien lancer. Vide, la bulle n'a que son verre et un bord à l'encre du thème ; le halo et la couleur du plat arrivent avec le liquide.

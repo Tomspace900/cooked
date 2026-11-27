@@ -86,7 +86,31 @@ describe("schedule (handoff/docs/07 §1)", () => {
     );
     expect(plan.starts[0]).toBe(T0 + MIN);
     expect(plan.ends[0]).toBe(T0 + 5 * MIN);
-    expect(plan.starts[2]).toBe(T0 + 13 * MIN);
+    // Couper n'a pas commencé : pas avant maintenant, et la suite hérite du retard.
+    expect(plan.starts[1]).toBe(T0 + 5 * MIN);
+    expect(plan.starts[2]).toBe(T0 + 16 * MIN);
+  });
+
+  it("8. a session resumed long after: what has not started starts now, never in the past", () => {
+    const late = T0 + 60 * MIN;
+    const plan = schedule(
+      STEPS,
+      T0,
+      {
+        0: {
+          start: T0,
+          durationSec: 1200,
+          addedSec: 0,
+          stoppedAt: T0 + 3 * MIN,
+        },
+      },
+      {},
+      2,
+      late,
+    );
+    expect(plan.starts[2]).toBe(late);
+    expect(plan.starts[3]).toBeGreaterThanOrEqual(late);
+    expect(plan.ready).toBeGreaterThan(late);
   });
 
   it("6. a duration corrected after +1 min keeps the added minute", () => {

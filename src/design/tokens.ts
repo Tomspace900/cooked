@@ -837,7 +837,9 @@ export const COOK = {
   gap: 12,
   edge: 28,
   bottom: 32,
-  eyebrowWidth: 250,
+  /** L'étape et « prêt vers » tiennent sur une ligne, retard compris, jusqu'à la colonne des minuteurs. */
+  eyebrowWidth: 264,
+  eyebrowMinScale: 0.8,
   /**
    * Le nom du plat : deux lignes au plus, réduit plutôt que de prendre le tiers de l'écran, jusqu'à la colonne des
    * minuteurs (Thomas, 2026-11-27 : « on perd un peu de place ici »).
@@ -897,6 +899,9 @@ export const TIMER_BUBBLES = {
   glowAlpha: 0.45,
   rimAlpha: 0.6,
   rim: 1.5,
+  /** Vide, le bord est à l'encre du thème, sans halo ; le halo et le bord du plat arrivent avec les premiers 15 %. */
+  emptyRimAlpha: 0.35,
+  fillGlow: 6.5,
   tag: 9.5,
   left: 13,
   jar: { night: "rgba(255,255,255,0.10)", milk: "rgba(51,35,26,0.10)" },

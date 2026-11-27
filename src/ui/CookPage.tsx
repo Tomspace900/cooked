@@ -74,6 +74,9 @@ export function CookPage({
         }}
       >
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={COOK.eyebrowMinScale}
           style={[
             styles.eyebrow,
             color,

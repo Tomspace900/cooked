@@ -46,7 +46,7 @@ export function timerEnd(timer: ScheduledTimer): number {
 
 /**
  * `timers` et `entered` sont rangés par numéro d'étape ; `entered` dit quand une étape sans minuteur a été ouverte.
- * `cur` est l'étape à l'écran : elle ne peut pas commencer dans le passé.
+ * `cur` est l'étape à l'écran : ni elle ni les suivantes, pas encore démarrées, ne peuvent commencer dans le passé.
  */
 export function schedule(
   steps: readonly PlanStep[],
@@ -68,11 +68,12 @@ export function schedule(
       // Ce qui a démarré fait foi.
       start = real;
       carry = start - planned;
-    } else if (i === cur) {
-      // L'étape en cours ne peut pas être dans le passé.
+    } else if (i >= cur) {
+      // L'étape en cours et celles d'après ne peuvent pas être dans le passé : une séance reprise longtemps après
+      // (bilan de la Phase 4, deuxième essai) se recale sur maintenant, et le futur hérite du retard.
       start = Math.max(planned + carry, now);
       carry = start - planned;
-    } else start = planned + carry; // Le futur hérite du retard.
+    } else start = planned + carry; // Une étape passée sans départ connu garde le retard d'alors.
     const end = timer
       ? Math.max(start + step.workSec * 1000, timerEnd(timer))
       : start + Math.max(step.workSec, step.timerSec) * 1000;

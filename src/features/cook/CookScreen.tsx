@@ -38,6 +38,7 @@ import { CookCanvas } from "@/ui/matter/CookCanvas";
 import { StepVisual } from "@/ui/matter/StepVisual";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
 import {
+  bubbleAt,
   columnBottom,
   type TimerBubble,
   TimerBubbles,
@@ -82,8 +83,9 @@ const SILENCE_SLACK_MS = 100;
 type Step = (session: CookSession, now: number) => CookSession | null;
 
 /**
- * La cuisine (D-121 à D-123) : une étape à la fois, sur tout l'écran. ← étape suivante, → précédente, toucher =
- * lancer le minuteur, maintenir 800 ms = l'arrêter, ↑ = +1 min, ↓ = sortir (la séance est gardée, D-122). Pas de
+ * La cuisine (D-121 à D-123, D-152) : une étape à la fois, sur tout l'écran. ← ou toucher à droite = étape
+ * suivante, → ou toucher à gauche = précédente, toucher la bulle du minuteur = le lancer, la maintenir 800 ms =
+ * l'arrêter, ↑ = +1 min, ↓ = sortir (la séance est gardée, D-122). Pas de
  * point de navigation ; le retour Android ramène au plat. L'écran ne s'éteint pas (D-121).
  */
 export function CookScreen({ step }: { step?: number }) {
@@ -207,11 +209,18 @@ export function CookScreen({ step }: { step?: number }) {
     [run, exit, stop],
   );
 
-  // Le maintien : il ne compte que si le minuteur de l'étape tourne, et seulement sans bouger (D-123).
+  // Les bulles des minuteurs, relues par la surface pour savoir ce que le doigt touche.
+  const bubblesRef = useRef<TimerBubble[]>([]);
+  const onBubble = (x: number, y: number) =>
+    bubbleAt(bubblesRef.current, "cook", scale, originY, x, y);
+
+  // Le maintien : il ne compte que sur la bulle de l'étape, si son minuteur tourne, et sans bouger (D-123, D-152).
   const touch = useRef<{
     ignored: boolean;
     held: boolean;
     at: number;
+    /** Le doigt s'est posé sur la bulle du minuteur de l'étape. */
+    onTimer: boolean;
   } | null>(null);
   const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelHold = useCallback(() => {
@@ -230,14 +239,16 @@ export function CookScreen({ step }: { step?: number }) {
   };
 
   /**
-   * Les touches qui ne sont pas à la cuisine (D-123) : la zone de l'agent en bas (goutte de retour comprise), et sur
-   * l'écran de fin le noyau et la bulle, qui ont leurs propres gestes. La surface échoue tout de suite : elle ne
-   * leur prend pas le toucher.
+   * Les touches qui ne sont pas à la cuisine (D-123) : la zone de l'agent en bas (goutte de retour comprise), les
+   * bulles des autres étapes (les toucher y mène), et sur l'écran de fin le noyau et la bulle, qui ont leurs propres
+   * gestes. La surface échoue tout de suite : elle ne leur prend pas le toucher.
    */
   const notMine = (x: number, y: number): boolean => {
     const fx = x / scale;
     const fy = (y - originY) / scale;
     if (fy > frameHeight - COOK.agentZone) return true;
+    const bubble = onBubble(x, y);
+    if (bubble && !bubble.here) return true;
     if (!cookSessionStore.get()?.ending) return false;
     return (
       Math.hypot(fx - DISH.core.x, fy - DISH.core.y) < DISH.core.r ||
@@ -265,8 +276,9 @@ export function CookScreen({ step }: { step?: number }) {
           bottom: COOK.bottom + insets.bottom,
         },
       );
-      touch.current = { ignored, held: false, at: Date.now() };
-      if (ignored || !runningHere()) return;
+      const onTimer = !ignored && !!onBubble(e.absoluteX, e.absoluteY)?.here;
+      touch.current = { ignored, held: false, at: Date.now(), onTimer };
+      if (!onTimer || !runningHere()) return;
       setHolding(true);
       holdTimer.current = setTimeout(() => {
         if (touch.current) touch.current.held = true;
@@ -296,7 +308,12 @@ export function CookScreen({ step }: { step?: number }) {
       if (gesture === "next") act("next");
       if (gesture === "previous") act("previous");
       if (gesture === "addMinute") act("addMinute");
-      if (gesture === "tap") act("startTimer");
+      // Toucher la bulle de l'étape lance son minuteur ; ailleurs, à droite l'étape suivante, à gauche la précédente,
+      // comme des stories (Thomas, 2026-11-27, D-152).
+      if (gesture === "tap") {
+        if (current.onTimer) act("startTimer");
+        else act(e.absoluteX < width / 2 ? "previous" : "next");
+      }
     });
 
   const view = useMemo(
@@ -424,6 +441,7 @@ export function CookScreen({ step }: { step?: number }) {
       accessibilityLabel: t("a11y.cook.pill", { text: p.text }),
     })),
   ];
+  bubblesRef.current = bubbles;
 
   return (
     <View style={styles.root}>

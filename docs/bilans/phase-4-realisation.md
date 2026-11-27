@@ -85,6 +85,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-147** : jeter une goutte la remplace, maintenir le noyau en ajoute une (tranché avec la session de décision 4B).
 - **D-148** : `expo-notifications` pour l'instant, le module natif plus tard.
 - **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
+- **D-152** : en cuisine, toucher ou maintenir la bulle pour le minuteur, toucher à droite ou à gauche pour changer d'étape ; une bulle vide sans halo.
 - **D-151** : en cuisine, le minuteur de l'étape est une bulle, le liquide est celui de l'étape à l'écran, les visuels s'animent en boucle, le plat s'ouvre par un portail, la page se resserre.
 
 ## Dette
@@ -118,7 +119,9 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 
 **Gestes**
 - [ ] ← et → changent d'étape ; ← sur la dernière étape ouvre l'écran de fin.
-- [ ] La bulle de l'étape, en haut à droite, est vide à sa durée ; toucher n'importe où la remplit et elle descend ; maintenir 800 ms ferme l'anneau autour d'elle et la vide ; la goutte de retour la relance là où elle en était.
+- [ ] La bulle de l'étape, en haut à droite, est vide à sa durée, sans halo ; la toucher la remplit et elle descend ; la maintenir 800 ms ferme l'anneau autour d'elle et la vide ; la goutte de retour la relance là où elle en était.
+- [ ] Toucher à droite passe à l'étape suivante, à gauche à la précédente ; les glissés marchent toujours ; toucher la bulle d'une autre étape y mène sans rien lancer.
+- [ ] Une séance reprise longtemps après : « prêt vers » et le retard se recalent sur maintenant ; l'en-tête tient sur une ligne.
 - [ ] Le liquide de la page est celui de l'étape à l'écran : d'une étape à l'autre, il se verse ou se vide en douceur.
 - [ ] Le nom du plat tient sur deux lignes, il n'y a plus d'« ensuite », et « 250 g » ne se coupe pas.
 - [ ] ↑ ajoute 1 min, et « prêt vers » se recale.
@@ -171,7 +174,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 **`CLAUDE.md` :**
 - la phrase sur les minuteurs : un minuteur fini sonne une fois, à l'heure exacte, en usage « alarme », et passe Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher ; le son répété et l'écran plein attendent un module natif (D-148) ;
 - la grammaire : tirer des restes vers l'agent = « mangé » (D-135) ; toucher n'importe où fait taire une alarme qui sonne, et ce toucher ne lance rien d'autre ; maintenir le noyau d'une recette sans variante ne fait que frémir (D-149) ;
-- la cuisine : le minuteur de l'étape est une bulle en haut à droite, maintenir 800 ms ferme son anneau ; toucher le noyau ouvre la cuisine par un portail (D-151).
+- la cuisine : le minuteur de l'étape est une bulle en haut à droite ; la toucher le lance, la maintenir 800 ms l'arrête ; toucher à droite ou à gauche change d'étape, comme ←/→ ; toucher le noyau ouvre la cuisine par un portail (D-151, D-152).
 
 **Glossaire, avec les noms du code :**
 - poste : `station` (remplace `lane`), `STATIONS` ;
@@ -218,4 +221,6 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 
 **Vu sur le Pixel** (release installée) : le portail à la couleur du plat, la bulle vide puis pleine au toucher, l'anneau du maintien et la bulle qui se vide, l'étape suivante avec sa propre bulle et le liquide vidé, le retour au plat.
 
-**Remarqué en passant, non corrigé** : une séance reprise longtemps après, sans minuteur lancé, montrait « prêt vers 16:24 » et « maintenant · 16:13 » à 16:46 ; le retard (+20 min) ne s'est recalé qu'au minuteur lancé. Avec un retard, l'en-tête passe sur deux lignes.
+**Remarqué en passant, puis corrigé** : une séance reprise longtemps après montrait « prêt vers 16:24 » à 16:46 ; une étape pas encore démarrée, l'étape à l'écran ou une suivante, ne peut plus commencer dans le passé (`schedule`). Avec un retard, l'en-tête passait sur deux lignes ; il se réduit sur une seule.
+
+**Puis décidé par Thomas (D-152)** : toucher et maintenir la bulle du minuteur plutôt que l'écran ; toucher à droite ou à gauche change d'étape ; une bulle vide sans halo.

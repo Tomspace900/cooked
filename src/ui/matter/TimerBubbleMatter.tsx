@@ -12,6 +12,7 @@ import {
 import { useEffect, useMemo, useRef } from "react";
 import {
   Easing,
+  interpolateColor,
   type SharedValue,
   useDerivedValue,
   useSharedValue,
@@ -33,7 +34,8 @@ type Props = {
   calm: boolean;
   /** Le maintien qui arrête le minuteur (0..1), dessiné en anneau d'encre autour du verre ; seulement à l'étape. */
   hold?: SharedValue<number>;
-  ink?: string;
+  /** L'encre du thème : le bord d'une bulle vide, l'anneau du maintien. */
+  ink: string;
 };
 
 /**
@@ -86,10 +88,26 @@ export function TimerBubbleMatter({
   const height = useDerivedValue(() => c + r - surface.value);
   const from = useDerivedValue(() => vec(c, surface.value));
   const end = useDerivedValue(() => hold?.value ?? 0);
+  // Vide, la bulle n'est que du verre : ni halo ni bord à la couleur du plat (Thomas, 2026-11-27). Ils viennent
+  // avec le liquide.
+  const filled = useDerivedValue(() => Math.min(1, shown.value * b.fillGlow));
+  const rim = useDerivedValue(() =>
+    interpolateColor(
+      filled.value,
+      [0, 1],
+      [hexAlpha(ink, b.emptyRimAlpha), hexAlpha(aura, b.rimAlpha)],
+    ),
+  );
 
   return (
     <Canvas style={{ width: full, height: full }} pointerEvents="none">
-      <Circle cx={c} cy={c} r={r * 1.15} color={hexAlpha(aura, b.glowAlpha)}>
+      <Circle
+        cx={c}
+        cy={c}
+        r={r * 1.15}
+        color={hexAlpha(aura, b.glowAlpha)}
+        opacity={filled}
+      >
         <BlurMask blur={pad / 3} style="normal" />
       </Circle>
       <Circle cx={c} cy={c} r={r} color={jar} />
@@ -106,11 +124,11 @@ export function TimerBubbleMatter({
         cx={c}
         cy={c}
         r={r}
-        color={hexAlpha(aura, b.rimAlpha)}
+        color={rim}
         style="stroke"
         strokeWidth={b.rim}
       />
-      {hold && ink ? (
+      {hold ? (
         <Group transform={[{ rotate: -Math.PI / 2 }]} origin={vec(c, c)}>
           <Path
             path={ring}

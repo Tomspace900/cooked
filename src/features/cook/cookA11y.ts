@@ -2,7 +2,7 @@ import { type Locale, type MessageKey, translate } from "@/i18n/translate";
 import type { CookView } from "./logic/cookView";
 
 /**
- * L'équivalent TalkBack de la vue cuisine (D-059) : chaque geste de D-123 a son action nommée, selon l'état du
+ * L'équivalent TalkBack de la vue cuisine (D-059) : chaque geste de D-123 et D-152 a son action nommée, selon l'état du
  * minuteur. Pur, pour qu'un test vérifie que chaque geste a son action et que chaque libellé existe en fr et en.
  */
 export type CookActionName =
@@ -15,11 +15,11 @@ export type CookActionName =
 
 /** Le geste de chaque action. */
 export const COOK_GESTURE_ACTIONS: Record<CookActionName, string> = {
-  next: "←",
-  previous: "→",
-  startTimer: "toucher",
+  next: "← ou toucher à droite",
+  previous: "→ ou toucher à gauche",
+  startTimer: "toucher la bulle du minuteur",
   addMinute: "↑",
-  stopTimer: "maintenir 800 ms",
+  stopTimer: "maintenir la bulle 800 ms",
   exit: "↓",
 };
 

@@ -31,8 +31,8 @@ export type TimerBubble = {
   level: number;
   accessibilityLabel: string;
   /**
-   * Le minuteur de l'étape à l'écran (Thomas, 2026-11-27) : en tête de colonne, plus gros, sans geste à lui. Toucher
-   * n'importe où le lance, maintenir l'arrête (D-123) : la surface de la cuisine prend ces gestes, la bulle les montre.
+   * Le minuteur de l'étape à l'écran (Thomas, 2026-11-27) : en tête de colonne, plus gros. La toucher le lance, la
+   * maintenir l'arrête ; la surface de la cuisine reconnaît ces gestes sur elle (`bubbleAt`), la bulle les montre.
    */
   here?: {
     /** Prêt à lancer : la bulle vide respire. */
@@ -95,6 +95,28 @@ function placeAll(
       top: originY + cy * k - frame / 2,
     };
   });
+}
+
+/** La bulle sous le doigt (coordonnées de l'écran), dans une zone d'au moins 48 dp ; `null` à côté. */
+export function bubbleAt(
+  bubbles: readonly TimerBubble[],
+  place: "cook" | "dish",
+  k: number,
+  originY: number,
+  x: number,
+  y: number,
+): TimerBubble | null {
+  const halo = TIMER_BUBBLES.halo;
+  const hit = placeAll(bubbles, place, k, originY).find(
+    ({ size, left, top }) => {
+      const frame = size * (1 + halo * 2);
+      return (
+        Math.hypot(x - (left + frame / 2), y - (top + frame / 2)) <=
+        Math.max(size / 2, (GESTURES.minTouchDp / 2) * k)
+      );
+    },
+  );
+  return hit?.bubble ?? null;
 }
 
 /** Le bas de la colonne des bulles en cuisine, dans le cadre 390 : la page commence son visuel en dessous. */
@@ -265,7 +287,7 @@ function Bubble({
       </Text>
     </Animated.View>
   );
-  // La bulle de l'étape n'a pas de geste à elle : la surface de la cuisine prend le toucher et le maintien.
+  // La bulle de l'étape n'a pas de détecteur à elle : la surface de la cuisine prend le toucher et le maintien sur elle.
   if (here) return body;
   return (
     <GestureDetector
