@@ -81,25 +81,35 @@ describe("cookGestureOf (D-123)", () => {
 });
 
 describe("cookView", () => {
-  it("shows the step, ready time, scaled ingredients and the next step", () => {
+  it("shows the step, ready time, scaled ingredients and an empty timer bubble", () => {
     const view = cookView(fresh, T0, "fr", CATALOG);
     expect(view.eyebrow).toBe("Étape 1/6 · prêt vers 20:06");
     expect(view.delay).toBeNull();
     expect(view.timer).toEqual({ kind: "ready", text: "20:00" });
-    expect(view.next?.at).toBe("19:46");
-    expect(view.ingredients[0]).toMatch(/· 300 g$/);
+    expect(view.stepTimer).toMatchObject({ left: "20:00", level: 0 });
+    expect(view.liquid).toBeNull();
+    // Le nombre et son unité ne se séparent pas en fin de ligne.
+    expect(view.ingredients[0]).toMatch(/· 300\u00A0g$/);
   });
 
-  it("counts a running timer down, and its liquid leads", () => {
+  it("counts a running timer down in its bubble and in the page liquid", () => {
     const view = cookView(running, T0 + 60_000, "fr", CATALOG);
     expect(view.timer).toMatchObject({ kind: "running", text: "19:00" });
+    expect(view.stepTimer?.left).toBe("19:00");
+    expect(view.stepTimer?.level).toBeCloseTo(19 / 20);
     expect(view.liquid?.level).toBeCloseTo(19 / 20);
   });
 
-  it("shows other active timers as pills, and nothing next on the last step", () => {
+  it("fills the page with the liquid of the step on screen only", () => {
+    const elsewhere = goToStep(running, 1, T0);
+    const view = cookView(elsewhere, T0 + 60_000, "fr", CATALOG);
+    expect(view.pills.map((p) => p.tag)).toEqual(["riz"]);
+    expect(view.liquid).toBeNull();
+  });
+
+  it("shows other active timers as bubbles", () => {
     const last = goToStep(running, dish.steps.length - 1, T0);
     const view = cookView(last, T0, "en", CATALOG);
     expect(view.pills.map((p) => p.text)).toEqual(["riz · 20:00"]);
-    expect(view.next).toBeNull();
   });
 });

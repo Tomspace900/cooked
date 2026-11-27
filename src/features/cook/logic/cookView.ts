@@ -1,6 +1,7 @@
 import type { Product } from "@/data/products";
 import { ingredientLine } from "@/features/dish/logic/ingredients";
 import {
+  keepNumbersTogether,
   type Locale,
   type MessageKey,
   type MessageParams,
@@ -9,7 +10,6 @@ import {
 import {
   type CookSession,
   isRinging,
-  isRunning,
   remainingSec,
   type SessionTimer,
   sessionSchedule,
@@ -51,11 +51,14 @@ export type CookView = {
   now: string;
   text: string;
   timer: TimerView;
-  /** L'étape suivante et son heure, rien sur la dernière. */
-  next: { at: string; text: string } | null;
-  /** Les autres minuteurs actifs. */
+  /**
+   * Le minuteur de l'étape, en bulle en tête de la colonne (Thomas, 2026-11-27) : vide et à sa durée avant d'être
+   * lancé, pleine puis qui descend ensuite ; `null` sur une étape sans minuteur.
+   */
+  stepTimer: CookPill | null;
+  /** Les minuteurs des autres étapes. */
   pills: CookPill[];
-  /** Le liquide du minuteur qui mène (le plus proche de sa fin), 0 sans minuteur. */
+  /** Le liquide de la page : celui du minuteur de l'étape à l'écran, `null` s'il ne tourne pas. */
   liquid: { level: number; urgent: boolean } | null;
 };
 
@@ -99,6 +102,26 @@ function timerView(session: CookSession, now: number): TimerView {
   };
 }
 
+/** La bulle du minuteur de l'étape à l'écran : sa durée tant qu'il n'est pas lancé, son décompte ensuite. */
+function stepTimerOf(
+  session: CookSession,
+  timer: TimerView,
+  t: (key: MessageKey, params?: MessageParams) => string,
+): CookPill | null {
+  const step = session.dish.steps[session.current];
+  if (!step || timer.kind === "none") return null;
+  const left = timer.kind === "ringing" ? t("cook.pillReady") : timer.text;
+  return {
+    id: `step-${session.current}`,
+    step: session.current,
+    text: t("cook.pill", { tag: step.timerTag, left }),
+    tag: step.timerTag,
+    left,
+    level: timer.kind === "running" ? timer.level : 0,
+    ringing: timer.kind === "ringing",
+  };
+}
+
 /** La part de temps restant d'un minuteur (1 au lancement, 0 à la fin). */
 export function levelOf(timer: SessionTimer, now: number): number {
   const total = timerEnd(timer) - timer.start;
@@ -120,18 +143,19 @@ export function cookView(
   const plan = sessionSchedule(session, now);
   const index = session.current;
   const step = dish.steps[index]!;
-  const nextStep = dish.steps[index + 1];
   const delayMin = Math.round(plan.delay / 60_000);
   const ingredients = step.ingredients.flatMap((key) => {
     const ingredient = dish.ingredients.find((i) => i.catalogKey === key);
     return ingredient
       ? [
-          ingredientLine(
-            dish.locale,
-            ingredient,
-            catalog,
-            dish.meals,
-            session.meals,
+          keepNumbersTogether(
+            ingredientLine(
+              dish.locale,
+              ingredient,
+              catalog,
+              dish.meals,
+              session.meals,
+            ),
           ),
         ]
       : [];
@@ -140,9 +164,7 @@ export function cookView(
     (timer) =>
       timer.stoppedAt === undefined && timer.acknowledgedAt === undefined,
   );
-  const leading = active
-    .filter((timer) => isRunning(timer, now))
-    .sort((a, b) => timerEnd(a) - timerEnd(b))[0];
+  const timer = timerView(session, now);
   return {
     eyebrow: t("cook.eyebrow", {
       n: String(index + 1),
@@ -156,11 +178,9 @@ export function cookView(
     heat: step.heat,
     ingredients,
     now: t("cook.now", { at: clockAt(plan.starts[index]!) }),
-    text: step.text,
-    timer: timerView(session, now),
-    next: nextStep
-      ? { at: clockAt(plan.starts[index + 1]!), text: nextStep.text }
-      : null,
+    text: keepNumbersTogether(step.text),
+    timer,
+    stepTimer: stepTimerOf(session, timer, t),
     pills: active
       .filter((timer) => timer.step !== index)
       .map((timer) => ({
@@ -179,11 +199,9 @@ export function cookView(
             : countdown(remainingSec(timer, now)),
         }),
       })),
-    liquid: leading
-      ? {
-          level: levelOf(leading, now),
-          urgent: remainingSec(leading, now) < URGENT_SEC,
-        }
-      : null,
+    liquid:
+      timer.kind === "running"
+        ? { level: timer.level, urgent: timer.urgent }
+        : null,
   };
 }

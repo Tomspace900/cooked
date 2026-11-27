@@ -381,7 +381,6 @@ export const fr = {
   "cook.eyebrow": "Étape {n}/{total} · prêt vers {ready}",
   "cook.delay": "({min} min)",
   "cook.now": "maintenant · {at}",
-  "cook.next": "ensuite · {at}",
   "cook.pill": "{tag} · {left}",
   "cook.pillReady": "prêt",
   "a11y.cook.next": "étape suivante",

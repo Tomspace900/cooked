@@ -22,8 +22,6 @@ type Props = {
   /** Le visuel de l'étape (`pot`, `rice`, `pan`…). */
   visual: string;
   ink: string;
-  /** Le minuteur de l'étape tourne : le visuel s'anime ; sinon il se fige (bilan de la Phase 4). */
-  playing: boolean;
   calm: boolean;
   width: number;
   height: number;
@@ -165,21 +163,15 @@ function drawLayer(
 }
 
 /**
- * Le visuel du poste de l'étape (D-121), au trait, à l'encre du plat. Son horloge ne tourne que pendant que le
- * minuteur de l'étape tourne, écran affiché et app au premier plan, et jamais en mouvement réduit (D-040).
+ * Le visuel du poste de l'étape (D-121), au trait, à l'encre du plat. Il s'anime en boucle tant qu'il est à l'écran,
+ * minuteur lancé ou non (Thomas, 2026-11-27 : « ça donne vraiment de la vie à l'application ») ; son horloge s'arrête
+ * hors de l'écran, en arrière-plan et en mouvement réduit (D-040).
  */
-export function StepVisual({
-  visual,
-  ink,
-  playing,
-  calm,
-  width,
-  height,
-}: Props) {
-  const clock = useMatterClock(calm || !playing);
+export function StepVisual({ visual, ink, calm, width, height }: Props) {
+  const clock = useMatterClock(calm);
   const layers = STEP_VISUALS[visual] ?? STEP_VISUALS.plate!;
   const scale = Math.min(width / VISUAL_BOX.width, height / VISUAL_BOX.height);
-  const moving = playing && !calm;
+  const moving = !calm;
 
   const picture = useDerivedValue(() => {
     const t = clock.value;

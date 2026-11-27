@@ -378,7 +378,6 @@ export const en: Record<MessageKey, string> = {
   "cook.eyebrow": "Step {n}/{total} · ready around {ready}",
   "cook.delay": "({min} min)",
   "cook.now": "now · {at}",
-  "cook.next": "then · {at}",
   "cook.pill": "{tag} · {left}",
   "cook.pillReady": "ready",
   "a11y.cook.next": "next step",

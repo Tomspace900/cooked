@@ -5,6 +5,7 @@ import {
   dragNavSeed,
   hitNavSeed,
   type NavSeed,
+  openCookPortal,
   openNavPortal,
   releaseNavSeed,
   stepNavSeed,
@@ -597,6 +598,16 @@ export function shiverCore(stage: DishStage): void {
 export function openPortal(stage: DishStage): void {
   "worklet";
   if (openNavPortal(stage.seed)) stage.events.push({ kind: "portal" });
+}
+
+/**
+ * La cuisine s'ouvre : le noyau éclate vers toi, comme le point vers chez toi (Thomas, 2026-11-27) ; les gestes se
+ * taisent jusqu'au retour (`unlock`).
+ */
+export function openCooking(stage: DishStage): void {
+  "worklet";
+  const core = coreOf(stage);
+  if (core) openCookPortal(stage.seed, core.cx, core.cy, core.cr);
 }
 
 /** De retour sur le plat : le point est à sa place, les gestes reprennent. */

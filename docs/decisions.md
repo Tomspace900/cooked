@@ -1442,3 +1442,15 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : masquer l'accroche · remonter les humeurs
 - Décision (Thomas) : **masquer l'accroche** quand la bulle des repas est là.
 - Conséquences : sans bulle (une recette dans un moule, des restes d'une seule portion), l'accroche reste à sa place, sur les lignes qui tiennent au-dessus des humeurs ; des restes d'une seule portion n'ont plus de bulle, il n'y a rien à régler, et « Au frigo depuis… » se lit (D-135). TalkBack lit toujours la raison du plat sur le noyau.
+
+## D-151 — En cuisine, le minuteur de l'étape devient une bulle ; la page se resserre (modifie D-121, D-123) (2026-11-27)
+
+- Contexte : deuxième essai de la Phase 4 sur le Pixel, une recette cuisinée de bout en bout.
+- Décision (Thomas) :
+  - **le minuteur de l'étape est une bulle en haut à droite**, en tête de la colonne des autres minuteurs : « la petite bulle en haut à droite là, qui se cale [...] c'est génial. À tel point que je pense qu'on peut virer le minuteur marqué en gros qui est sous le titre principal de chaque étape ». Les gestes ne changent pas (D-123) : toucher n'importe où le lance, « la bulle est vide, et quand on appuie, hop, elle se remplit et elle baisse » ; maintenir ferme un anneau autour d'elle et « la bulle redevient vide pour annuler le minuteur » ;
+  - **le liquide de la page est celui de l'étape à l'écran** : « quand je suis sur une étape, je vois où en est le minuteur en cours, visuellement avec le liquide qui descend [...] si je swipe et puis boum, visuellement le liquide descend, un truc un peu fluide, un peu organique ». Une étape sans minuteur lancé n'a pas de liquide ; d'une étape à l'autre, il se verse ou se vide en douceur ;
+  - **les visuels des postes s'animent en boucle**, minuteur lancé ou non : « ça donne vraiment de la vie à l'application » ;
+  - **toucher le plat ouvre la cuisine par un portail**, comme le point vers chez toi : « quand je clique sur le repas, boum, ça m'ouvre la recette et donc ça me fait ce même geste ». Il part du bord du noyau, à la couleur du plat ;
+  - **la page se resserre** : « il y a un peu trop de texte à l'écran, ou alors il y a des espaces qui sont pas trop exploités ». Le nom du plat tient sur deux lignes au plus et va jusqu'à la colonne des minuteurs ; l'étape suit le visuel au lieu d'être poussée en bas ; **« ensuite » disparaît** : « si je veux voir l'étape d'après, je fais juste un glissement » ;
+  - **un nombre ne quitte pas son unité** : « 250 grammes, parfois le G se met à la ligne. On pourrait mettre juste un espace insécable ».
+- Conséquences : l'anneau du minuteur sous l'étape (`TimerRing`) disparaît ; le visuel et ses ingrédients commencent sous la colonne des bulles quand elle est longue. TalkBack lit le minuteur de l'étape sur la page, comme avant. Le portail vers la cuisine ne part que d'un geste sur le noyau ; une cuisine demandée à l'agent s'ouvre sans portail.

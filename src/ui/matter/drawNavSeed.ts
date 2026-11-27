@@ -89,8 +89,9 @@ export function drawNavPortal(
 ): void {
   "worklet";
   if (!seed.open) return;
-  const { r, from, to, fade } = NAV_SEED.portal;
-  const radius = r * (from + (to - from) * portalGrowth(seed));
+  const { r, to, fade } = NAV_SEED.portal;
+  const radius =
+    seed.portalFrom + (r * to - seed.portalFrom) * portalGrowth(seed);
   const paint = Skia.Paint();
   paint.setShader(
     Skia.Shader.MakeRadialGradient(

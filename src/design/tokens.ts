@@ -311,6 +311,11 @@ export const MOTION = {
     cookTick: 1000,
     /** Le maintien qui arrête un minuteur : l'anneau se remplit après `GESTURES.holdRingDelay`. */
     cookRing: 680,
+    /**
+     * Un liquide qui change d'un coup (un minuteur lancé, arrêté, une autre étape à l'écran) s'y verse en douceur,
+     * au lieu de sauter (Thomas, 2026-11-27).
+     */
+    cookPour: 1100,
   },
   loops: {
     morphMin: 7000,
@@ -833,7 +838,11 @@ export const COOK = {
   edge: 28,
   bottom: 32,
   eyebrowWidth: 250,
-  title: { size: 24, width: 240, lineHeight: 1.02 },
+  /**
+   * Le nom du plat : deux lignes au plus, réduit plutôt que de prendre le tiers de l'écran, jusqu'à la colonne des
+   * minuteurs (Thomas, 2026-11-27 : « on perd un peu de place ici »).
+   */
+  title: { size: 21, width: 264, lineHeight: 1.05, lines: 2, minScale: 0.75 },
   visual: { width: 164, height: 140, gap: 16 },
   heat: 30,
   /** Un feu long (« frémissement ») se réduit plutôt que de se couper au milieu d'un mot. */
@@ -841,22 +850,9 @@ export const COOK = {
   ingredient: { size: 14, lineHeight: 1.25, gap: 6 },
   now: { size: 10.5, tracking: 0.22 },
   text: { size: 28, lineHeight: 1.14 },
-  timer: { idle: 15, running: 58, gap: 14 },
-  /** Anneau du minuteur : prêt à lancer, il respire ; maintenu, il se remplit (D-123). */
-  ring: { size: 46, r: 20, track: 3, fill: 4, breathe: 0.08, trackAlpha: 0.28 },
-  next: { size: 14, lineHeight: 1.35 },
-  /** Les autres minuteurs, en haut à droite : les toucher ramène sur leur étape. */
-  pills: {
-    right: 18,
-    top: 50,
-    gap: 8,
-    height: 44,
-    padX: 16,
-    size: 14,
-    alpha: 0.14,
-    ringingAlpha: 0.24,
-  },
-  /** Le liquide du minuteur qui mène : il descend avec le temps restant, orange la dernière minute. */
+  /** Les minuteurs en bulles, en colonne en haut à droite : celui de l'étape en tête, puis ceux des autres étapes. */
+  pills: { right: 18, top: 50, gap: 8 },
+  /** Le liquide du minuteur de l'étape à l'écran : il descend avec le temps restant, orange la dernière minute. */
   liquid: { alpha: 0.13, urgentSec: 60, wave: 12, spin: 11000 },
   /** Une étape qui change monte en place ; un refus fait frémir le minuteur. */
   rise: { distance: 18, ms: 520 },
@@ -889,6 +885,14 @@ export const TIMER_BUBBLES = {
   distance: 156,
   dishR: 30,
   cookR: 28,
+  /** La bulle du minuteur de l'étape à l'écran, en tête de colonne : un peu plus grosse, son décompte plus gros. */
+  stepR: 36,
+  stepLeft: 17,
+  /** Un saut de liquide plus grand que ça se verse (`MOTION.dur.cookPour`) ; en dessous, il descend en ligne droite. */
+  pourJump: 0.04,
+  /** L'anneau du maintien qui arrête le minuteur, autour de la bulle de l'étape. */
+  hold: { gap: 5, width: 3.5 },
+  breathe: 0.05,
   halo: 0.35,
   glowAlpha: 0.45,
   rimAlpha: 0.6,

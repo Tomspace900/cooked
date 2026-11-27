@@ -1,22 +1,7 @@
 import type { ReactNode } from "react";
-import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
-import Animated, {
-  Easing,
-  FadeIn,
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
+import Animated, { Easing, FadeIn } from "react-native-reanimated";
 import { COOK, FONTS, MOTION, TYPE } from "@/design/tokens";
-import { TimerRing } from "./matter/TimerRing";
-
-export type CookPageTimer =
-  | { kind: "none" }
-  | { kind: "ready" | "over" | "ringing"; text: string }
-  | { kind: "running"; text: string };
 
 type Props = {
   scale: number;
@@ -30,23 +15,22 @@ type Props = {
   ingredients: string[];
   now: string;
   text: string;
-  timer: CookPageTimer;
-  next: { label: string; text: string } | null;
-  /** Le visuel du poste (étape 4), à gauche des ingrédients. */
+  /** Le visuel du poste, à gauche des ingrédients. */
   visual?: ReactNode;
-  /** La partition (étape 4), sous l'étape suivante. */
+  /** La partition, en bas. */
   score?: ReactNode;
+  /** Le bas de la colonne des minuteurs (cadre 390) : le visuel et ses ingrédients commencent en dessous. */
+  clearTop: number;
   /** Change à chaque étape : la page monte en place. */
   stepKey: string;
-  holding: boolean;
-  /** Change à chaque refus : le minuteur frémit (D-123). */
-  shiver: number;
 };
 
 /**
  * La page d'une étape (captures 05 et 06), sans consigne de geste (D-123) : en haut l'étape et « prêt vers », le
- * plat, le visuel, le feu et les ingrédients ; en bas « maintenant », l'étape, son minuteur, puis l'étape suivante.
- * Les gestes sont ceux de la surface qui la porte.
+ * plat, le visuel, le feu et les ingrédients, puis « maintenant » et l'étape, la partition en bas. Le minuteur de
+ * l'étape est une bulle en haut à droite, et l'étape suivante ne s'écrit plus : un glissement y mène (Thomas,
+ * 2026-11-27 : « il faut les informations directement à l'écran, pas besoin de plus »). Les gestes sont ceux de la
+ * surface qui la porte.
  */
 export function CookPage({
   scale: k,
@@ -60,37 +44,15 @@ export function CookPage({
   ingredients,
   now,
   text,
-  timer,
-  next,
   visual,
   score,
+  clearTop,
   stepKey,
-  holding,
-  shiver,
 }: Props) {
-  const shake = useSharedValue(0);
-  useEffect(() => {
-    if (!shiver || calm) return;
-    const d = COOK.shiver.distance;
-    shake.value = withSequence(
-      withRepeat(
-        withSequence(
-          withTiming(d, { duration: COOK.shiver.ms }),
-          withTiming(-d, { duration: COOK.shiver.ms }),
-        ),
-        COOK.shiver.times,
-      ),
-      withTiming(0, { duration: COOK.shiver.ms }),
-    );
-  }, [shiver, calm, shake]);
-  const shaken = useAnimatedStyle(() => ({
-    transform: [{ translateX: shake.value * k }],
-  }));
   const enter = calm
     ? undefined
     : FadeIn.duration(COOK.rise.ms).easing(Easing.bezier(...MOTION.settle));
   const color = { color: ink };
-  const running = timer.kind === "running";
 
   return (
     <View
@@ -105,33 +67,43 @@ export function CookPage({
       ]}
       pointerEvents="none"
     >
-      <Text
-        style={[
-          styles.eyebrow,
-          color,
-          {
-            fontSize: TYPE.eyebrow * k,
-            letterSpacing: TYPE.eyebrow * TYPE.eyebrowTracking * k,
-            maxWidth: COOK.eyebrowWidth * k,
-          },
-        ]}
+      <View
+        style={{
+          gap: COOK.gap * k,
+          minHeight: Math.max(0, clearTop - COOK.pad.top) * k,
+        }}
       >
-        {eyebrow.toUpperCase()}
-        {delay ? <Text style={styles.delay}>{` ${delay}`}</Text> : null}
-      </Text>
-      <Text
-        style={[
-          styles.title,
-          color,
-          {
-            fontSize: COOK.title.size * k,
-            lineHeight: COOK.title.size * COOK.title.lineHeight * k,
-            maxWidth: COOK.title.width * k,
-          },
-        ]}
-      >
-        {title}
-      </Text>
+        <Text
+          style={[
+            styles.eyebrow,
+            color,
+            {
+              fontSize: TYPE.eyebrow * k,
+              letterSpacing: TYPE.eyebrow * TYPE.eyebrowTracking * k,
+              maxWidth: COOK.eyebrowWidth * k,
+            },
+          ]}
+        >
+          {eyebrow.toUpperCase()}
+          {delay ? <Text style={styles.delay}>{` ${delay}`}</Text> : null}
+        </Text>
+        <Text
+          numberOfLines={COOK.title.lines}
+          adjustsFontSizeToFit
+          minimumFontScale={COOK.title.minScale}
+          style={[
+            styles.title,
+            color,
+            {
+              fontSize: COOK.title.size * k,
+              lineHeight: COOK.title.size * COOK.title.lineHeight * k,
+              maxWidth: COOK.title.width * k,
+            },
+          ]}
+        >
+          {title}
+        </Text>
+      </View>
 
       <Animated.View
         key={`top-${stepKey}`}
@@ -176,7 +148,7 @@ export function CookPage({
         </View>
       </Animated.View>
 
-      <View style={[styles.bottom, { gap: (COOK.gap - 3) * k }]}>
+      <View style={[styles.step, { gap: (COOK.gap - 3) * k }]}>
         <Text
           style={[
             styles.now,
@@ -203,50 +175,8 @@ export function CookPage({
         >
           {text}
         </Animated.Text>
-        {timer.kind !== "none" ? (
-          <Animated.View
-            style={[styles.timer, { gap: COOK.timer.gap * k }, shaken]}
-          >
-            {timer.kind === "ready" || running ? (
-              <TimerRing
-                state={running ? "running" : "ready"}
-                ink={ink}
-                holding={holding}
-                calm={calm}
-                size={COOK.ring.size * k}
-              />
-            ) : null}
-            <Text
-              style={[
-                running ? styles.countdown : styles.length,
-                color,
-                {
-                  fontSize:
-                    (running ? COOK.timer.running : COOK.timer.idle) * k,
-                },
-              ]}
-            >
-              {timer.text}
-            </Text>
-          </Animated.View>
-        ) : null}
-        {next ? (
-          <Text
-            style={[
-              styles.next,
-              color,
-              {
-                fontSize: COOK.next.size * k,
-                lineHeight: COOK.next.size * COOK.next.lineHeight * k,
-              },
-            ]}
-          >
-            <Text style={styles.nextLabel}>{next.label}</Text>
-            {`  ${next.text}`}
-          </Text>
-        ) : null}
-        {score}
       </View>
+      <View style={styles.bottom}>{score}</View>
     </View>
   );
 }
@@ -260,12 +190,8 @@ const styles = StyleSheet.create({
   side: { flex: 1, minWidth: 0 },
   heat: { fontFamily: FONTS.displaySemiBold },
   ingredient: { fontFamily: FONTS.ui },
+  step: { width: "100%" },
   bottom: { marginTop: "auto", width: "100%" },
   now: { fontFamily: FONTS.uiSemiBold },
   text: { fontFamily: FONTS.voice },
-  timer: { flexDirection: "row", alignItems: "center" },
-  countdown: { fontFamily: FONTS.voice, fontVariant: ["tabular-nums"] },
-  length: { fontFamily: FONTS.ui, fontVariant: ["tabular-nums"] },
-  next: { fontFamily: FONTS.ui },
-  nextLabel: { fontFamily: FONTS.uiBold },
 });

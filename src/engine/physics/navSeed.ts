@@ -21,6 +21,13 @@ export type NavSeed = {
   /** Centre du portail : là où était le point quand il s'est ouvert. */
   portalX: number;
   portalY: number;
+  /**
+   * Vers où il s'ouvre : chez toi par le point, ou la cuisine par le noyau du plat (Thomas, 2026-11-27 : « la même
+   * chose quand je clique sur le repas »). Il part alors du bord du noyau, à la couleur du plat.
+   */
+  target: "place" | "cook";
+  /** Son rayon de départ, dans le cadre 390. */
+  portalFrom: number;
 };
 
 export function createNavSeed(): NavSeed {
@@ -34,6 +41,8 @@ export function createNavSeed(): NavSeed {
     portal: 0,
     portalX: NAV_SEED.x,
     portalY: NAV_SEED.y,
+    target: "place",
+    portalFrom: NAV_SEED.portal.r * NAV_SEED.portal.from,
   };
 }
 
@@ -67,6 +76,27 @@ export function openNavPortal(seed: NavSeed): boolean {
   seed.portal = 0;
   seed.portalX = NAV_SEED.x + seed.dx;
   seed.portalY = NAV_SEED.y + seed.dy;
+  seed.target = "place";
+  seed.portalFrom = NAV_SEED.portal.r * NAV_SEED.portal.from;
+  return true;
+}
+
+/** Ouvre le portail vers la cuisine depuis un disque (le noyau du plat). Renvoie faux s'il était déjà ouvert. */
+export function openCookPortal(
+  seed: NavSeed,
+  x: number,
+  y: number,
+  r: number,
+): boolean {
+  "worklet";
+  if (seed.open) return false;
+  seed.open = true;
+  seed.dragged = false;
+  seed.portal = 0;
+  seed.portalX = x;
+  seed.portalY = y;
+  seed.target = "cook";
+  seed.portalFrom = r;
   return true;
 }
 

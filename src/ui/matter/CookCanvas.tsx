@@ -6,7 +6,7 @@ import {
   Skia,
   TileMode,
 } from "@shopify/react-native-skia";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { StyleSheet } from "react-native";
 import {
   Easing,
@@ -27,6 +27,7 @@ import {
   PHYSICS,
   THEMES,
   type ThemeName,
+  TIMER_BUBBLES,
 } from "@/design/tokens";
 import { useMatterClock } from "../useMatterClock";
 import { drawAgentMatter, drawVeil } from "./agentMatter";
@@ -52,7 +53,7 @@ type Props = {
   /** L'aura du plat (`aura`, `aura2`) et son encre. */
   aura: readonly [string, string];
   ink: string;
-  /** Le liquide du minuteur qui mène (D-121) : sa part restante, orange la dernière minute ; `null` sans minuteur. */
+  /** Le liquide du minuteur de l'étape à l'écran : sa part restante, orange la dernière minute ; `null` s'il ne tourne pas. */
   liquid: { level: number; urgent: boolean } | null;
   calm: boolean;
   width: number;
@@ -65,7 +66,7 @@ type Props = {
 
 /**
  * La matière de la cuisine (captures 05 et 06) : la lumière de l'heure, l'aura du plat, le liquide du minuteur qui
- * descend avec le temps restant, et l'agent en bas, avec son voile (D-112). Un seul enregistrement par image ;
+ * descend avec le temps restant de l'étape à l'écran, et l'agent en bas, avec son voile (D-112). Un seul enregistrement par image ;
  * l'horloge s'arrête hors de l'écran, en arrière-plan et en mouvement réduit (D-040).
  */
 export function CookCanvas({
@@ -86,7 +87,7 @@ export function CookCanvas({
   const think = useSharedValue(0);
   const react = useSharedValue(0);
   const level = useSharedValue(liquid?.level ?? 0);
-  const shown = useSharedValue(liquid ? 1 : 0);
+  const lastLevel = useRef(liquid?.level ?? 0);
   useEffect(() => {
     const target = thinking ? 1 : 0;
     think.value = calm
@@ -97,19 +98,19 @@ export function CookCanvas({
     const target = agentOpen ? PHYSICS.agent.hover : 0;
     react.value = calm ? target : withSpring(target, SWELL_SPRING);
   }, [agentOpen, calm, react]);
-  // Le niveau suit le temps restant, une fois par seconde, sans à-coup.
+  // Le niveau suit le temps restant, une fois par seconde, sans à-coup. Il change d'un coup (minuteur lancé, arrêté,
+  // une autre étape à l'écran) : le liquide s'y verse ou se vide en douceur (Thomas, 2026-11-27).
+  const target = liquid?.level ?? 0;
   useEffect(() => {
-    const target = liquid?.level ?? 0;
+    const jump = Math.abs(target - lastLevel.current) > TIMER_BUBBLES.pourJump;
+    lastLevel.current = target;
     level.value = calm
       ? target
       : withTiming(target, {
-          duration: MOTION.dur.cookLiquid,
-          easing: Easing.linear,
+          duration: jump ? MOTION.dur.cookPour : MOTION.dur.cookLiquid,
+          easing: jump ? Easing.bezier(...MOTION.settle) : Easing.linear,
         });
-    shown.value = withTiming(liquid ? 1 : 0, {
-      duration: MOTION.dur.text,
-    });
-  }, [liquid, calm, level, shown]);
+  }, [target, calm, level]);
 
   const th = THEMES[theme];
   const scale = width / FRAME.width;
@@ -159,7 +160,7 @@ export function CookCanvas({
     });
 
     // Le liquide du minuteur : il monte du bas jusqu'à sa part restante, sa surface ondule.
-    if (shown.value > 0.01 && level.value > 0) {
+    if (level.value > 0.001) {
       const surface = frameHeight * (1 - level.value);
       const phase = calm ? 0 : (t / COOK.liquid.spin) * TAU;
       const wave = Skia.PathBuilder.Make();
@@ -178,7 +179,6 @@ export function CookCanvas({
       const fill = Skia.Paint();
       fill.setAntiAlias(true);
       fill.setColor(Skia.Color(liquidColor));
-      fill.setAlphaf(fill.getAlphaf() * shown.value);
       canvas.drawPath(wave.build(), fill);
     }
 

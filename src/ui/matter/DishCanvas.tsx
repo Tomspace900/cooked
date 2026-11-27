@@ -518,8 +518,13 @@ export function DishCanvas({
       );
       eddies();
     }
-    // Le portail par-dessus tout (le même que chez toi vers le plat).
-    drawNavPortal(canvas, s.seed, seed.color, light.bottom);
+    // Le portail par-dessus tout (le même que chez toi vers le plat ; vers la cuisine, à la couleur du plat).
+    drawNavPortal(
+      canvas,
+      s.seed,
+      s.seed.target === "cook" ? aura[0] : seed.color,
+      light.bottom,
+    );
     return recorder.finishRecordingAsPicture();
   }, [seed, seedLook, theme, light, aura, calm, width, height, originY, kit]);
 

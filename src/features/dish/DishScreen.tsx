@@ -376,6 +376,8 @@ export function DishScreen({ hour }: { hour?: number }) {
     meals,
   };
   const shiverRef = useRef<() => void>(() => undefined);
+  /** Le portail de la cuisine, tenu par le moteur du plat, créé après `openCooking`. */
+  const openCookRef = useRef<() => void>(() => undefined);
   const agentRef = useRef<() => void>(() => undefined);
 
   /** Le plat d'où part le cycle des variantes (D-105) : maintenir encore passe à la suivante. */
@@ -426,9 +428,10 @@ export function DishScreen({ hour }: { hour?: number }) {
         startSession(cookDishOf(fit.recipe), s.meals, Date.now()),
       );
     }
+    // Le noyau éclate vers toi, comme le point vers chez toi, puis la cuisine s'ouvre (Thomas, 2026-11-27).
     haptic("take");
-    router.push("/cook");
-    return;
+    openCookRef.current();
+    setTimeout(() => router.push("/cook"), MOTION.dur.navigateAfter);
   }, [refuse, router]);
 
   /** Des restes mangés (D-135) : les portions de la bulle sont retirées, en local, comme « fini » au frigo. */
@@ -643,6 +646,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     onEvents,
   });
   shiverRef.current = controller.shiver;
+  openCookRef.current = controller.openCook;
   const { setLocked } = controller;
   useEffect(() => setLocked(locked), [locked, setLocked]);
   // Le plat cuisiné reste au centre tant que la séance est gardée (D-122).
@@ -1007,6 +1011,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             ink={th.ink}
             scale={scale}
             originY={originY}
+            calm={calm}
             place="dish"
             onPress={(id) => {
               const step = cooking.timers.find(

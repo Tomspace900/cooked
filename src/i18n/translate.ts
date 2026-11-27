@@ -33,6 +33,11 @@ export function joinList(locale: Locale, items: readonly string[]): string {
   return `${items.slice(0, -1).join(", ")}${translate(locale, "list.and")}${items[items.length - 1]}`;
 }
 
+/** Un nombre et ce qui le suit restent sur la même ligne (« 250 g », « 2 oignons ») : une espace insécable. */
+export function keepNumbersTogether(text: string): string {
+  return text.replace(/(\d) (?=[\p{L}°%])/gu, "$1\u00A0");
+}
+
 /** Les listes du bandeau restent courtes : les `max` premiers, puis « et 12 autres » (D-073). */
 export function shortList(
   locale: Locale,

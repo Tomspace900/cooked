@@ -37,7 +37,11 @@ import { CookScore } from "@/ui/CookScore";
 import { CookCanvas } from "@/ui/matter/CookCanvas";
 import { StepVisual } from "@/ui/matter/StepVisual";
 import { useAgentMatter } from "@/ui/matter/useAgentMatter";
-import { TimerBubbles } from "@/ui/TimerBubbles";
+import {
+  columnBottom,
+  type TimerBubble,
+  TimerBubbles,
+} from "@/ui/TimerBubbles";
 import { useDaylight } from "@/ui/useDaylight";
 import { useAccessibilityPreferences } from "@/ui/usePreferences";
 import { type CookActionName, cookA11y } from "./cookA11y";
@@ -394,6 +398,32 @@ export function CookScreen({ step }: { step?: number }) {
   const score = scoreOf(session, now, locale);
   const current = session.dish.steps[session.current]!;
   const a11y = cookA11y(locale, view, session.current);
+  // Le minuteur de l'étape en tête de la colonne, puis ceux des autres étapes (Thomas, 2026-11-27).
+  const bubbles: TimerBubble[] = [
+    ...(view.stepTimer && !session.ending
+      ? [
+          {
+            id: view.stepTimer.id,
+            tag: view.stepTimer.tag,
+            left: view.stepTimer.left,
+            level: view.stepTimer.level,
+            accessibilityLabel: view.stepTimer.text,
+            here: {
+              ready: view.timer.kind === "ready" || view.timer.kind === "over",
+              holding,
+              shiver,
+            },
+          },
+        ]
+      : []),
+    ...view.pills.map((p) => ({
+      id: p.id,
+      tag: p.tag,
+      left: p.left,
+      level: p.level,
+      accessibilityLabel: t("a11y.cook.pill", { text: p.text }),
+    })),
+  ];
 
   return (
     <View style={styles.root}>
@@ -435,20 +465,10 @@ export function CookScreen({ step }: { step?: number }) {
               ingredients={view.ingredients}
               now={view.now}
               text={view.text}
-              timer={view.timer}
-              next={
-                view.next
-                  ? {
-                      label: t("cook.next", { at: view.next.at }),
-                      text: view.next.text,
-                    }
-                  : null
-              }
               visual={
                 <StepVisual
                   visual={current.visual}
                   ink={ink}
-                  playing={view.timer.kind === "running"}
                   calm={calm}
                   width={COOK.visual.width * scale}
                   height={COOK.visual.height * scale}
@@ -465,9 +485,8 @@ export function CookScreen({ step }: { step?: number }) {
                   scale={scale}
                 />
               }
+              clearTop={columnBottom(bubbles)}
               stepKey={String(session.current)}
-              holding={holding}
-              shiver={shiver}
             />
           )}
         </View>
@@ -485,13 +504,7 @@ export function CookScreen({ step }: { step?: number }) {
         />
       ) : null}
       <TimerBubbles
-        bubbles={view.pills.map((p) => ({
-          id: p.id,
-          tag: p.tag,
-          left: p.left,
-          level: p.level,
-          accessibilityLabel: t("a11y.cook.pill", { text: p.text }),
-        }))}
+        bubbles={bubbles}
         liquid={(session.dish.colors.gradients[0]?.stops ?? []).map(
           (stop) => stop.color,
         )}
@@ -500,6 +513,7 @@ export function CookScreen({ step }: { step?: number }) {
         ink={THEMES[daylight.theme].ink}
         scale={scale}
         originY={originY}
+        calm={calm}
         place="cook"
         onPress={(id) => {
           const pill = view.pills.find((p) => p.id === id);

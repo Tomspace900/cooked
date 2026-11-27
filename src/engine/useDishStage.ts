@@ -19,6 +19,7 @@ import {
   endTouch,
   isStageSettled,
   moveTouch,
+  openCooking,
   openPortal,
   pushCore,
   type SceneBlob,
@@ -53,6 +54,8 @@ export type DishStageController = {
   absorb: (key: string) => void;
   /** Toucher le point de chez toi (TalkBack) : le portail s'ouvre. */
   openSeed: () => void;
+  /** La cuisine s'ouvre : le noyau éclate en portail. */
+  openCook: () => void;
   /** De retour sur le plat : les gestes reprennent. */
   unlock: () => void;
   /** Un minuteur tourne : changer de plat est refusé (D-122). */
@@ -223,6 +226,14 @@ export function useDishStage(
     });
   }, [stage, wake]);
 
+  const openCook = useCallback(() => {
+    wake();
+    scheduleOnUI(() => {
+      "worklet";
+      openCooking(stage.value);
+    });
+  }, [stage, wake]);
+
   const unlock = useCallback(() => {
     wake();
     scheduleOnUI(() => {
@@ -251,6 +262,7 @@ export function useDishStage(
     push,
     absorb,
     openSeed,
+    openCook,
     unlock,
     setLocked,
   };
