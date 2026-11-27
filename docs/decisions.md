@@ -1463,3 +1463,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **toucher à droite ou à gauche change d'étape**, « comme sur des stories Instagram » : à droite l'étape suivante, à gauche la précédente ; « le slide doit toujours marcher » ;
   - **une bulle vide n'a pas de halo** : « le halo de la couleur du plat qui est derrière le minuteur, quand la bulle est vide, il devrait ne pas exister pour laisser vraiment une bulle vide ».
 - Conséquences : la grammaire de la cuisine devient ← ou toucher à droite = étape suivante, → ou toucher à gauche = précédente, toucher la bulle de l'étape = lancer, la maintenir 800 ms = arrêter, ↑ = +1 min, ↓ = sortir. Toucher à droite sur la dernière étape ouvre l'écran de fin, comme ←. Toucher la bulle d'une autre étape y mène, sans rien lancer. Vide, la bulle n'a que son verre et un bord à l'encre du thème ; le halo et la couleur du plat arrivent avec le liquide.
+
+## D-153 — Arrêter un minuteur l'annule (précise D-123, D-152) (2026-11-27)
+
+- Contexte : sur le Pixel, après avoir maintenu la bulle des saucisses, la cuisine disait « prêt vers 17:10 » alors qu'il restait 15 min de saucisses et le mijotage : le plan comptait un minuteur arrêté comme une étape finie.
+- Options : annulé (l'étape reste à faire) · étape finie
+- Décision (Thomas) : **annulé**.
+- Conséquences : le plan de la séance (`sessionSchedule`) oublie un minuteur arrêté ; son étape repart de maintenant avec sa durée entière, comme si on ne l'avait pas lancée, et « prêt vers » ne recule plus. La goutte de retour le relance toujours là où il en était. Une étape finie se dit en passant à la suivante.

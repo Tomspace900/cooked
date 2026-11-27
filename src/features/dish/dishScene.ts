@@ -27,7 +27,7 @@ import { titleInk } from "./logic/ink";
 export type DishScene = { blobs: SceneBlob[]; labels: DishLabel[] };
 
 /** Une coupure possible après chaque trait d'union : « Lentilles-saucisses » ne se coupe pas au milieu d'un mot. */
-const breakable = (text: string) => text.replace(/-/g, "-\u200B");
+export const breakable = (text: string) => text.replace(/-/g, "-\u200B");
 
 function recipeLook(recipe: Recipe): Pick<SceneBlob, "gradients" | "glow"> {
   return { gradients: recipe.colors.gradients, glow: recipe.colors.aura };

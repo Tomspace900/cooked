@@ -86,6 +86,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-148** : `expo-notifications` pour l'instant, le module natif plus tard.
 - **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
 - **D-152** : en cuisine, toucher ou maintenir la bulle pour le minuteur, toucher à droite ou à gauche pour changer d'étape ; une bulle vide sans halo.
+- **D-153** : arrêter un minuteur l'annule ; le plan l'oublie et « prêt vers » ne recule plus.
 - **D-151** : en cuisine, le minuteur de l'étape est une bulle, le liquide est celui de l'étape à l'écran, les visuels s'animent en boucle, le plat s'ouvre par un portail, la page se resserre.
 
 ## Dette
@@ -224,3 +225,7 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 **Remarqué en passant, puis corrigé** : une séance reprise longtemps après montrait « prêt vers 16:24 » à 16:46 ; une étape pas encore démarrée, l'étape à l'écran ou une suivante, ne peut plus commencer dans le passé (`schedule`). Avec un retard, l'en-tête passait sur deux lignes ; il se réduit sur une seule.
 
 **Puis décidé par Thomas (D-152)** : toucher et maintenir la bulle du minuteur plutôt que l'écran ; toucher à droite ou à gauche change d'étape ; une bulle vide sans halo.
+
+**Essayé sur le Pixel, puis décidé par Thomas (D-153)** : toucher et maintenir la bulle, toucher à gauche et à droite, la bulle d'une autre étape, la bulle vide sans halo marchent. Arrêter les saucisses faisait dire « prêt vers 17:10 » avec 15 min de saucisses et le mijotage devant : un minuteur arrêté est maintenant annulé, et le plan dit « prêt vers 17:40 (+14 min) ». Le titre de l'écran de fin se coupait au milieu du mot (« Lentilles-sau cisses ») ; il se coupe après le trait d'union, comme sur le plat.
+
+**Laissé tel quel** : une étape ouverte en avance montre son heure prévue (« maintenant · 17:20 » à 17:08) ; c'est l'heure du plan, utile pour les postes en parallèle, mais le mot « maintenant » la contredit.

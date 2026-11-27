@@ -6,6 +6,7 @@ import { DISH, THEMES, type ThemeName } from "@/design/tokens";
 import { haptic } from "@/engine/haptics";
 import { errorLine } from "@/features/agent/agentMessages";
 import { freshUndo, update } from "@/features/agent/agentSession";
+import { breakable } from "@/features/dish/dishScene";
 import { titleInk } from "@/features/dish/logic/ink";
 import { useLocale } from "@/i18n/useLocale";
 import { EndStage } from "@/ui/EndStage";
@@ -159,7 +160,7 @@ export function EndScreen({
       width={width}
       height={height}
       calm={calm}
-      title={session.dish.title}
+      title={breakable(session.dish.title)}
       dishInk={titleInk(session.dish.colors)}
       themeInk={THEMES[theme].ink}
       liquid={stops.map((s) => s.color)}

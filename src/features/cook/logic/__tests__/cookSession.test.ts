@@ -83,6 +83,16 @@ describe("cookSession (D-122, D-123, D-127, D-128)", () => {
     expect(remainingSec(timerOf(resumed, 0)!, T0 + 2 * MIN + 8000)).toBe(left);
   });
 
+  it("a stopped timer is cancelled: the plan forgets it, ready does not move back (D-153)", () => {
+    const running = must(startTimer(started, T0));
+    const stopped = must(stopTimer(running, T0 + 2 * MIN));
+    const before = sessionSchedule(running, T0 + 2 * MIN);
+    const after = sessionSchedule(stopped, T0 + 2 * MIN);
+    // L'étape reste à faire : elle repart de maintenant, sa durée entière devant elle.
+    expect(after.starts[0]).toBe(T0 + 2 * MIN);
+    expect(after.ready).toBeGreaterThanOrEqual(before.ready);
+  });
+
   it("rings at its end until acknowledged", () => {
     const running = must(startTimer(started, T0));
     const timer = timerOf(running, 0)!;

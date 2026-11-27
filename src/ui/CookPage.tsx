@@ -91,6 +91,8 @@ export function CookPage({
           {delay ? <Text style={styles.delay}>{` ${delay}`}</Text> : null}
         </Text>
         <Text
+          android_hyphenationFrequency="none"
+          textBreakStrategy="simple"
           numberOfLines={COOK.title.lines}
           adjustsFontSizeToFit
           minimumFontScale={COOK.title.minScale}

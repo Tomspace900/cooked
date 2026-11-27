@@ -199,13 +199,17 @@ export function EndStage({
             follow,
           ]}
         >
+          {/* Comme le titre du noyau sur le plat : coupé entre les mots ou après un trait d'union (`breakable`), jamais au
+              milieu d'un mot. */}
           <Text
+            android_hyphenationFrequency="none"
+            textBreakStrategy="simple"
             style={[
               styles.title,
               {
                 color: coreInk,
                 fontSize: TYPE.dishTitle * k,
-                maxWidth: DISH.titleWidth * k,
+                width: DISH.titleWidth * k,
               },
             ]}
           >

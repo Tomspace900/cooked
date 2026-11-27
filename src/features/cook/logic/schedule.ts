@@ -4,7 +4,8 @@
  * ne dépend du modèle (D-128). Temps en ms epoch.
  *
  * Écarts avec la maquette, voulus (bilan de décision de la Phase 4) :
- * - un minuteur arrêté reste connu : son départ fait toujours foi, et sa fin devient l'arrêt ;
+ * - un minuteur arrêté reste connu : son départ fait toujours foi, et sa fin devient l'arrêt (la séance, elle, ne
+ *   lui passe plus ses minuteurs arrêtés : arrêter annule, D-153) ;
  * - un minuteur garde sa durée (celle de la recette quand il tourne, recalée par une correction) et les minutes
  *   ajoutées à part : sa fin est `start + durationSec + addedSec` ;
  * - le nombre de repas ne touche jamais les temps (D-124).

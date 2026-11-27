@@ -293,11 +293,15 @@ export function applyCorrection(
   };
 }
 
-/** Le plan recalé de la séance (D-121) : départs, fins, prêt vers et retard. */
+/**
+ * Le plan recalé de la séance (D-121) : départs, fins, prêt vers et retard. Un minuteur arrêté est annulé (D-153) :
+ * le plan l'oublie, son étape reste à faire, comme si on ne l'avait pas lancé.
+ */
 export function sessionSchedule(session: CookSession, now: number): Schedule {
   const timers: Record<number, ScheduledTimer> = {};
   session.timers.forEach((timer) => {
-    if (timer.step !== null) timers[timer.step] = timer;
+    if (timer.step !== null && timer.stoppedAt === undefined)
+      timers[timer.step] = timer;
   });
   return schedule(
     session.dish.steps,
