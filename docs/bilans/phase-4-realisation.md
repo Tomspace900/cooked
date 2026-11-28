@@ -242,8 +242,8 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 
 **Vu par Thomas** sur les pâtes aux tomates rôties : le minuteur et l'écran de fin tout blancs, le titre illisible, la bulle des portions minuscule ; les barres de la partition qui se décalent ; les humeurs qui changent de couleur.
 
-**Corrigé (D-155)** : ce plat commence par deux reflets blancs qui s'effacent en transparent, et tout prenait ce premier calque ; la couleur d'un plat est maintenant celle de son corps (`bodyStops`). La partition calculait le plan à chaque seconde ; elle le calcule au dernier geste, et ouvrir la cuisine en est un.
+**Corrigé (D-155)** : ce plat commence par deux reflets blancs qui s'effacent en transparent, et tout prenait ce premier calque ; la couleur d'un plat est maintenant celle de son corps (`bodyStops`). La partition calculait le plan à chaque seconde ; ses barres le calculent au dernier geste, et ouvrir la cuisine en est un ; « prêt vers » suit l'heure, sinon il restait dans le passé tant qu'on ne touchait à rien.
 
 **Expliqué, pas changé** : une humeur a la couleur du plat qu'elle amènerait, cherché d'abord dans la famille du plat au centre (D-138) ; ses couleurs changent donc avec le plat au centre.
 
-**Pas encore vu sur le Pixel** : le téléphone était pris au moment de la release.
+**Vu sur le Pixel** (release installée) : le titre des pâtes aux tomates rôties en clair sur le rouge, la bulle « 5 repas » rouge ; en cuisine, la bulle des tomates lisible, la barre en cours rouge, les barres immobiles 20 s durant pendant que la tête de lecture avance, « prêt vers » qui suit l'heure ; l'écran de fin au liquide rouge, la bulle « 4 portions » à sa taille.

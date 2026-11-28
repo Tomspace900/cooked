@@ -311,8 +311,9 @@ export function applyCorrection(
 }
 
 /**
- * Le plan recalé de la séance (D-121) : départs, fins, prêt vers et retard. La vue le calcule au dernier geste
- * (`touchedAt`, D-155) : la partition ne bouge pas d'elle-même entre deux gestes, seule la tête de lecture avance. Un minuteur arrêté est annulé (D-153) :
+ * Le plan recalé de la séance (D-121) : départs, fins, prêt vers et retard. Les barres de la partition le
+ * calculent au dernier geste (`touchedAt`, D-155) : elles ne bougent pas d'elles-mêmes entre deux gestes, seule la
+ * tête de lecture avance ; « prêt vers » le calcule à l'heure. Un minuteur arrêté est annulé (D-153) :
  * le plan l'oublie, son étape reste à faire, comme si on ne l'avait pas lancé.
  */
 export function sessionSchedule(session: CookSession, now: number): Schedule {

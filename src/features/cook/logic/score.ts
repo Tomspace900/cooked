@@ -43,7 +43,9 @@ export function scoreOf(
   locale: Locale,
 ): Score {
   // Le plan du dernier geste (D-155) : les barres restent en place entre deux gestes, la tête de lecture avance.
+  // « Prêt vers », lui, suit l'heure, comme en haut de la page.
   const plan = sessionSchedule(session, session.touchedAt);
+  const live = sessionSchedule(session, now);
   const start = session.t0;
   const end = Math.max(plan.ready, now + 1000);
   const span = end - start;
@@ -107,6 +109,6 @@ export function scoreOf(
     })),
     now: Math.min(1, Math.max(0, (now - start) / span)),
     start: clockAt(start),
-    ready: clockAt(plan.ready),
+    ready: clockAt(live.ready),
   };
 }

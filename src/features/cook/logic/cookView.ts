@@ -160,8 +160,9 @@ export function cookView(
   const t = (key: MessageKey, params?: MessageParams) =>
     translate(locale, key, params);
   const { dish } = session;
-  // Le plan du dernier geste (D-155) : « prêt vers » et le retard ne glissent pas d'une seconde à l'autre.
-  const plan = sessionSchedule(session, session.touchedAt);
+  // « Prêt vers », le retard et « dans 12 min » suivent l'heure : ils ne changent qu'à la minute, et une étape qu'on
+  // tarde à lancer repousse la fin. Seules les barres de la partition attendent le geste suivant (D-155).
+  const plan = sessionSchedule(session, now);
   const index = session.current;
   const step = dish.steps[index]!;
   const delayMin = Math.round(plan.delay / 60_000);
