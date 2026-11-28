@@ -109,7 +109,19 @@ Pas mesurée : le Pixel n'était pas joignable. À faire sur la release de l'ét
 
 ## Coût des appels
 
-Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisation, seulement 2 appels `reply` (0,034 €) ; aucun `cooking` ni `idea`. Le mois de novembre est à 2,57 €. À relire après la checklist : coût d'une fin de cuisine, d'une idée et d'une variante inventée (bilan 4B : sous 1 € pour les idées sur la durée de la phase).
+Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisation (24/11) : 17 appels, 0,36 €, tous réussis.
+
+| Usage                        | Appels | Total   | Par appel | Latence moyenne | Entrée moyenne |
+| ---------------------------- | ------ | ------- | --------- | --------------- | -------------- |
+| fin de cuisine (`cooking`)   | 4      | 0,058 € | 0,015 €   | 5,3 s           | 4 500 jetons   |
+| idée (`idea`)                | 8      | 0,212 € | 0,027 €   | 9,5 s           | 5 700 jetons   |
+| réponse de l'agent (`reply`) | 5      | 0,088 € | 0,018 €   | 2,6 s           | 10 400 jetons  |
+
+- **Les idées** : 0,21 € sur la phase, sous l'objectif du bilan 4B (moins de 1 €). Six des huit sont parties en 44 s le 25/11 (la rafale, corrigée par D-157).
+- **La variante inventée** n'a plus d'appel à elle : maintenir n'appelle plus l'agent (D-149), elle ne vient que de la voix.
+- **Le mois de novembre** est à 2,90 € pour 210 appels (dont 177 réponses), soit 29 % du budget de 10 € (D-008). 201 réussis sur 210.
+- **Projection, usage normal** : un dîner cuisiné avec la fin et trois commandes dites coûte environ 0,07 € ; vingt dîners par mois, environ 1,40 € ; quelques idées par semaine, environ 0,50 € ; avec les réponses du quotidien, on reste nettement sous les 10 €.
+- **À surveiller, pas urgent** : une réponse envoie environ 10 000 jetons, presque jamais servis par le cache (82 000 jetons en cache sur 1,5 million en tout). Si les réponses se multiplient, mettre le début fixe de la consigne en cache est la première économie.
 
 ## Checklist manuelle (à cocher par Thomas sur le Pixel)
 
