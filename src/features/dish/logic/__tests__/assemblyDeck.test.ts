@@ -91,17 +91,25 @@ describe("moods look in the family first (D-138, D-145)", () => {
     expect(light?.fit.recipe.title).toBe("Poisson pané, riz et courgettes");
   });
 
-  it("Gourmand takes the mash and adds an egg at home on a steak", () => {
+  it("Gourmand takes the mash, and an egg only when its preparation is marked indulgent (D-156)", () => {
     const items = [item("steak", 1), item("eggs", 9), item("potatoes", 9)];
     const ranked = deckOf(items);
-    const family = familyMoods(
-      ranked[0],
-      ranked,
-      COOKING,
-      stockOf(items),
-      "fr",
+    const gourmand = (catalog: typeof COOKING) =>
+      familyMoods(ranked[0], ranked, catalog, stockOf(items), "fr").indulgent
+        ?.recipe.title;
+    expect(gourmand(COOKING) ?? "").not.toContain("œufs");
+    const richEggs = COOKING.map((p) =>
+      p.key === "eggs"
+        ? {
+            ...p,
+            preps: p.preps?.map((prep) => ({
+              ...prep,
+              moods: ["indulgent" as const],
+            })),
+          }
+        : p,
     );
-    expect(family.indulgent?.recipe.title).toBe("Steak, purée et œufs");
+    expect(gourmand(richEggs)).toBe("Steak, purée et œufs");
   });
 
   it("Léger on the tiramisu brings the strawberry tiramisu", () => {

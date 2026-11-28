@@ -1489,3 +1489,13 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - la couleur d'un plat est celle de **son corps**, le premier calque qui finit opaque (`bodyStops`) ;
   - les barres de la partition se calculent **au dernier geste** (lancer, arrêter, +1 min, changer d'étape, ouvrir la cuisine) : entre deux gestes, elles ne bougent pas, seule la tête de lecture avance ; un retard se lit à la tête de lecture qui dépasse la barre, puis le geste suivant recale la suite. « Prêt vers », le retard et « dans 12 min » suivent l'heure, à la minute : une étape qu'on tarde à lancer repousse la fin.
 - Conséquences : le titre des pâtes aux tomates rôties passe en clair sur son corps rouge. Les humeurs, elles, ne changent pas : chacune garde la couleur du plat qu'elle amènerait, cherché d'abord dans la famille du plat au centre (D-138), et change donc avec lui.
+
+## D-156 — Pas de règle pour un produit : la garniture ne s'invite plus d'elle-même (modifie D-145) (2026-11-29)
+
+- Contexte : sur le Pixel, « Jambon, pâtes et œufs » et « Saucisses, pâtes et œufs » au plat. Thomas : « l'œuf est de trop à chaque fois [...] il devrait peut-être pas y être par défaut » ; puis : « je veux plus qu'il y ait de règles particulières sur justement ce genre de choses [...] faire une règle particulière sur l'œuf, je trouve ça un petit peu à l'encontre de la philosophie de l'application qui veut être assez générique [...] Imagine quelqu'un qui n'aime pas les œufs. »
+- Revue du code et des consignes de l'agent : aucune logique ne nomme un produit (seules les données de démo le font). Deux règles visaient la garniture, c'est-à-dire l'œuf sur les données d'aujourd'hui : le plat par défaut l'ajoutait quand elle était à finir, et Gourmand ajoutait toute garniture chez toi.
+- Décision (Thomas) :
+  - **le plat par défaut n'a jamais de garniture** : la base, le féculent le plus faisable, et un légume s'il est à finir ;
+  - **Gourmand suit les données** : il prend un féculent marqué gourmand, et une garniture seulement si sa préparation est marquée gourmande ; aucune ne l'est aujourd'hui ;
+  - la garniture s'ajoute en maintenant le noyau (D-147), à la voix (« avec un œuf ») ou par une humeur que ses données portent.
+- Conséquences : des œufs à finir n'apparaissent plus sur tous les assemblages ; les idées de l'agent (D-142) restent là pour les finir. Gardé, car générique : un légume à finir rejoint le plat par défaut (tout légume des accords, pour ne rien jeter) ; une garniture au plus ; Léger, Flemme et Gourmand ne lisent que les humeurs des préparations. Que le jambon soit une base est une donnée du catalogue de dev, à revoir avec la session « populate ».

@@ -344,8 +344,9 @@ const firstPrep = (product: Product): Part | null =>
     : null;
 
 /**
- * Le choix par défaut autour d'une base (D-137, D-145) : le féculent le plus faisable, plus un légume et une
- * garniture seulement s'ils sont à finir.
+ * Le choix par défaut autour d'une base (D-137, D-156) : le féculent le plus faisable, plus un légume s'il est à
+ * finir. Jamais de garniture : elle s'ajoute en maintenant le noyau, à la voix, ou avec une humeur qui la porte
+ * (Thomas, 2026-11-29 : « imagine quelqu'un qui n'aime pas les œufs »).
  */
 export function defaultAssembly(
   base: Product,
@@ -358,11 +359,10 @@ export function defaultAssembly(
   const urgent = (p: Part | undefined) =>
     p && availability(p.product, stock) === 0 ? p : undefined;
   const vegetable = urgent(candidates(base, "vegetable", catalog, stock)[0]);
-  const topping = urgent(candidates(base, "topping", catalog, stock)[0]);
   return {
     base: part,
     sides: [starch, vegetable].filter((p): p is Part => p !== undefined),
-    topping: topping ?? null,
+    topping: null,
   };
 }
 
@@ -533,9 +533,10 @@ export function proposedAssemblies(
 }
 
 /**
- * Une humeur dans la famille d'un assemblage (D-138, D-145) : Léger ajoute un légume léger ; Gourmand prend la
- * préparation gourmande (la purée) et ajoute la garniture si elle est chez toi ; Flemme garde la base et le féculent
- * le plus rapide. `null` : l'humeur ne change rien ici, elle cherche ailleurs.
+ * Une humeur dans la famille d'un assemblage (D-138, D-156) : chacune prend ce que les données marquent de son
+ * humeur, sans produit à part. Léger ajoute un légume léger ; Gourmand prend un féculent gourmand (la purée), et une
+ * garniture chez toi seulement si sa préparation est marquée gourmande ; Flemme garde la base et le féculent le plus
+ * rapide. `null` : l'humeur ne change rien ici, elle cherche ailleurs.
  */
 export function moodAssembly(
   assembly: Assembly,
@@ -572,7 +573,7 @@ export function moodAssembly(
     const topping =
       assembly.topping ??
       candidates(base, "topping", catalog, stock).find(
-        (part) => availability(part.product, stock) <= 1,
+        (part) => carries(part) && availability(part.product, stock) <= 1,
       ) ??
       null;
     const next: Assembly = {
