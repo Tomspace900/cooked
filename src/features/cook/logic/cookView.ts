@@ -160,7 +160,8 @@ export function cookView(
   const t = (key: MessageKey, params?: MessageParams) =>
     translate(locale, key, params);
   const { dish } = session;
-  const plan = sessionSchedule(session, now);
+  // Le plan du dernier geste (D-155) : « prêt vers » et le retard ne glissent pas d'une seconde à l'autre.
+  const plan = sessionSchedule(session, session.touchedAt);
   const index = session.current;
   const step = dish.steps[index]!;
   const delayMin = Math.round(plan.delay / 60_000);

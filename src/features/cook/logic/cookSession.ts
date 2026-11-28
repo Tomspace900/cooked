@@ -113,6 +113,11 @@ export function setMeals(
   return { ...session, meals, touchedAt: now };
 }
 
+/** La cuisine ouverte compte comme un geste : le plan se recale sur maintenant (D-155). */
+export function touch(session: CookSession, now: number): CookSession {
+  return { ...session, touchedAt: now };
+}
+
 /** Lance la cuisine d'un plat pour `meals` repas. */
 export function startSession(
   dish: CookDish,
@@ -306,7 +311,8 @@ export function applyCorrection(
 }
 
 /**
- * Le plan recalé de la séance (D-121) : départs, fins, prêt vers et retard. Un minuteur arrêté est annulé (D-153) :
+ * Le plan recalé de la séance (D-121) : départs, fins, prêt vers et retard. La vue le calcule au dernier geste
+ * (`touchedAt`, D-155) : la partition ne bouge pas d'elle-même entre deux gestes, seule la tête de lecture avance. Un minuteur arrêté est annulé (D-153) :
  * le plan l'oublie, son étape reste à faire, comme si on ne l'avait pas lancé.
  */
 export function sessionSchedule(session: CookSession, now: number): Schedule {

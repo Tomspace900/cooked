@@ -27,6 +27,7 @@ import {
 } from "@/features/agent/agentView";
 import { useAgent } from "@/features/agent/useAgent";
 import { leftoverDishOf } from "@/features/dish/logic/assembly";
+import { bodyStops } from "@/features/dish/logic/ink";
 import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { useLocale } from "@/i18n/useLocale";
@@ -70,6 +71,7 @@ import {
   startTimer,
   stopTimer,
   timerOf,
+  touch as touchSession,
 } from "./logic/cookSession";
 import { cookView } from "./logic/cookView";
 import { scoreOf } from "./logic/score";
@@ -119,6 +121,9 @@ export function CookScreen({ step }: { step?: number }) {
 
   useEffect(() => {
     cookScreen.open = true;
+    // Ouvrir la cuisine est un geste : une séance reprise se recale sur maintenant (D-155).
+    const opened = cookSessionStore.get();
+    if (opened) cookSessionStore.set(touchSession(opened, Date.now()));
     return () => {
       cookScreen.open = false;
     };
@@ -524,9 +529,7 @@ export function CookScreen({ step }: { step?: number }) {
       ) : null}
       <TimerBubbles
         bubbles={bubbles}
-        liquid={(session.dish.colors.gradients[0]?.stops ?? []).map(
-          (stop) => stop.color,
-        )}
+        liquid={bodyStops(session.dish.colors).map((stop) => stop.color)}
         aura={session.dish.colors.aura}
         jar={TIMER_BUBBLES.jar[daylight.theme]}
         ink={THEMES[daylight.theme].ink}

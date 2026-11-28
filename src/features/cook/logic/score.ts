@@ -42,7 +42,8 @@ export function scoreOf(
   now: number,
   locale: Locale,
 ): Score {
-  const plan = sessionSchedule(session, now);
+  // Le plan du dernier geste (D-155) : les barres restent en place entre deux gestes, la tête de lecture avance.
+  const plan = sessionSchedule(session, session.touchedAt);
   const start = session.t0;
   const end = Math.max(plan.ready, now + 1000);
   const span = end - start;

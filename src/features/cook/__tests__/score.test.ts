@@ -48,6 +48,18 @@ describe("scoreOf (D-121, D-129)", () => {
     expect(cut.progress).toBeCloseTo(0.5);
   });
 
+  it("keeps the bars still between two gestures, only the play head moves (D-155)", () => {
+    // En retard : l'étape à l'écran et la suite glissaient d'une seconde à l'autre.
+    const late = goToStep(startSession(dish, 2, T0), 1, T0 + 20 * 60_000);
+    const at = (ms: number) => scoreOf(late, ms, "fr");
+    const first = at(T0 + 20 * 60_000);
+    const later = at(T0 + 21 * 60_000);
+    const bars = (s: typeof first) =>
+      s.lanes.flatMap((l) => l.bars.map((b) => [b.step, b.x, b.width]));
+    expect(bars(later)).toEqual(bars(first));
+    expect(later.now).toBeGreaterThan(first.now);
+  });
+
   it("gives two assembly parts on the same station two lanes (D-140)", () => {
     const fish = composeAssembly(
       {

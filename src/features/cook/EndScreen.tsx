@@ -7,7 +7,7 @@ import { haptic } from "@/engine/haptics";
 import { errorLine } from "@/features/agent/agentMessages";
 import { freshUndo, update } from "@/features/agent/agentSession";
 import { breakable } from "@/features/dish/dishScene";
-import { titleInk } from "@/features/dish/logic/ink";
+import { bodyStops, titleInk } from "@/features/dish/logic/ink";
 import { useLocale } from "@/i18n/useLocale";
 import { EndStage } from "@/ui/EndStage";
 import { MealsBubble } from "@/ui/MealsBubble";
@@ -149,7 +149,7 @@ export function EndScreen({
       order: Math.max(0, order),
     };
   });
-  const stops = session.dish.colors.gradients[0]?.stops ?? [];
+  const stops = bodyStops(session.dish.colors);
   const word = t(leftovers === 1 ? "end.word.one" : "end.word.many");
 
   return (

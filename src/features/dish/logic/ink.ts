@@ -18,13 +18,39 @@ function luminance(color: string): number | null {
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 
+/** Une couleur opaque : sans alpha, ou avec un alpha de 1. */
+function isOpaque(color: string): boolean {
+  const hex = color.match(/^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/);
+  if (hex) return !hex[1] || hex[1].toLowerCase() === "ff";
+  const rgba = color.match(/^rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\s*\)$/);
+  return !rgba || Number(rgba[1]) >= 1;
+}
+
+/**
+ * Le corps du noyau : ses calques sont dessinés le premier par-dessus (`convex/schema.ts`), et un reflet blanc qui s'efface en
+ * transparent ne le couvre pas. C'est le premier calque qui finit opaque, sinon le dernier. Le liquide d'un
+ * minuteur, la bulle des repas et l'écran de fin en prennent la couleur (Thomas, 2026-11-28 : « pourquoi est-ce que
+ * dans le minuteur et même dans le plat là, il est tout blanc ? »).
+ */
+export function bodyStops(
+  colors: Recipe["colors"],
+): { color: string; at: number }[] {
+  const layers = colors.gradients;
+  const body =
+    layers.find((layer) => {
+      const last = layer.stops[layer.stops.length - 1];
+      return !!last && isOpaque(last.color);
+    }) ?? layers[layers.length - 1];
+  return body?.stops ?? [];
+}
+
 /**
  * L'encre du titre dans le noyau (Thomas, 2026-11-26 : « le texte noir ne se voit pas, faut qu'il soit blanc ») :
  * claire sur un noyau coloré, sombre seulement sur un noyau clair (une crème, des pâtes). Elle se lit sur le
  * corps du noyau, ses arrêts au-delà du reflet.
  */
 export function titleInk(colors: Recipe["colors"]): string {
-  const body = (colors.gradients[0]?.stops ?? [])
+  const body = bodyStops(colors)
     .filter((stop) => stop.at >= DISH.titleInk.from)
     .flatMap((stop) => {
       const l = luminance(stop.color);

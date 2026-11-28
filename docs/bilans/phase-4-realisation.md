@@ -87,6 +87,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
 - **D-152** : en cuisine, toucher ou maintenir la bulle pour le minuteur, toucher à droite ou à gauche pour changer d'étape ; une bulle vide sans halo.
 - **D-153** : arrêter un minuteur l'annule ; le plan l'oublie et « prêt vers » ne recule plus.
+- **D-155** : la couleur d'un plat est celle de son corps (le liquide, la bulle des repas, l'écran de fin, l'encre du titre) ; la partition ne bouge qu'à un geste.
 - **D-154** : « dans 12 min » au lieu de « maintenant », la barre en cours à la couleur du plat, les repas se corrigent sur le plat, la bulle n'arrive plus en frémissant.
 - **D-151** : en cuisine, le minuteur de l'étape est une bulle, le liquide est celui de l'étape à l'écran, les visuels s'animent en boucle, le plat s'ouvre par un portail, la page se resserre.
 
@@ -236,3 +237,13 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 **Décidé par Thomas (D-154)** : la bulle du minuteur n'arrive plus en frémissant sur une étape ; « maintenant · 22:40 » devient « dans 12 min », sinon rien ; la barre de l'étape à l'écran prend la couleur du plat et se remplit ; le nombre de repas se corrige sur le plat pendant une séance.
 
 **Vu sur le Pixel** (release installée) : la bulle arrive sans frémir ; plus de ligne d'heure sur une étape à faire tout de suite, « DANS 12 MIN » sur une étape prévue plus tard ; les barres en cours rouges, à la couleur des pâtes au bœuf, celle des pâtes qui se remplit ; 2 → 3 repas sur le plat pendant la séance, et « Pâtes · 450 g », « Sel · 1,5 c. à café » en cuisine, « prêt vers » inchangé.
+
+## Quatrième essai sur le Pixel (2026-11-28)
+
+**Vu par Thomas** sur les pâtes aux tomates rôties : le minuteur et l'écran de fin tout blancs, le titre illisible, la bulle des portions minuscule ; les barres de la partition qui se décalent ; les humeurs qui changent de couleur.
+
+**Corrigé (D-155)** : ce plat commence par deux reflets blancs qui s'effacent en transparent, et tout prenait ce premier calque ; la couleur d'un plat est maintenant celle de son corps (`bodyStops`). La partition calculait le plan à chaque seconde ; elle le calcule au dernier geste, et ouvrir la cuisine en est un.
+
+**Expliqué, pas changé** : une humeur a la couleur du plat qu'elle amènerait, cherché d'abord dans la famille du plat au centre (D-138) ; ses couleurs changent donc avec le plat au centre.
+
+**Pas encore vu sur le Pixel** : le téléphone était pris au moment de la release.

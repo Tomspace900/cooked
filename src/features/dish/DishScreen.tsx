@@ -116,7 +116,7 @@ import {
 } from "./logic/deck";
 import { familyMoods } from "./logic/family";
 import { clockText } from "./logic/hourScrub";
-import { titleInk } from "./logic/ink";
+import { bodyStops, titleInk } from "./logic/ink";
 import { matchRecipes } from "./logic/recipeSearch";
 import { useDemoRecipes } from "./useDemoRecipes";
 import { useHourScrub } from "./useHourScrub";
@@ -964,7 +964,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             }
             ink={titleInk(core.recipe.colors)}
             aura={core.recipe.colors.aura}
-            stops={core.recipe.colors.gradients[0]?.stops ?? []}
+            stops={bodyStops(core.recipe.colors)}
             frozen={false}
             calm={calm}
             scale={scale}
@@ -1007,9 +1007,7 @@ export function DishScreen({ hour }: { hour?: number }) {
                 }),
               };
             })}
-            liquid={(cooking.dish.colors.gradients[0]?.stops ?? []).map(
-              (stop) => stop.color,
-            )}
+            liquid={bodyStops(cooking.dish.colors).map((stop) => stop.color)}
             aura={cooking.dish.colors.aura}
             jar={TIMER_BUBBLES.jar[daylight.theme]}
             ink={th.ink}
