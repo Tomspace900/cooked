@@ -235,4 +235,4 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 
 **Décidé par Thomas (D-154)** : la bulle du minuteur n'arrive plus en frémissant sur une étape ; « maintenant · 22:40 » devient « dans 12 min », sinon rien ; la barre de l'étape à l'écran prend la couleur du plat et se remplit ; le nombre de repas se corrige sur le plat pendant une séance.
 
-**Pas encore vu sur le Pixel** : le débogage sans fil était coupé au moment de la release.
+**Vu sur le Pixel** (release installée) : la bulle arrive sans frémir ; plus de ligne d'heure sur une étape à faire tout de suite, « DANS 12 MIN » sur une étape prévue plus tard ; les barres en cours rouges, à la couleur des pâtes au bœuf, celle des pâtes qui se remplit ; 2 → 3 repas sur le plat pendant la séance, et « Pâtes · 450 g », « Sel · 1,5 c. à café » en cuisine, « prêt vers » inchangé.
