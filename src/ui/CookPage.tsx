@@ -13,7 +13,8 @@ type Props = {
   title: string;
   heat: string;
   ingredients: string[];
-  now: string;
+  /** « dans 12 min », ou rien quand c'est le moment (D-154). */
+  startsIn: string | null;
   text: string;
   /** Le visuel du poste, à gauche des ingrédients. */
   visual?: ReactNode;
@@ -27,7 +28,7 @@ type Props = {
 
 /**
  * La page d'une étape (captures 05 et 06), sans consigne de geste (D-123) : en haut l'étape et « prêt vers », le
- * plat, le visuel, le feu et les ingrédients, puis « maintenant » et l'étape, la partition en bas. Le minuteur de
+ * plat, le visuel, le feu et les ingrédients, puis « dans 12 min » s'il le faut et l'étape, la partition en bas. Le minuteur de
  * l'étape est une bulle en haut à droite, et l'étape suivante ne s'écrit plus : un glissement y mène (Thomas,
  * 2026-11-27 : « il faut les informations directement à l'écran, pas besoin de plus »). Les gestes sont ceux de la
  * surface qui la porte.
@@ -42,7 +43,7 @@ export function CookPage({
   title,
   heat,
   ingredients,
-  now,
+  startsIn,
   text,
   visual,
   score,
@@ -154,18 +155,20 @@ export function CookPage({
       </Animated.View>
 
       <View style={[styles.step, { gap: (COOK.gap - 3) * k }]}>
-        <Text
-          style={[
-            styles.now,
-            color,
-            {
-              fontSize: COOK.now.size * k,
-              letterSpacing: COOK.now.size * COOK.now.tracking * k,
-            },
-          ]}
-        >
-          {now.toUpperCase()}
-        </Text>
+        {startsIn ? (
+          <Text
+            style={[
+              styles.now,
+              color,
+              {
+                fontSize: COOK.now.size * k,
+                letterSpacing: COOK.now.size * COOK.now.tracking * k,
+              },
+            ]}
+          >
+            {startsIn.toUpperCase()}
+          </Text>
+        ) : null}
         <Animated.Text
           key={`text-${stepKey}`}
           entering={enter}

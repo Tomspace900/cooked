@@ -1470,3 +1470,13 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : annulé (l'étape reste à faire) · étape finie
 - Décision (Thomas) : **annulé**.
 - Conséquences : le plan de la séance (`sessionSchedule`) oublie un minuteur arrêté ; son étape repart de maintenant avec sa durée entière, comme si on ne l'avait pas lancée, et « prêt vers » ne recule plus. La goutte de retour le relance toujours là où il en était. Une étape finie se dit en passant à la suivante.
+
+## D-154 — En cuisine : « dans 12 min » au lieu de « maintenant », la barre en cours à la couleur du plat, les repas se corrigent sur le plat (modifie D-124, D-151) (2026-11-28)
+
+- Contexte : troisième essai de la Phase 4 sur le Pixel.
+- Décisions (Thomas) :
+  - **la bulle du minuteur n'arrive plus en frémissant** : « quand un minuteur apparaît à l'écran, il arrive en vibrant [...] comme s'il faisait une erreur ». Elle ne frémit qu'à un refus fait pendant qu'elle est là ;
+  - **« maintenant · 22:40 » devient « dans 12 min », sinon rien** : « le maintenant, je le comprends pas bien [...] ce qu'on aimerait savoir, c'est par rapport à un minuteur qu'on a lancé, à quel moment est-ce qu'il faut faire l'étape d'après ». Options : « dans 12 min » sinon rien · lié au minuteur (« quand il reste 5 min au riz ») · supprimer ; choix : « dans 12 min » sinon rien. La ligne ne s'écrit que si l'étape est à faire plus tard (D-073) ;
+  - **la barre de l'étape à l'écran prend la couleur du plat et se remplit** : « la barre courante n'est pas assez mise en avant [...] si un minuteur est lancé, voir l'avancement sur la barre ». Options : couleur et remplissage · animation · les deux ; choix : couleur et remplissage. Une étape sans minuteur se remplit avec le temps passé dessus ; un minuteur arrêté vide sa barre (D-153) ;
+  - **le nombre de repas se corrige pendant la cuisine** : « imaginons que j'ai misclick et que j'ai lancé pour le mauvais nombre de personnes, bah, je suis niqué ». Options : sur le plat · une bulle en cuisine · à la voix ; choix : sur le plat.
+- Conséquences : D-124 ne fige plus les repas d'une séance. On ressort (↓), la bulle des repas sous le noyau reste réglable, et les quantités de la cuisine suivent ; les temps ne bougent jamais. L'écran de fin propose ses restes sur le nombre corrigé.

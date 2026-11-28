@@ -15,6 +15,7 @@ import {
   remainingSec,
   resumeTimer,
   sessionSchedule,
+  setMeals,
   startSession,
   startTimer,
   stopTimer,
@@ -81,6 +82,15 @@ describe("cookSession (D-122, D-123, D-127, D-128)", () => {
       resumeTimer(stopped, timerOf(stopped, 0)!.id, T0 + 2 * MIN + 8000),
     );
     expect(remainingSec(timerOf(resumed, 0)!, T0 + 2 * MIN + 8000)).toBe(left);
+  });
+
+  it("corrects the meals of a running session, without touching the times (D-154)", () => {
+    const running = must(startTimer(started, T0));
+    const three = setMeals(running, 3, T0 + MIN);
+    expect(three.meals).toBe(3);
+    expect(sessionSchedule(three, T0 + MIN)).toEqual(
+      sessionSchedule(running, T0 + MIN),
+    );
   });
 
   it("a stopped timer is cancelled: the plan forgets it, ready does not move back (D-153)", () => {

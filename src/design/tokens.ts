@@ -869,6 +869,8 @@ export const COOK = {
     row: 14,
     bar: 10,
     alpha: { current: 0.42, past: 0.14, future: 0.24 },
+    /** La barre de l'étape à l'écran, à la couleur du plat : sa piste, puis son remplissage plein (D-154). */
+    currentAlpha: 0.35,
     fillAlpha: 0.55,
     head: 3,
     headOver: 4,

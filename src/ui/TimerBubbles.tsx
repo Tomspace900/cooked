@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
@@ -194,6 +194,9 @@ function Bubble({
   const holding = here?.holding ?? false;
   const ready = here?.ready ?? false;
   const shiver = here?.shiver ?? 0;
+  // Le compte des refus est celui de la séance : une bulle qui arrive avec une étape le trouve déjà au-dessus de 0,
+  // elle ne frémit qu'à un refus vu pendant qu'elle est là (Thomas, 2026-11-28 : « il arrive en vibrant »).
+  const seenShiver = useRef(shiver);
 
   // Maintenir arrête le minuteur : l'anneau se ferme après le même temps mort que celui du noyau (D-123).
   useEffect(() => {
@@ -221,7 +224,9 @@ function Bubble({
         : withTiming(0, { duration: MOTION.dur.text });
   }, [ready, calm, breathe]);
   useEffect(() => {
-    if (!shiver || calm) return;
+    if (shiver === seenShiver.current) return;
+    seenShiver.current = shiver;
+    if (calm) return;
     const d = COOK.shiver.distance;
     shake.value = withSequence(
       withRepeat(

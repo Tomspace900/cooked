@@ -50,6 +50,7 @@ import {
   isActive,
   isRinging,
   remainingSec,
+  setMeals,
   startSession,
 } from "@/features/cook/logic/cookSession";
 import { countdown, levelOf } from "@/features/cook/logic/cookView";
@@ -244,7 +245,8 @@ export function DishScreen({ hour }: { hour?: number }) {
     [ranked, dealt, chosen, pushed],
   );
   const core = deck[0] ?? null;
-  // Le nombre de repas (D-124, D-132) : figé à celui de la séance, sinon le choix fait pour ce plat, sinon la recette.
+  // Le nombre de repas (D-124, D-132, D-154) : celui de la séance, qui se corrige ici, sinon le choix fait pour ce
+  // plat, sinon la recette.
   const cookingHere = !!cooking && cooking.dish.key === core?.recipe.key;
   const meals = !core
     ? 1
@@ -963,23 +965,25 @@ export function DishScreen({ hour }: { hour?: number }) {
             ink={titleInk(core.recipe.colors)}
             aura={core.recipe.colors.aura}
             stops={core.recipe.colors.gradients[0]?.stops ?? []}
-            frozen={cookingHere}
+            frozen={false}
             calm={calm}
             scale={scale}
             originY={originY}
             onChange={(n) => {
               haptic("tick");
-              setMealsFor({ key: core.recipe.key, n });
+              // Pendant une séance, la bulle corrige ses repas : les quantités de la cuisine suivent (D-154).
+              const current = cookSessionStore.get();
+              if (current && current.dish.key === core.recipe.key)
+                cookSessionStore.set(setMeals(current, n, Date.now()));
+              else setMealsFor({ key: core.recipe.key, n });
             }}
             onRefuse={() => haptic("stop")}
             onTap={() => haptic("tap")}
             accessibilityLabel={
-              mealsA11y(locale, meals, !!core.recipe.notADish, cookingHere)
-                .label
+              mealsA11y(locale, meals, !!core.recipe.notADish, false).label
             }
             accessibilityValue={
-              mealsA11y(locale, meals, !!core.recipe.notADish, cookingHere)
-                .value
+              mealsA11y(locale, meals, !!core.recipe.notADish, false).value
             }
           />
         </PortalFade>

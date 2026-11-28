@@ -17,11 +17,14 @@ type Props = {
   ready: string;
   readyLabel: string;
   ink: string;
+  /** La couleur du plat : la barre de l'étape à l'écran la prend, et se remplit (D-154). */
+  color: string;
   scale: number;
 };
 
 /**
- * La partition (capture 05) : une ligne par poste, une barre par étape qui se remplit, la tête de lecture à
+ * La partition (capture 05) : une ligne par poste, une barre par étape qui se remplit, celle de l'étape à l'écran à
+ * la couleur du plat (D-154), la tête de lecture à
  * maintenant, l'heure de départ et « prêt vers ». Recalculée une fois par seconde : pas d'animation à chaque image.
  */
 export function CookScore({
@@ -31,6 +34,7 @@ export function CookScore({
   ready,
   readyLabel,
   ink,
+  color,
   scale: k,
 }: Props) {
   const s = COOK.score;
@@ -60,7 +64,10 @@ export function CookScore({
                     top: (s.row - s.bar) * 0.5 * k,
                     height: s.bar * k,
                     borderRadius: s.bar * k,
-                    backgroundColor: hexAlpha(ink, s.alpha[bar.tense]),
+                    backgroundColor:
+                      bar.tense === "current"
+                        ? hexAlpha(color, s.currentAlpha)
+                        : hexAlpha(ink, s.alpha[bar.tense]),
                   },
                 ]}
               >
@@ -68,7 +75,10 @@ export function CookScore({
                   style={{
                     width: `${bar.progress * 100}%`,
                     height: "100%",
-                    backgroundColor: hexAlpha(ink, s.fillAlpha),
+                    backgroundColor:
+                      bar.tense === "current"
+                        ? color
+                        : hexAlpha(ink, s.fillAlpha),
                   }}
                 />
               </View>

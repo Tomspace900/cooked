@@ -481,7 +481,7 @@ export function CookScreen({ step }: { step?: number }) {
               title={view.title}
               heat={view.heat}
               ingredients={view.ingredients}
-              now={view.now}
+              startsIn={view.startsIn}
               text={view.text}
               visual={
                 <StepVisual
@@ -500,6 +500,7 @@ export function CookScreen({ step }: { step?: number }) {
                   ready={score.ready}
                   readyLabel={t("cook.readyAt")}
                   ink={ink}
+                  color={session.dish.colors.aura}
                   scale={scale}
                 />
               }

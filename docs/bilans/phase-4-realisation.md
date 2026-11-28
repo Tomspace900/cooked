@@ -87,6 +87,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
 - **D-152** : en cuisine, toucher ou maintenir la bulle pour le minuteur, toucher à droite ou à gauche pour changer d'étape ; une bulle vide sans halo.
 - **D-153** : arrêter un minuteur l'annule ; le plan l'oublie et « prêt vers » ne recule plus.
+- **D-154** : « dans 12 min » au lieu de « maintenant », la barre en cours à la couleur du plat, les repas se corrigent sur le plat, la bulle n'arrive plus en frémissant.
 - **D-151** : en cuisine, le minuteur de l'étape est une bulle, le liquide est celui de l'étape à l'écran, les visuels s'animent en boucle, le plat s'ouvre par un portail, la page se resserre.
 
 ## Dette
@@ -137,7 +138,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 - [ ] L'écran ne s'éteint pas en cuisine ; il s'éteint normalement sur le plat.
 
 **Repas, fin, restes**
-- [ ] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; le nombre est figé en cuisine.
+- [ ] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; une séance lancée se corrige sur le plat, les temps ne bougent pas (D-154).
 - [ ] La quiche n'a pas de bulle.
 - [ ] L'écran de fin : le noyau à moitié pour un curry pour 2 ; la bulle règle les restes ; toucher le noyau revient en cuisine.
 - [ ] Tirer le noyau vers l'agent : le stock retiré est dit au bandeau, les ingrédients se rangent, les restes filent vers chez toi ; la goutte de retour annule tout.
@@ -228,4 +229,10 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 
 **Essayé sur le Pixel, puis décidé par Thomas (D-153)** : toucher et maintenir la bulle, toucher à gauche et à droite, la bulle d'une autre étape, la bulle vide sans halo marchent. Arrêter les saucisses faisait dire « prêt vers 17:10 » avec 15 min de saucisses et le mijotage devant : un minuteur arrêté est maintenant annulé, et le plan dit « prêt vers 17:40 (+14 min) ». Le titre de l'écran de fin se coupait au milieu du mot (« Lentilles-sau cisses ») ; il se coupe après le trait d'union, comme sur le plat.
 
-**Laissé tel quel** : une étape ouverte en avance montre son heure prévue (« maintenant · 17:20 » à 17:08) ; c'est l'heure du plan, utile pour les postes en parallèle, mais le mot « maintenant » la contredit.
+**Laissé tel quel, puis tranché (D-154)** : une étape ouverte en avance montrait son heure prévue (« maintenant · 17:20 » à 17:08) ; elle dit maintenant « dans 12 min », et rien quand c'est le moment.
+
+## Troisième essai sur le Pixel (2026-11-28)
+
+**Décidé par Thomas (D-154)** : la bulle du minuteur n'arrive plus en frémissant sur une étape ; « maintenant · 22:40 » devient « dans 12 min », sinon rien ; la barre de l'étape à l'écran prend la couleur du plat et se remplit ; le nombre de repas se corrige sur le plat pendant une séance.
+
+**Pas encore vu sur le Pixel** : le débogage sans fil était coupé au moment de la release.

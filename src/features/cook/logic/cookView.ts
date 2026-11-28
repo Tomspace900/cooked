@@ -47,8 +47,11 @@ export type CookView = {
   title: string;
   heat: string;
   ingredients: string[];
-  /** « maintenant · 19:45 ». */
-  now: string;
+  /**
+   * « dans 12 min » : l'étape est à faire plus tard, pendant qu'un minuteur tourne ; `null` quand c'est le moment
+   * (D-154, Thomas : « le maintenant, je le comprends pas bien »).
+   */
+  startsIn: string | null;
   text: string;
   timer: TimerView;
   /**
@@ -122,6 +125,23 @@ function stepTimerOf(
   };
 }
 
+/** Le temps avant le départ d'une étape, à la minute : « 12 min », « 1 h 05 » ; `null` à moins d'une minute. */
+function startsIn(
+  ms: number,
+  t: (key: MessageKey, params?: MessageParams) => string,
+): string | null {
+  const min = Math.round(ms / 60_000);
+  if (min < 1) return null;
+  const time =
+    min < 60
+      ? t("cook.minutes", { min })
+      : t("cook.hours", {
+          h: Math.floor(min / 60),
+          min: String(min % 60).padStart(2, "0"),
+        });
+  return keepNumbersTogether(t("cook.startsIn", { time }));
+}
+
 /** La part de temps restant d'un minuteur (1 au lancement, 0 à la fin). */
 export function levelOf(timer: SessionTimer, now: number): number {
   const total = timerEnd(timer) - timer.start;
@@ -177,7 +197,7 @@ export function cookView(
     title: dish.title,
     heat: step.heat,
     ingredients,
-    now: t("cook.now", { at: clockAt(plan.starts[index]!) }),
+    startsIn: startsIn(plan.starts[index]! - now, t),
     text: keepNumbersTogether(step.text),
     timer,
     stepTimer: stepTimerOf(session, timer, t),

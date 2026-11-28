@@ -107,6 +107,15 @@ describe("cookView", () => {
     expect(view.liquid).toBeNull();
   });
 
+  it("says when a later step starts, and nothing when it is time (D-154)", () => {
+    // Le poulet est prévu à 19:50 : ouvert à 19:46, il dit « dans 4 min ».
+    const ahead = goToStep(running, 2, T0 + 60_000);
+    expect(cookView(ahead, T0 + 60_000, "fr", CATALOG).startsIn).toBe(
+      "dans 4\u00A0min",
+    );
+    expect(cookView(fresh, T0, "fr", CATALOG).startsIn).toBeNull();
+  });
+
   it("shows other active timers as bubbles", () => {
     const last = goToStep(running, dish.steps.length - 1, T0);
     const view = cookView(last, T0, "en", CATALOG);

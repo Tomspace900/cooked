@@ -1,7 +1,12 @@
 import { demoRecipes } from "@/features/dish/data/demoRecipes";
 import { COOKING } from "@/features/dish/logic/__tests__/assemblyFixture";
 import { composeAssembly } from "@/features/dish/logic/assembly";
-import { goToStep, startSession, startTimer } from "../logic/cookSession";
+import {
+  goToStep,
+  startSession,
+  startTimer,
+  stopTimer,
+} from "../logic/cookSession";
 import { scoreOf } from "../logic/score";
 
 const T0 = new Date(2026, 10, 24, 19, 45).getTime();
@@ -29,6 +34,18 @@ describe("scoreOf (D-121, D-129)", () => {
     expect(rice.progress).toBeCloseTo(0.5);
     expect(rice.tense).toBe("past");
     expect(score.now).toBeGreaterThan(0.3);
+  });
+
+  it("empties a stopped timer's bar, and fills the step on screen with the time spent on it (D-153, D-154)", () => {
+    const stopped = stopTimer(startTimer(startSession(dish, 2, T0), T0)!, T0)!;
+    const bars = (s: typeof stopped, at: number) =>
+      scoreOf(s, at, "fr").lanes.flatMap((l) => l.bars);
+    expect(bars(stopped, T0).find((b) => b.step === 0)!.progress).toBe(0);
+    // Couper (4 min, sans minuteur), ouvert à T0 + 1 min : à moitié 2 min plus tard.
+    const cutting = goToStep(stopped, 1, T0 + 60_000);
+    const cut = bars(cutting, T0 + 60_000 + 120_000).find((b) => b.step === 1)!;
+    expect(cut.tense).toBe("current");
+    expect(cut.progress).toBeCloseTo(0.5);
   });
 
   it("gives two assembly parts on the same station two lanes (D-140)", () => {

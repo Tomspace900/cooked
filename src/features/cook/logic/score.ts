@@ -60,14 +60,23 @@ export function scoreOf(
     );
   const progressOf = (i: number): number => {
     const timer = timerOf(session, i);
-    if (timer) {
+    // Un minuteur arrêté est annulé (D-153) : sa barre redevient vide, comme sa bulle.
+    if (timer && timer.stoppedAt === undefined) {
       if (!isRunning(timer, now)) return 1;
       const total = timerEnd(timer) - timer.start;
       return total > 0
         ? Math.min(1, Math.max(0, (now - timer.start) / total))
         : 1;
     }
-    return i < session.current ? 1 : 0;
+    if (i < session.current) return 1;
+    // L'étape à l'écran sans minuteur se remplit avec le temps passé dessus (D-154).
+    if (i === session.current && !timer) {
+      const total = plan.ends[i]! - plan.starts[i]!;
+      return total > 0
+        ? Math.min(1, Math.max(0, (now - plan.starts[i]!) / total))
+        : 0;
+    }
+    return 0;
   };
   return {
     lanes: keys.map((key) => ({

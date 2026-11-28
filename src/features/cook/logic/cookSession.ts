@@ -101,6 +101,18 @@ function enter(session: CookSession, index: number, now: number): CookSession {
   return { ...session, current: index, entered: opened, touchedAt: now };
 }
 
+/**
+ * Corrige le nombre de repas d'une séance lancée (D-154 ; D-124 le figeait) : un mauvais nombre au départ se règle
+ * sur le plat. Les quantités suivent, les temps jamais.
+ */
+export function setMeals(
+  session: CookSession,
+  meals: number,
+  now: number,
+): CookSession {
+  return { ...session, meals, touchedAt: now };
+}
+
 /** Lance la cuisine d'un plat pour `meals` repas. */
 export function startSession(
   dish: CookDish,
