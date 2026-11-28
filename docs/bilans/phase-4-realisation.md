@@ -87,7 +87,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
 - **D-152** : en cuisine, toucher ou maintenir la bulle pour le minuteur, toucher à droite ou à gauche pour changer d'étape ; une bulle vide sans halo.
 - **D-153** : arrêter un minuteur l'annule ; le plan l'oublie et « prêt vers » ne recule plus.
-- **D-156** : pas de règle pour un produit ; le plat par défaut n'a plus de garniture, Gourmand n'en prend une que si sa préparation est marquée gourmande.
+- **D-156** : pas de règle pour un produit ; Gourmand n'ajoute une garniture que si sa préparation est marquée gourmande ; la garniture à finir rejoint toujours le plat par défaut, comme le légume (Thomas y est revenu le même jour).
 - **D-155** : la couleur d'un plat est celle de son corps (le liquide, la bulle des repas, l'écran de fin, l'encre du titre) ; la partition ne bouge qu'à un geste.
 - **D-154** : « dans 12 min » au lieu de « maintenant », la barre en cours à la couleur du plat, les repas se corrigent sur le plat, la bulle n'arrive plus en frémissant.
 - **D-151** : en cuisine, le minuteur de l'étape est une bulle, le liquide est celui de l'étape à l'écran, les visuels s'animent en boucle, le plat s'ouvre par un portail, la page se resserre.
@@ -148,7 +148,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-25 : depuis le début de la réalisa
 
 **Assemblages (4B)**
 - [ ] Un poisson pané à finir : « Poisson pané, riz » au centre.
-- [ ] « Jambon, pâtes » au plat, sans œuf même à finir ; maintenir le noyau ajoute un élément (des courgettes, un œuf) (D-156).
+- [ ] Des œufs à finir rejoignent l'assemblage par défaut, pas des œufs qui tiennent encore ; maintenir le noyau ajoute un élément (des courgettes, un œuf) (D-156).
 - [ ] Jeter la goutte du riz la remplace (pâtes, purée), et son ombre l'annule pendant 5 s.
 - [ ] Jeter la goutte de la base la remplace par une autre base ; lâcher une goutte sur l'agent la fait revenir, sans rien finir au frigo.
 - [ ] Glisser Léger ajoute des courgettes ; Léger sur le tiramisu amène le tiramisu aux fraises.
@@ -252,3 +252,5 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 ## Revue des règles ciblées (2026-11-29, D-156)
 
 Thomas : « je veux plus qu'il y ait de règles particulières [...] imagine quelqu'un qui n'aime pas les œufs ». Aucune logique ne nomme un produit ; deux règles visaient la garniture (l'œuf à finir ajouté d'office, Gourmand qui ajoutait toute garniture chez toi) : retirées ou rendues aux données. Vu sur le Pixel : « Jambon, pâtes » et « Saucisses, pâtes » au plat, sans œuf ; maintenir le noyau donne « Jambon, pâtes et œufs ».
+
+Puis Thomas revient sur le plat par défaut : la garniture à finir y revient, la même règle que le légume ; Gourmand reste sur les données.

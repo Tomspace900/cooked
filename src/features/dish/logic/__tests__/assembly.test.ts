@@ -83,7 +83,7 @@ describe("composeAssembly (D-137, D-144)", () => {
 });
 
 describe("defaultAssembly (D-137, D-145)", () => {
-  it("takes the most doable starch, a vegetable only when it must be finished, never a topping (D-156)", () => {
+  it("takes the most doable starch, a vegetable or a topping only when they must be finished (D-145, D-156)", () => {
     const calm = defaultAssembly(
       product("fishFingers"),
       COOKING,
@@ -103,8 +103,14 @@ describe("defaultAssembly (D-137, D-145)", () => {
       { product: "potatoes", prep: "mashed" },
       { product: "zucchini", prep: "panFried" },
     ]);
-    // Des œufs à finir ne s'invitent pas : maintenir le noyau, la voix ou une humeur les ajoutent.
-    expect(urgent?.topping).toBeNull();
+    expect(urgent?.topping).toEqual({ product: "eggs", prep: "fried" });
+    // Des œufs qui tiennent encore ne s'invitent pas : maintenir le noyau, la voix ou une humeur les ajoutent.
+    const calmEggs = defaultAssembly(
+      product("steak"),
+      COOKING,
+      stockWith([item("eggs", 20)]),
+    );
+    expect(calmEggs?.topping).toBeNull();
   });
 });
 

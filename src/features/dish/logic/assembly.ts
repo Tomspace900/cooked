@@ -344,9 +344,8 @@ const firstPrep = (product: Product): Part | null =>
     : null;
 
 /**
- * Le choix par défaut autour d'une base (D-137, D-156) : le féculent le plus faisable, plus un légume s'il est à
- * finir. Jamais de garniture : elle s'ajoute en maintenant le noyau, à la voix, ou avec une humeur qui la porte
- * (Thomas, 2026-11-29 : « imagine quelqu'un qui n'aime pas les œufs »).
+ * Le choix par défaut autour d'une base (D-137, D-145, D-156) : le féculent le plus faisable, plus un légume et une
+ * garniture seulement s'ils sont à finir, la même règle pour les deux rôles : ne rien jeter.
  */
 export function defaultAssembly(
   base: Product,
@@ -359,10 +358,11 @@ export function defaultAssembly(
   const urgent = (p: Part | undefined) =>
     p && availability(p.product, stock) === 0 ? p : undefined;
   const vegetable = urgent(candidates(base, "vegetable", catalog, stock)[0]);
+  const topping = urgent(candidates(base, "topping", catalog, stock)[0]);
   return {
     base: part,
     sides: [starch, vegetable].filter((p): p is Part => p !== undefined),
-    topping: null,
+    topping: topping ?? null,
   };
 }
 
