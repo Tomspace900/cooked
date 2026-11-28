@@ -251,4 +251,4 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 
 ## Revue des règles ciblées (2026-11-29, D-156)
 
-Thomas : « je veux plus qu'il y ait de règles particulières [...] imagine quelqu'un qui n'aime pas les œufs ». Aucune logique ne nomme un produit ; deux règles visaient la garniture (l'œuf à finir ajouté d'office, Gourmand qui ajoutait toute garniture chez toi) : retirées ou rendues aux données. Release installée, pas encore vue sur le Pixel (téléphone verrouillé).
+Thomas : « je veux plus qu'il y ait de règles particulières [...] imagine quelqu'un qui n'aime pas les œufs ». Aucune logique ne nomme un produit ; deux règles visaient la garniture (l'œuf à finir ajouté d'office, Gourmand qui ajoutait toute garniture chez toi) : retirées ou rendues aux données. Vu sur le Pixel : « Jambon, pâtes » et « Saucisses, pâtes » au plat, sans œuf ; maintenir le noyau donne « Jambon, pâtes et œufs ».
