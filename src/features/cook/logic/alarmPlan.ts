@@ -43,3 +43,17 @@ export function ringingTimers(session: CookSession | null, now: number) {
     (timer) => isActive(timer) && timerEnd(timer) <= now,
   );
 }
+
+/**
+ * Les minuteurs qui vibrent au premier plan : ceux qui sonnent, finis depuis moins de `ringMs` (bilan de la Phase 4 :
+ * une alarme finie depuis des heures vibrait sans fin à l'ouverture de l'app).
+ */
+export function vibratingTimers(
+  session: CookSession | null,
+  now: number,
+  ringMs: number,
+) {
+  return ringingTimers(session, now).filter(
+    (timer) => now - timerEnd(timer) < ringMs,
+  );
+}

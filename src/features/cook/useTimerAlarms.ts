@@ -1,7 +1,7 @@
 import { useRouter } from "expo-router";
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { MOTION } from "@/design/tokens";
+import { MOTION, TIMER_ALARM } from "@/design/tokens";
 import {
   cancelAlarm,
   onAlarmOpened,
@@ -13,7 +13,7 @@ import {
 } from "@/engine/timerAlarms";
 import { useLocale } from "@/i18n/useLocale";
 import { cookSessionStore, useCookSession } from "./cookSessionStore";
-import { alarmPlan, ringingTimers } from "./logic/alarmPlan";
+import { alarmPlan, ringingTimers, vibratingTimers } from "./logic/alarmPlan";
 import { acknowledge, hasActiveTimer } from "./logic/cookSession";
 import { useNow } from "./useNow";
 
@@ -81,8 +81,8 @@ export function useTimerAlarms(): void {
     };
   }, [session, t]);
 
-  // Au premier plan, l'alarme vibre jusqu'au toucher.
-  const ringing = ringingTimers(session, now).length > 0;
+  // Au premier plan, l'alarme vibre jusqu'au toucher, dix minutes au plus après sa fin.
+  const ringing = vibratingTimers(session, now, TIMER_ALARM.ringMs).length > 0;
   useEffect(() => {
     if (!ringing || AppState.currentState !== "active") return;
     startRinging();

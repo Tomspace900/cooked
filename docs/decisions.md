@@ -1500,3 +1500,11 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - la garniture s'ajoute en maintenant le noyau (D-147), à la voix (« avec un œuf ») ou par une humeur que ses données portent.
 - Conséquences : des œufs à finir n'apparaissent plus sur tous les assemblages ; les idées de l'agent (D-142) restent là pour les finir. Gardé, car générique : un légume à finir rejoint le plat par défaut (tout légume des accords, pour ne rien jeter) ; une garniture au plus ; Léger, Flemme et Gourmand ne lisent que les humeurs des préparations. Que le jambon soit une base est une donnée du catalogue de dev, à revoir avec la session « populate ».
 - Puis, le même jour, Thomas revient sur le plat par défaut : « l'œuf, il était mis là parce qu'il était à finir [...] des œufs à finir, c'est rare [...] Peut-être qu'il faudrait remettre les règles ». Options : remettre la garniture à finir et garder Gourmand sur les données · remettre les deux. Choix : **la garniture à finir revient au plat par défaut**, la même règle que le légume à finir (ne rien jeter, quel que soit le produit) ; **Gourmand reste sur les données**. Sur `dev`, presque tout est « à finir aujourd'hui » : c'est ce qui mettait l'œuf partout.
+
+## D-157 — Les défauts ouverts de la Phase 4 : une idée par quart d'heure, une alarme vibre dix minutes (précise D-127, D-142) (2026-11-29)
+
+- Contexte : les défauts laissés ouverts dans le bilan de la Phase 4 ; Thomas : « Oui, les défauts ».
+- Décisions (corrections, dans l'esprit de D-127 et D-142) :
+  - **une idée de l'agent par quart d'heure au plus** (`FRESHNESS.ideaGapMs`) : six idées en 30 s coûtaient 0,15 € ; le délai part de la dernière idée demandée (`ideaAskedAt`), il tient quand l'app redémarre ;
+  - **une alarme vibre au premier plan dix minutes au plus après sa fin** (`TIMER_ALARM.ringMs`), comme l'Horloge d'Android ; ensuite le bandeau et la bulle disent seuls qu'il est prêt. Une alarme finie depuis des heures ne vibre plus à l'ouverture de l'app ;
+  - **le rectangle gris derrière la date n'est pas un défaut de l'app** : il vient de la touche Entrée envoyée par adb pendant les essais, qui fait sortir Android du mode tactile et souligne la première zone sélectionnable (l'heure) ; le clavier de l'écran ne le fait pas.

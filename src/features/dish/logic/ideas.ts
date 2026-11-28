@@ -50,3 +50,17 @@ export function ideaRequest(
 ): string {
   return `Invent a recipe that uses up ${product.name.en} (${product.key}), which must be finished soon. Use what is at home (${atHome.join(", ")}), with at most one or two small ingredients to buy. A real dish a good home cook would make; quantities for a hungry active man.`;
 }
+
+/**
+ * Le temps à attendre avant la prochaine idée (bilan de la Phase 4 : six idées en 30 s, 0,15 €) : 0 quand elle peut
+ * partir. Compté depuis la dernière idée demandée, gardée sur l'item (`ideaAskedAt`) : le délai tient même quand
+ * l'app redémarre.
+ */
+export function ideaWait(
+  items: readonly Item[],
+  now: number,
+  gapMs: number,
+): number {
+  const last = Math.max(0, ...items.map((item) => item.ideaAskedAt ?? 0));
+  return Math.max(0, last + gapMs - now);
+}

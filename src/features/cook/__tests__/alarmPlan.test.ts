@@ -1,5 +1,5 @@
 import { demoRecipes } from "@/features/dish/data/demoRecipes";
-import { alarmPlan, ringingTimers } from "../logic/alarmPlan";
+import { alarmPlan, ringingTimers, vibratingTimers } from "../logic/alarmPlan";
 import {
   acknowledge,
   addMinute,
@@ -52,5 +52,14 @@ describe("alarmPlan (D-127, D-148)", () => {
     const done = acknowledge(rice, riceId, riceEnd + 2000);
     expect(ringingTimers(done, riceEnd + 3000)).toHaveLength(0);
     expect(alarmPlan(done, [], riceEnd + 3000).cancel).toEqual([riceId]);
+  });
+
+  it("vibrates ten minutes at most, then only says it is ready", () => {
+    const TEN = 10 * 60_000;
+    expect(vibratingTimers(rice, riceEnd + TEN - 1, TEN)).toHaveLength(1);
+    expect(vibratingTimers(rice, riceEnd + 2 * 60 * 60_000, TEN)).toHaveLength(
+      0,
+    );
+    expect(ringingTimers(rice, riceEnd + 2 * 60 * 60_000)).toHaveLength(1);
   });
 });

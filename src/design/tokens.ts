@@ -549,6 +549,11 @@ export const FRESHNESS = {
   lowReserve: 0.25,
   stockDays: 30,
   weekdayMaxDays: 6,
+  /**
+   * Au moins ce temps entre deux idées de l'agent (bilan de la Phase 4 : six idées en 30 s) : une idée par quart
+   * d'heure au plus, sans rafale, même quand tout est à finir.
+   */
+  ideaGapMs: 15 * 60_000,
 } as const;
 
 /** Seuils des gestes (px dans le cadre 390, ms). Voir handoff/docs/04. */
@@ -909,8 +914,14 @@ export const TIMER_BUBBLES = {
   jar: { night: "rgba(255,255,255,0.10)", milk: "rgba(51,35,26,0.10)" },
 } as const;
 
-/** Un minuteur fini (D-127, D-148) : la vibration du canal d'alarme, et celle de l'app au premier plan, en boucle. */
-export const TIMER_ALARM = { vibration: [0, 700, 400, 700, 400, 700] } as const;
+/**
+ * Un minuteur fini (D-127, D-148) : la vibration du canal d'alarme, et celle de l'app au premier plan, en boucle,
+ * pendant `ringMs` après sa fin au plus, comme l'Horloge d'Android ; ensuite le bandeau seul dit qu'il est prêt.
+ */
+export const TIMER_ALARM = {
+  vibration: [0, 700, 400, 700, 400, 700],
+  ringMs: 10 * 60_000,
+} as const;
 
 /** La résistance du four qui chauffe (visuel `oven`, maquette CopiloteSoir). */
 export const COOK_HEAT = "#FF5A1F";

@@ -87,6 +87,7 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 - **D-149** et **D-150** : après le premier essai sur le Pixel (maintenir sans variante, bulle des repas, titre en clair, accroche masquée).
 - **D-152** : en cuisine, toucher ou maintenir la bulle pour le minuteur, toucher à droite ou à gauche pour changer d'étape ; une bulle vide sans halo.
 - **D-153** : arrêter un minuteur l'annule ; le plan l'oublie et « prêt vers » ne recule plus.
+- **D-157** : une idée par quart d'heure au plus ; une alarme vibre dix minutes au plus ; le rectangle gris venait d'adb.
 - **D-156** : pas de règle pour un produit ; Gourmand n'ajoute une garniture que si sa préparation est marquée gourmande ; la garniture à finir rejoint toujours le plat par défaut, comme le légume (Thomas y est revenu le même jour).
 - **D-155** : la couleur d'un plat est celle de son corps (le liquide, la bulle des repas, l'écran de fin, l'encre du titre) ; la partition ne bouge qu'à un geste.
 - **D-154** : « dans 12 min » au lieu de « maintenant », la barre en cours à la couleur du plat, les repas se corrigent sur le plat, la bulle n'arrive plus en frémissant.
@@ -254,3 +255,11 @@ Joué sur le Pixel par adb, avec Thomas : le plat, la cuisine (minuteur, +1 min,
 Thomas : « je veux plus qu'il y ait de règles particulières [...] imagine quelqu'un qui n'aime pas les œufs ». Aucune logique ne nomme un produit ; deux règles visaient la garniture (l'œuf à finir ajouté d'office, Gourmand qui ajoutait toute garniture chez toi) : retirées ou rendues aux données. Vu sur le Pixel : « Jambon, pâtes » et « Saucisses, pâtes » au plat, sans œuf ; maintenir le noyau donne « Jambon, pâtes et œufs ».
 
 Puis Thomas revient sur le plat par défaut : la garniture à finir y revient, la même règle que le légume ; Gourmand reste sur les données.
+
+## Les défauts ouverts (2026-11-29, D-157)
+
+- **Le rectangle gris derrière la date** : reproduit pendant une question de l'agent, juste après la touche Entrée envoyée par adb ; parti tout seul ensuite. C'est la surbrillance d'Android hors du mode tactile, sur la zone de l'heure ; le clavier de l'écran ne la provoque pas. Rien à changer.
+- **Les idées en rafale** : une idée par quart d'heure au plus, depuis la dernière demandée.
+- **La vieille alarme qui vibre sans fin** : la vibration s'arrête dix minutes après la fin du minuteur ; le bandeau dit toujours qu'il est prêt.
+
+Il ne reste plus de défaut ouvert. Restent la checklist, la mesure de chauffe et la relecture du coût des appels.

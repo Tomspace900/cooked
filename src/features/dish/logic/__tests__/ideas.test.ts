@@ -1,5 +1,5 @@
 import { item, NOW, recipe, STAPLES } from "../../__tests__/fixtures";
-import { itemsNeedingIdea } from "../ideas";
+import { ideaWait, itemsNeedingIdea } from "../ideas";
 import { COOKING } from "./assemblyFixture";
 
 const needing = (
@@ -28,5 +28,18 @@ describe("itemsNeedingIdea (D-142)", () => {
     expect(needing([item("zucchini", 1)], [assembly])).toEqual(["zucchini"]);
     expect(needing([item("zucchini", 1, { ideaAskedAt: NOW })])).toEqual([]);
     expect(needing([item("zucchini", 6)])).toEqual([]);
+  });
+});
+
+describe("ideaWait (bilan de la Phase 4)", () => {
+  const GAP = 15 * 60_000;
+  it("lets the first idea go, then waits a quarter of an hour after the last one", () => {
+    expect(ideaWait([item("zucchini", 1)], NOW, GAP)).toBe(0);
+    const asked = [
+      item("zucchini", 1, { ideaAskedAt: NOW - 20 * 60_000 }),
+      item("eggs", 1, { ideaAskedAt: NOW - 5 * 60_000 }),
+    ];
+    expect(ideaWait(asked, NOW, GAP)).toBe(10 * 60_000);
+    expect(ideaWait(asked, NOW + 10 * 60_000, GAP)).toBe(0);
   });
 });
