@@ -6,6 +6,7 @@
 #   scripts/bench/measure-heat.sh 10 "scene=dish&hour=19.75"   # écran du plat (Phase 2), gestes du plat
 #   PORTAL=1 scripts/bench/measure-heat.sh 10                    # chez toi, plus un aller-retour au plat par le portail
 #   PORTAL=1 AGENT=1 scripts/bench/measure-heat.sh 10            # plus une question à l'agent par cycle (Phase 3)
+#   scripts/bench/measure-heat.sh 10 "scene=cook"                # la cuisine du plat au centre, un minuteur lancé (Phase 4)
 #
 # Le script lit la température batterie et l'état thermique, remet à zéro les compteurs d'images, ouvre
 # le frigo, joue des gestes réalistes (pages, toucher, jeter, tirer) pendant N minutes, puis relit tout.
@@ -68,8 +69,16 @@ awake() { adb shell input keyevent 59; }
 awake
 URL="$SCHEME://fridge?$PARAMS"
 if [[ "$PARAMS" == *"scene=dish"* ]]; then URL="$SCHEME://?$PARAMS"; fi
+if [[ "$PARAMS" == *"scene=cook"* ]]; then URL="$SCHEME://"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "'$URL'" "$PKG" > /dev/null  # guillemets internes : le shell distant couperait l'URL au &
 sleep 3
+# La cuisine : toucher le noyau l'ouvre (portail), toucher la bulle de l'étape lance son minuteur (D-152).
+STEP_BUBBLE_X=336
+STEP_BUBBLE_Y=86
+if [[ "$PARAMS" == *"scene=cook"* ]]; then
+  dtap 195 330; sleep 3
+  dtap "$STEP_BUBBLE_X" "$STEP_BUBBLE_Y"; sleep 1.5
+fi
 adb shell dumpsys gfxinfo "$PKG" reset > /dev/null
 # La matière Skia est une SurfaceView : gfxinfo ne la voit pas, SurfaceFlinger si.
 adb shell dumpsys SurfaceFlinger --timestats -enable -clear > /dev/null
@@ -77,7 +86,15 @@ adb shell dumpsys SurfaceFlinger --timestats -enable -clear > /dev/null
 END=$(( $(date +%s) + MINUTES * 60 ))
 CYCLES=0
 while [ "$(date +%s)" -lt "$END" ]; do
-  if [[ "$PARAMS" != *"scene=dish"* ]]; then
+  if [[ "$PARAMS" == *"scene=cook"* ]]; then
+    # Gestes de cuisine, autant d'allers que de retours : on revient toujours sur l'étape du minuteur.
+    dtap 300 520; sleep 2                         # toucher à droite : l'étape suivante
+    dtap 90 520; sleep 2                          # toucher à gauche : la précédente
+    dswipe 300 520 60 520 180; sleep 2            # ← : l'étape suivante
+    dswipe 60 520 300 520 180; sleep 2            # → : la précédente
+    dtap "$STEP_BUBBLE_X" "$STEP_BUBBLE_Y"; sleep 1.5   # toucher la bulle qui tourne : refusé, elle frémit
+    awake
+  elif [[ "$PARAMS" != *"scene=dish"* ]]; then
     tap 100 296; sleep 1.2           # crèmerie : d'où je le sais
     swipe 300 520 60 520 180; sleep 1.5   # vers le magasin
     tap 104 236; sleep 0.8           # prendre des légumes
@@ -112,6 +129,11 @@ while [ "$(date +%s)" -lt "$END" ]; do
   sleep 3                            # repos : rien ne bouge
   CYCLES=$((CYCLES + 1))
 done
+
+# La cuisine : maintenir la bulle arrête le minuteur, pour qu'il ne sonne pas après la mesure.
+if [[ "$PARAMS" == *"scene=cook"* ]]; then
+  dswipe "$STEP_BUBBLE_X" "$STEP_BUBBLE_Y" "$((STEP_BUBBLE_X + 1))" "$((STEP_BUBBLE_Y + 1))" 1400; sleep 1
+fi
 
 # Couche Skia : images présentées, perdues, moyenne et percentiles du temps entre deux images.
 SKIA=$(adb shell dumpsys SurfaceFlinger --timestats -dump | awk -v pkg="$PKG" '
