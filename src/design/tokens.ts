@@ -890,10 +890,13 @@ export const COOK = {
  */
 export const TIMER_BUBBLES = {
   angle: -90,
-  /** Serrées sur le sommet du noyau : à 40°, la deuxième couvrait le nom du satellite de droite (checklist de la Phase 4). */
-  step: 26,
+  /**
+   * Serrées sur le sommet du noyau, et un peu plus petites sur le plat : à 40° et 30 de rayon, la deuxième couvrait le
+   * nom du satellite de droite et la troisième touchait celui de gauche (checklist de la Phase 4). Elles gardent 48 dp.
+   */
+  step: 22,
   distance: 156,
-  dishR: 30,
+  dishR: 26,
   cookR: 28,
   /** La bulle du minuteur de l'étape à l'écran, en tête de colonne : un peu plus grosse, son décompte plus gros. */
   stepR: 36,

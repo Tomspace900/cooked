@@ -201,7 +201,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 
 **Remarqué :**
 - le feu « frémissement » de la première étape se coupait au milieu du mot (« frémisseme / nt ») : un feu d'un seul mot tient maintenant sur une ligne, réduit s'il le faut ;
-- sur le plat, la bulle « mijotage » chevauchait le nom des restes de butter chicken : les bulles se serrent sur le sommet du noyau (26° au lieu de 40°) ;
+- sur le plat, la bulle « mijotage » chevauchait le nom des restes de butter chicken : les bulles se serrent sur le sommet du noyau (22° au lieu de 40°), un peu plus petites (26 de rayon au lieu de 30) ;
 - « prêt vers » change avec l'étape à l'écran : 20:55 sur l'étape 3, 20:38 sur l'étape 4, car une étape passée compte comme faite à son heure prévue ;
 - relancée par son lien (`cookeddev://`) pendant une cuisine, l'app empile le plat sur la cuisine : le retour Android y ramène, et l'écran reste allumé sur le plat. Rien de tel en la relançant depuis son icône.
 
