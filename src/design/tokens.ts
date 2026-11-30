@@ -948,7 +948,11 @@ export const COOK_URGENT = "rgba(255,92,24,0.30)";
 export const ASSEMBLY = {
   center: { x: 0.42, y: 0.38 },
   light: "#FFF4D2",
-  sideStops: [0.3, 0.55],
+  /**
+   * Deux couleurs au plus : la base et son premier accompagnement (Thomas, 2026-11-30 : « la triple couleur [...]
+   * je trouve ça laid », D-159).
+   */
+  sideStops: [0.45],
   baseStop: 0.8,
   ink: "#2A1205",
   fallback: "#E3C07A",

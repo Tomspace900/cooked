@@ -260,7 +260,7 @@ export function composeAssembly(
       aura: colors[0]!,
       aura2: colors[1] ?? colors[0]!,
       ink: ASSEMBLY.ink,
-      // Un seul dégradé : le cœur clair, les accompagnements, puis la base au bord.
+      // Un seul dégradé : le cœur clair, le premier accompagnement, puis la base au bord (deux couleurs, D-159).
       gradients: [
         {
           ...ASSEMBLY.center,

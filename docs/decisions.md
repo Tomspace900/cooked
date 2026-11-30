@@ -1508,3 +1508,14 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **une idée de l'agent par quart d'heure au plus** (`FRESHNESS.ideaGapMs`) : six idées en 30 s coûtaient 0,15 € ; le délai part de la dernière idée demandée (`ideaAskedAt`), il tient quand l'app redémarre ;
   - **une alarme vibre au premier plan dix minutes au plus après sa fin** (`TIMER_ALARM.ringMs`), comme l'Horloge d'Android ; ensuite le bandeau et la bulle disent seuls qu'il est prêt. Une alarme finie depuis des heures ne vibre plus à l'ouverture de l'app ;
   - **le rectangle gris derrière la date n'est pas un défaut de l'app** : il vient de la touche Entrée envoyée par adb pendant les essais, qui fait sortir Android du mode tactile et souligne la première zone sélectionnable (l'heure) ; le clavier de l'écran ne le fait pas.
+
+## D-158 — La partition d'un assemblage : une seule ligne par poste (précise D-140, D-121) (2026-11-30)
+
+- Contexte : à la checklist de la Phase 4, la partition de « Steak, pâtes, courgettes et œufs » montrait trois lignes « poêle », une par élément (la session de réalisation de la 4B avait choisi une ligne par élément au même poste) ; on ne savait pas laquelle était laquelle.
+- Options : une seule poêle · nommer chaque ligne d'après son élément · laisser tel quel.
+- Décision (Thomas) : **« Une seule poêle »**. La partition garde une ligne par poste, pour une recette comme pour un assemblage ; les barres des éléments au même poste se suivent ou se chevauchent sur cette ligne.
+
+## D-159 — La couleur d'un assemblage : deux couleurs au plus (précise D-137) (2026-11-30)
+
+- Contexte : le noyau de « Steak, pâtes, courgettes et œufs » mêlait le rouge du steak, le jaune des pâtes et le vert des courgettes. Thomas : « la triple couleur pour les assemblages je trouve ça laid, il vaudrait mieux conserver une voire 2 couleurs max ».
+- Décision : **la base et son premier accompagnement**, sur le cœur clair ; les autres accompagnements ne colorent plus le noyau (`ASSEMBLY.sideStops`).

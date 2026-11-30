@@ -1,3 +1,4 @@
+import { ASSEMBLY } from "@/design/tokens";
 import { item, NOW, STAPLES } from "../../__tests__/fixtures";
 import {
   type Assembly,
@@ -53,6 +54,23 @@ describe("composeAssembly (D-137, D-144)", () => {
       ],
       topping: null,
     });
+  });
+
+  it("keeps two colours at most: the base and its first side (D-159)", () => {
+    const recipe = composeAssembly(
+      {
+        ...fishRice,
+        sides: [...fishRice.sides, { product: "zucchini", prep: "panFried" }],
+      },
+      COOKING,
+      "fr",
+    );
+    const colours = new Set(
+      recipe.colors.gradients
+        .flatMap((g) => g.stops.map((stop) => stop.color))
+        .filter((color) => color !== ASSEMBLY.light),
+    );
+    expect(colours.size).toBe(2);
   });
 
   it("scales the quantities for 2 meals, never the times", () => {

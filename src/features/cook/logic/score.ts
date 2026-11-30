@@ -35,7 +35,7 @@ const MIN_WIDTH = 0.03;
 /**
  * La partition (D-121, handoff/docs/05) : une ligne par poste (D-129), « toi » d'abord, une barre par étape, la
  * tête de lecture à maintenant, de l'entrée en cuisine à « prêt vers ». Deux éléments d'un assemblage au même poste
- * font deux lignes (D-140). Recalculée une fois par seconde.
+ * partagent sa ligne : une seule poêle (D-158). Recalculée une fois par seconde.
  */
 export function scoreOf(
   session: CookSession,
@@ -49,12 +49,7 @@ export function scoreOf(
   const start = session.t0;
   const end = Math.max(plan.ready, now + 1000);
   const span = end - start;
-  const laneOf = (i: number) => {
-    const step = session.dish.steps[i]!;
-    return step.fromProduct
-      ? `${step.station}:${step.fromProduct}`
-      : step.station;
-  };
+  const laneOf = (i: number) => session.dish.steps[i]!.station;
   const keys = session.dish.steps
     .map((_, i) => laneOf(i))
     .filter((key, i, all) => all.indexOf(key) === i)
@@ -84,7 +79,7 @@ export function scoreOf(
   return {
     lanes: keys.map((key) => ({
       key,
-      label: translate(locale, `station.${key.split(":")[0]}` as MessageKey),
+      label: translate(locale, `station.${key}` as MessageKey),
       bars: session.dish.steps.flatMap((_, i) =>
         laneOf(i) === key
           ? [

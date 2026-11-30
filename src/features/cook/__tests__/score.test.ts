@@ -60,7 +60,7 @@ describe("scoreOf (D-121, D-129)", () => {
     expect(later.now).toBeGreaterThan(first.now);
   });
 
-  it("gives two assembly parts on the same station two lanes (D-140)", () => {
+  it("gives two assembly parts on the same station one lane (D-158)", () => {
     const fish = composeAssembly(
       {
         base: { product: "fishFingers", prep: "panFried" },
@@ -72,9 +72,7 @@ describe("scoreOf (D-121, D-129)", () => {
     );
     const { updatedAt, ...cooked } = fish;
     const score = scoreOf(startSession(cooked, 1, T0), T0, "fr");
-    expect(score.lanes.map((l) => l.key)).toEqual([
-      "pan:zucchini",
-      "pan:fishFingers",
-    ]);
+    expect(score.lanes.map((l) => l.key)).toEqual(["pan"]);
+    expect(score.lanes[0]!.bars).toHaveLength(cooked.steps.length);
   });
 });

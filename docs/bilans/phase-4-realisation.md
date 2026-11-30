@@ -225,7 +225,9 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 
 **Vu après ces corrections** (release installée) : une seule goutte « Steak » ; sous « Steak, pâtes, courgettes et œufs », « à finir aujourd'hui » passe sur deux lignes sans chevauchement, au-dessus de la bulle des repas (la note prend l'interligne du nom) ; chez toi, le bandeau tient en trois lignes au-dessus de « FRIGO » ; « eau 7:57 » se lit sur le liquide clair.
 
-**Remarqué, laissé tel quel** : la partition d'un assemblage montre trois lignes « poêle », une par élément cuit à la poêle (steak, courgettes, œufs). Les distinguer, ou les réunir sur une poêle, est à trancher avec Thomas.
+**Puis décidé par Thomas** :
+- la partition d'un assemblage montrait trois lignes « poêle », une par élément ; elle garde une ligne par poste (D-158). Vu sur le Pixel : « casserole » et « poêle » ;
+- le noyau d'un assemblage mêlait trois couleurs (steak, pâtes, courgettes) ; il n'en garde que deux, la base et son premier accompagnement (D-159). Vu sur le Pixel : le jaune des pâtes au cœur, le rouge du steak au bord.
 - après la fin de cuisine, je n'ai pas vu au bandeau le stock retiré ; la goutte de retour avait disparu avant mon toucher, la fin est donc restée sur `dev`.
 
 **Reste à Thomas** : l'annulation de la fin par la goutte de retour, l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée, la voix, le mouvement réduit, et les essais qui dépendent des données (poisson pané, courgettes sans base, tiramisu). Les vibrations ne se vérifient pas par adb.
@@ -233,7 +235,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 ## Ce que l'orchestrateur doit mettre à jour
 
 **Roadmap :**
-- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après deux essais sur le Pixel (D-149 à D-151) ; checklist, chauffe et coût à relire avec Thomas.
+- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après les essais sur le Pixel (D-149 à D-159) ; checklist, chauffe et coût à relire avec Thomas.
 - **Dette** : le module natif de l'alarme (D-148), à placer, peut-être avec la phase des sons (D-117).
 
 **`CLAUDE.md` :**
