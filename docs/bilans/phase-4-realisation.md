@@ -7,13 +7,12 @@ La session a continué du 2026-11-26 au 2026-11-30 avec Thomas sur le Pixel : qu
 **Fait :**
 - la relecture du coût des appels (plus bas) : 0,36 € sur la phase, 2,90 € en novembre sur 10 € ;
 - la chauffe en cuisine : +5,9 °C pour une référence de +5,0 °C, aucune image perdue ;
-- 27 cases de la checklist sur 41, vues sur le Pixel par adb.
+- 32 cases de la checklist sur 41, vues sur le Pixel par adb, dont l'alarme écran verrouillé et app tuée, entendue par Thomas.
 
-**Ce qui attend Thomas** (14 cases de la checklist, celles qu'adb ne fait pas) :
-- l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée ;
-- les commandes à la voix, et « on fait le curry pour 2 repas » ;
+**Ce qui attend Thomas** (9 cases de la checklist, celles qu'adb ne fait pas) :
+- l'alarme en silencieux et en Ne pas déranger, deux minuteurs qui sonnent ensemble ;
+- la voix elle-même (les commandes écrites marchent), et « c'est plutôt 25 min » ;
 - le mouvement réduit, et les vibrations franches (le retour tactile du Pixel est au plus bas) ;
-- l'annulation d'une fin de cuisine par la goutte de retour ;
 - les essais qui dépendent des données : un poisson pané à finir, des courgettes à finir sans base, Léger sur le tiramisu.
 
 ## Commits
@@ -160,17 +159,17 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - [ ] Aucune consigne écrite, et chaque geste vibre franchement.
 
 **Minuteurs**
-- [ ] Un minuteur de 20 min, écran verrouillé, sonne à l'heure.
+- [x] Un minuteur de 20 min, écran verrouillé, sonne à l'heure.
 - [ ] Il sonne en silencieux, puis en Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher.
 - [ ] Toucher la notification ouvre la cuisine sur l'étape du minuteur ; deux minuteurs sonnent chacun.
-- [ ] L'app tuée pendant un minuteur : l'alarme sonne, et la séance revient au relancement.
+- [x] L'app tuée pendant un minuteur : l'alarme sonne, et la séance revient au relancement.
 - [x] L'écran ne s'éteint pas en cuisine ; il s'éteint normalement sur le plat.
 
 **Repas, fin, restes**
 - [x] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; une séance lancée se corrige sur le plat, les temps ne bougent pas (D-154).
 - [x] La quiche n'a pas de bulle.
 - [x] L'écran de fin : le noyau à moitié pour un curry pour 2 ; la bulle règle les restes ; toucher le noyau revient en cuisine.
-- [ ] Tirer le noyau vers l'agent : le stock retiré est dit au bandeau, les ingrédients se rangent, les restes filent vers chez toi ; la goutte de retour annule tout.
+- [x] Tirer le noyau vers l'agent : le stock retiré est dit au bandeau, les ingrédients se rangent, les restes filent vers chez toi ; la goutte de retour annule tout.
 - [x] « Restes de poulet curry-coco » est chez toi ; au plat, « Au frigo depuis… », toucher le réchauffe, le tirer vers l'agent le mange.
 
 **Assemblages (4B)**
@@ -186,8 +185,8 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 **Idées et agent**
 - [x] Des courgettes à finir, aucune recette ne les finit : une idée arrive sans rien demander, et le bandeau dit « Une idée pour finir : courgettes. ».
 - [x] Maintenir un plat sans variante : le noyau frémit, l'agent n'est pas appelé (D-149).
-- [ ] Dits en maintenant l'agent : « suivant », « lance le riz », « +1 min », « arrête », « sortir », « c'est fini ».
-- [ ] Sur le plat, « on fait le curry pour 2 repas » ouvre la cuisine pour 2.
+- [x] Dits en maintenant l'agent : « suivant », « lance le riz », « +1 min », « arrête », « sortir », « c'est fini ».
+- [x] Sur le plat, « on fait le curry pour 2 repas » ouvre la cuisine pour 2.
 - [ ] « C'est plutôt 25 min » pendant le riz recale sa fin et corrige la recette ; une question du moment reçoit une réponse au bandeau.
 
 **Visuels et sobriété**
@@ -239,12 +238,17 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - le noyau d'un assemblage mêlait trois couleurs (steak, pâtes, courgettes) ; il n'en garde que deux, la base et son premier accompagnement (D-159). Vu sur le Pixel : le jaune des pâtes au cœur, le rouge du steak au bord.
 - après la fin de cuisine, je n'ai pas vu au bandeau le stock retiré ; la goutte de retour avait disparu avant mon toucher, la fin est donc restée sur `dev`.
 
-**Reste à Thomas** : l'annulation de la fin par la goutte de retour, l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée, la voix, le mouvement réduit, et les essais qui dépendent des données (poisson pané, courgettes sans base, tiramisu). Les vibrations ne se vérifient pas par adb.
+**Puis, avant de clore (2026-11-30, 22 h)** :
+- le minuteur « eau » lancé, l'app mise en arrière-plan, son processus tué (`am kill`), l'écran éteint : l'alarme sonne à 22:07:54, moins d'une seconde après la fin (canal `cook-timers-v1`, 3 s de vibration en usage alarme) ; Thomas l'a entendue. Toucher la notification rouvre l'app sur l'étape 1, la séance intacte, l'alarme marquée vue ;
+- écrites à l'agent en cuisine (la voix en moins) : « lance le minuteur », « ajoute une minute », « arrête », « suivant », « sortir » ; sur le plat, « on fait les lentilles saucisses pour 2 repas » ouvre la cuisine pour 2 (200 g de lentilles) ; « fini » ouvre l'écran de fin ;
+- tirer le noyau vers l'agent : le bandeau dit « Un peu moins d'oignons. » ; la goutte de retour annule tout (« Annulé. », les oignons reviennent).
+
+**Reste à Thomas** : le silencieux et Ne pas déranger, deux minuteurs qui sonnent ensemble, la voix elle-même, les vibrations franches, le mouvement réduit, « c'est plutôt 25 min » (il corrige la recette pour de bon), et les essais qui dépendent des données (poisson pané, courgettes sans base, tiramisu).
 
 ## Ce que l'orchestrateur doit mettre à jour
 
 **Roadmap :**
-- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après les essais sur le Pixel (D-149 à D-159) ; coût relu, chauffe mesurée (+5,9 °C), checklist à 27 cases sur 41, les 14 autres à faire par Thomas ; release de Cooked dev installée.
+- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après les essais sur le Pixel (D-149 à D-159) ; coût relu, chauffe mesurée (+5,9 °C), checklist à 32 cases sur 41, les 9 autres à faire par Thomas ; build de prod demandé par Thomas pour le 1er décembre à 00:05, `prod` vide qu'il remplira ; release de Cooked dev installée.
 - **À trancher plus tard** : « prêt vers » change avec l'étape à l'écran (une étape passée compte comme faite à son heure prévue) ; les données de `dev` n'ont pas de curry-coco, cité par la checklist.
 - **Dette** : le module natif de l'alarme (D-148), à placer, peut-être avec la phase des sons (D-117).
 
