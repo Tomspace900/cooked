@@ -158,25 +158,25 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - [x] L'écran ne s'éteint pas en cuisine ; il s'éteint normalement sur le plat.
 
 **Repas, fin, restes**
-- [ ] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; une séance lancée se corrige sur le plat, les temps ne bougent pas (D-154).
-- [ ] La quiche n'a pas de bulle.
-- [ ] L'écran de fin : le noyau à moitié pour un curry pour 2 ; la bulle règle les restes ; toucher le noyau revient en cuisine.
+- [x] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; une séance lancée se corrige sur le plat, les temps ne bougent pas (D-154).
+- [x] La quiche n'a pas de bulle.
+- [x] L'écran de fin : le noyau à moitié pour un curry pour 2 ; la bulle règle les restes ; toucher le noyau revient en cuisine.
 - [ ] Tirer le noyau vers l'agent : le stock retiré est dit au bandeau, les ingrédients se rangent, les restes filent vers chez toi ; la goutte de retour annule tout.
 - [x] « Restes de poulet curry-coco » est chez toi ; au plat, « Au frigo depuis… », toucher le réchauffe, le tirer vers l'agent le mange.
 
 **Assemblages (4B)**
 - [ ] Un poisson pané à finir : « Poisson pané, riz » au centre.
 - [x] Des œufs à finir rejoignent l'assemblage par défaut, pas des œufs qui tiennent encore ; maintenir le noyau ajoute un élément (des courgettes, un œuf) (D-156).
-- [ ] Jeter la goutte du riz la remplace (pâtes, purée), et son ombre l'annule pendant 5 s.
-- [ ] Jeter la goutte de la base la remplace par une autre base ; lâcher une goutte sur l'agent la fait revenir, sans rien finir au frigo.
+- [x] Jeter la goutte du riz la remplace (pâtes, purée), et son ombre l'annule pendant 5 s.
+- [x] Jeter la goutte de la base la remplace par une autre base ; lâcher une goutte sur l'agent la fait revenir, sans rien finir au frigo.
 - [ ] Glisser Léger ajoute des courgettes ; Léger sur le tiramisu amène le tiramisu aux fraises.
 - [ ] Des courgettes à finir sans base : un assemblage avec une base en goutte pâle.
-- [ ] Taper « steak » : son assemblage vient au centre ; dire « plutôt avec des pâtes » change le féculent.
+- [x] Taper « steak » : son assemblage vient au centre ; dire « plutôt avec des pâtes » change le féculent.
 - [ ] Cuisiner « Poisson pané, courgettes et riz » pour 2 : le riz part d'abord, et tout est prêt ensemble ; « c'est plutôt 10 min » sur le poisson corrige sa préparation.
 
 **Idées et agent**
-- [ ] Des courgettes à finir, aucune recette ne les finit : une idée arrive sans rien demander, et le bandeau dit « Une idée pour finir : courgettes. ».
-- [ ] Maintenir un plat sans variante : le noyau frémit, l'agent n'est pas appelé (D-149).
+- [x] Des courgettes à finir, aucune recette ne les finit : une idée arrive sans rien demander, et le bandeau dit « Une idée pour finir : courgettes. ».
+- [x] Maintenir un plat sans variante : le noyau frémit, l'agent n'est pas appelé (D-149).
 - [ ] Dits en maintenant l'agent : « suivant », « lance le riz », « +1 min », « arrête », « sortir », « c'est fini ».
 - [ ] Sur le plat, « on fait le curry pour 2 repas » ouvre la cuisine pour 2.
 - [ ] « C'est plutôt 25 min » pendant le riz recale sa fin et corrige la recette ; une question du moment reçoit une réponse au bandeau.
@@ -184,7 +184,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 **Visuels et sobriété**
 - [ ] Les neuf visuels se dessinent et s'animent en boucle à l'écran ; mouvement réduit : tout est figé.
 - [x] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
-- [ ] Comparaison à la main avec les captures 05 et 06.
+- [x] Comparaison à la main avec les captures 05 et 06.
 - [x] Chauffe en cuisine mesurée (+5,9 °C, aucune image perdue).
 
 ## Passage de la checklist par adb (2026-11-30)
@@ -209,9 +209,22 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 
 **À savoir** : les gestes vibrent en usage « toucher », qu'Android règle avec l'intensité du retour tactile du téléphone ; sur ce Pixel, elle est au plus bas (échelle 0,51). « Chaque geste vibre franchement » dépend donc de ce réglage, pas de l'app.
 
-**Pas fait :**
-- `dev` n'a pas de curry-coco : les essais des repas, de la quiche et de l'écran de fin restent à faire sur un autre plat ;
-- les vibrations ne se vérifient pas par adb.
+**Puis, sur d'autres plats** (`dev` n'a pas de curry-coco) :
+- les lentilles-saucisses pendant leur séance : 1 → 3 repas sur le plat, « Lentilles vertes · 300 g » en cuisine, « prêt vers » inchangé ; l'écran de fin, le noyau aux deux tiers et « 2 portions » pour 3 repas, la bulle qui les règle, toucher le noyau revient en cuisine ;
+- les tirer vers l'agent termine : retour au plat, les saucisses passent à « manque », les minuteurs s'effacent, « Restes de lentilles-saucisses » est au frigo ;
+- la quiche lorraine n'a pas de bulle ; la maintenir dit « Pas d'autre version pour celle-ci. » sans appeler l'agent ;
+- « steak » tapé amène « Steak, pâtes, courgettes et œufs » ; jeter les pâtes donne le riz, avec son ombre ; jeter le steak est refusé tant que les œufs restent (aucune base ne va avec riz, courgettes et œufs), puis donne « Poulet, riz et courgettes », le poulet en goutte pâle ; une goutte lâchée sur l'agent revient à sa place ; « Léger » change le plat ; « plutôt avec du riz » écrit à l'agent change le féculent ;
+- une idée est arrivée sans rien demander : « Une idée pour finir : Bananes. » ;
+- la cuisine à côté des captures 05 et 06 : même composition ; les écarts sont décidés (bulle du minuteur, plus d'« ensuite », aucune consigne écrite).
+
+**Remarqué aussi :**
+- sous un assemblage de quatre gouttes, les « à finir aujourd'hui » des courgettes et des œufs se chevauchent ;
+- taper « steak » propose deux gouttes « Steak » identiques ;
+- chez toi, le bandeau « À finir vite… » tient sur quatre lignes et chevauche « FRIGO » ;
+- en cuisine, le nom « lentilles » se lit mal sur une bulle pleine de liquide clair ;
+- après la fin de cuisine, je n'ai pas vu au bandeau le stock retiré ; la goutte de retour avait disparu avant mon toucher, la fin est donc restée sur `dev`.
+
+**Reste à Thomas** : l'annulation de la fin par la goutte de retour, l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée, la voix, le mouvement réduit, et les essais qui dépendent des données (poisson pané, courgettes sans base, tiramisu). Les vibrations ne se vérifient pas par adb.
 
 ## Ce que l'orchestrateur doit mettre à jour
 
