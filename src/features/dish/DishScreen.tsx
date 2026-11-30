@@ -809,22 +809,26 @@ export function DishScreen({ hour }: { hour?: number }) {
       listed: false,
       accessibilityLabel: t("a11y.drop.showRecipe", { label: recipe.title }),
     });
-    const products = agentDrops(draft, items ?? [], catalog);
     // Une base tapée propose d'abord son assemblage (D-139).
     // Les restes aussi (D-141) : ils ne se rachètent pas, mais leur plat se montre.
-    const bases = matchProducts(draft, catalog)
+    const baseProducts = matchProducts(draft, catalog)
       .filter((product) => product.role === "base")
-      .slice(0, MAX_SUGGESTIONS)
-      .map((product) => {
-        const label = product.short?.[locale] ?? product.name[locale];
-        return {
-          key: `${RECIPE_DROP}assembly:${product.key}`,
-          label,
-          color: product.color,
-          listed: false,
-          accessibilityLabel: t("a11y.drop.showRecipe", { label }),
-        };
-      });
+      .slice(0, MAX_SUGGESTIONS);
+    // Sa goutte d'assemblage suffit : une seconde « Steak » qui l'ajoute à la liste ne s'en distinguait pas
+    // (checklist de la Phase 4). On l'ajoute à la liste depuis chez toi.
+    const products = agentDrops(draft, items ?? [], catalog).filter(
+      ({ product }) => !baseProducts.some((base) => base.key === product.key),
+    );
+    const bases = baseProducts.map((product) => {
+      const label = product.short?.[locale] ?? product.name[locale];
+      return {
+        key: `${RECIPE_DROP}assembly:${product.key}`,
+        label,
+        color: product.color,
+        listed: false,
+        accessibilityLabel: t("a11y.drop.showRecipe", { label }),
+      };
+    });
     return [
       ...named.map(recipeDrop),
       ...bases,
@@ -1011,6 +1015,7 @@ export function DishScreen({ hour }: { hour?: number }) {
             aura={cooking.dish.colors.aura}
             jar={TIMER_BUBBLES.jar[daylight.theme]}
             ink={th.ink}
+            shadow={th.textShadow}
             scale={scale}
             originY={originY}
             calm={calm}

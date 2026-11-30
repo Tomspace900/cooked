@@ -724,6 +724,12 @@ export const DISH = {
   satelliteLabelWidth: 130,
   moodLabelWidth: 78,
   dropLabelWidth: 100,
+  /**
+   * Deux gouttes voisines à moins de `dropLabelClear` de hauteur (leur nom et leur note) se partagent la largeur :
+   * leurs textes passent à la ligne, avec `dropLabelGap` entre eux (quatre gouttes, checklist de la Phase 4).
+   */
+  dropLabelClear: 28,
+  dropLabelGap: 6,
   /** Le noyau tiré suit le doigt, moins vite vers le bas. */
   coreDragY: 0.55,
   /** Plat poussé : il part sur le côté, rétréci, et s'efface. */
@@ -915,6 +921,8 @@ export const TIMER_BUBBLES = {
   fillGlow: 6.5,
   tag: 9.5,
   left: 13,
+  /** L'ombre des textes du thème, resserrée à la taille de la bulle. */
+  shadow: 0.5,
   jar: { night: "rgba(255,255,255,0.10)", milk: "rgba(51,35,26,0.10)" },
 } as const;
 

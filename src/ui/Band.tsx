@@ -34,6 +34,12 @@ const BAND = {
   messageTop: 44,
   size: 17,
   lineHeight: 1.28,
+  /**
+   * Trois lignes au plus, le texte réduit s'il le faut : à quatre, « À finir vite… » descendait sur « FRIGO »
+   * (checklist de la Phase 4).
+   */
+  lines: 3,
+  minScale: 0.75,
   dotHeight: 5,
   dotWide: 14,
   dotNarrow: 5,
@@ -105,6 +111,9 @@ export function Band({
           <Text
             accessibilityRole="text"
             accessibilityLiveRegion="polite"
+            numberOfLines={BAND.lines}
+            adjustsFontSizeToFit
+            minimumFontScale={BAND.minScale}
             style={{
               marginTop: (BAND.messageTop - BAND.eyebrowTop - 18) * k,
               fontFamily: emphasis ? FONTS.voiceMedium : FONTS.voiceItalic,

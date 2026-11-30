@@ -218,10 +218,10 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - la cuisine à côté des captures 05 et 06 : même composition ; les écarts sont décidés (bulle du minuteur, plus d'« ensuite », aucune consigne écrite).
 
 **Remarqué aussi :**
-- sous un assemblage de quatre gouttes, les « à finir aujourd'hui » des courgettes et des œufs se chevauchent ;
-- taper « steak » propose deux gouttes « Steak » identiques ;
-- chez toi, le bandeau « À finir vite… » tient sur quatre lignes et chevauche « FRIGO » ;
-- en cuisine, le nom « lentilles » se lit mal sur une bulle pleine de liquide clair ;
+- sous un assemblage de quatre gouttes, les « à finir aujourd'hui » des courgettes et des œufs se chevauchaient : deux gouttes voisines à la même hauteur se partagent maintenant la largeur, et leur texte passe à la ligne (`dropLabelWidths`) ;
+- taper « steak » proposait deux gouttes « Steak » identiques, l'assemblage et l'ajout à la liste : sur le plat, une base ne garde que son assemblage ;
+- chez toi, le bandeau « À finir vite… » tenait sur quatre lignes et chevauchait « FRIGO » : le bandeau tient en trois lignes, son texte réduit s'il le faut, sur les trois écrans ;
+- en cuisine, le nom « lentilles » se lisait mal sur une bulle pleine de liquide clair : les textes des bulles prennent l'ombre du thème ;
 - après la fin de cuisine, je n'ai pas vu au bandeau le stock retiré ; la goutte de retour avait disparu avant mon toucher, la fin est donc restée sur `dev`.
 
 **Reste à Thomas** : l'annulation de la fin par la goutte de retour, l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée, la voix, le mouvement réduit, et les essais qui dépendent des données (poisson pané, courgettes sans base, tiramisu). Les vibrations ne se vérifient pas par adb.

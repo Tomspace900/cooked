@@ -25,6 +25,8 @@ export type DishLabel = {
   note?: string;
   ink: string;
   noteInk?: string;
+  /** Sa largeur, en px du cadre, quand elle est plus étroite que celle de son rôle. */
+  width?: number;
 };
 
 type Props = {
@@ -60,7 +62,7 @@ function FollowLabel({
 }: { label: DishLabel } & Omit<Props, "labels" | "pitch">) {
   const th = THEMES[theme];
   const { stage, frame, clock } = controller;
-  const width = WIDTH[label.role];
+  const width = label.width ?? WIDTH[label.role];
   const centered = label.role === "core" || label.role === "mood";
 
   const style = useAnimatedStyle(() => {

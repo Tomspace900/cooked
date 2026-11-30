@@ -1,4 +1,4 @@
-import { dishScene, dropPlaces } from "../dishScene";
+import { dishScene, dropLabelWidths, dropPlaces } from "../dishScene";
 import type { HangingDrop } from "../logic/deck";
 import { CATALOG, item, NOW, TODAY } from "./fixtures";
 
@@ -73,5 +73,21 @@ describe("dropPlaces : un arc sous le noyau, autant de gouttes que d'ingrédient
         expect(p.y).toBeGreaterThan(330);
       });
     });
+  });
+});
+
+describe("dropLabelWidths : les textes de deux gouttes voisines ne se chevauchent pas", () => {
+  test("trois gouttes, décalées en hauteur, gardent toute la largeur", () => {
+    expect(dropLabelWidths(dropPlaces(3))).toEqual([100, 100, 100]);
+  });
+
+  test("les deux gouttes du milieu d'un arc de quatre, à la même hauteur, se partagent l'écart", () => {
+    const places = dropPlaces(4);
+    const widths = dropLabelWidths(places);
+    expect(widths[0]).toBe(100);
+    expect(widths[3]).toBe(100);
+    const gap = places[2]!.x - places[1]!.x;
+    expect(widths[1]).toBeCloseTo(gap - 6);
+    expect(widths[1]! + 6).toBeLessThanOrEqual(gap);
   });
 });

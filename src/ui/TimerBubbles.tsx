@@ -50,6 +50,8 @@ type Props = {
   aura: string;
   jar: string;
   ink: string;
+  /** L'ombre des textes du thème : le nom et le décompte se lisent aussi sur un liquide clair. */
+  shadow: { color: string; radius: number };
   scale: number;
   originY: number;
   calm: boolean;
@@ -140,6 +142,7 @@ export function TimerBubbles({
   aura,
   jar,
   ink,
+  shadow,
   scale: k,
   originY,
   calm,
@@ -157,6 +160,7 @@ export function TimerBubbles({
           aura={aura}
           jar={jar}
           ink={ink}
+          shadow={shadow}
           scale={k}
           calm={calm}
           onPress={onPress}
@@ -172,6 +176,7 @@ function Bubble({
   aura,
   jar,
   ink,
+  shadow,
   scale: k,
   calm,
   onPress,
@@ -181,6 +186,7 @@ function Bubble({
   aura: string;
   jar: string;
   ink: string;
+  shadow: { color: string; radius: number };
   scale: number;
   calm: boolean;
   onPress: (id: string) => void;
@@ -188,6 +194,10 @@ function Bubble({
   const b = TIMER_BUBBLES;
   const here = bubble.here;
   const frame = size * (1 + b.halo * 2);
+  const textShadow = {
+    textShadowColor: shadow.color,
+    textShadowRadius: shadow.radius * b.shadow,
+  };
   const hold = useSharedValue(0);
   const breathe = useSharedValue(0);
   const shake = useSharedValue(0);
@@ -277,6 +287,7 @@ function Bubble({
           style={[
             styles.tag,
             { color: ink, fontSize: b.tag * k, maxWidth: size * 0.9 },
+            textShadow,
           ]}
         >
           {bubble.tag}
@@ -286,6 +297,7 @@ function Bubble({
         style={[
           styles.left,
           { color: ink, fontSize: (here ? b.stepLeft : b.left) * k },
+          textShadow,
         ]}
       >
         {bubble.left}

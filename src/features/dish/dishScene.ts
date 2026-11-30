@@ -50,6 +50,27 @@ export function dropPlaces(count: number): { x: number; y: number }[] {
   });
 }
 
+/**
+ * La largeur du texte de chaque goutte : celle du rôle, réduite quand une voisine est presque à la même hauteur,
+ * pour que leurs textes ne se chevauchent pas (les deux gouttes du milieu d'un arc de quatre).
+ */
+export function dropLabelWidths(
+  places: readonly { x: number; y: number }[],
+): number[] {
+  const { dropLabelWidth, dropLabelClear, dropLabelGap } = DISH;
+  return places.map((place, i) =>
+    [places[i - 1], places[i + 1]]
+      .filter(
+        (n): n is { x: number; y: number } =>
+          !!n && Math.abs(n.y - place.y) < dropLabelClear,
+      )
+      .reduce<number>(
+        (width, n) => Math.min(width, Math.abs(n.x - place.x) - dropLabelGap),
+        dropLabelWidth,
+      ),
+  );
+}
+
 /** La taille d'une goutte d'ingrédient : pleine si elle est orange, un peu plus petite sinon, et dans un arc chargé. */
 export function dropRadius(orange: boolean, count: number): number {
   const crowd = count >= DISH.dropArc.crowded ? DISH.dropArc.crowdedScale : 1;
@@ -156,6 +177,7 @@ export function dishScene(input: {
   });
 
   const places = dropPlaces(drops.length);
+  const widths = dropLabelWidths(places);
   drops.forEach((drop, i) => {
     const place = places[i]!;
     const orange = drop.kind === "present" && drop.orange;
@@ -181,6 +203,7 @@ export function dishScene(input: {
         true,
       ).toLowerCase(),
       note: dropNote(locale, drop, now, today, catalog),
+      width: widths[i],
       ink: th.ink,
       noteInk: orange
         ? th.urgent

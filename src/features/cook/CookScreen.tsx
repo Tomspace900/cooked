@@ -533,6 +533,7 @@ export function CookScreen({ step }: { step?: number }) {
         aura={session.dish.colors.aura}
         jar={TIMER_BUBBLES.jar[daylight.theme]}
         ink={THEMES[daylight.theme].ink}
+        shadow={THEMES[daylight.theme].textShadow}
         scale={scale}
         originY={originY}
         calm={calm}
