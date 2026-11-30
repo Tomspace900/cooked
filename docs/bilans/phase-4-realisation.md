@@ -222,6 +222,10 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - taper « steak » proposait deux gouttes « Steak » identiques, l'assemblage et l'ajout à la liste : sur le plat, une base ne garde que son assemblage ;
 - chez toi, le bandeau « À finir vite… » tenait sur quatre lignes et chevauchait « FRIGO » : le bandeau tient en trois lignes, son texte réduit s'il le faut, sur les trois écrans ;
 - en cuisine, le nom « lentilles » se lisait mal sur une bulle pleine de liquide clair : les textes des bulles prennent l'ombre du thème ;
+
+**Vu après ces corrections** (release installée) : une seule goutte « Steak » ; sous « Steak, pâtes, courgettes et œufs », « à finir aujourd'hui » passe sur deux lignes sans chevauchement, au-dessus de la bulle des repas (la note prend l'interligne du nom) ; chez toi, le bandeau tient en trois lignes au-dessus de « FRIGO » ; « eau 7:57 » se lit sur le liquide clair.
+
+**Remarqué, laissé tel quel** : la partition d'un assemblage montre trois lignes « poêle », une par élément cuit à la poêle (steak, courgettes, œufs). Les distinguer, ou les réunir sur une poêle, est à trancher avec Thomas.
 - après la fin de cuisine, je n'ai pas vu au bandeau le stock retiré ; la goutte de retour avait disparu avant mon toucher, la fin est donc restée sur `dev`.
 
 **Reste à Thomas** : l'annulation de la fin par la goutte de retour, l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée, la voix, le mouvement réduit, et les essais qui dépendent des données (poisson pané, courgettes sans base, tiramisu). Les vibrations ne se vérifient pas par adb.

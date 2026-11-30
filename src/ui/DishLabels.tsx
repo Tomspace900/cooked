@@ -154,6 +154,8 @@ function FollowLabel({
             {
               fontFamily: FONTS.ui,
               fontSize: TYPE.dropNote * scale,
+              // L'interligne du nom : passée à la ligne, la note reste au-dessus de la bulle des repas.
+              lineHeight: TYPE.dropNote * LINE * scale,
               color: label.noteInk ?? th.sub,
             },
             shadow,
