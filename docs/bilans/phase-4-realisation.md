@@ -2,10 +2,19 @@
 
 Session du 2026-11-24 au 2026-11-25. Elle a ouvert la réalisation par une mini-interview de Thomas (D-144 à D-146), consigné D-147 à la demande de la session de décision de la 4B, posé la question de l'alarme au point d'arrêt de l'étape 3 (D-148), puis réalisé les étapes 0 à 7 du plan, 2b et 6b comprises. Chaque étape est commitée et poussée sur `main`, avec Biome, `tsc` et Jest verts (363 tests à la fin).
 
-**Ce qui n'est pas fait, et attend Thomas :**
-- la checklist manuelle des deux bilans, sur le Pixel (plus bas) ;
-- la relecture du coût des appels dans `agentCalls` après usage (aucun appel `cooking` ni `idea` n'a encore été fait : rien n'a tourné sur le Pixel depuis l'étape 3) ;
-- l'installation de la dernière release : elle est construite sur le Mac, mais le Pixel n'était plus joignable par adb à la fin de la session. La release de l'étape 3 y est installée ; celle des étapes 4 à 7 attend.
+La session a continué du 2026-11-26 au 2026-11-30 avec Thomas sur le Pixel : quatre essais, D-149 à D-159, les défauts ouverts, la relecture du coût, la mesure de chauffe et la checklist passée par adb. La dernière release de Cooked dev est installée sur le Pixel (commit 231b2d9) ; 379 tests à la fin.
+
+**Fait :**
+- la relecture du coût des appels (plus bas) : 0,36 € sur la phase, 2,90 € en novembre sur 10 € ;
+- la chauffe en cuisine : +5,9 °C pour une référence de +5,0 °C, aucune image perdue ;
+- 27 cases de la checklist sur 41, vues sur le Pixel par adb.
+
+**Ce qui attend Thomas** (14 cases de la checklist, celles qu'adb ne fait pas) :
+- l'alarme écran verrouillé, en silencieux et en Ne pas déranger, la notification touchée, deux minuteurs qui sonnent, l'app tuée ;
+- les commandes à la voix, et « on fait le curry pour 2 repas » ;
+- le mouvement réduit, et les vibrations franches (le retour tactile du Pixel est au plus bas) ;
+- l'annulation d'une fin de cuisine par la goutte de retour ;
+- les essais qui dépendent des données : un poisson pané à finir, des courgettes à finir sans base, Léger sur le tiramisu.
 
 ## Commits
 
@@ -235,13 +244,18 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 ## Ce que l'orchestrateur doit mettre à jour
 
 **Roadmap :**
-- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après les essais sur le Pixel (D-149 à D-159) ; checklist, chauffe et coût à relire avec Thomas.
+- **Phase 4 et 4B** : réalisées (étapes 0 à 7), corrigées après les essais sur le Pixel (D-149 à D-159) ; coût relu, chauffe mesurée (+5,9 °C), checklist à 27 cases sur 41, les 14 autres à faire par Thomas ; release de Cooked dev installée.
+- **À trancher plus tard** : « prêt vers » change avec l'étape à l'écran (une étape passée compte comme faite à son heure prévue) ; les données de `dev` n'ont pas de curry-coco, cité par la checklist.
 - **Dette** : le module natif de l'alarme (D-148), à placer, peut-être avec la phase des sons (D-117).
 
 **`CLAUDE.md` :**
 - la phrase sur les minuteurs : un minuteur fini sonne une fois, à l'heure exacte, en usage « alarme », et passe Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher ; le son répété et l'écran plein attendent un module natif (D-148) ;
 - la grammaire : tirer des restes vers l'agent = « mangé » (D-135) ; toucher n'importe où fait taire une alarme qui sonne, et ce toucher ne lance rien d'autre ; maintenir le noyau d'une recette sans variante ne fait que frémir (D-149) ;
-- la cuisine : le minuteur de l'étape est une bulle en haut à droite ; la toucher le lance, la maintenir 800 ms l'arrête ; toucher à droite ou à gauche change d'étape, comme ←/→ ; toucher le noyau ouvre la cuisine par un portail (D-151, D-152).
+- la cuisine : le minuteur de l'étape est une bulle en haut à droite ; la toucher le lance, la maintenir 800 ms l'arrête, et l'arrêter l'annule ; toucher à droite ou à gauche change d'étape, comme ←/→ ; toucher le noyau ouvre la cuisine par un portail (D-151 à D-153) ;
+- la grammaire de la cuisine (règle 3) : « toucher = lancer le minuteur, maintenir 800 ms = l'arrêter » devient « toucher la bulle du minuteur = le lancer, la maintenir 800 ms = l'arrêter ; toucher à droite ou à gauche = étape suivante ou précédente » (D-152) ;
+- la bulle des repas : réglable sur le plat pendant une séance, les quantités suivent, jamais les temps (D-154, modifie D-124) ;
+- une alarme vibre au premier plan dix minutes au plus ; une idée de l'agent par quart d'heure au plus (D-157) ;
+- les assemblages : la garniture à finir rejoint le plat par défaut, comme le légume ; Gourmand suit les données (D-156) ; une ligne par poste dans la partition (D-158) ; deux couleurs au plus (D-159).
 
 **Glossaire, avec les noms du code :**
 - poste : `station` (remplace `lane`), `STATIONS` ;
@@ -258,7 +272,10 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - assemblage : `assembly.ts`, clé `assembly:<base>.<prep>+…`, `composeAssembly`, `proposedAssemblies`, `replacePart`, `addPart`, `moodAssembly`, `pushKeyOf` ; famille : `familyMoods` ;
 - idée : `ideaFor`, `forLeftover`, `ideaAskedAt`, `items.claimIdea`, `itemsNeedingIdea`, `useIdeas`, `purpose: "idea"` ; variante inventée : `agent.invent` ;
 - commandes de cuisine : `cook`, `cookCommand`, `prepTimer`, `runCookCommand`, `cookingContext` ;
-- montrer un assemblage : `showAssembly`.
+- montrer un assemblage : `showAssembly` ;
+- la couleur d'un plat : son corps, `bodyStops` (D-155) ;
+- correction des repas : `setMeals` ; plan recalé à l'ouverture : `touch` ; « dans 12 min » : `startsIn` ;
+- alarme qui vibre : `vibratingTimers`, `TIMER_ALARM.ringMs` ; écart entre deux idées : `FRESHNESS.ideaGapMs`, `ideaWait`.
 
 ## Après le premier essai sur le Pixel (2026-11-26)
 
