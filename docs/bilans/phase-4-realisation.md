@@ -205,6 +205,10 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - « prêt vers » change avec l'étape à l'écran : 20:55 sur l'étape 3, 20:38 sur l'étape 4, car une étape passée compte comme faite à son heure prévue ;
 - relancée par son lien (`cookeddev://`) pendant une cuisine, l'app empile le plat sur la cuisine : le retour Android y ramène, et l'écran reste allumé sur le plat. Rien de tel en la relançant depuis son icône.
 
+**Vu après les corrections** (release installée) : « frémissement » sur une ligne ; trois bulles sur le plat entre les deux satellites, sans toucher leurs noms, « saucisses » lisible. Le mijotage fini, l'app au premier plan vibre en boucle 5 s après sa fin, et un toucher dans le vide la fait taire et retire sa bulle.
+
+**À savoir** : les gestes vibrent en usage « toucher », qu'Android règle avec l'intensité du retour tactile du téléphone ; sur ce Pixel, elle est au plus bas (échelle 0,51). « Chaque geste vibre franchement » dépend donc de ce réglage, pas de l'app.
+
 **Pas fait :**
 - `dev` n'a pas de curry-coco : les essais des repas, de la quiche et de l'écran de fin restent à faire sur un autre plat ;
 - les vibrations ne se vérifient pas par adb.
