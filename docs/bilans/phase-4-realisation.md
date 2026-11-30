@@ -142,10 +142,10 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 **Gestes**
 - [ ] ← et → changent d'étape ; ← sur la dernière étape ouvre l'écran de fin.
 - [ ] La bulle de l'étape, en haut à droite, est vide à sa durée, sans halo ; la toucher la remplit et elle descend ; la maintenir 800 ms ferme l'anneau autour d'elle et la vide ; la goutte de retour la relance là où elle en était.
-- [ ] Toucher à droite passe à l'étape suivante, à gauche à la précédente ; les glissés marchent toujours ; toucher la bulle d'une autre étape y mène sans rien lancer.
-- [ ] Une séance reprise longtemps après : « prêt vers » et le retard se recalent sur maintenant ; l'en-tête tient sur une ligne.
-- [ ] Le liquide de la page est celui de l'étape à l'écran : d'une étape à l'autre, il se verse ou se vide en douceur.
-- [ ] Le nom du plat tient sur deux lignes, il n'y a plus d'« ensuite », et « 250 g » ne se coupe pas.
+- [x] Toucher à droite passe à l'étape suivante, à gauche à la précédente ; les glissés marchent toujours ; toucher la bulle d'une autre étape y mène sans rien lancer.
+- [x] Une séance reprise longtemps après : « prêt vers » et le retard se recalent sur maintenant ; l'en-tête tient sur une ligne.
+- [x] Le liquide de la page est celui de l'étape à l'écran : d'une étape à l'autre, il se verse ou se vide en douceur.
+- [x] Le nom du plat tient sur deux lignes, il n'y a plus d'« ensuite », et « 250 g » ne se coupe pas.
 - [ ] ↑ ajoute 1 min, et « prêt vers » se recale.
 - [ ] Un glissé parti du bord fait le retour Android ; un ↑ parti du bas fait l'accueil.
 - [ ] Aucune consigne écrite, et chaque geste vibre franchement.
@@ -162,11 +162,11 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - [ ] La quiche n'a pas de bulle.
 - [ ] L'écran de fin : le noyau à moitié pour un curry pour 2 ; la bulle règle les restes ; toucher le noyau revient en cuisine.
 - [ ] Tirer le noyau vers l'agent : le stock retiré est dit au bandeau, les ingrédients se rangent, les restes filent vers chez toi ; la goutte de retour annule tout.
-- [ ] « Restes de poulet curry-coco » est chez toi ; au plat, « Au frigo depuis… », toucher le réchauffe, le tirer vers l'agent le mange.
+- [x] « Restes de poulet curry-coco » est chez toi ; au plat, « Au frigo depuis… », toucher le réchauffe, le tirer vers l'agent le mange.
 
 **Assemblages (4B)**
 - [ ] Un poisson pané à finir : « Poisson pané, riz » au centre.
-- [ ] Des œufs à finir rejoignent l'assemblage par défaut, pas des œufs qui tiennent encore ; maintenir le noyau ajoute un élément (des courgettes, un œuf) (D-156).
+- [x] Des œufs à finir rejoignent l'assemblage par défaut, pas des œufs qui tiennent encore ; maintenir le noyau ajoute un élément (des courgettes, un œuf) (D-156).
 - [ ] Jeter la goutte du riz la remplace (pâtes, purée), et son ombre l'annule pendant 5 s.
 - [ ] Jeter la goutte de la base la remplace par une autre base ; lâcher une goutte sur l'agent la fait revenir, sans rien finir au frigo.
 - [ ] Glisser Léger ajoute des courgettes ; Léger sur le tiramisu amène le tiramisu aux fraises.
@@ -183,7 +183,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 
 **Visuels et sobriété**
 - [ ] Les neuf visuels se dessinent et s'animent en boucle à l'écran ; mouvement réduit : tout est figé.
-- [ ] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
+- [x] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
 - [ ] Comparaison à la main avec les captures 05 et 06.
 - [x] Chauffe en cuisine mesurée (+5,9 °C, aucune image perdue).
 
