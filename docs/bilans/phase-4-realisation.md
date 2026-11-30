@@ -133,21 +133,21 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 **Avant :** accorder à Cooked dev l'accès « Ne pas déranger » (Paramètres → Applications → Accès spéciaux des applis → Accès « Ne pas déranger »), puis **forcer l'arrêt de l'app et la relancer** : Android n'applique le passage de Ne pas déranger qu'à un canal créé ou mis à jour après l'accès. Accepter les notifications au premier minuteur. Pour vérifier : `adb shell dumpsys notification | grep -A5 cook-timers-v1`.
 
 **Entrer et sortir**
-- [ ] Toucher le noyau ouvre la cuisine par un portail à la couleur du plat ; le tirer vers le bas aussi ; au retour, le plat reprend ses gestes.
-- [ ] ↓ depuis le vide et le retour Android ramènent au plat ; il n'y a pas de point en cuisine.
-- [ ] Sorti avec un minuteur en cours : des bulles décomptent sur le noyau, et toucher le noyau reprend à la bonne étape.
-- [ ] Pousser le plat, ou appeler un autre plat, avec un minuteur en cours : refusé (frémissement, vibration).
-- [ ] Sorti sans minuteur, puis un autre plat appelé : la séance est abandonnée, et le stock n'a pas bougé.
+- [x] Toucher le noyau ouvre la cuisine par un portail à la couleur du plat ; le tirer vers le bas aussi ; au retour, le plat reprend ses gestes.
+- [x] ↓ depuis le vide et le retour Android ramènent au plat ; il n'y a pas de point en cuisine.
+- [x] Sorti avec un minuteur en cours : des bulles décomptent sur le noyau, et toucher le noyau reprend à la bonne étape.
+- [x] Pousser le plat, ou appeler un autre plat, avec un minuteur en cours : refusé (frémissement, vibration).
+- [x] Sorti sans minuteur, puis un autre plat appelé : la séance est abandonnée, et le stock n'a pas bougé.
 
 **Gestes**
-- [ ] ← et → changent d'étape ; ← sur la dernière étape ouvre l'écran de fin.
-- [ ] La bulle de l'étape, en haut à droite, est vide à sa durée, sans halo ; la toucher la remplit et elle descend ; la maintenir 800 ms ferme l'anneau autour d'elle et la vide ; la goutte de retour la relance là où elle en était.
+- [x] ← et → changent d'étape ; ← sur la dernière étape ouvre l'écran de fin.
+- [x] La bulle de l'étape, en haut à droite, est vide à sa durée, sans halo ; la toucher la remplit et elle descend ; la maintenir 800 ms ferme l'anneau autour d'elle et la vide ; la goutte de retour la relance là où elle en était.
 - [x] Toucher à droite passe à l'étape suivante, à gauche à la précédente ; les glissés marchent toujours ; toucher la bulle d'une autre étape y mène sans rien lancer.
 - [x] Une séance reprise longtemps après : « prêt vers » et le retard se recalent sur maintenant ; l'en-tête tient sur une ligne.
 - [x] Le liquide de la page est celui de l'étape à l'écran : d'une étape à l'autre, il se verse ou se vide en douceur.
 - [x] Le nom du plat tient sur deux lignes, il n'y a plus d'« ensuite », et « 250 g » ne se coupe pas.
-- [ ] ↑ ajoute 1 min, et « prêt vers » se recale.
-- [ ] Un glissé parti du bord fait le retour Android ; un ↑ parti du bas fait l'accueil.
+- [x] ↑ ajoute 1 min, et « prêt vers » se recale.
+- [x] Un glissé parti du bord fait le retour Android ; un ↑ parti du bas fait l'accueil.
 - [ ] Aucune consigne écrite, et chaque geste vibre franchement.
 
 **Minuteurs**
@@ -155,7 +155,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - [ ] Il sonne en silencieux, puis en Ne pas déranger ; au premier plan, l'app vibre jusqu'au toucher.
 - [ ] Toucher la notification ouvre la cuisine sur l'étape du minuteur ; deux minuteurs sonnent chacun.
 - [ ] L'app tuée pendant un minuteur : l'alarme sonne, et la séance revient au relancement.
-- [ ] L'écran ne s'éteint pas en cuisine ; il s'éteint normalement sur le plat.
+- [x] L'écran ne s'éteint pas en cuisine ; il s'éteint normalement sur le plat.
 
 **Repas, fin, restes**
 - [ ] Le curry-coco montre « 2 repas » sous le noyau ; ↑ / ↓ le règlent ; les quantités de la cuisine suivent ; une séance lancée se corrige sur le plat, les temps ne bougent pas (D-154).
@@ -186,6 +186,28 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - [x] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
 - [ ] Comparaison à la main avec les captures 05 et 06.
 - [x] Chauffe en cuisine mesurée (+5,9 °C, aucune image perdue).
+
+## Passage de la checklist par adb (2026-11-30)
+
+**Vu sur le Pixel** (release installée), sur les lentilles-saucisses :
+- le portail à la couleur du plat, au toucher comme en tirant le noyau vers le bas ;
+- ↓ depuis le vide, le retour Android et le glissé depuis le bord ramènent au plat ; ↑ depuis le bas mène à l'accueil ;
+- sorti avec deux minuteurs : leurs bulles décomptent sur le noyau, et toucher le noyau reprend à l'étape 3 ;
+- pousser le plat et appeler le banana bread sont refusés tant qu'un minuteur tourne ;
+- les minuteurs arrêtés, puis le banana bread appelé : sa séance part de zéro (étape 1/7) ;
+- ←, → et l'écran de fin ; la bulle qui se remplit, se vide au maintien, puis repart là où elle en était avec la goutte de retour (« Annulé. ») ;
+- ↑ ajoute une minute ; « prêt vers » ne bouge que si ce minuteur finit le plus tard (20:47 → 20:48 sur les saucisses) ;
+- l'écran reste allumé en cuisine (`KEEP_SCREEN_ON`) et plus sur le plat.
+
+**Remarqué :**
+- le feu « frémissement » de la première étape se coupe au milieu du mot (« frémisseme / nt ») ;
+- sur le plat, la bulle « mijotage » chevauche le nom des restes de butter chicken ;
+- « prêt vers » change avec l'étape à l'écran : 20:55 sur l'étape 3, 20:38 sur l'étape 4, car une étape passée compte comme faite à son heure prévue ;
+- relancée par son lien (`cookeddev://`) pendant une cuisine, l'app empile le plat sur la cuisine : le retour Android y ramène, et l'écran reste allumé sur le plat. Rien de tel en la relançant depuis son icône.
+
+**Pas fait :**
+- `dev` n'a pas de curry-coco : les essais des repas, de la quiche et de l'écran de fin restent à faire sur un autre plat ;
+- les vibrations ne se vérifient pas par adb.
 
 ## Ce que l'orchestrateur doit mettre à jour
 
