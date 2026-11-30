@@ -1519,3 +1519,12 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 
 - Contexte : le noyau de « Steak, pâtes, courgettes et œufs » mêlait le rouge du steak, le jaune des pâtes et le vert des courgettes. Thomas : « la triple couleur pour les assemblages je trouve ça laid, il vaudrait mieux conserver une voire 2 couleurs max ».
 - Décision : **la base et son premier accompagnement**, sur le cœur clair ; les autres accompagnements ne colorent plus le noyau (`ASSEMBLY.sideStops`).
+
+## D-160 — Prod reprend à la Phase 4 : stock vide, catalogue et recettes de `dev` (lève D-120) (2026-11-30)
+
+- Contexte : Thomas, le 30/11 vers 22 h : « à partir du 1er, on va pouvoir faire un build de prod et potentiellement mettre cette phase 4 en prod, où je vais pouvoir commencer à l'utiliser ». Prod n'était pas vide : son compte, 31 items (du 6 au 28/11), 7 recettes et 84 produits écrits avant D-089 et la 4B, que le schéma de la Phase 4 aurait pu refuser au déploiement du build.
+- Options : aucun stock ni recette · aucun stock seulement · rien du tout, catalogue compris ; garder ou vider les anciennes données.
+- Décision (Thomas) : **« Pas de stock seulement »** et **« Oui, tu fais tout ce soir »**. Prod part de son compte, sans stock, avec le catalogue et les recettes de `dev` ; Thomas renseigne son stock lui-même.
+  - Fait le 30/11 par l'orchestrateur : export de prod (sauvegarde hors du dépôt, `~/Dev/perso/cooked-prod-backup-2026-11-30.zip`), tables `items`, `recipes` et `products` vidées (le compte et les tables d'authentification restent), Convex prod déployé depuis `1d51214`, import de 92 produits (ceux de `dev`, sans les quatre produits de restes) et des 30 recettes de `dev`. « Steak haricots verts », qui n'existait qu'en prod, est parti : c'est un assemblage depuis la 4B.
+  - Le build EAS `preview` part le 1er décembre à 01:05 (tâche programmée sur le Mac ; 01:05 plutôt que 00:05 pour passer minuit UTC). Il redéploie Convex prod (D-060) et n'ajoute aucun produit.
+- Conséquences : **D-120 est levée**. Prod est désormais tenu à jour : une phase se livre en release de Cooked dev pour les essais, puis en build `preview` de Cooked. Une correction de données sur prod reste une commande que Thomas lance lui-même, sauf accord explicite.
