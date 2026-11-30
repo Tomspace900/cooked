@@ -4,7 +4,6 @@ Session du 2026-11-24 au 2026-11-25. Elle a ouvert la réalisation par une mini-
 
 **Ce qui n'est pas fait, et attend Thomas :**
 - la checklist manuelle des deux bilans, sur le Pixel (plus bas) ;
-- la mesure de chauffe de l'étape 8 ;
 - la relecture du coût des appels dans `agentCalls` après usage (aucun appel `cooking` ni `idea` n'a encore été fait : rien n'a tourné sur le Pixel depuis l'étape 3) ;
 - l'installation de la dernière release : elle est construite sur le Mac, mais le Pixel n'était plus joignable par adb à la fin de la session. La release de l'étape 3 y est installée ; celle des étapes 4 à 7 attend.
 
@@ -105,7 +104,13 @@ Au plat : jeter une goutte d'assemblage la remplace, son ombre la ramène pendan
 
 ## Chauffe
 
-Pas mesurée : le Pixel n'était pas joignable. À faire sur la release de l'étape 7 : 10 min en cuisine avec un minuteur en cours et des gestes, comparées à la référence de D-040 (+5,0 °C). C'est non bloquant (D-118).
+Mesurée le 2026-11-30 sur la release installée, téléphone débranché et à température ambiante : 10 min en cuisine (`scene=cook`), un minuteur en cours tout du long, 42 cycles de gestes (toucher à droite et à gauche, ← et →, toucher la bulle du minuteur), puis un maintien qui l'arrête. Rapport : `docs/bench/heat-2026-11-30_2009.md`.
+
+- **Température** : 27,3 °C → 33,2 °C, soit **+5,9 °C**, pour une référence de +5,0 °C (D-040). L'état thermique reste à 0.
+- **Matière** : 73 220 images, aucune perdue, 125 images par seconde (8 ms au 99e centile).
+- **Interface React Native** : 2,4 % d'images en retard, dans la fourchette des mesures du frigo (0,5 % à 3,9 %).
+
+C'est 0,9 °C au-dessus de la référence, mais nettement sous les dernières mesures du frigo avec les boucles (+8 °C à +12 °C, `heat-2026-11-19` et `heat-2026-11-20`). La cuisine anime en continu le liquide de la page, le visuel de l'étape et la bulle du minuteur, et redessine la page chaque seconde pour le décompte. Rien à corriger dans cette phase (D-118, non bloquant). Si la chauffe gêne un soir de cuisine longue, la première piste est de ralentir le visuel en boucle de l'étape.
 
 ## Coût des appels
 
@@ -180,7 +185,7 @@ Relu dans `agentCalls` sur `dev` le 2026-11-29, depuis le début de la réalisat
 - [ ] Les neuf visuels se dessinent et s'animent en boucle à l'écran ; mouvement réduit : tout est figé.
 - [ ] La partition montre une ligne par poste, la tête de lecture avance, et « prêt vers » est juste.
 - [ ] Comparaison à la main avec les captures 05 et 06.
-- [ ] Chauffe en cuisine mesurée.
+- [x] Chauffe en cuisine mesurée (+5,9 °C, aucune image perdue).
 
 ## Ce que l'orchestrateur doit mettre à jour
 
