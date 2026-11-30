@@ -127,9 +127,12 @@ export function CookPage({
         <View style={[styles.side, { gap: COOK.ingredient.gap * k }]}>
           {heat ? (
             <Text
-              numberOfLines={2}
+              // Un seul mot tient sur une ligne : sur deux, Android le coupe au milieu plutôt que de le réduire
+              // (« frémisseme / nt », checklist de la Phase 4).
+              numberOfLines={heat.includes(" ") ? 2 : 1}
               adjustsFontSizeToFit
               minimumFontScale={COOK.heatMinScale}
+              android_hyphenationFrequency="none"
               style={[styles.heat, color, { fontSize: COOK.heat * k }]}
             >
               {heat}

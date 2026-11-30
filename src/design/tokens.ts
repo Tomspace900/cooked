@@ -890,7 +890,8 @@ export const COOK = {
  */
 export const TIMER_BUBBLES = {
   angle: -90,
-  step: 40,
+  /** Serrées sur le sommet du noyau : à 40°, la deuxième couvrait le nom du satellite de droite (checklist de la Phase 4). */
+  step: 26,
   distance: 156,
   dishR: 30,
   cookR: 28,
