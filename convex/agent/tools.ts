@@ -15,7 +15,7 @@ import {
 } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
 import { dropEphemeral } from "../ephemeral";
-import type { FinishDraft } from "./finish";
+import { type FinishDraft, leftoverProblems } from "./finish";
 import {
   type Change,
   type Effect,
@@ -27,7 +27,7 @@ import {
   type Table,
   undoStep,
 } from "./plan";
-import type { AgentAction, ProductDraft } from "./schemas";
+import type { AgentAction, LeftoverDraft, ProductDraft } from "./schemas";
 
 const DAY_MS = 86_400_000;
 
@@ -216,6 +216,7 @@ export function draftProblems(actions: readonly AgentAction[]): string[] {
       action.recipe === action.variant
     )
       return [`${action.type}: a recipe is not its own variant`];
+    if (action.type === "leftover") return leftoverProblems(action.leftover);
     if (
       (action.type !== "toBuy" && action.type !== "have") ||
       !action.newProduct
@@ -317,6 +318,30 @@ export const execute = internalMutation({
             updatedAt: now,
           });
         }
+      }
+      // Un plat fait maison, hors de l'app : un reste, comme à la fin d'une cuisine (D-161).
+      if (action.type === "leftover") {
+        const stored = await storeLeftover(
+          ctx,
+          userId,
+          log.note,
+          action.leftover,
+          {
+            short: { fr: action.shortFr, en: action.shortEn },
+            portions: Math.max(1, Math.round(action.portions)),
+            leftoverOf: null,
+            why: translate(locale, "why.toldOn", { date: shortDate(now) }),
+            clientId: newId(),
+            now,
+          },
+        );
+        effects.push({
+          kind: "leftover",
+          product: stored.product,
+          short: { fr: action.shortFr, en: action.shortEn },
+          portions: Math.max(1, Math.round(action.portions)),
+        });
+        continue;
       }
       // « C'est plutôt 12 min » sur une étape d'assemblage : la préparation du produit, pour toujours (D-140).
       if (action.type === "prepTimer") {
@@ -837,6 +862,101 @@ export const recipeContext = internalQuery({
   },
 });
 
+/**
+ * Un reste (D-136, D-141, D-161) : un produit écarté des suggestions, dont la préparation est le réchauffage, et
+ * son item au frigo, avec ses parts. Une clé déjà prise par un produit qui n'est pas un reste prend « Leftover ».
+ */
+async function storeLeftover(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  note: (table: Table, key: string, before: unknown) => void,
+  l: LeftoverDraft,
+  options: {
+    short: { fr: string; en: string };
+    portions: number;
+    /** La recette d'où il vient ; `null` pour un assemblage ou un plat fait maison. */
+    leftoverOf: string | null;
+    why: string;
+    clientId: string;
+    now: number;
+  },
+): Promise<{ clientId: string; product: string; color: string }> {
+  const { short, portions, leftoverOf, why, clientId, now } = options;
+  const existing = await productByKey(ctx, l.key);
+  const key = existing && !existing.leftover ? `${l.key}Leftover` : l.key;
+  const product = {
+    key,
+    aisle: "grocery" as const,
+    place: "fridge" as const,
+    color: l.color,
+    name: { fr: l.nameFr, en: l.nameEn },
+    short,
+    keywords: { fr: [], en: [] },
+    shelfLifeDays: l.shelfLifeDays,
+    leftover: true,
+    ...(leftoverOf ? { leftoverOf } : {}),
+    ...(l.role ? { role: l.role } : {}),
+    preps: [
+      {
+        key: "reheat",
+        name: { fr: "Réchauffé", en: "Reheated" },
+        quantity: 1,
+        unit: "unit" as const,
+        moods: [],
+        ingredients: [],
+        steps: [
+          {
+            text: { fr: l.reheat.textFr, en: l.reheat.textEn },
+            timerSec: Math.max(0, Math.round(l.reheat.timerSec)),
+            timerTag: { fr: l.reheat.tagFr, en: l.reheat.tagEn },
+            plannedStartSec: 0,
+            workSec: 30,
+            station: l.reheat.station,
+            visual: l.reheat.visual,
+            heat: { fr: l.reheat.heatFr, en: l.reheat.heatEn },
+            ingredients: [key],
+          },
+        ],
+      },
+    ],
+  };
+  const current = await productByKey(ctx, key);
+  note("products", key, current ? strip(current) : null);
+  if (current)
+    await ctx.db.replace("products", current._id, {
+      ...product,
+      updatedAt: now,
+    });
+  else await ctx.db.insert("products", { ...product, updatedAt: now });
+  await writeItems(
+    ctx,
+    userId,
+    await itemsOf(ctx, userId),
+    [
+      {
+        kind: "create",
+        item: {
+          clientId,
+          catalogKey: key,
+          aisle: "grocery",
+          state: "have",
+          color: l.color,
+          quantity: 1,
+          isReserve: false,
+          expiresAt: now + l.shelfLifeDays * DAY_MS,
+          why,
+          source: "recipe",
+          portions,
+          leftoverKind: l.kind,
+        },
+      },
+    ],
+    now,
+    note,
+  );
+  return { clientId, product: key, color: l.color };
+}
+
 /** Ce que la fin d'une cuisine a écrit (D-133) : la matière de l'écran de fin le montre. */
 export type FinishResult = {
   actionId: Id<"agentActions"> | null;
@@ -927,85 +1047,17 @@ export const finishWrite = internalMutation({
     }
 
     // Les restes : un produit (D-136), sa préparation est son réchauffage (D-141), et un item au frigo.
-    let leftover: FinishResult["leftover"] = null;
-    if (result.leftover && portions > 0) {
-      const l = result.leftover;
-      const existing = await productByKey(ctx, l.key);
-      const key = existing && !existing.leftover ? `${l.key}Leftover` : l.key;
-      const product = {
-        key,
-        aisle: "grocery" as const,
-        place: "fridge" as const,
-        color: l.color,
-        name: { fr: l.nameFr, en: l.nameEn },
-        short: { fr: shortName, en: shortName },
-        keywords: { fr: [], en: [] },
-        shelfLifeDays: l.shelfLifeDays,
-        leftover: true,
-        ...(recipeKey.startsWith("assembly:") ? {} : { leftoverOf: recipeKey }),
-        ...(l.role ? { role: l.role } : {}),
-        preps: [
-          {
-            key: "reheat",
-            name: { fr: "Réchauffé", en: "Reheated" },
-            quantity: 1,
-            unit: "unit" as const,
-            moods: [],
-            ingredients: [],
-            steps: [
-              {
-                text: { fr: l.reheat.textFr, en: l.reheat.textEn },
-                timerSec: Math.max(0, Math.round(l.reheat.timerSec)),
-                timerTag: { fr: l.reheat.tagFr, en: l.reheat.tagEn },
-                plannedStartSec: 0,
-                workSec: 30,
-                station: l.reheat.station,
-                visual: l.reheat.visual,
-                heat: { fr: l.reheat.heatFr, en: l.reheat.heatEn },
-                ingredients: [key],
-              },
-            ],
-          },
-        ],
-      };
-      const current = await productByKey(ctx, key);
-      log.note("products", key, current ? strip(current) : null);
-      if (current)
-        await ctx.db.replace("products", current._id, {
-          ...product,
-          updatedAt: now,
-        });
-      else await ctx.db.insert("products", { ...product, updatedAt: now });
-      const clientId = newId();
-      const items = await itemsOf(ctx, userId);
-      await writeItems(
-        ctx,
-        userId,
-        items,
-        [
-          {
-            kind: "create",
-            item: {
-              clientId,
-              catalogKey: key,
-              aisle: "grocery",
-              state: "have",
-              color: l.color,
-              quantity: 1,
-              isReserve: false,
-              expiresAt: now + l.shelfLifeDays * DAY_MS,
-              why: translate(locale, "why.cookedOn", { date: shortDate(now) }),
-              source: "recipe",
-              portions,
-              leftoverKind: l.kind,
-            },
-          },
-        ],
-        now,
-        log.note,
-      );
-      leftover = { clientId, product: key, color: l.color };
-    }
+    const leftover: FinishResult["leftover"] =
+      result.leftover && portions > 0
+        ? await storeLeftover(ctx, userId, log.note, result.leftover, {
+            short: { fr: shortName, en: shortName },
+            portions,
+            leftoverOf: recipeKey.startsWith("assembly:") ? null : recipeKey,
+            why: translate(locale, "why.cookedOn", { date: shortDate(now) }),
+            clientId: newId(),
+            now,
+          })
+        : null;
 
     // La dernière cuisine d'une recette (D-127) ; un assemblage n'a pas de document (D-140).
     const recipe = await recipeByKey(ctx, userId, recipeKey);

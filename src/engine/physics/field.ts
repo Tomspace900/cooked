@@ -139,6 +139,8 @@ export type FieldEvent =
       index: number;
     }
   | { kind: "recat"; index: number; aisle: AisleId; page: Page }
+  /** Chez toi, déposée sur le tas d'un autre endroit : son produit change d'endroit (D-162). */
+  | { kind: "placed"; index: number; place: PlaceId }
   /** Un verre vide est parti vers le magasin : `spawned` est la bulle créée. */
   | { kind: "rebuy"; index: number; spawned: number }
   | { kind: "stowed"; count: number }
@@ -1239,7 +1241,27 @@ export function recatTo(field: Field, index: number, aisle: AisleId): boolean {
   return true;
 }
 
-/** Déposer sur un autre tas du magasin : la bulle change de rayon. Chez toi, elle rentre dans son tas. */
+/**
+ * Chez toi, la bulle change d'endroit (D-162, modifie D-069) : l'endroit est celui du produit, alors toutes ses
+ * bulles chez toi le suivent. Refusé pour un mot qui n'est pas encore un produit. Renvoie faux sinon.
+ */
+export function placeTo(field: Field, index: number, place: PlaceId): boolean {
+  "worklet";
+  const b = field.bubbles[index];
+  if (!b || !isAlive(b) || b.state !== "have" || b.place === place)
+    return false;
+  const product = b.catalogKey;
+  if (!product || findPool(field, 0, place) < 0) return false;
+  field.bubbles.forEach((c) => {
+    if (!isAlive(c) || c.state !== "have" || c.catalogKey !== product) return;
+    c.place = place;
+    c.jiggle = 1;
+  });
+  push(field, { kind: "placed", index, place });
+  return true;
+}
+
+/** Déposer sur un autre tas : au magasin, la bulle change de rayon ; chez toi, son produit change d'endroit. */
 export function recatBubble(
   field: Field,
   index: number,
@@ -1248,15 +1270,18 @@ export function recatBubble(
 ): boolean {
   "worklet";
   const b = field.bubbles[index]!;
-  if (b.state === "have") return false;
+  const page = pageOf(b.state);
+  const own = groupOf(b);
   for (let i = 0; i < field.pools.length; i++) {
     const p = field.pools[i]!;
-    if (p.page !== 1 || p.group === b.aisle) continue;
+    if (p.page !== page || p.group === own) continue;
     if (
       Math.hypot(x - p.x, y - p.y) <
       Math.max(GESTURES.recatRadiusMin, p.radius + GESTURES.recatRadiusPad)
     )
-      return recatTo(field, index, p.group as AisleId);
+      return page === 0
+        ? placeTo(field, index, p.group as PlaceId)
+        : recatTo(field, index, p.group as AisleId);
   }
   return false;
 }

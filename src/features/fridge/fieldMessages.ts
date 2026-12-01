@@ -139,6 +139,11 @@ export function noticeText(
       return translate(locale, "say.removed", { short });
     case "revived":
       return translate(locale, "say.revived", { short });
+    case "placed":
+      return translate(locale, "agent.say.placed", {
+        short,
+        place: placeName(locale, notice.place ?? b.place).toLowerCase(),
+      });
     case "recat":
       return translate(locale, "say.recat", {
         short,

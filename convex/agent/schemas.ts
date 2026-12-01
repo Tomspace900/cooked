@@ -50,6 +50,70 @@ export const productDraftSchema = z.object({
 });
 export type ProductDraft = z.infer<typeof productDraftSchema>;
 
+/** Mêmes clés que `station` dans convex/schema.ts (D-129). */
+export const stationSchema = z.enum([
+  "you",
+  "pot",
+  "pan",
+  "oven",
+  "riceCooker",
+  "fridge",
+]);
+export const visualSchema = z.enum([
+  "pot",
+  "rice",
+  "pan",
+  "cooker",
+  "oven",
+  "board",
+  "bowl",
+  "plate",
+  "mixer",
+]);
+
+/**
+ * Un reste (D-136, D-141) : à la fin d'une cuisine, ou fait maison et dit à l'agent (D-161). Son produit se
+ * réchauffe en une étape.
+ */
+export const leftoverSchema = z.object({
+  key: z
+    .string()
+    .describe(
+      "English camelCase key for the leftover product, e.g. coconutCurryChickenLeftover",
+    ),
+  kind: z
+    .enum(["dish", "ingredient"])
+    .describe(
+      "dish: a whole meal to eat as is; ingredient: something to eat with something else (sautéed potatoes, a sauce without its rice)",
+    ),
+  role: z
+    .enum(["base", "starch", "vegetable"])
+    .nullable()
+    .describe(
+      "Its role in a quick meal: base for a whole dish or a main, starch, vegetable; null when none fits",
+    ),
+  nameFr: z.string().describe("Restes de poulet curry-coco, Patates sautées"),
+  nameEn: z.string(),
+  color: z.string().describe("The dish's color, #rrggbb"),
+  shelfLifeDays: z
+    .number()
+    .describe("How many days it keeps in the fridge, from today"),
+  reheat: z
+    .object({
+      textFr: z.string(),
+      textEn: z.string(),
+      timerSec: z.number().describe("0 when nothing to wait for"),
+      tagFr: z.string().describe("Short timer name, empty without timer"),
+      tagEn: z.string(),
+      station: stationSchema,
+      visual: visualSchema,
+      heatFr: z.string(),
+      heatEn: z.string(),
+    })
+    .describe("How to reheat one portion, one step"),
+});
+export type LeftoverDraft = z.infer<typeof leftoverSchema>;
+
 const product = z.string().describe("Catalog key of a known product");
 
 /** Les actions de la première version (D-083), types en anglais (D-010). */
@@ -191,6 +255,17 @@ export const actionSchema = z.discriminatedUnion("type", [
       .describe("Catalog key of the product whose way of cooking changes"),
     prep: z.string().describe("Key of its way of cooking (prep key)"),
     timerSec: z.number().describe("The new cooking time, in seconds"),
+  }),
+  z.object({
+    type: z.literal("leftover"),
+    leftover: leftoverSchema,
+    shortFr: z
+      .string()
+      .describe("The name on its bubble, one or two words: Sauce poivrons"),
+    shortEn: z.string(),
+    portions: z
+      .number()
+      .describe("How many meals there are (pour 2 parts: 2); 1 when not said"),
   }),
   z.object({ type: z.literal("deleteProduct"), product }),
   z.object({

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { Doc } from "../_generated/dataModel";
-import { productDraftSchema } from "./schemas";
+import { productDraftSchema, stationSchema, visualSchema } from "./schemas";
 
 /**
  * Une recette écrite ou corrigée par l'agent (D-085), au format D-064 : le second appel de l'écriture, après celui
@@ -23,27 +23,6 @@ const unit = z.enum([
   "slice",
   "pinch",
 ]);
-/** Mêmes clés que `station` dans convex/schema.ts (D-129). */
-export const stationSchema = z.enum([
-  "you",
-  "pot",
-  "pan",
-  "oven",
-  "riceCooker",
-  "fridge",
-]);
-export const visualSchema = z.enum([
-  "pot",
-  "rice",
-  "pan",
-  "cooker",
-  "oven",
-  "board",
-  "bowl",
-  "plate",
-  "mixer",
-]);
-
 export const recipeSchema = z.object({
   recipe: z.object({
     key: z.string().describe("English camelCase key, e.g. tiramisu"),

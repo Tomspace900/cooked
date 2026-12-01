@@ -1,5 +1,6 @@
-import { useConvexAuth } from "convex/react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useConvexAuth, useMutation } from "convex/react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import type { PlaceId } from "@/design/tokens";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { localStore } from "./localStore";
@@ -54,4 +55,18 @@ export function ProductsSync() {
     productsStore.setKnown(docs.map(({ _id, _creationTime, ...p }) => p));
   }, [docs]);
   return null;
+}
+
+/**
+ * Chez toi, une bulle déposée sur un autre tas change l'endroit de son produit (D-162). Sans réseau, l'écriture
+ * échoue : la bulle reste à son nouvel endroit jusqu'à la réouverture, où elle reprend celui du catalogue.
+ */
+export function useSetPlace(): (key: string, place: PlaceId) => void {
+  const setPlace = useMutation(api.products.setPlace);
+  return useCallback(
+    (key: string, place: PlaceId) => {
+      setPlace({ key, place }).catch(() => {});
+    },
+    [setPlace],
+  );
 }

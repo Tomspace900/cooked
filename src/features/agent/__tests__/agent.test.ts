@@ -153,6 +153,34 @@ describe("band messages (D-080, D-092)", () => {
     ]);
   });
 
+  it("says a homemade dish is in the fridge, with its meals, by its own name (D-161)", () => {
+    const result = (portions: number) =>
+      ok({
+        effects: [
+          {
+            kind: "leftover",
+            product: "roastedPepperSauce",
+            short: { fr: "Sauce poivrons", en: "Pepper sauce" },
+            portions,
+          },
+        ],
+      });
+    expect(
+      [2, 1].flatMap((portions) =>
+        LOCALES.map(
+          (locale) =>
+            resultLine(locale, result(portions), NAMES, () => "fridge", NOW)
+              .text,
+        ),
+      ),
+    ).toEqual([
+      "Sauce poivrons au frigo, pour 2 repas.",
+      "Pepper sauce in the fridge, for 2 meals.",
+      "Sauce poivrons au frigo, pour un repas.",
+      "Pepper sauce in the fridge, for one meal.",
+    ]);
+  });
+
   it("says when two recipes become variants, or stop being ones (D-105)", () => {
     const result = ok({
       effects: [

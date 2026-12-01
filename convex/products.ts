@@ -1,13 +1,14 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
-import { type Infer, v } from "convex/values";
+import { ConvexError, type Infer, v } from "convex/values";
 import {
   internalMutation,
   internalQuery,
   type MutationCtx,
+  mutation,
   query,
 } from "./_generated/server";
-import type { aisle, place } from "./schema";
-import { productFields } from "./schema";
+import type { aisle } from "./schema";
+import { place as placeValidator, productFields } from "./schema";
 import { SEED_PRODUCTS } from "./seed/catalog";
 
 /** Assez pour un catalogue qui grandit avec l'agent ; à paginer s'il dépasse un jour. */
@@ -19,7 +20,7 @@ const UNKNOWN_COLOR = "#E3C07A";
 const productInput = v.object(productFields);
 
 type Aisle = Infer<typeof aisle>;
-type Place = Infer<typeof place>;
+type Place = Infer<typeof placeValidator>;
 
 /**
  * L'endroit par défaut d'un produit selon son rayon (D-069), quand rien ne le dit : un mot inconnu (épicerie) va
@@ -228,3 +229,23 @@ export async function productForText(
   });
   return key;
 }
+
+/**
+ * Chez toi, une bulle déposée sur le tas d'un autre endroit (D-162, modifie D-069) : son produit change d'endroit,
+ * pour toutes ses bulles. Le champ a déjà bougé ; le catalogue du téléphone suit à la synchronisation.
+ */
+export const setPlace = mutation({
+  args: { key: v.string(), place: placeValidator },
+  handler: async (ctx, { key, place }) => {
+    if (!(await getAuthUserId(ctx))) throw new ConvexError("signedOut");
+    const product = await ctx.db
+      .query("products")
+      .withIndex("by_key", (q) => q.eq("key", key))
+      .unique();
+    if (!product || product.place === place) return;
+    await ctx.db.patch("products", product._id, {
+      place,
+      updatedAt: Date.now(),
+    });
+  },
+});

@@ -78,6 +78,15 @@ function effectText(
       );
     case "home":
       return null; // dit avec l'endroit par `homeText`, qui connaît le produit
+    case "leftover":
+      return effect.portions > 1
+        ? translate(locale, "agent.say.leftover.many", {
+            short: effect.short[locale],
+            count: effect.portions,
+          })
+        : translate(locale, "agent.say.leftover.one", {
+            short: effect.short[locale],
+          });
     case "unlisted":
       return translate(locale, "say.removed", { short });
     case "shoppingDone":

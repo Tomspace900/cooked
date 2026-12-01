@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { stationSchema, visualSchema } from "./recipe";
+import { type LeftoverDraft, leftoverSchema } from "./schemas";
 
 /**
  * La fin d'une cuisine (D-125, D-133, D-136, D-141) : un seul appel porte la recette, le nombre de repas, les
@@ -23,48 +23,7 @@ export const finishSchema = z.object({
       }),
     )
     .describe("Only items at home that this cooking used; nothing else"),
-  leftover: z
-    .object({
-      key: z
-        .string()
-        .describe(
-          "English camelCase key for the leftover product, e.g. coconutCurryChickenLeftover",
-        ),
-      kind: z
-        .enum(["dish", "ingredient"])
-        .describe(
-          "dish: a whole meal to eat as is; ingredient: something to eat with something else (sautéed potatoes, a sauce without its rice)",
-        ),
-      role: z
-        .enum(["base", "starch", "vegetable"])
-        .nullable()
-        .describe(
-          "Its role in a quick meal: base for a whole dish or a main, starch, vegetable; null when none fits",
-        ),
-      nameFr: z
-        .string()
-        .describe("Restes de poulet curry-coco, Patates sautées"),
-      nameEn: z.string(),
-      color: z.string().describe("The dish's color, #rrggbb"),
-      shelfLifeDays: z
-        .number()
-        .describe("How many days it keeps in the fridge, from today"),
-      reheat: z
-        .object({
-          textFr: z.string(),
-          textEn: z.string(),
-          timerSec: z.number().describe("0 when nothing to wait for"),
-          tagFr: z.string().describe("Short timer name, empty without timer"),
-          tagEn: z.string(),
-          station: stationSchema,
-          visual: visualSchema,
-          heatFr: z.string(),
-          heatEn: z.string(),
-        })
-        .describe("How to reheat one portion, one step"),
-    })
-    .nullable()
-    .describe("Null when nothing is left"),
+  leftover: leftoverSchema.nullable().describe("Null when nothing is left"),
   summary: z
     .string()
     .describe(
@@ -85,7 +44,6 @@ export function finishProblems(
   atHome: ReadonlySet<string>,
   leftovers: number,
 ): string[] {
-  const color = /^#[0-9a-fA-F]{6}$/;
   return [
     ...draft.stock
       .filter((s) => !atHome.has(s.product))
@@ -96,20 +54,25 @@ export function finishProblems(
       )
       .map((s) => `stock: ${s.product} needs a level from 0 to 1`),
     ...(leftovers > 0 && !draft.leftover ? ["leftover is missing"] : []),
-    ...(draft.leftover && !color.test(draft.leftover.color)
+    ...(draft.leftover ? leftoverProblems(draft.leftover) : []),
+    ...(draft.summary.includes("—") ? ["summary has an em dash"] : []),
+  ];
+}
+
+/** Les problèmes d'un reste, au-delà du schéma : à la fin d'une cuisine comme fait maison (D-161). */
+export function leftoverProblems(leftover: LeftoverDraft): string[] {
+  return [
+    ...(!/^#[0-9a-fA-F]{6}$/.test(leftover.color)
       ? ["leftover.color is not #rrggbb"]
       : []),
-    ...(draft.leftover && !/^[a-z][a-zA-Z0-9]*$/.test(draft.leftover.key)
+    ...(!/^[a-z][a-zA-Z0-9]*$/.test(leftover.key)
       ? ["leftover.key must be camelCase ASCII"]
       : []),
-    ...(draft.leftover && draft.leftover.shelfLifeDays <= 0
+    ...(leftover.shelfLifeDays <= 0
       ? ["leftover.shelfLifeDays must be positive"]
       : []),
-    ...(draft.leftover &&
-    draft.leftover.reheat.timerSec > 0 !==
-      (draft.leftover.reheat.tagFr.trim() !== "")
+    ...(leftover.reheat.timerSec > 0 !== (leftover.reheat.tagFr.trim() !== "")
       ? ["leftover.reheat needs a tag exactly when it has a timer"]
       : []),
-    ...(draft.summary.includes("—") ? ["summary has an em dash"] : []),
   ];
 }

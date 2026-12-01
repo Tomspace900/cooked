@@ -9,7 +9,13 @@ import {
   useSharedValue,
 } from "react-native-reanimated";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
-import { type AisleId, FRAME, GESTURES, PHYSICS } from "@/design/tokens";
+import {
+  type AisleId,
+  FRAME,
+  GESTURES,
+  PHYSICS,
+  type PlaceId,
+} from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
   applyFromAgent,
@@ -25,6 +31,7 @@ import {
   holdBubble,
   inAgent,
   type Page,
+  placeTo,
   recatTo,
   releaseBubble,
   removeBubble,
@@ -79,20 +86,22 @@ export type BubbleSnapshot = FieldItem & {
 
 /**
  * Équivalents TalkBack des gestes : toucher, maintenir, enlever (lancer de côté), amener vers toi (vers l'agent)
- * et, au magasin, déposer sur le tas d'un autre rayon.
+ * et déposer sur un autre tas : d'un autre rayon au magasin, d'un autre endroit chez toi (D-162).
  */
 export type A11yAction =
   | "tap"
   | "hold"
   | "finish"
   | "toYou"
-  | `recat:${AisleId}`;
+  | `recat:${AisleId}`
+  | `place:${PlaceId}`;
 
 /** Un événement du champ, enrichi de ce que le thread JS doit savoir de la bulle pour en parler. */
 export type FieldNotice = {
   kind: FieldEvent["kind"];
   bubble: FieldItem | null;
   aisle?: FieldItem["aisle"];
+  place?: PlaceId;
   page?: Page;
   count?: number;
   /** Rachat : la clé de la bulle de verre vide créée. */
@@ -293,6 +302,8 @@ export function useField(
           : null;
         if (e.kind === "recat")
           return { kind: e.kind, bubble, aisle: e.aisle, page: e.page };
+        if (e.kind === "placed")
+          return { kind: e.kind, bubble, place: e.place };
         if (e.kind === "rebuy")
           return {
             kind: e.kind,
@@ -585,6 +596,8 @@ export function useField(
         if (action === "toYou") sendToYou(f, index, 0, 0, b.x, b.y);
         if (action.startsWith("recat:"))
           recatTo(f, index, action.slice("recat:".length) as AisleId);
+        if (action.startsWith("place:"))
+          placeTo(f, index, action.slice("place:".length) as PlaceId);
       });
     },
     [field, setActive],

@@ -18,7 +18,7 @@ import {
   useItems,
   useItemWriter,
 } from "@/data/items";
-import { useProducts } from "@/data/products";
+import { useProducts, useSetPlace } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
@@ -60,7 +60,7 @@ import {
   writesFor,
 } from "@/features/fridge/logic/fieldItems";
 import { listedItemOf } from "@/features/fridge/logic/matcher";
-import { homeTraits } from "@/features/fridge/logic/places";
+import { homeTraits, movedItems } from "@/features/fridge/logic/places";
 import { navSeedA11y } from "@/features/nav/navSeedA11y";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
@@ -130,6 +130,7 @@ const HAPTIC_OF: Partial<Record<FieldNotice["kind"], HapticName>> = {
   rebuy: "confirm",
   revived: "confirm",
   recat: "take",
+  placed: "take",
   alreadyListed: "stop",
 };
 
@@ -236,6 +237,7 @@ function FieldScreen({
     [find, locale, catalog],
   );
   const writer = useItemWriter();
+  const setPlace = useSetPlace();
   const fieldItems = useMemo(() => {
     const now = Date.now();
     return items.map((item) => toFieldItem(item, now, startCatalog));
@@ -296,6 +298,12 @@ function FieldScreen({
           );
         }
         if (notice.kind === "revived") setGhostKey(null);
+        if (
+          notice.kind === "placed" &&
+          notice.place &&
+          notice.bubble?.catalogKey
+        )
+          setPlace(notice.bubble.catalogKey, notice.place);
         const result = writesFor(
           notice,
           { locale, now: Date.now(), find, newId: newClientId, catalog },
@@ -315,7 +323,7 @@ function FieldScreen({
         if (text) say(text);
       });
     },
-    [locale, today, say, find, names, writer, goBack, catalog],
+    [locale, today, say, find, names, writer, goBack, catalog, setPlace],
   );
 
   const controller = useField(fieldItems, {
@@ -544,6 +552,20 @@ function FieldScreen({
     },
     [controller, bubbleKeyOf, catalog, items],
   );
+
+  // Un produit qui change d'endroit : ses bulles rejoignent leur nouveau tas, sans attendre la réouverture.
+  const shownCatalog = useRef(startCatalog);
+  useEffect(() => {
+    const before = shownCatalog.current;
+    shownCatalog.current = catalog;
+    const now = Date.now();
+    movedItems([...live, ...added], before, catalog).forEach((item) => {
+      controller.applyFromAgent(
+        bubbleKeyOf(item.clientId),
+        toFieldItem(known.current.get(item.clientId) ?? item, now, catalog),
+      );
+    });
+  }, [catalog, live, added, controller, bubbleKeyOf]);
 
   const agent = useAgent({
     locale,

@@ -1528,3 +1528,18 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - Fait le 30/11 par l'orchestrateur : export de prod (sauvegarde hors du dépôt, `~/Dev/perso/cooked-prod-backup-2026-11-30.zip`), tables `items`, `recipes` et `products` vidées (le compte et les tables d'authentification restent), Convex prod déployé depuis `1d51214`, import de 92 produits (ceux de `dev`, sans les quatre produits de restes) et des 30 recettes de `dev`. « Steak haricots verts », qui n'existait qu'en prod, est parti : c'est un assemblage depuis la 4B.
   - Le build EAS `preview` part le 1er décembre à 01:05 (tâche programmée sur le Mac ; 01:05 plutôt que 00:05 pour passer minuit UTC). Il redéploie Convex prod (D-060) et n'ajoute aucun produit.
 - Conséquences : **D-120 est levée**. Prod est désormais tenu à jour : une phase se livre en release de Cooked dev pour les essais, puis en build `preview` de Cooked. Une correction de données sur prod reste une commande que Thomas lance lui-même, sauf accord explicite.
+
+## D-161 — Un plat fait maison se dit à l'agent : c'est un reste (précise D-136, D-141) (2026-12-01)
+
+- Contexte : premier soir sur prod. Thomas dit à l'agent qu'il a préparé la veille une sauce (poivrons, tomates, ail rôtis au four, écrasés à la fourchette), « pour à peu près 2 parts, pour accompagner des pâtes ou du riz ». L'agent répond qu'il ne peut pas l'ajouter à ce qui est à finir : un reste ne naissait qu'à la fin d'une cuisine dans l'app (D-133, D-136). Thomas : « Les 2 seuls trucs que je demande, ça marche pas. »
+- Décision (Thomas, « Oui, les trois ») : **l'agent a une action `leftover`**. Un plat cuisiné hors de l'app devient un reste comme à la fin d'une cuisine : un produit `leftover` (plat entier ou ingrédient, son rôle s'il en a un, son réchauffage en une étape), et un item au frigo avec ses parts, à finir dans le temps que l'agent juge, compté depuis le jour où il a été fait. Le pourquoi de l'item est « Tu me l'as dit le 01/12 » ; le bandeau dit « Sauce poivrons au frigo, pour 2 repas. ».
+- Conséquences : la création d'un reste (`storeLeftover`) sert la fin de cuisine et l'agent ; son schéma (`leftoverSchema`) et ses garde-fous (`leftoverProblems`) sont partagés. Un reste fait maison n'a pas de `leftoverOf`.
+
+## D-162 — Chez toi, déposer une bulle sur le tas d'un autre endroit change l'endroit du produit (modifie D-069) (2026-12-01)
+
+- Contexte : le même soir, Thomas range ses citrons à la corbeille et ses haricots au placard par l'agent. L'agent corrige bien les produits, mais les bulles restent au frigo : le champ gardait les endroits lus à l'ouverture de l'écran. En voulant les déplacer à la main, il n'y arrive pas : aucun geste ne le permettait (D-069, « pas de nouveau geste »). Les deux corrections ont ensuite été annulées par la goutte de retour, 8 s et 4 s après, sans doute touchée en cherchant à bouger une bulle.
+- Décision (Thomas, « Oui, les trois ») :
+  - **le geste du magasin vaut chez toi** : une bulle lâchée lentement sur le tas d'un autre endroit change l'endroit de son produit ; toutes ses bulles chez toi le suivent, et le bandeau dit « Citrons → corbeille. ». Un mot pas encore reconnu comme produit n'a pas d'endroit à changer ;
+  - TalkBack : « déplacer vers corbeille », une action par autre endroit ;
+  - **un produit qui change d'endroit déplace ses bulles tout de suite**, que le changement vienne de l'agent ou d'un geste, sans attendre la réouverture de l'écran.
+- Conséquences : D-069 garde « un seul endroit par produit » ; seul « pas de nouveau geste » tombe. Mutation `products.setPlace`. Sans réseau, l'écriture échoue et la bulle reprend l'endroit du catalogue à la réouverture.

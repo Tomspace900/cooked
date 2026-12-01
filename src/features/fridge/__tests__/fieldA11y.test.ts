@@ -1,22 +1,21 @@
-import { AISLES } from "@/design/tokens";
+import { AISLES, PLACES } from "@/design/tokens";
 import type { FieldItem } from "@/engine/physics/field";
 import type { Locale } from "@/i18n/translate";
 import { bubbleA11yActions, FIELD_GESTURES } from "../fieldA11y";
 
 const LOCALES: Locale[] = ["fr", "en"];
-const HOME: Pick<FieldItem, "state" | "aisle">[] = [
-  { state: "have", aisle: "dairy" },
+type Bubble = Pick<FieldItem, "state" | "aisle" | "place" | "catalogKey">;
+const HOME: Bubble[] = [
+  { state: "have", aisle: "dairy", place: "fridge", catalogKey: "milk" },
 ];
-const STORE: Pick<FieldItem, "state" | "aisle">[] = [
-  { state: "buy", aisle: "produce" },
-  { state: "taken", aisle: "household" },
+const STORE: Bubble[] = [
+  { state: "buy", aisle: "produce", place: "fridge", catalogKey: "lemons" },
+  { state: "taken", aisle: "household", place: "household" },
 ];
 
-/** Les noms d'actions d'une bulle ; « recat » couvre toutes les cibles « recat:<rayon> ». */
-const names = (locale: Locale, b: Pick<FieldItem, "state" | "aisle">) =>
-  bubbleA11yActions(locale, b).map((a) =>
-    a.name.startsWith("recat:") ? "recat" : a.name,
-  );
+/** Les noms d'actions d'une bulle ; « recat » et « place » couvrent toutes leurs cibles. */
+const names = (locale: Locale, b: Bubble) =>
+  bubbleA11yActions(locale, b).map((a) => a.name.replace(/:.*$/, ""));
 
 describe("field accessibility (D-059)", () => {
   it("gives every gesture of a bubble its named action, at home and at the store", () => {
@@ -33,11 +32,23 @@ describe("field accessibility (D-059)", () => {
     });
   });
 
-  it("offers every other aisle at the store and never a place change at home (D-069)", () => {
-    const recat = (b: Pick<FieldItem, "state" | "aisle">) =>
-      bubbleA11yActions("fr", b).filter((a) => a.name.startsWith("recat:"))
+  it("offers every other aisle at the store and every other place at home (D-162)", () => {
+    const count = (b: Bubble, prefix: string) =>
+      bubbleA11yActions("fr", b).filter((a) => a.name.startsWith(prefix))
         .length;
-    expect([recat(HOME[0]!), recat(STORE[0]!)]).toEqual([0, AISLES.length - 1]);
+    expect([
+      count(HOME[0]!, "recat:"),
+      count(HOME[0]!, "place:"),
+      count(STORE[0]!, "recat:"),
+      count(STORE[0]!, "place:"),
+    ]).toEqual([0, PLACES.length - 1, AISLES.length - 1, 0]);
+  });
+
+  it("offers no place change for a word that is not a product yet", () => {
+    const word: Bubble = { ...HOME[0]!, catalogKey: undefined };
+    expect(
+      bubbleA11yActions("fr", word).filter((a) => a.name.startsWith("place:")),
+    ).toEqual([]);
   });
 
   it("labels every action in French and English, without an em dash", () => {

@@ -275,6 +275,58 @@ describe("variants from the agent (D-105)", () => {
   });
 });
 
+describe("a homemade dish from the agent (D-161)", () => {
+  const sauce = {
+    key: "roastedPepperSauce",
+    kind: "ingredient" as const,
+    role: null,
+    nameFr: "Sauce poivrons tomates rôtis",
+    nameEn: "Roasted pepper and tomato sauce",
+    color: "#C8432B",
+    shelfLifeDays: 3,
+    reheat: {
+      textFr: "Réchauffe-la à la poêle, à feu doux.",
+      textEn: "Warm it in a pan over low heat.",
+      timerSec: 300,
+      tagFr: "sauce",
+      tagEn: "sauce",
+      station: "pan" as const,
+      visual: "pan" as const,
+      heatFr: "feu doux",
+      heatEn: "low heat",
+    },
+  };
+  const action = {
+    type: "leftover" as const,
+    leftover: sauce,
+    shortFr: "Sauce poivrons",
+    shortEn: "Pepper sauce",
+    portions: 2,
+  };
+
+  it("accepts a sauce made at home", () => {
+    expect(draftProblems([action])).toEqual([]);
+  });
+
+  it("asks for a new try on a bad color or a reheat timer without its name", () => {
+    expect(
+      draftProblems([
+        {
+          ...action,
+          leftover: {
+            ...sauce,
+            color: "red",
+            reheat: { ...sauce.reheat, tagFr: "" },
+          },
+        },
+      ]),
+    ).toEqual([
+      "leftover.color is not #rrggbb",
+      "leftover.reheat needs a tag exactly when it has a timer",
+    ]);
+  });
+});
+
 describe("undo (D-082)", () => {
   const before = {
     clientId: "c",

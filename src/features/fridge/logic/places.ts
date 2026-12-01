@@ -1,3 +1,4 @@
+import type { Item } from "@/data/items";
 import type { Product } from "@/data/products";
 import type { AisleId, PlaceId } from "@/design/tokens";
 
@@ -28,4 +29,23 @@ export function homeTraits(
     place: product?.place ?? DEFAULT_PLACE[item.aisle],
     staple: product?.staple ?? false,
   };
+}
+
+/**
+ * Les items dont l'endroit a changé entre deux catalogues : l'agent, ou un dépôt sur un autre tas, a corrigé leur
+ * produit. Le champ est construit une fois : sans cela, la bulle restait dans son ancien tas jusqu'à la réouverture
+ * de l'écran (Thomas, 2026-12-01 : « il me dit oui, mais il le déplace pas »).
+ */
+export function movedItems(
+  items: readonly Item[],
+  before: readonly Product[],
+  after: readonly Product[],
+): Item[] {
+  return items.filter(
+    (item) =>
+      item.state === "have" &&
+      !item.removedAt &&
+      item.catalogKey !== undefined &&
+      homeTraits(item, before).place !== homeTraits(item, after).place,
+  );
 }
