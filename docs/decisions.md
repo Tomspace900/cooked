@@ -1551,3 +1551,68 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **le noyau d'un assemblage prend la seule couleur de sa base**, sur le cœur clair ; les accompagnements ne le colorent plus (`ASSEMBLY.baseStop`). D-159 tombe ;
   - **le nom d'une préparation se lit seul**, puisqu'il entre tel quel dans le nom de l'assemblage : « Purée », « Haricots à l'eau », « Pommes de terre sautées », jamais « À l'eau » ni « Sautées » (docs/recettes.md). Les six préparations à plusieurs façons (haricots verts, pommes de terre, champignons) sont renommées dans `dev` ; dans `prod`, c'est une commande que Thomas lance.
 - Conséquences : rien ne change pour les gouttes ; un produit du placard sans article au stock reste dans le titre, sans goutte (D-064). Vérifié sur Cooked dev : « Steak, haricots à l'eau », un noyau rouge seul.
+
+## D-164 — Une ligne par produit, en deux parties : chez toi et sur la liste (modifie D-071, handoff/docs/06) (2026-12-01)
+
+- Contexte : cadrage de la Phase 5 (2026-12-01) : pas de photo de ticket (Thomas : « Pas de photo ») ; la phase remet `items` à plat et prend les retours d'usage de prod. Sur `dev`, un produit vit souvent sur plusieurs lignes : chez toi **et** sur la liste (le geste « racheter »), ou deux paquets chez toi (D-071). Détail dans `docs/bilans/phase-5-decision.md` (P5-1).
+- Options : une ligne en deux parties indépendantes (`home`, `list`) · un seul état `buy → taken → have`, qui empêcherait de racheter ce qu'il te reste.
+- Décision (Thomas) : **deux parties**. Une ligne par produit et par compte, repérée par sa `catalogKey`, vivante tant que `home` ou `list` existe :
+  - à prendre puis dans le panier : `list.state` passe de `buy` à `taken` ;
+  - rangé : `list` disparaît, `home` naît ou fusionne (D-165) ;
+  - racheter : `list` apparaît, `home` reste ;
+  - fini ou jeté : `home` disparaît et laisse une trace (D-168, D-169). Une réserve finie repart vide vers la liste (D-028).
+- Conséquences : `clientId` ne repère plus qu'une écriture de la file hors ligne (D-036), qui vise un produit et dit une intention (`list`, `take`, `untake`, `unlist`, `stow`, `have`, `end`, `restore`, `setLevel`, `setPortions`) ; la dernière écriture gagne partie par partie ; une bulle a pour clé `<catalogKey>:home` ou `<catalogKey>:list` (fin de l'alias `-reN`) ; un reste garde sa ligne, `portions` et `leftoverKind` dans `home`.
+
+## D-165 — Un deuxième paquet se fond dans la bulle et garde la date la plus proche (modifie D-071) (2026-12-01)
+
+- Contexte : avec une ligne par produit, il faut une règle quand on rachète un produit encore là ou qu'on le redit à l'agent (P5-2).
+- Options : fusion avec la date la plus proche · le paquet neuf remplace l'ancien · une liste de paquets dans la ligne.
+- Décision (Thomas) : **fusion, date la plus proche**. La bulle redevient pleine et garde l'échéance la plus proche : l'orange ne se cache jamais. Quand les vieux sont finis, Thomas le dit à l'agent, qui corrige la date.
+- Conséquences : `home.since` garde l'entrée du premier paquet ; les portions d'un même reste s'additionnent ; une date dite (`expiryTold`) garde la priorité tant qu'elle est la plus proche.
+
+## D-166 — Rayon, couleur et réserve se lisent sur le produit (précise D-063, étend D-162 au magasin) (2026-12-01)
+
+- Options : lus sur le produit seul · recopiés sur l'item (P5-3).
+- Décision (Thomas) : **lus sur le produit**. La ligne ne garde que `catalogKey`.
+- Conséquences : au magasin, déposer une bulle sur un autre rayon change le rayon du produit (`products.setAisle`, comme `setPlace` chez toi, D-162) ; `text` quitte les lignes de Convex : un mot inconnu est reconnu ou créé comme produit avant l'écriture (`productForText`), et seule l'écriture en attente sur le téléphone garde le texte tapé.
+
+## D-167 — Le « pourquoi » est une source, une date et une recette ; la phrase s'écrit à l'affichage (modifie D-033) (2026-12-01)
+
+- Contexte : D-033 écrivait une phrase une fois, dans la langue du moment. Aucune n'est écrite par le modèle : toutes viennent de `translate()`. Cadrage : un pourquoi structuré, dont la phrase suit la langue du téléphone (P5-4).
+- Options (texte libre) : rien · garder en plus la phrase dite à l'agent.
+- Décision (Thomas) : **rien en texte libre**. Le pourquoi est `{ source, at, recipe? }`, et le téléphone en fait la phrase dans sa langue, à son heure (`whyText`, fonction pure testée en Jest). Sources : `shopping` (coché au magasin), `told` (dit ou écrit à l'agent), `added` (goutte de suggestion ajoutée en local, D-111), `rebuy`, `recipe` (le titre est lu dans la recette, dans sa langue, D-053 ; une recette disparue donne « Pour une recette »), `cooked` (un reste), `finished` (une réserve repartie vers la liste).
+- Conséquences : `estimated`, `habit` et `photo` disparaissent ; chaque partie a son pourquoi (`home.why` : comment il est arrivé ; `list.why` : pourquoi il est sur la liste) ; D-041 tient, aucune mention « estimé ».
+
+## D-168 — L'historique : une table à part, une trace par séjour chez toi (2026-12-01)
+
+- Contexte : sur `dev`, 67 lignes sur 120 sont enlevées et aucune purge n'existe ; `items.list`, `itemsOf` et `dropEphemeral` lisent 500 lignes **puis** filtrent, si bien que l'historique finirait par cacher du stock vivant (P5-5).
+- Options : table à part · ligne archivée dans `items`.
+- Décision (Thomas) : **table à part, `itemHistory`**. Quand `home` disparaît, une trace naît : produit, entrée (`since`), sortie (`endedAt`), comment il est sorti (D-169), pourquoi il était arrivé, ce qu'il en restait. `items` ne garde que le vivant ; `removedAt` disparaît.
+- Conséquences : l'ombre de 5 s remet la ligne exactement comme avant le geste et retire la trace de cette sortie ; la goutte de retour (D-082) défait aussi les traces (`agentActions.changes.table` gagne `itemHistory` et `cooks`) ; rien ne lit `itemHistory` pour l'instant, ni l'app ni l'agent : la mémoire des goûts reste reportée, avec son interview.
+
+## D-169 — Comment un produit sort : fini, cuisiné, jeté ; la liste ne laisse pas de trace (2026-12-01)
+
+- Décision (Thomas, sur recommandation, P5-6) : `ending` vaut `finished` (fini, dit à l'agent, reste mangé), `cooked` (consommé par une cuisine jusqu'à zéro, D-125) ou `thrown` (jeté chez toi, l'ombre passée). **Seule la vie chez toi laisse une trace** : enlever un produit de la liste sans l'acheter n'en laisse pas.
+- Conséquences : une réserve baissée sans être finie ne laisse pas de trace ; deux paquets fusionnés font une seule trace.
+
+## D-170 — Une trace par cuisine terminée : la table `cooks` (2026-12-01)
+
+- Contexte : une cuisine terminée ne note que `recipes.lastCookedAt`, et un assemblage, sans document (D-140), ne garde rien (P5-7).
+- Options : une table `cooks` · s'en tenir à l'historique des produits.
+- Décision (Thomas) : **une table `cooks`** : une ligne par cuisine terminée (écran de fin, D-133), avec le plat (clé de recette ou `assembly:<base>+…`), la date, les repas cuisinés et les portions gardées en restes. Elle est écrite dans la même mutation que le stock et défaite par la goutte de retour.
+- Conséquences : `lastCookedAt` reste (le deck le lit) ; rien ne lit `cooks` pour l'instant ; manger un reste n'est pas une cuisine.
+
+## D-171 — Les produits des restes restent au catalogue (2026-12-01)
+
+- Options : gardés · supprimés quand le reste sort (P5-8).
+- Décision (Thomas) : **gardés**. Ils sont déjà écartés des suggestions, l'historique y renvoie par sa clé, et le même plat recuisiné retrouve son produit. Seules les idées éphémères autour d'un reste s'effacent (D-136).
+- Conséquence : `products` et `recipes` ne changent pas de forme ; seul `products.setAisle` s'ajoute (D-166).
+
+## D-172 — Phase 5 sans maquette (2026-12-01)
+
+- Décision (Thomas, P5-9) : **pas de maquette**. Ce qui se voit : une seule bulle par produit chez toi, une bulle rachetée qui reste chez toi en plus de celle du magasin (comme aujourd'hui), le pourquoi qui suit la langue du téléphone. Les gestes, les bulles et les phrases ne changent pas ; la vérification se fait sur le Pixel avec la checklist de la phase.
+
+## D-173 — La réalisation de la Phase 5 commence après la clôture de la Phase 4 ; le stock de prod est ressaisi (2026-12-01)
+
+- Contexte : le schéma neuf refuse les items de l'ancienne forme au déploiement. Dès qu'il est sur `main`, tout build `preview`, même un correctif de la Phase 4, le déploierait sur prod, qui le refuserait. Au cadrage, Thomas a choisi « Je ressaisis » plutôt qu'une migration.
+- Décision (Thomas) : **la réalisation de la Phase 5 attend la clôture de la Phase 4**. Le passage sur prod suit l'ordre du bilan (`docs/bilans/phase-5-decision.md`, « Passage sur prod ») : réalisation vérifiée sur `dev` et le Pixel, sauvegarde de prod, Thomas arrête d'utiliser Cooked, puis vidage de `items` et `agentActions` de prod (commande lancée par Thomas), build `preview` avec son oui, installation (clés MMKV versionnées), et Thomas ressaisit son stock. Le compte, `products`, `recipes` et `agentCalls` restent.

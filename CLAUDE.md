@@ -64,7 +64,7 @@ Avant d'écrire la moindre ligne, lis dans `handoff/` :
 
 ## Langue et ton de l'interface
 
-- **Français et anglais**, selon la langue du téléphone, livrés ensemble à chaque phase (D-011). Tout texte passe par `translate()` (`locales/fr.ts` et `locales/en.ts`). Pas de tiret cadratin « — » dans un texte affiché. Exception : une recette garde la langue où elle est écrite (D-053), comme le « pourquoi » d'une bulle (D-033).
+- **Français et anglais**, selon la langue du téléphone, livrés ensemble à chaque phase (D-011). Tout texte passe par `translate()` (`locales/fr.ts` et `locales/en.ts`). Pas de tiret cadratin « — » dans un texte affiché. Exception : une recette garde la langue où elle est écrite (D-053), et son titre la garde quand un « pourquoi » le cite ; le reste du « pourquoi » suit la langue du téléphone (D-167).
 - Tutoiement (ton familier équivalent en anglais), phrases courtes et chaleureuses, comme un proche qui cuisine avec toi. Aucun jargon technique dans l'interface.
 - Le bandeau du haut ne dit qu'une chose à la fois, et se tait quand il n'a rien à dire : un texte qui n'apporte pas d'information ne s'affiche pas (D-073). Pas de consigne de gestes à l'écran ; un tuto interactif viendra plus tard.
 - Fraunces pour la voix du copilote, Outfit pour les étiquettes. Les textes de référence sont dans les maquettes et `data/seed.json`.
