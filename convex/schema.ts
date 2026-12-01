@@ -107,6 +107,7 @@ export const role = v.union(
 export const prep = v.object({
   /** Identifiant stable dans le produit (`mashed`), en anglais : il entre dans la clé de l'assemblage. */
   key: v.string(),
+  /** Se lit seul dans le nom d'un assemblage : « Purée », « Haricots à l'eau », jamais « À l'eau » (D-163). */
   name: bilingual,
   /** La quantité du produit pour un repas. */
   quantity: v.number(),

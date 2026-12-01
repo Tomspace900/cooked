@@ -56,7 +56,7 @@ describe("composeAssembly (D-137, D-144)", () => {
     });
   });
 
-  it("keeps two colours at most: the base and its first side (D-159)", () => {
+  it("keeps one colour, the base's (D-163)", () => {
     const recipe = composeAssembly(
       {
         ...fishRice,
@@ -70,7 +70,10 @@ describe("composeAssembly (D-137, D-144)", () => {
         .flatMap((g) => g.stops.map((stop) => stop.color))
         .filter((color) => color !== ASSEMBLY.light),
     );
-    expect(colours.size).toBe(2);
+    expect([...colours]).toEqual([
+      COOKING.find((p) => p.key === "fishFingers")!.color,
+    ]);
+    expect(recipe.colors.aura2).toBe(recipe.colors.aura);
   });
 
   it("scales the quantities for 2 meals, never the times", () => {

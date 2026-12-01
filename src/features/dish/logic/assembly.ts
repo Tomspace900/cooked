@@ -227,8 +227,8 @@ function stripped(
 }
 
 /**
- * Un assemblage en forme de recette (D-137) : clé faite de ses composants, nom fait de leurs noms, couleurs tirées
- * des produits, la base au noyau. Il se multiplie toujours, un repas par défaut ; il porte Flemme, plus les humeurs
+ * Un assemblage en forme de recette (D-137) : clé faite de ses composants, nom fait de leurs noms, la couleur de
+ * sa base au noyau, seule (D-163). Il se multiplie toujours, un repas par défaut ; il porte Flemme, plus les humeurs
  * de ses préparations (D-144).
  */
 export function composeAssembly(
@@ -236,9 +236,8 @@ export function composeAssembly(
   catalog: readonly Product[],
   locale: Locale,
 ): Recipe {
-  const colors = partsOf(assembly).map(
-    (part) => productOf(catalog, part.product)?.color ?? ASSEMBLY.fallback,
-  );
+  const base =
+    productOf(catalog, assembly.base.product)?.color ?? ASSEMBLY.fallback;
   const moods = new Set<Recipe["moods"][number]>(["lazy"]);
   partsOf(assembly).forEach((part) => {
     prepOf(catalog, part)?.moods.forEach((mood) => {
@@ -257,20 +256,17 @@ export function composeAssembly(
     scalable: true,
     ingredients: assemblyIngredients(assembly, catalog),
     colors: {
-      aura: colors[0]!,
-      aura2: colors[1] ?? colors[0]!,
+      aura: base,
+      aura2: base,
       ink: ASSEMBLY.ink,
-      // Un seul dégradé : le cœur clair, le premier accompagnement, puis la base au bord (deux couleurs, D-159).
+      // Un seul dégradé : le cœur clair, puis la couleur de la base, seule (D-163).
       gradients: [
         {
           ...ASSEMBLY.center,
           stops: [
             { color: ASSEMBLY.light, at: 0 },
-            ...colors
-              .slice(1, ASSEMBLY.sideStops.length + 1)
-              .map((color, i) => ({ color, at: ASSEMBLY.sideStops[i]! })),
-            { color: colors[0]!, at: ASSEMBLY.baseStop },
-            { color: colors[0]!, at: 1 },
+            { color: base, at: ASSEMBLY.baseStop },
+            { color: base, at: 1 },
           ],
         },
       ],

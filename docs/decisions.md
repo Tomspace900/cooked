@@ -1543,3 +1543,11 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - TalkBack : « déplacer vers corbeille », une action par autre endroit ;
   - **un produit qui change d'endroit déplace ses bulles tout de suite**, que le changement vienne de l'agent ou d'un geste, sans attendre la réouverture de l'écran.
 - Conséquences : D-069 garde « un seul endroit par produit » ; seul « pas de nouveau geste » tombe. Mutation `products.setPlace`. Sans réseau, l'écriture échoue et la bulle reprend l'endroit du catalogue à la réouverture.
+
+## D-163 — Un assemblage : une seule couleur, et des préparations qui se lisent seules (précise D-137, remplace D-159) (2026-12-01)
+
+- Contexte : en prod, le plat proposait « Saucisses, à l'eau et pâtes », un noyau vert bordé de la couleur des saucisses, et seulement deux gouttes : saucisses et haricots. Le « à l'eau » était le nom de la préparation des haricots (« À l'eau »), qui ne se lit pas seul ; les pâtes, produit du placard (D-064) sans article au stock de prod, n'ont pas de goutte. Thomas : « Tout ce qui est assemblage, ça fait des couleurs absolument horribles [...] une seule couleur m'irait très bien ».
+- Décision :
+  - **le noyau d'un assemblage prend la seule couleur de sa base**, sur le cœur clair ; les accompagnements ne le colorent plus (`ASSEMBLY.baseStop`). D-159 tombe ;
+  - **le nom d'une préparation se lit seul**, puisqu'il entre tel quel dans le nom de l'assemblage : « Purée », « Haricots à l'eau », « Pommes de terre sautées », jamais « À l'eau » ni « Sautées » (docs/recettes.md). Les six préparations à plusieurs façons (haricots verts, pommes de terre, champignons) sont renommées dans `dev` ; dans `prod`, c'est une commande que Thomas lance.
+- Conséquences : rien ne change pour les gouttes ; un produit du placard sans article au stock reste dans le titre, sans goutte (D-064). Vérifié sur Cooked dev : « Steak, haricots à l'eau », un noyau rouge seul.

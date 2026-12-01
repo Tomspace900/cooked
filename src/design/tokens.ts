@@ -949,11 +949,10 @@ export const ASSEMBLY = {
   center: { x: 0.42, y: 0.38 },
   light: "#FFF4D2",
   /**
-   * Deux couleurs au plus : la base et son premier accompagnement (Thomas, 2026-11-30 : « la triple couleur [...]
-   * je trouve ça laid », D-159).
+   * Une seule couleur, celle de la base, sur le cœur clair (Thomas, 2026-12-01 : « une seule couleur m'irait très
+   * bien », D-163, après D-159).
    */
-  sideStops: [0.45],
-  baseStop: 0.8,
+  baseStop: 0.55,
   ink: "#2A1205",
   fallback: "#E3C07A",
 } as const;
