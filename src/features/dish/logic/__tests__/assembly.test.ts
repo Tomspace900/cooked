@@ -1,3 +1,4 @@
+import type { Product } from "@/data/products";
 import { ASSEMBLY } from "@/design/tokens";
 import { item, NOW, STAPLES } from "../../__tests__/fixtures";
 import {
@@ -132,6 +133,45 @@ describe("defaultAssembly (D-137, D-145)", () => {
       stockWith([item("eggs", 20)]),
     );
     expect(calmEggs?.topping).toBeNull();
+  });
+
+  it("puts a ready leftover first, in place of the default starch: steak and zucchini (D-174)", () => {
+    const leftover = (key: string, role: "starch" | "vegetable"): Product => ({
+      ...product(role === "starch" ? "potatoes" : "zucchini"),
+      key,
+      role,
+      leftover: true,
+      preps: [{ ...product("zucchini").preps![0]!, key: "reheat" }],
+    });
+    const catalog = [
+      ...COOKING,
+      leftover("cookedZucchiniLeftover", "vegetable"),
+      leftover("sauteedPotatoesLeftover", "starch"),
+    ];
+    const zucchini = defaultAssembly(
+      product("steak"),
+      catalog,
+      stockWith([
+        item("steak", 2),
+        item("zucchini", 4, { catalogKey: "cookedZucchiniLeftover" }),
+      ]),
+    );
+    expect(zucchini).toEqual({
+      base: { product: "steak", prep: "panFried" },
+      sides: [{ product: "cookedZucchiniLeftover", prep: "reheat" }],
+      topping: null,
+    });
+    const potatoes = defaultAssembly(
+      product("steak"),
+      catalog,
+      stockWith([
+        item("steak", 2),
+        item("potatoes", 4, { catalogKey: "sauteedPotatoesLeftover" }),
+      ]),
+    );
+    expect(potatoes?.sides).toEqual([
+      { product: "sauteedPotatoesLeftover", prep: "reheat" },
+    ]);
   });
 });
 

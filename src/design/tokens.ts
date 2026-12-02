@@ -458,13 +458,14 @@ export const POOL_LAYOUT: {
 };
 
 /**
- * Durées de conservation par défaut au rangement, en jours (handoff/docs/06, règles métier). 0 : pas de date (le
- * non-alimentaire, rangé chez toi depuis D-069).
+ * Durées de conservation par défaut au rangement, en jours, pour un mot nouveau que le catalogue ne date pas encore :
+ * réalistes, pas prudentes (D-175, relevées depuis handoff/docs/06). 0 : pas de date (le non-alimentaire, rangé chez
+ * toi depuis D-069).
  */
 export const SHELF_LIFE_DAYS: Record<AisleId, number> = {
-  meat: 3,
-  dairy: 7,
-  produce: 6,
+  meat: 5,
+  dairy: 14,
+  produce: 10,
   grocery: 300,
   household: 0,
 };

@@ -40,7 +40,9 @@ export const productDraftSchema = z.object({
   shelfLifeDays: z
     .number()
     .nullable()
-    .describe("Days it keeps once bought; null for non-food"),
+    .describe(
+      "Days it typically keeps once bought, unopened, where it lives, as on its packaging: realistic, not cautious (D-175); null for non-food",
+    ),
   staple: z
     .boolean()
     .describe("Always in the cupboard (oil, salt, spices): never missing"),
@@ -84,20 +86,22 @@ export const leftoverSchema = z.object({
   kind: z
     .enum(["dish", "ingredient"])
     .describe(
-      "dish: a whole meal to eat as is; ingredient: something to eat with something else (sautéed potatoes, a sauce without its rice)",
+      "dish: a whole meal to eat as is; ingredient: something cooked on its own to eat with something else (pan-fried zucchini, sautéed potatoes, a sauce without its rice) (D-174)",
     ),
   role: z
     .enum(["base", "starch", "vegetable"])
     .nullable()
     .describe(
-      "Its role in a quick meal: base for a whole dish or a main, starch, vegetable; null when none fits",
+      "Its role in a quick meal: vegetable for cooked vegetables, starch for cooked pasta, rice or potatoes, base for a whole dish or a main; null only when none fits (a sauce). A vegetable or starch cooked on its own is an ingredient with its role, never a dish without one (D-174)",
     ),
   nameFr: z.string().describe("Restes de poulet curry-coco, Patates sautées"),
   nameEn: z.string(),
   color: z.string().describe("The dish's color, #rrggbb"),
   shelfLifeDays: z
     .number()
-    .describe("How many days it keeps in the fridge, from today"),
+    .describe(
+      "How many days it keeps in the fridge, from today: realistic, not cautious, 3 to 5 days for a cooked dish depending on the dish (D-175)",
+    ),
   reheat: z
     .object({
       textFr: z.string(),

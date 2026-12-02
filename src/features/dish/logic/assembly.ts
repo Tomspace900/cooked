@@ -340,8 +340,9 @@ const firstPrep = (product: Product): Part | null =>
     : null;
 
 /**
- * Le choix par défaut autour d'une base (D-137, D-145, D-156) : le féculent le plus faisable, plus un légume et une
- * garniture seulement s'ils sont à finir, la même règle pour les deux rôles : ne rien jeter.
+ * Le choix par défaut autour d'une base (D-137, D-145, D-156, D-174) : un reste prêt chez toi d'abord, féculent ou
+ * légume, même s'il n'est pas à finir, et il prend la place du féculent par défaut ; sinon le féculent le plus
+ * faisable. Un légume et une garniture crus n'entrent que s'ils sont à finir : ne rien jeter.
  */
 export function defaultAssembly(
   base: Product,
@@ -350,10 +351,23 @@ export function defaultAssembly(
 ): Assembly | null {
   const part = firstPrep(base);
   if (!part) return null;
-  const starch = candidates(base, "starch", catalog, stock)[0];
+  const ready = (role: Role) =>
+    candidates(base, role, catalog, stock).find(
+      (p) =>
+        productOf(catalog, p.product)?.leftover &&
+        availability(p.product, stock) <= 1,
+    );
+  const readyStarch = ready("starch");
+  const readyVegetable = ready("vegetable");
+  const starch =
+    readyStarch ??
+    (readyVegetable
+      ? undefined
+      : candidates(base, "starch", catalog, stock)[0]);
   const urgent = (p: Part | undefined) =>
     p && availability(p.product, stock) === 0 ? p : undefined;
-  const vegetable = urgent(candidates(base, "vegetable", catalog, stock)[0]);
+  const vegetable =
+    readyVegetable ?? urgent(candidates(base, "vegetable", catalog, stock)[0]);
   const topping = urgent(candidates(base, "topping", catalog, stock)[0]);
   return {
     base: part,
