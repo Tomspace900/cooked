@@ -1616,3 +1616,37 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 
 - Contexte : le schéma neuf refuse les items de l'ancienne forme au déploiement. Dès qu'il est sur `main`, tout build `preview`, même un correctif de la Phase 4, le déploierait sur prod, qui le refuserait. Au cadrage, Thomas a choisi « Je ressaisis » plutôt qu'une migration.
 - Décision (Thomas) : **la réalisation de la Phase 5 attend la clôture de la Phase 4**. Le passage sur prod suit l'ordre du bilan (`docs/bilans/phase-5-decision.md`, « Passage sur prod ») : réalisation vérifiée sur `dev` et le Pixel, sauvegarde de prod, Thomas arrête d'utiliser Cooked, puis vidage de `items` et `agentActions` de prod (commande lancée par Thomas), build `preview` avec son oui, installation (clés MMKV versionnées), et Thomas ressaisit son stock. Le compte, `products`, `recipes` et `agentCalls` restent.
+
+## D-174 — Un reste prêt passe avant le cru dans un assemblage, et prend la place de son rôle (modifie D-137, D-141, D-156) (2026-12-02)
+
+- Contexte : retour d'usage de prod du 2026-12-02. Thomas avait des courgettes cuisinées la veille (« environ 3 parts ») ; le plat proposé à midi était « steak (à finir vendredi) et pâtes ». Ses mots : « Le steak, je vais le manger avec mes courgettes puisque j'ai des courgettes préparées au frais. C'est juste logique. » Cause : `defaultAssembly` prend toujours le féculent le plus faisable et n'ajoute un légume que s'il est à finir (2 jours ou moins). Détail dans `docs/bilans/phase-5-decision.md` (P5-10).
+- Options : steak, pâtes et courgettes (le reste s'ajoute) · steak et courgettes (le reste remplace le féculent par défaut).
+- Décision (Thomas) : **« Steak et courgettes »**. Un reste chez toi qui a un rôle entre toujours dans l'assemblage par défaut d'une base, avant tout produit cru, même s'il n'est pas à finir. Il remplace le féculent par défaut : s'il est féculent, c'est lui ; s'il est légume, il n'y a pas de féculent par défaut. Maintenir le noyau en ajoute un (D-147).
+- Conséquences : les consignes de l'action `leftover` (D-161) et de la fin de cuisine classent un produit cuisiné seul en `ingredient` avec son rôle, jamais en `dish` sans rôle. Correctif fait par la session de la Phase 4 avant sa clôture (Thomas), avec un test Jest « steak et courgettes ».
+
+## D-175 — Des durées de conservation réalistes pour tout le catalogue (précise D-031, D-089) (2026-12-02)
+
+- Contexte : retour d'usage du 2026-12-02 (« il va toujours le considérer plus court que ce que ça l'est vraiment […] très prudent […] ça donne lieu à des plats qui sont pas logiques »). Le catalogue n'a presque aucun `shelfLifeDays`, donc les durées par rayon s'appliquent : fruits et légumes 6 j, crèmerie 7 j, boucherie 3 j, restes 3 j (P5-11).
+- Options : une durée pour chaque produit du catalogue, relue par Thomas · seulement la consigne du modèle et les durées par rayon.
+- Décision (Thomas) : **le catalogue complet**. Chaque produit alimentaire reçoit une durée réaliste, fermé, à son endroit. L'agent propose la liste, Thomas la relit, puis elle s'écrit sur `dev`, et sur prod avec son oui, par une commande qu'il lance (D-160). `SHELF_LIFE_DAYS`, qui ne sert plus qu'aux mots nouveaux, est relevé. La consigne `shelfLifeDays` devient « réaliste, pas prudent » : la durée typique sur l'emballage, et 3 à 5 jours pour un reste selon le plat.
+- Conséquences : correctif fait par la session de la Phase 4 avant sa clôture. Reste à trancher avec Thomas pendant cette réalisation : les items déjà chez toi sont-ils redatés quand la durée de leur produit change (`reexpire`, D-097) ?
+
+## D-176 — Un calendrier implicite de deux repas par jour, recalculé (ajouté à la Phase 5) (2026-12-02)
+
+- Contexte : un reste de 3 parts qui tient 4 jours est jugé comme un seul produit à 4 jours : personne ne compte qu'il faut en manger une part dès maintenant. Thomas : « l'agent devrait [avoir] maintenant une sorte de calendrier implicite, 2 repas par jour, pour pouvoir s'organiser, planifier, voir venir » (P5-12).
+- Décisions (Thomas) :
+  - **visible aussi**, sous la forme de D-177 ;
+  - les repas pris dehors : « Je le dis à l'agent ou bien il déduit si un créneau passe et que j'ai rien dit » ;
+  - **le plan est recalculé**, à chaque ouverture et hors ligne, depuis le stock et les absences ; l'agent ne l'écrit pas ;
+  - « On remplit librement pour l'instant » : un même reste peut revenir midi et soir, et la variété reste reportée.
+- Conséquences : la seule donnée écrite est la table `mealSkips` (`day`, `meal` : `lunch` ou `dinner`), remplie par l'action `skipMeal` de l'agent et défaite par la goutte de retour. Un créneau passé sans cuisine, sans reste mangé et sans produit fini compte comme pris dehors ; la déduction se relit dans `cooks` et `itemHistory`, sans rien écrire. `planMeals` est une fonction pure testée en Jest, lue par le plat, l'urgence des bulles et le contexte de l'agent. L'urgence d'un reste se compte en parts et en créneaux : « à finir » dès qu'il n'y a plus de marge. Le calendrier se réalise après le schéma (D-164 à D-171), sur lequel il s'appuie.
+
+## D-177 — Le calendrier se voit au scrub de l'heure, jusqu'à 7 jours tant que ça presse (étend D-058, précise D-172) (2026-12-02)
+
+- Options : scrub de l'heure au-delà de minuit, satellites datés, phrase au bandeau ; horizon de 3 j, de 7 j, ou tant que ça presse ; créneau libre vide ou plat du moment ; maquette ou non (P5-13).
+- Décision (Thomas) :
+  - **le scrub de l'heure va au-delà de minuit** : glisser jusqu'à demain soir montre le plat prévu à ce créneau, avec la lumière de l'heure. Aucun nouveau geste ;
+  - **horizon : tant que ça presse, 7 jours au plus** ;
+  - **un créneau libre montre le plat du moment**, choisi par le classement habituel (D-048) : le calendrier ne fixe que ce qui doit être mangé à temps ;
+  - **une session de maquettes**, avec un seul agent de maquette, après la réalisation du schéma et avant celle du calendrier ; Thomas choisit sur la maquette.
+- Conséquences : D-172 (pas de maquette) ne vaut que pour le schéma. Le scrub garde son retour à l'heure réelle et son équivalent accessible (D-058). La dette « jour du scrub qui ne change pas après minuit » se solde avec cette étape.

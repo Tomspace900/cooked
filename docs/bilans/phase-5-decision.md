@@ -2,7 +2,7 @@
 
 Session de décision du 2026-12-01. Cadrage de l'orchestrateur : pas de photo de ticket ; la phase porte la remise à plat du schéma et les retours d'usage de prod ; une ligne par produit, un « pourquoi » structuré, l'historique gardé ; le stock de prod est ressaisi par Thomas, sans script de migration.
 
-Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à P5-9 sont D-164 à D-172, et l'ordre avec la Phase 4 (« Passage sur prod », étape 0) est D-173.
+Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à P5-9 sont D-164 à D-172, l'ordre avec la Phase 4 (« Passage sur prod », étape 0) est D-173, et P5-10 à P5-13, ajoutées et validées le 2026-12-02, sont D-174 à D-177.
 
 ## Ce que montre `dev` (2026-12-01)
 
@@ -103,13 +103,81 @@ Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à 
 - Décision (Thomas) : **gardés**. Ils sont déjà écartés des suggestions (`leftover`), l'historique y renvoie par sa clé (nom, couleur), et le même plat recuisiné retrouve son produit (`storeLeftover`). Seules les idées éphémères autour d'un reste s'effacent (D-136), inchangé.
 - Conséquence : `products` ne change pas de forme, `recipes` non plus. Le seul changement côté `products` est `setAisle` (P5-3).
 
-### P5-9 — Pas de maquette
+### P5-9 — Pas de maquette pour le schéma
 
 - Décision (Thomas) : **pas de maquette**. Ce qui se voit : une seule bulle par produit chez toi (deux paquets fusionnés), une bulle rachetée qui reste chez toi en plus de celle du magasin (comme aujourd'hui), le pourquoi qui suit la langue du téléphone. Les gestes, les bulles et les phrases ne changent pas ; vérification sur le Pixel avec la checklist de la phase.
 
 ### Retours d'usage de prod
 
-- Thomas n'en a pas encore (2026-12-01). Ils arriveront au fil de l'eau, ici ou dans la session de la Phase 4.
+- Thomas n'en a pas encore le 2026-12-01. Ils arrivent au fil de l'eau, ici ou dans la session de la Phase 4.
+
+#### Retours du 2026-12-02 : à corriger tout de suite, par la session de la Phase 4 (Thomas)
+
+Usage relaté par Thomas : des courgettes achetées, cuisinées la veille, dites à l'agent (« environ 3 parts ») ; ce midi le plat proposé est « steak (à finir vendredi) et pâtes ». « Le steak, je vais le manger avec mes courgettes puisque j'ai des courgettes préparées au frais. C'est juste logique. » Et : « il va toujours le considérer plus court que ce que ça l'est vraiment […] très prudent […] ça donne lieu à des plats qui sont pas logiques ».
+
+Diagnostic (code et `dev` ; prod non lu) :
+- `defaultAssembly` ([assembly.ts](../../src/features/dish/logic/assembly.ts)) prend toujours le féculent le plus faisable et n'ajoute un légume **que s'il est à finir** (`availability === 0`, 2 jours ou moins). Un reste légume pas encore urgent n'entre pas, même s'il est prêt. Autre cause possible : un reste classé `dish` ou sans `role` (`leftoverSchema`) n'entre dans aucun assemblage ;
+- sur `dev`, la plupart des produits n'ont pas de `shelfLifeDays` (le catalogue de départ n'en a aucun) : ils prennent la durée de leur rayon (`SHELF_LIFE_DAYS` : fruits et légumes 6 j, crèmerie 7 j, boucherie 3 j). Pommes de terre, oignons, ail, citrons à 6 j ; œufs, beurre, parmesan à 7 j ; jambon, lardons à 3 j. Les cinq restes de `dev` ont 3 j.
+
+##### P5-10 — Un reste prêt passe avant le cru dans un assemblage, et prend la place de son rôle (modifie D-137, D-141, D-156)
+
+- Options : steak, pâtes et courgettes (le reste s'ajoute au féculent par défaut) · steak et courgettes (le reste remplace le féculent par défaut).
+- Décision (Thomas) : **« Steak et courgettes »**. Un reste chez toi qui a un rôle entre **toujours** dans l'assemblage par défaut d'une base, avant tout produit cru, même s'il n'est pas à finir ; il remplace le féculent par défaut (s'il est féculent, il est le féculent ; s'il est légume, il n'y a pas de féculent par défaut). Maintenir le noyau ajoute un féculent si Thomas en veut un (D-147).
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - `defaultAssembly` : un reste chez toi au rôle `starch` ou `vegetable` passe en premier ; s'il y en a un, pas de féculent par défaut ;
+  - consigne de l'action `leftover` (D-161) et de la fin de cuisine : un produit cuisiné seul (« des courgettes poêlées ») est un `ingredient` avec son rôle (`vegetable`, `starch`), jamais un `dish` sans rôle ;
+  - test Jest : steak à finir et reste de courgettes non urgent : l'assemblage par défaut est steak et courgettes.
+
+##### P5-11 — Des durées de conservation réalistes pour tout le catalogue (précise D-031, D-089)
+
+- Options : l'agent donne une durée à chaque produit alimentaire du catalogue, Thomas relit, appliqué sur `dev` et prod · seulement la consigne du modèle et les durées par rayon.
+- Décision (Thomas) : **le catalogue complet**. Chaque produit alimentaire reçoit une durée réaliste, fermé, à son endroit (frigo, placard, corbeille) ; Thomas relit la liste avant qu'elle soit écrite ; les durées par rayon (`SHELF_LIFE_DAYS`), qui ne servent plus qu'aux mots nouveaux, remontent ; la consigne du modèle dit « réaliste, pas prudent », restes compris.
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - la liste proposée (clé, nom, durée, endroit) est un fichier que Thomas relit ; l'écrire sur `dev` puis sur prod se fait sans déploiement (D-060), sur prod avec son oui, par une commande qu'il lance (D-160) ;
+  - les items déjà chez toi ne changent pas de date d'eux-mêmes, sauf par `reexpire` (D-097) si la réalisation l'applique au changement de durée ; à trancher en réalisation, avec Thomas ;
+  - consigne de `shelfLifeDays` (complétion d'un produit, `leftoverSchema`) : la durée typique d'un produit fermé, bien conservé, comme sur son emballage, pas la plus prudente ; un reste cuisiné, 3 à 5 jours selon le plat.
+
+##### Étaler les parts : un calendrier implicite (Phase 5)
+
+- Contexte : un reste de 3 parts qui tient 4 jours est jugé comme un seul produit à 4 jours ; personne ne compte qu'il faut en manger une part dès maintenant.
+- Réponse de Thomas : « c'est un truc qui pourrait s'inviter dans la phase 5 : l'agent devrait [avoir] maintenant une sorte de calendrier implicite, 2 repas par jour, pour pouvoir s'organiser, planifier, voir venir ». Pas de règle provisoire d'ici là. Cadrage ci-dessous (P5-12 et suivantes).
+
+### P5-12 — Un calendrier implicite de deux repas par jour, recalculé, visible (ajoute à la Phase 5)
+
+- Contexte : retour d'usage du 2026-12-02 (ci-dessus). Esquisse proposée : deux créneaux par jour, midi et soir ; une fonction pure `planMeals` répartit sur les créneaux à venir ce qui doit être mangé avant sa date (les parts des restes, puis les produits à finir) ; le plat proposé est celui du prochain créneau ; l'orange veut dire « il faut commencer maintenant », plus seulement « la date approche » ; l'agent reçoit le plan dans son contexte.
+- Options et décisions (Thomas) :
+  - visible ou non : invisible, l'agent le dit · visible aussi → **« Visible aussi »** (forme ci-dessous, P5-13) ;
+  - les repas pris dehors : dits à l'agent · jamais → **« Je le dis à l'agent ou bien il déduit si un créneau passe et que j'ai rien dit »** ;
+  - plan recalculé ou écrit par l'agent → **recalculé**, à chaque ouverture, depuis le stock et les absences, hors ligne ;
+  - un même reste midi et soir le même jour : seulement s'il le faut · librement → **« On remplit librement pour l'instant, mais le dev plus tard de redondance s'occupera de dispatcher pour pas avoir 2 repas de suite identiques »**.
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - une table des créneaux sautés, la seule donnée écrite ; tout le reste est implicite :
+
+    ```ts
+    /** Un repas qui n'a pas lieu à la maison (P5-12) : le reste du calendrier est implicite, 2 repas par jour. */
+    mealSkips: defineTable({
+      userId: v.id("users"),
+      /** « 2026-12-05 », à l'heure de Paris. */
+      day: v.string(),
+      meal: v.union(v.literal("lunch"), v.literal("dinner")),
+    }).index("by_userId_and_day", ["userId", "day"]),
+    ```
+
+  - nouvelle action de l'agent `skipMeal` (« ce soir je mange dehors », « je pars ce week-end » : plusieurs créneaux), annulable par la goutte de retour ; l'inverse (« finalement je mange à la maison ») retire le créneau sauté ;
+  - **un créneau passé sans rien dit** (aucune cuisine dans `cooks`, aucun reste mangé, aucun produit fini pendant ce créneau) est compté comme pris dehors : le plan, recalculé depuis maintenant, ne retire rien du stock. Rien n'est écrit pour ce créneau : la déduction se relit dans `cooks` et `itemHistory` (P5-5, P5-7), ce qui sert aussi la mémoire plus tard ;
+  - `planMeals` est une fonction pure (Jest), lue par le plat, par l'urgence des bulles et par le contexte de l'agent ; les parts remplissent les créneaux dans l'ordre, midi et soir compris (la variété viendra avec la phase de la redondance, « variété avec `lastCookedAt` », reportée) ;
+  - l'urgence d'un reste devient : le dernier créneau où sa dernière part peut se manger avant sa date, comparé au nombre de parts ; « à finir » dès qu'il n'y a plus de marge ;
+  - la Phase 5 garde son ordre : le schéma d'abord (P5-1 à P5-9), puis le calendrier, qui s'appuie sur `cooks` et `itemHistory`.
+
+### P5-13 — Le calendrier se voit au scrub de l'heure, jusqu'à 7 jours tant que ça presse (étend D-058)
+
+- Options (forme, plusieurs possibles) : le scrub de l'heure au-delà de minuit · des satellites datés autour du noyau · une phrase au bandeau ; (horizon) : tant que ça presse, 7 j au plus · toujours 3 j · toujours 7 j ; (créneau sans rien à finir) : le plat du moment · rien de prévu ; (maquette) : session de maquettes · pas de maquette.
+- Décision (Thomas) :
+  - **le scrub de l'heure** : il va au-delà de minuit ; glisser jusqu'à demain soir montre le plat prévu à ce créneau, avec la lumière de l'heure. Aucun nouveau geste ;
+  - **horizon : tant que ça presse, 7 jours au plus** : jusqu'à la date du dernier produit à finir ou du dernier reste ;
+  - **un créneau libre montre le plat du moment** : le classement habituel (D-048) choisit ; le calendrier ne fixe que ce qui doit être mangé à temps ;
+  - **une session de maquettes**, avec un seul agent de maquette, après la réalisation du schéma et avant celle du calendrier ; Thomas choisit sur la maquette.
+- Conséquences (recommandations de la session, à corriger si besoin) : le scrub garde son retour à l'heure réelle (30 s, D-058) et son équivalent accessible (± 30 min, « revenir à maintenant ») ; il gagne peut-être un pas plus grand pour passer d'un créneau à l'autre (à voir sur la maquette) ; la dette « jour du scrub qui ne change pas après minuit » est soldée par cette étape ; P5-9 (pas de maquette) ne vaut que pour le schéma.
 
 ## Schéma retenu
 
@@ -295,10 +363,20 @@ Le schéma neuf refuse les items de l'ancienne forme : Convex valide les documen
    - fin de cuisine : stock, restes, une ligne `cooks` ;
    - chauffe du frigo (D-040), comme à chaque phase.
 5. **Passage sur prod**, dans l'ordre ci-dessus, chaque écriture avec le oui de Thomas.
+6. **Maquette du calendrier** (P5-13), par une session de maquettes : le scrub au-delà de minuit, le plat prévu par créneau, l'orange « à commencer », la phrase du bandeau s'il y en a une. Thomas choisit.
+7. **Calendrier implicite** (P5-12, P5-13) : `mealSkips`, action `skipMeal` de l'agent, `planMeals` (fonction pure), l'urgence des restes par parts et créneaux, le plat du créneau au scrub, le plan dans le contexte de l'agent.
+   - Critères : tests Jest de `planMeals` (3 parts qui tiennent jusqu'à samedi, un soir sauté, horizon de 7 jours, créneau libre = plat du moment, créneau passé sans rien dit) ; l'action `skipMeal` défaite par la goutte de retour ; sur le Pixel, scrubber jusqu'à demain soir montre le plat prévu ; « qu'est-ce que je mange demain soir ? » répond d'après le plan ; chauffe du plat inchangée.
+
+Correctifs immédiats, hors Phase 5 (P5-10, P5-11), par la session de la Phase 4 avant sa clôture (Thomas, 2026-12-02) :
+- **P5-10** : `defaultAssembly` (un reste au rôle simple passe en premier et remplace le féculent par défaut), consignes `leftover` et fin de cuisine (`prompt.ts`, `finish.ts`, `leftoverSchema`), test Jest « steak et courgettes » ;
+- **P5-11** : `SHELF_LIFE_DAYS` relevés pour les mots nouveaux ; consigne de `shelfLifeDays` « réaliste, pas prudent » (`schemas.ts`, `prompt.ts`) ; une liste des durées de tout le catalogue alimentaire, proposée par l'agent, relue par Thomas, puis écrite sur `dev` et, avec son oui, sur prod par une commande qu'il lance ;
+- vérification sur le Pixel : avec un steak à finir et des courgettes cuisinées, le plat de midi est « steak et courgettes » ; un produit nouveau (pommes de terre, œufs) reçoit une date plausible.
 
 ## Reste ouvert
 
-- Les retours d'usage de prod, à venir.
+- Les autres retours d'usage de prod, à venir.
+- La variété (« pas deux repas identiques de suite », P5-12) : avec la phase de la redondance, reportée.
+- Les items déjà chez toi quand les durées du catalogue changent (P5-11) : redatés ou non, à trancher en réalisation avec Thomas.
 - Une mise à jour de l'agent pour qu'il **lise** `itemHistory` ou `cooks` : non, pas avant la phase de la mémoire des goûts (avec son interview).
 - Dette « Le champ est construit une fois : un item ajouté ailleurs n'apparaît qu'à la réouverture » : non touchée, sauf si la clé de bulle par produit la règle d'elle-même.
 - `setAisle` au magasin touche la dette « Ordre des rayons appris » sans la trancher : le rayon d'un produit change, l'ordre des rayons non.
