@@ -7,6 +7,7 @@ import {
   mutation,
   query,
 } from "./_generated/server";
+import { reexpire } from "./agent/plan";
 import type { aisle } from "./schema";
 import { place as placeValidator, productFields } from "./schema";
 import { SEED_PRODUCTS } from "./seed/catalog";
@@ -164,6 +165,57 @@ export const importProducts = internalMutation({
       }),
     );
     return products.length;
+  },
+});
+
+/**
+ * Écrit les durées de conservation relues par Thomas (D-175) et redate les items chez toi dont le produit change de
+ * durée (Thomas, 2026-12-03 : « Oui, redate-les ») : leur échéance est recalculée depuis leur rangement (`reexpire`,
+ * D-097), une date dite gardant la priorité. `datedWith` : les durées par rayon avec lesquelles ces items ont été
+ * datés, celles d'avant D-175 pour un stock rangé avant.
+ *
+ *   npx convex run products:setShelfLives '{"days": {...}, "datedWith": {...}}'
+ */
+export const setShelfLives = internalMutation({
+  args: {
+    days: v.record(v.string(), v.number()),
+    datedWith: v.record(v.string(), v.number()),
+  },
+  handler: async (ctx, { days, datedWith }) => {
+    const now = Date.now();
+    const products = await ctx.db.query("products").take(MAX_PRODUCTS);
+    const items = await ctx.db.query("items").collect();
+    const changed = products.filter(
+      (p) => days[p.key] !== undefined && days[p.key] !== p.shelfLifeDays,
+    );
+    const redated = await Promise.all(
+      changed.map(async (product) => {
+        const newDays = days[product.key]!;
+        const oldDays = product.shelfLifeDays ?? datedWith[product.aisle] ?? 0;
+        await ctx.db.patch("products", product._id, {
+          shelfLifeDays: newDays,
+          updatedAt: now,
+        });
+        const moved = items.flatMap((item) => {
+          if (item.catalogKey !== product.key || item.removedAt) return [];
+          const expiresAt = reexpire(item, oldDays, newDays);
+          return expiresAt === null ? [] : [{ item, expiresAt }];
+        });
+        await Promise.all(
+          moved.map(({ item, expiresAt }) =>
+            ctx.db.patch("items", item._id, { expiresAt, updatedAt: now }),
+          ),
+        );
+        return moved.length;
+      }),
+    );
+    return {
+      products: changed.length,
+      items: redated.reduce((sum, n) => sum + n, 0),
+      unknown: Object.keys(days).filter(
+        (key) => !products.some((p) => p.key === key),
+      ),
+    };
   },
 });
 

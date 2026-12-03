@@ -1650,3 +1650,9 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   - **un créneau libre montre le plat du moment**, choisi par le classement habituel (D-048) : le calendrier ne fixe que ce qui doit être mangé à temps ;
   - **une session de maquettes**, avec un seul agent de maquette, après la réalisation du schéma et avant celle du calendrier ; Thomas choisit sur la maquette.
 - Conséquences : D-172 (pas de maquette) ne vaut que pour le schéma. Le scrub garde son retour à l'heure réelle et son équivalent accessible (D-058). La dette « jour du scrub qui ne change pas après minuit » se solde avec cette étape.
+
+## D-178 — Les items chez toi sont redatés quand la durée de leur produit change (précise D-175, D-097) (2026-12-03)
+
+- Contexte : point ouvert de D-175, écrire les durées du catalogue change-t-il la date des items déjà rangés ?
+- Décision (Thomas) : **« Oui, redate-les »**. Leur échéance est recalculée depuis leur rangement (`reexpire`, D-097) ; une date dite (`expiryTold`) garde la priorité.
+- Conséquences : mutation interne `products:setShelfLives` (les durées relues, et `datedWith`, les durées par rayon avec lesquelles le stock a été daté : celles d'avant D-175 pour un stock rangé avant). Sur prod, elle n'existe qu'une fois Convex prod déployé ; Thomas la lance lui-même (D-160).
