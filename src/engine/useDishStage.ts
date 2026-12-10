@@ -1,12 +1,13 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, useWindowDimensions } from "react-native";
 import { usePanGesture } from "react-native-gesture-handler";
 import {
   type SharedValue,
   useFrameCallback,
   useSharedValue,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import { GESTURES, PHYSICS } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
@@ -165,11 +166,17 @@ export function useDishStage(
 
   const scale = options.scale;
   const originY = options.originY;
+  // La barre des gestes d'Android est au système : une touche qui y commence n'est pas à la matière (D-180).
+  const systemBar = useWindowDimensions().height - useSafeAreaInsets().bottom;
   const gesture = usePanGesture({
     minDistance: 0,
     onBegin: (e) => {
       "worklet";
       scheduleOnRN(wake);
+      if (e.absoluteY >= systemBar) {
+        stage.value.pointer.mode = "none";
+        return;
+      }
       beginTouch(
         stage.value,
         e.x / scale,

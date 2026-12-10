@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { AppState } from "react-native";
+import { AppState, useWindowDimensions } from "react-native";
 import { usePanGesture } from "react-native-gesture-handler";
 import {
   type SharedValue,
@@ -8,6 +8,7 @@ import {
   useFrameCallback,
   useSharedValue,
 } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN, scheduleOnUI } from "react-native-worklets";
 import {
   type AisleId,
@@ -419,6 +420,8 @@ export function useField(
 
   const scale = options.scale;
   const originY = options.originY;
+  // La barre des gestes d'Android est au système : une touche qui y commence n'est pas à la matière (D-180).
+  const systemBar = useWindowDimensions().height - useSafeAreaInsets().bottom;
 
   const gesture = usePanGesture({
     minDistance: 0,
@@ -438,7 +441,7 @@ export function useField(
       p.downAt = Date.now();
       p.samples = [{ x, y, t: p.downAt }];
       p.baseOffset = f.offset;
-      if (f.seed.open) {
+      if (f.seed.open || e.absoluteY >= systemBar) {
         p.mode = "none";
         return;
       }
