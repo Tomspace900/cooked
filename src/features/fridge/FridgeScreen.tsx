@@ -12,13 +12,16 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Touched } from "@/data/agent";
 import {
   type Item,
-  type NewItem,
-  newClientId,
+  productKeyOf,
+  productKeysOf,
+  rowNow,
   useDemo,
   useItems,
   useItemWriter,
+  type ViewRow,
 } from "@/data/items";
-import { useProducts, useSetPlace } from "@/data/products";
+import { bubbleKey, itemsOf, textKey } from "@/data/itemView";
+import { useProducts, useSetAisle, useSetPlace } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
@@ -45,22 +48,27 @@ import {
   useAgentLine,
 } from "@/features/agent/agentView";
 import { useAgent } from "@/features/agent/useAgent";
+import { dishNameOf } from "@/features/dish/logic/assembly";
 import {
   type AgentEntry,
   agentDrops,
   agentEntry,
   productEntry,
 } from "@/features/fridge/logic/agentEntry";
-import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
+import { buildDemoRows } from "@/features/fridge/logic/demoSeed";
 import {
+  addedAtHome,
+  type BubbleRef,
+  type FindPart,
   itemNames,
+  productOfBubble,
   type Restore,
+  restoreOf,
   toFieldItem,
-  toldAtHome,
   writesFor,
 } from "@/features/fridge/logic/fieldItems";
-import { listedItemOf } from "@/features/fridge/logic/matcher";
 import { homeTraits, movedItems } from "@/features/fridge/logic/places";
+import type { Intent } from "@/features/fridge/logic/rows";
 import { navSeedA11y } from "@/features/nav/navSeedA11y";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import { useLocale } from "@/i18n/useLocale";
@@ -142,8 +150,12 @@ const HAPTIC_OF: Partial<Record<FieldNotice["kind"], HapticName>> = {
  * Exception d'architecture : le champ est construit une fois, sur la première liste reçue. Ensuite, c'est lui
  * qui fait foi pour l'animation, et chaque geste écrit sa mutation ; Convex ne fait que confirmer.
  */
+/** La ligne visée par un produit tapé : sa clé, sinon celle du mot tapé hors ligne (D-166). */
+function lineKeyOf(typed: AgentEntry["typed"]): string {
+  return typed.catalogKey ?? textKey(typed.text ?? "");
+}
+
 export function FridgeScreen({ options }: { options: FridgeOptions }) {
-  const { locale } = useLocale();
   const items = useItems();
   const demo = useDemo();
   const serverStuck = useServerTrouble();
@@ -164,9 +176,9 @@ export function FridgeScreen({ options }: { options: FridgeOptions }) {
     }
     if (demo.available && !demoAsked.current) {
       demoAsked.current = true;
-      demo.play(buildDemoItems(locale, Date.now(), newClientId));
+      demo.play(buildDemoRows(Date.now()));
     }
-  }, [initial, items, demo, locale, serverStuck]);
+  }, [initial, items, demo, serverStuck]);
 
   if (!initial) return <View style={styles.root} />;
   return (
@@ -180,14 +192,15 @@ function FieldScreen({
   live,
 }: {
   options: FridgeOptions;
-  /** La liste qui a construit le champ. */
+  /** Les bulles qui ont construit le champ. */
   items: Item[];
-  /** La liste à jour, pour nommer les bulles et savoir ce que l'ombre doit remettre. */
+  /** Les bulles à jour, pour les nommer et savoir ce qui est sur la liste. */
   live: Item[];
 }) {
   const router = useRouter();
   const { locale, t } = useLocale();
   const catalog = useProducts();
+  const recipes = useRecipes();
   /**
    * Le catalogue à l'ouverture : l'endroit et la taille des bulles du champ en viennent. Le champ est construit une
    * fois ; une synchronisation du catalogue ne doit pas le reconstruire (un produit corrigé se voit à la réouverture).
@@ -213,38 +226,45 @@ function FieldScreen({
   const [snapshot, setSnapshot] = useState<BubbleSnapshot[] | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Produit dont l'ombre est encore là : TalkBack propose alors « Annuler ». */
-  const [ghostKey, setGhostKey] = useState<string | null>(null);
+  /** Bulle dont l'ombre est encore là : TalkBack propose alors « Annuler ». */
+  const [ghost, setGhost] = useState<BubbleRef | null>(null);
   const ghostTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaving = useRef(false);
 
-  // Tout item vu reste connu (un item enlevé sort de la liste mais son ombre peut le faire revenir).
+  // Toute bulle vue reste connue : une partie enlevée sort de la liste, mais l'ombre ou le bandeau en parlent encore.
   const known = useRef(new Map<string, Item>());
   live.forEach((item) => {
-    known.current.set(item.clientId, item);
+    known.current.set(item.key, item);
   });
-  /** Bulles de rachat créées par le champ → l'item créé pour elles. */
-  const aliases = useRef(new Map<string, string>());
   const ghostRestore = useRef<Restore | null>(null);
-  /** Les items ajoutés depuis l'ouverture de l'écran. */
-  const [added, setAdded] = useState<Item[]>([]);
-  const find = useCallback(
-    (key: string) => known.current.get(aliases.current.get(key) ?? key),
+  const find = useCallback<FindPart>(
+    (catalogKey, part) =>
+      known.current.get(bubbleKey(productKeyOf(catalogKey), part)) ??
+      known.current.get(bubbleKey(catalogKey, part)),
     [],
   );
   const names = useMemo(
-    () => itemNames(find, locale, catalog),
-    [find, locale, catalog],
+    () =>
+      itemNames(find, locale, catalog, (key) =>
+        dishNameOf(key, recipes ?? [], catalog, locale),
+      ),
+    [find, locale, catalog, recipes],
+  );
+  /** Le nom court d'un produit, pour le bandeau. */
+  const shortOf = useCallback(
+    (catalogKey: string) => names.short({ key: "", catalogKey, state: "have" }),
+    [names],
   );
   const writer = useItemWriter();
   const setPlace = useSetPlace();
+  const setAisle = useSetAisle();
   const fieldItems = useMemo(() => {
     const now = Date.now();
     return items.map((item) => toFieldItem(item, now, startCatalog));
   }, [items, startCatalog]);
   const palette = useMemo(
-    () => [...items, ...added].map((item) => item.color),
-    [items, added],
+    () => [...items, ...live].map((item) => item.color),
+    [items, live],
   );
   const initialSnapshot = useMemo<BubbleSnapshot[]>(
     () =>
@@ -267,6 +287,41 @@ function FieldScreen({
       MOTION.dur.navigateAfter,
     );
   }, [router]);
+
+  /** Écrire une intention sur la ligne d'un produit ; un mot tapé hors ligne garde son texte (D-166). */
+  const writeRow = useCallback(
+    (catalogKey: string, intent: Intent, at: number) => {
+      writer.write({ catalogKey, text: rowNow(catalogKey)?.text }, intent, at);
+    },
+    [writer],
+  );
+
+  // Construit plus bas : le contrôleur du champ, dont `showLine` a besoin.
+  const controllerRef = useRef<ReturnType<typeof useField> | null>(null);
+
+  /**
+   * Une ligne montrée sur la matière (D-080, D-164) : ses bulles prennent l'état de `row`, la ligne à l'instant si
+   * elle n'est pas donnée. `keep` : la bulle qui reste quand deux paquets se fondent (D-165).
+   */
+  const showLine = useCallback(
+    (catalogKey: string, row: ViewRow | null | undefined, keep?: string) => {
+      const now = Date.now();
+      const line = row === undefined ? rowNow(catalogKey) : row;
+      const parts = line ? itemsOf([line], catalog) : [];
+      parts.forEach((item) => {
+        known.current.set(item.key, item);
+      });
+      const fieldOf = (item: Item | undefined) =>
+        item ? toFieldItem(item, now, catalog) : null;
+      controllerRef.current?.showProduct(
+        productKeysOf(line?.catalogKey ?? catalogKey),
+        fieldOf(parts.find((item) => item.state === "have")),
+        fieldOf(parts.find((item) => item.state !== "have")),
+        keep,
+      );
+    },
+    [catalog],
+  );
 
   const onEvents = useCallback(
     (notices: FieldNotice[], current: Page) => {
@@ -291,39 +346,59 @@ function FieldScreen({
           haptic(HAPTIC_OF[notice.kind] ?? "tap");
         if (LEAVES_GHOST.includes(notice.kind) && notice.bubble) {
           if (ghostTimer.current) clearTimeout(ghostTimer.current);
-          setGhostKey(notice.bubble.key);
+          setGhost(notice.bubble);
           ghostTimer.current = setTimeout(
-            () => setGhostKey(null),
+            () => setGhost(null),
             MOTION.dur.ghost,
           );
         }
-        if (notice.kind === "revived") setGhostKey(null);
-        if (
-          notice.kind === "placed" &&
-          notice.place &&
-          notice.bubble?.catalogKey
-        )
-          setPlace(notice.bubble.catalogKey, notice.place);
+        if (notice.kind === "revived") setGhost(null);
+        const b = notice.bubble;
+        const catalogKey = b ? productKeyOf(productOfBubble(b)) : "";
+        const isProduct = catalogKey !== "" && !catalogKey.startsWith("text:");
+        // Un dépôt sur un autre tas ou dans un autre rayon corrige le produit (D-162, D-166) ; ouvert, son endroit
+        // ouvert (D-179).
+        if (notice.kind === "placed" && notice.place && isProduct)
+          setPlace(
+            catalogKey,
+            notice.place,
+            find(catalogKey, "home")?.openedAt !== undefined,
+          );
+        if (notice.kind === "recat" && notice.aisle && isProduct)
+          setAisle(catalogKey, notice.aisle);
+        const now = Date.now();
         const result = writesFor(
           notice,
-          { locale, now: Date.now(), find, newId: newClientId, catalog },
+          { now, row: rowNow, catalog },
           ghostRestore.current,
         );
         result.writes.forEach((w) => {
-          if (w.kind === "create") {
-            known.current.set(w.item.clientId, { ...w.item, updatedAt: 0 });
-            writer.create(w.item);
-          } else writer.update(w.clientId, w.patch);
+          writeRow(w.catalogKey, w.intent, now);
         });
-        if (result.alias)
-          aliases.current.set(result.alias.key, result.alias.clientId);
         if (result.restore) ghostRestore.current = result.restore;
+        // Rangée, une course se fond dans le paquet déjà chez toi (D-165) ; l'ombre les sépare de nouveau.
+        if (notice.kind === "bought" && b)
+          showLine(catalogKey, undefined, b.key);
+        if (notice.kind === "revived" && ghostRestore.current)
+          showLine(ghostRestore.current.catalogKey, undefined);
         if (notice.kind === "revived") ghostRestore.current = null;
         const text = noticeText(locale, notice, today, names);
         if (text) say(text);
       });
     },
-    [locale, today, say, find, names, writer, goBack, catalog, setPlace],
+    [
+      locale,
+      today,
+      say,
+      find,
+      names,
+      goBack,
+      catalog,
+      setPlace,
+      setAisle,
+      writeRow,
+      showLine,
+    ],
   );
 
   const controller = useField(fieldItems, {
@@ -343,128 +418,51 @@ function FieldScreen({
     onLeave: goBack,
     onSnapshot: setSnapshot,
   });
+  controllerRef.current = controller;
 
-  /** Ce qui est sur la liste pour les doublons : la liste à jour, plus les ajouts pas encore confirmés. */
-  /** Les items que Convex a déjà rendus : un ajout confirmé ne compte plus que par la liste à jour. */
-  const confirmed = useRef(new Set<string>());
-  live.forEach((item) => {
-    confirmed.current.add(item.clientId);
-  });
-  const listed = useMemo(() => {
-    // Un ajout de l'écran ne compte que tant que Convex ne l'a pas confirmé : retiré ensuite (jeté, enlevé par
-    // l'agent, annulé), il ne restait pas « déjà sur ta liste ».
-    const pending = added.filter(
-      (item) => !confirmed.current.has(item.clientId),
-    );
-    return [...live, ...pending];
-  }, [live, added]);
-
-  /** La bulle du champ d'un item : sa clé, ou celle de la bulle de rachat créée pour lui. */
-  const bubbleKeyOf = useCallback((clientId: string) => {
-    let key = clientId;
-    aliases.current.forEach((target, alias) => {
-      if (target === clientId) key = alias;
-    });
-    return key;
-  }, []);
+  /** Ce qui est sur la liste, pour les doublons : les bulles à jour, écritures en attente comprises (D-036). */
+  const listed = live;
 
   /**
-   * Remet un item tel qu'il était avant un ajout local (goutte de retour, D-082) : l'ajout est retiré, ou l'item
-   * repasse sur la liste. La matière le montre comme une action de l'agent.
+   * Remet une ligne telle qu'elle était avant un ajout local (goutte de retour, D-082) : l'ajout est retiré, ou le
+   * produit repasse sur la liste. La matière le montre comme une action de l'agent.
    */
-  const restoreItem = useCallback(
-    (before: Item | null, clientId: string) => {
-      const now = Date.now();
-      const current = known.current.get(clientId);
-      if (!before) {
-        writer.update(clientId, { removedAt: now });
-        if (current)
-          known.current.set(clientId, { ...current, removedAt: now });
-        // Il quitte aussi les ajouts de l'écran : sinon il restait « déjà sur ta liste ».
-        setAdded((prev) => prev.filter((item) => item.clientId !== clientId));
-        controller.applyFromAgent(bubbleKeyOf(clientId), null);
-        return;
-      }
-      writer.update(clientId, {
-        state: before.state,
-        quantity: before.quantity,
-        expiresAt: before.expiresAt ?? null,
-        why: before.why,
-        source: before.source,
-        removedAt: null,
-      });
-      known.current.set(clientId, before);
-      controller.applyFromAgent(
-        bubbleKeyOf(clientId),
-        toFieldItem(before, now, catalog),
-      );
+  const restoreLine = useCallback(
+    (catalogKey: string, before: ViewRow | undefined) => {
+      const restore = restoreOf(catalogKey, before);
+      writeRow(restore.catalogKey, restore.intent, Date.now());
+      showLine(catalogKey, undefined);
     },
-    [writer, controller, bubbleKeyOf, catalog],
+    [writeRow, showLine],
   );
 
-  /** Chez toi, l'agent dit « je l'ai » (D-069) : l'item naît chez toi, ou quitte la liste pour chez toi. */
+  /** Chez toi, l'agent dit « je l'ai » (D-069) : le produit arrive chez toi, et quitte la liste s'il y était. */
   const addAtHome = useCallback(
     (entry: AgentEntry): (() => void) | null => {
       const now = Date.now();
-      const onList = listedItemOf(listed, entry.typed);
-      const write = toldAtHome(entry.typed, onList, {
-        locale,
+      const key = lineKeyOf(entry.typed);
+      const before = rowNow(key);
+      writer.write(
+        { catalogKey: entry.typed.catalogKey, text: entry.typed.text },
+        addedAtHome(entry.typed, now),
         now,
-        newId: newClientId,
-      });
+      );
+      showLine(key, undefined);
       const place = placeName(
         locale,
         homeTraits(entry.typed, catalog).place,
       ).toLowerCase();
       haptic("confirm");
-      if (write.kind === "update" && onList) {
-        const before = known.current.get(onList.clientId) ?? onList;
-        writer.update(write.clientId, write.patch);
-        const stored: Item = {
-          ...onList,
-          ...write.patch,
-          state: "have",
-          expiresAt: write.patch.expiresAt ?? undefined,
-          removedAt: undefined,
-        };
-        known.current.set(stored.clientId, stored);
-        controller.bringHome(
-          bubbleKeyOf(stored.clientId),
-          toFieldItem(stored, now, catalog),
-        );
-        say(
-          t("say.addedFromList", {
-            short: names.short(stored.clientId),
-            place,
-          }),
-        );
-        return () => restoreItem(before, stored.clientId);
-      }
-      if (write.kind !== "create") return null;
-      const stored: Item = { ...write.item, updatedAt: 0 };
-      known.current.set(stored.clientId, stored);
-      writer.create(write.item);
-      setAdded((prev) => [...prev, stored]);
-      controller.fromAgent(toFieldItem(stored, now, catalog));
       say(
-        entry.kind === "unknown"
-          ? t("say.addedUnknownHome", { text: stored.text ?? "", place })
-          : t("say.addedHome", { short: names.short(stored.clientId), place }),
+        before?.list
+          ? t("say.addedFromList", { short: shortOf(key), place })
+          : entry.kind === "unknown"
+            ? t("say.addedUnknownHome", { text: entry.typed.text ?? "", place })
+            : t("say.addedHome", { short: shortOf(key), place }),
       );
-      return () => restoreItem(null, stored.clientId);
+      return () => restoreLine(key, before);
     },
-    [
-      listed,
-      locale,
-      catalog,
-      writer,
-      controller,
-      bubbleKeyOf,
-      say,
-      t,
-      names,
-      restoreItem,
-    ],
+    [locale, catalog, writer, showLine, say, t, shortOf, restoreLine],
   );
 
   /** Au magasin, l'agent ajoute à la liste ; un produit déjà listé ne l'est pas deux fois. */
@@ -472,85 +470,51 @@ function FieldScreen({
     (entry: AgentEntry | null): (() => void) | null => {
       if (!entry) return null;
       if (page === 0) return addAtHome(entry);
+      const key = lineKeyOf(entry.typed);
       if (entry.kind === "duplicate") {
         haptic("stop");
-        const product = catalog.find((p) => p.key === entry.typed.catalogKey);
-        const short = product
-          ? (product.short?.[locale] ?? product.name[locale])
-          : (entry.typed.text ?? "");
-        say(t("say.alreadyListed", { short }));
+        say(
+          t("say.alreadyListed", {
+            short: shortOf(key) || (entry.typed.text ?? ""),
+          }),
+        );
         return null;
       }
-      const item: NewItem = {
-        clientId: newClientId(),
-        catalogKey: entry.typed.catalogKey,
-        text: entry.typed.text,
-        aisle: entry.typed.aisle,
-        state: "buy",
-        color: entry.typed.color,
-        quantity: 0,
-        isReserve: entry.typed.isReserve,
-        why: t("why.typed"),
-        source: "told",
-      };
-      const stored: Item = { ...item, updatedAt: 0 };
-      known.current.set(item.clientId, stored);
-      writer.create(item);
-      setAdded((prev) => [...prev, stored]);
-      controller.fromAgent(toFieldItem(stored, Date.now(), catalog));
+      const now = Date.now();
+      const before = rowNow(key);
+      writer.write(
+        { catalogKey: entry.typed.catalogKey, text: entry.typed.text },
+        { kind: "list", why: { source: "added", at: now } },
+        now,
+      );
+      showLine(key, undefined);
       haptic("confirm");
       say(
         entry.kind === "unknown"
-          ? t("say.addedUnknown", { text: item.text ?? "" })
+          ? t("say.addedUnknown", { text: entry.typed.text ?? "" })
           : t("say.added", {
-              short: names.short(item.clientId),
-              aisle: aisleName(locale, item.aisle).toLowerCase(),
+              short: shortOf(key),
+              aisle: aisleName(locale, entry.typed.aisle).toLowerCase(),
             }),
       );
-      return () => restoreItem(null, item.clientId);
+      return () => restoreLine(key, before);
     },
-    [
-      names,
-      locale,
-      t,
-      say,
-      writer,
-      controller,
-      page,
-      catalog,
-      addAtHome,
-      restoreItem,
-    ],
+    [locale, t, say, writer, page, addAtHome, restoreLine, showLine, shortOf],
   );
 
-  const recipes = useRecipes();
   const nameOf = useMemo(
     () => agentNames(locale, catalog, recipes ?? []),
     [locale, catalog, recipes],
   );
 
-  /** Les items que l'agent a touchés : la matière montre ce qui change (D-080). */
+  /** Les lignes que l'agent a touchées : la matière montre ce qui change (D-080). */
   const showItems = useCallback(
     (touched: Touched[]) => {
-      const now = Date.now();
-      touched.forEach(({ clientId, item }) => {
-        if (item) known.current.set(clientId, item);
-        controller.applyFromAgent(
-          bubbleKeyOf(clientId),
-          item ? toFieldItem(item, now, catalog) : null,
-        );
+      touched.forEach(({ catalogKey, row }) => {
+        showLine(catalogKey, row);
       });
-      // Un item né de l'agent entre dans les noms et la palette du champ : sans cela, sa bulle restait sans nom.
-      const born = touched.flatMap(({ item }) =>
-        item && !items.some((i) => i.clientId === item.clientId) ? [item] : [],
-      );
-      if (born.length)
-        setAdded((prev) => [
-          ...prev.filter((i) => !born.some((b) => b.clientId === i.clientId)),
-          ...born,
-        ]);
     },
-    [controller, bubbleKeyOf, catalog, items],
+    [showLine],
   );
 
   // Un produit qui change d'endroit : ses bulles rejoignent leur nouveau tas, sans attendre la réouverture.
@@ -558,14 +522,10 @@ function FieldScreen({
   useEffect(() => {
     const before = shownCatalog.current;
     shownCatalog.current = catalog;
-    const now = Date.now();
-    movedItems([...live, ...added], before, catalog).forEach((item) => {
-      controller.applyFromAgent(
-        bubbleKeyOf(item.clientId),
-        toFieldItem(known.current.get(item.clientId) ?? item, now, catalog),
-      );
+    movedItems(live, before, catalog).forEach((item) => {
+      showLine(item.catalogKey, undefined);
     });
-  }, [catalog, live, added, controller, bubbleKeyOf]);
+  }, [catalog, live, showLine]);
 
   const agent = useAgent({
     locale,
@@ -670,10 +630,14 @@ function FieldScreen({
     const labels: Record<string, string> = {};
     /** Les placards, qui ont aussi un nom en petit pour leur petite bulle chez toi (D-069). */
     const stapleLabels: Record<string, string> = {};
-    [...items, ...added].forEach((item) => {
-      labels[item.clientId] = names.short(item.clientId);
-      if (homeTraits(item, catalog).staple)
-        stapleLabels[item.clientId] = labels[item.clientId]!;
+    // Une bulle peut montrer l'autre partie de sa ligne (une course rangée garde sa clé) : ses deux clés sont nommées.
+    [...items, ...live].forEach((item) => {
+      const short = shortOf(item.catalogKey);
+      (["home", "list"] as const).forEach((part) => {
+        const key = bubbleKey(item.catalogKey, part);
+        labels[key] = short;
+        if (homeTraits(item, catalog).staple) stapleLabels[key] = short;
+      });
     });
     const pools: Record<string, string> = {};
     PLACES.forEach((p) => {
@@ -689,7 +653,7 @@ function FieldScreen({
       when: whenLabels(locale, today),
       inDays: t("when.inDays"),
     };
-  }, [locale, t, today, items, added, names, catalog]);
+  }, [locale, t, today, items, live, shortOf, catalog]);
 
   const seed = useMemo(
     () => ({ ...DESTINATIONS.dish, label: t("destination.dish") }),
@@ -866,12 +830,12 @@ function FieldScreen({
               label: t("a11y.agent.open"),
               onPress: agent.open,
             },
-            ...(ghostKey
+            ...(ghost
               ? [
                   {
                     key: "ghost",
                     label: t("a11y.ghost", {
-                      short: names.short(ghostKey),
+                      short: names.short(ghost),
                     }),
                     onPress: controller.revive,
                   },

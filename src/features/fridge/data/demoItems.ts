@@ -1,14 +1,11 @@
 import type { FieldItem } from "@/engine/physics/field";
-import type { MessageKey, MessageParams } from "@/i18n/translate";
+import type { WhySource } from "@/features/fridge/logic/rows";
 
-/** Un produit de la démo (les 40 bulles de la Phase 0) : ce que la physique voit, plus d'où le copilote le sait. */
-export type DemoItem = FieldItem & {
-  why: MessageKey;
-  whyParams?: MessageParams;
-};
-
-/** Date de la dernière course cochée, pour les textes « coché au magasin le … ». */
-const LAST_SHOP = "31/10";
+/**
+ * Un produit de la démo (les 40 bulles de la Phase 0) : ce que la physique voit, plus d'où le copilote le sait
+ * (D-167) et, pour une recette, sa clé.
+ */
+export type DemoItem = FieldItem & { why: WhySource; recipe?: string };
 
 /**
  * 40 bulles : le frigo et la liste des maquettes (handoff/maquettes/CopiloteFrigo), complétés pour atteindre
@@ -25,7 +22,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.35,
     color: "#F4EBDD",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "mozzarella",
@@ -37,8 +34,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.55,
     color: "#F7F3EA",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "parmesan",
@@ -50,7 +46,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.6,
     color: "#EAD7A0",
     isReserve: false,
-    why: "why.habit",
+    why: "shopping",
   },
   {
     key: "eggs",
@@ -62,7 +58,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.7,
     color: "#F4C95D",
     isReserve: false,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "butter",
@@ -74,8 +70,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.4,
     color: "#F6E08A",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "yogurt",
@@ -87,8 +82,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.5,
     color: "#F2F0EA",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "milk",
@@ -100,7 +94,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.35,
     color: "#F4F4EE",
     isReserve: true,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "chicken",
@@ -112,8 +106,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 1,
     color: "#F2B8A0",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "ham",
@@ -125,8 +118,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.5,
     color: "#F4B9B9",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "steak",
@@ -138,8 +130,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.8,
     color: "#C8574A",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "zucchini",
@@ -151,8 +142,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.7,
     color: "#9FCB72",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "tomatoes",
@@ -164,8 +154,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.6,
     color: "#F06A4E",
     isReserve: false,
-    why: "why.shopping",
-    whyParams: { date: LAST_SHOP },
+    why: "shopping",
   },
   {
     key: "sweetPotato",
@@ -177,7 +166,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.9,
     color: "#FF9A4D",
     isReserve: false,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "apples",
@@ -189,7 +178,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.6,
     color: "#E8584A",
     isReserve: false,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "lemons",
@@ -201,7 +190,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.3,
     color: "#F5E356",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "rice",
@@ -213,7 +202,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.8,
     color: "#EFE6CF",
     isReserve: true,
-    why: "why.habit",
+    why: "shopping",
   },
   {
     key: "noodles",
@@ -225,7 +214,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.6,
     color: "#F1D9A0",
     isReserve: true,
-    why: "why.habit",
+    why: "shopping",
   },
   {
     key: "soy",
@@ -237,7 +226,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.15,
     color: "#B98A62",
     isReserve: true,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "pasta",
@@ -249,7 +238,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.12,
     color: "#F1CF7A",
     isReserve: true,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "oil",
@@ -261,7 +250,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0.55,
     color: "#C9C255",
     isReserve: true,
-    why: "why.habit",
+    why: "shopping",
   },
   {
     key: "mushrooms",
@@ -273,8 +262,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#C9A98A",
     isReserve: false,
-    why: "why.recipe",
-    whyParams: { recipe: "quiche" },
+    why: "recipe",
+    recipe: "quiche",
   },
   {
     key: "leeks",
@@ -286,7 +275,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#9ED07A",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "onions",
@@ -298,7 +287,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#E9C27A",
     isReserve: false,
-    why: "why.reserve",
+    why: "shopping",
   },
   {
     key: "bananas",
@@ -310,7 +299,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F6D04D",
     isReserve: false,
-    why: "why.habit",
+    why: "shopping",
   },
   {
     key: "garlic",
@@ -322,7 +311,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F2EBDD",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "pastry",
@@ -334,8 +323,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#EBCB8B",
     isReserve: false,
-    why: "why.recipe",
-    whyParams: { recipe: "quiche" },
+    why: "recipe",
+    recipe: "quiche",
   },
   {
     key: "mozzarella2",
@@ -347,7 +336,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F4F1EA",
     isReserve: false,
-    why: "why.habit",
+    why: "shopping",
   },
   {
     key: "thickCream",
@@ -359,7 +348,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F1E6D2",
     isReserve: false,
-    why: "why.reserve",
+    why: "shopping",
   },
   {
     key: "sausages",
@@ -371,8 +360,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#E58C6A",
     isReserve: false,
-    why: "why.recipe",
-    whyParams: { recipe: "lentils" },
+    why: "recipe",
+    recipe: "lentils",
   },
   {
     key: "bacon",
@@ -384,7 +373,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#EFA3A0",
     isReserve: false,
-    why: "why.reserve",
+    why: "shopping",
   },
   {
     key: "lentils",
@@ -396,7 +385,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#A39C55",
     isReserve: false,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "coconutMilk",
@@ -408,8 +397,8 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F2EEE6",
     isReserve: false,
-    why: "why.recipe",
-    whyParams: { recipe: "curry" },
+    why: "recipe",
+    recipe: "curry",
   },
   {
     key: "pastaPack",
@@ -422,7 +411,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F1CF7A",
     isReserve: false,
-    why: "why.estimated",
+    why: "told",
   },
   {
     key: "flour",
@@ -434,7 +423,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#F5F0E6",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "laundry",
@@ -446,7 +435,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#8EC1F2",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "tissues",
@@ -458,7 +447,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#C9DBF5",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "paperTowels",
@@ -470,7 +459,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#DCE8F6",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "toiletPaper",
@@ -482,7 +471,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#E6EEF8",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "dishSoap",
@@ -494,7 +483,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#9FE0B0",
     isReserve: false,
-    why: "why.told",
+    why: "told",
   },
   {
     key: "tiramisuCocoa",
@@ -506,7 +495,7 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     quantity: 0,
     color: "#6E4027",
     isReserve: false,
-    why: "why.recipe",
-    whyParams: { recipe: "tiramisu" },
+    why: "recipe",
+    recipe: "tiramisu",
   },
 ];

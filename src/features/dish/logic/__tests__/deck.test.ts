@@ -59,10 +59,10 @@ describe("rankDishes", () => {
     expect(fit!.missing).toEqual([]);
   });
 
-  it("ignores items that are not in the fridge or were removed", () => {
+  it("ignores items that are not in the fridge", () => {
     const [fit] = rankDishes(
       [recipe("a", ["eggs", "leeks"])],
-      [item("eggs", 1, { state: "buy" }), item("leeks", 1, { removedAt: NOW })],
+      [item("eggs", 1, { state: "buy" }), item("leeks", 1, { state: "taken" })],
       NOW,
       "evening",
       STAPLES,
@@ -273,7 +273,7 @@ describe("hangingDrops", () => {
       item("eggs", 10),
       item("thickCream", 2),
       item("chicken", 1),
-      item("leeks", 0, { state: "buy", source: "recipe" }),
+      item("leeks", 0, { state: "buy", why: { source: "recipe", at: NOW } }),
     ];
     const [fit] = rankDishes(
       [recipe("a", ["eggs", "leeks", "thickCream", "chicken", "mushrooms"])],

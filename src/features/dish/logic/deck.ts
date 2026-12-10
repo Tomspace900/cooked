@@ -40,8 +40,6 @@ export function isOrange(item: Item, now: number): boolean {
   );
 }
 
-const isLive = (item: Item) => item.removedAt === undefined;
-
 /** Les ingrédients principaux d'une recette (D-048) : ceux marqués `main` dans sa liste (D-064). */
 export function usesOf(recipe: Pick<Recipe, "ingredients">): string[] {
   return recipe.ingredients
@@ -59,7 +57,7 @@ export function fitDish(
   now: number,
   staples: ReadonlySet<string>,
 ): DishFit {
-  const have = items.filter((item) => item.state === "have" && isLive(item));
+  const have = items.filter((item) => item.state === "have");
   const uses = usesOf(recipe);
   const found = uses.map((key) =>
     have
@@ -314,14 +312,11 @@ export function hangingDrops(
       items.find(
         (item) =>
           item.catalogKey === key &&
-          isLive(item) &&
           (item.state === "buy" || item.state === "taken"),
       ) ?? null,
   }));
   const fresh: HangingDrop[] = added.map((key) => {
-    const item = items.find(
-      (i) => i.catalogKey === key && isLive(i) && i.state === "have",
-    );
+    const item = items.find((i) => i.catalogKey === key && i.state === "have");
     if (item) return presentDrop(item);
     return {
       kind: "missing",
@@ -329,9 +324,7 @@ export function hangingDrops(
       listed:
         items.find(
           (i) =>
-            i.catalogKey === key &&
-            isLive(i) &&
-            (i.state === "buy" || i.state === "taken"),
+            i.catalogKey === key && (i.state === "buy" || i.state === "taken"),
         ) ?? null,
     };
   });

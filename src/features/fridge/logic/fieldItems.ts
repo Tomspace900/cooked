@@ -1,40 +1,31 @@
-import type { Item, ItemPatch, NewItem } from "@/data/items";
+import type { Item, ViewRow } from "@/data/items";
 import type { Product } from "@/data/products";
 import { FRESHNESS } from "@/design/tokens";
 import type { FieldItem } from "@/engine/physics/field";
 import type { FieldNotice } from "@/engine/useField";
-import { type Locale, translate } from "@/i18n/translate";
+import type { Locale } from "@/i18n/translate";
 import { productName, type TypedProduct } from "./matcher";
-import { DAY_MS, expiresAfterStow, shelfDaysOf } from "./shelfLife";
-
-export { DAY_MS, expiresAfterStow, shelfDaysOf };
-
 import { homeTraits } from "./places";
+import type { Intent } from "./rows";
+import { DAY_MS, expiresAfterStow, shelfDaysOf } from "./shelfLife";
+import { openedText, shortDate, whyText } from "./whyText";
 
-const PAD = 2;
+export { DAY_MS, expiresAfterStow, shelfDaysOf, shortDate };
 
-/** Date courte des phrases « coché au magasin le 31/10 » : jour/mois, dans les deux langues (comme la démo). */
-export function shortDate(at: number): string {
-  const d = new Date(at);
-  const day = String(d.getDate()).padStart(PAD, "0");
-  const month = String(d.getMonth() + 1).padStart(PAD, "0");
-  return `${day}/${month}`;
-}
-
-/** Jours restants avant l'échéance estimée (D-031), arrondis au jour entamé. */
+/** Jours restants avant l'échéance (D-031, D-179), arrondis au jour entamé. */
 export function daysLeftOf(item: Pick<Item, "expiresAt">, now: number): number {
   if (item.expiresAt === undefined) return FRESHNESS.noDateDays;
   return Math.max(0, Math.ceil((item.expiresAt - now) / DAY_MS));
 }
 
-/** Une bulle du champ pour un item : sa clé est le `clientId` ; son endroit chez toi vient du produit (D-069). */
+/** Une bulle du champ pour une partie de ligne : sa clé est celle de la partie ; son tas vient du produit (D-069). */
 export function toFieldItem(
   item: Item,
   now: number,
   catalog: readonly Product[],
 ): FieldItem {
   return {
-    key: item.clientId,
+    key: item.key,
     catalogKey: item.catalogKey,
     aisle: item.aisle,
     ...homeTraits(item, catalog),
@@ -59,81 +50,91 @@ export function baseKey(key: string): string {
   return key.replace(/-re\d+$/, "");
 }
 
-/** Ce que le bandeau et TalkBack savent dire d'une bulle, d'après sa clé. */
+/** Ce que le champ sait d'une bulle pour la nommer : son produit et sa page. */
+export type BubbleRef = Pick<FieldItem, "key" | "catalogKey" | "state">;
+
+/** Le produit d'une bulle : sa clé du catalogue, sinon sa clé sans partie ni suffixe de rachat. */
+export function productOfBubble(b: Pick<BubbleRef, "key" | "catalogKey">) {
+  return b.catalogKey ?? baseKey(b.key).replace(/:(home|list)$/, "");
+}
+
+/** La partie de ligne qu'une bulle montre (D-164) : chez toi, ou sur la liste. */
+export function partOf(b: Pick<BubbleRef, "state">): "home" | "list" {
+  return b.state === "have" ? "home" : "list";
+}
+
+/** Une partie de ligne, d'après son produit et sa page. */
+export type FindPart = (
+  catalogKey: string,
+  part: "home" | "list",
+) => Item | undefined;
+
+/** Ce que le bandeau et TalkBack savent dire d'une bulle. */
 export type ItemNames = {
-  short: (key: string) => string;
-  full: (key: string) => string;
-  why: (key: string) => string;
+  short: (b: BubbleRef) => string;
+  full: (b: BubbleRef) => string;
+  why: (b: BubbleRef) => string;
 };
 
 function nameOf(
-  item: Item | undefined,
+  b: BubbleRef,
+  find: FindPart,
   locale: Locale,
   short: boolean,
   catalog: readonly Product[],
 ): string {
-  if (!item) return "";
-  const product = item.catalogKey
-    ? catalog.find((p) => p.key === item.catalogKey)
-    : undefined;
-  return product ? productName(product, locale, short) : (item.text ?? "");
+  const catalogKey = productOfBubble(b);
+  const product = catalog.find((p) => p.key === catalogKey);
+  if (product) return productName(product, locale, short);
+  return (find(catalogKey, "home") ?? find(catalogKey, "list"))?.text ?? "";
 }
 
-/** Noms dans la langue du téléphone : le produit connu, sinon le texte tapé (D-063). */
+/**
+ * Noms dans la langue du téléphone : le produit connu, sinon le texte tapé (D-063). Le pourquoi est la phrase du
+ * pourquoi structuré (D-167) ; une bulle ouverte dit son ouverture à la place (D-182).
+ */
 export function itemNames(
-  find: (key: string) => Item | undefined,
+  find: FindPart,
   locale: Locale,
   catalog: readonly Product[],
+  recipeTitle: (key: string) => string | undefined,
 ): ItemNames {
-  const itemOf = (key: string) => find(key) ?? find(baseKey(key));
   return {
-    short: (key) => nameOf(itemOf(key), locale, true, catalog),
-    full: (key) => nameOf(itemOf(key), locale, false, catalog),
-    why: (key) => itemOf(key)?.why ?? "",
+    short: (b) => nameOf(b, find, locale, true, catalog),
+    full: (b) => nameOf(b, find, locale, false, catalog),
+    why: (b) => {
+      const item = find(productOfBubble(b), partOf(b));
+      if (!item) return "";
+      if (item.state === "have" && item.openedAt !== undefined)
+        return openedText(item.openedAt, locale);
+      return whyText(item.why, locale, recipeTitle);
+    },
   };
 }
 
-/** Une écriture vers Convex. */
-export type Write =
-  | { kind: "create"; item: NewItem }
-  | { kind: "update"; clientId: string; patch: ItemPatch };
+/** Une écriture : une intention sur la ligne d'un produit (D-164). */
+export type ItemWrite = { catalogKey: string; intent: Intent };
+
+/** Ce que l'ombre remet si on la touche : la ligne telle qu'elle était avant le geste (D-168). */
+export type Restore = {
+  catalogKey: string;
+  intent: Extract<Intent, { kind: "restore" }>;
+};
 
 /** Ce qu'il faut savoir pour traduire un geste en écritures. */
 export type WriteContext = {
-  locale: Locale;
   now: number;
-  /** Item d'une bulle (sa clé, ou l'item créé pour un rachat). */
-  find: (key: string) => Item | undefined;
-  newId: () => string;
+  /** La ligne d'un produit telle que le téléphone la connaît, avant le geste. */
+  row: (catalogKey: string) => ViewRow | undefined;
   /** Les produits : leur conservation donne l'échéance d'une course rangée (D-089). */
   catalog: readonly Product[];
 };
 
-/** Ce que l'ombre remet si on la touche : l'item tel qu'il était avant le geste. */
-export type Restore = { clientId: string; patch: ItemPatch };
-
 export type GestureWrites = {
-  writes: Write[];
-  /** Rachat : la bulle créée par le champ (sa clé) et l'item qui lui correspond. */
-  alias?: { key: string; clientId: string };
+  writes: ItemWrite[];
   /** Le geste laisse une ombre : de quoi annuler. */
   restore?: Restore;
 };
-
-function restoreOf(item: Item): Restore {
-  return {
-    clientId: item.clientId,
-    patch: {
-      state: item.state,
-      aisle: item.aisle,
-      quantity: item.quantity,
-      expiresAt: item.expiresAt ?? null,
-      why: item.why,
-      source: item.source,
-      removedAt: null,
-    },
-  };
-}
 
 function productOf(
   catalogKey: string | undefined,
@@ -142,150 +143,108 @@ function productOf(
   return catalogKey ? catalog.find((p) => p.key === catalogKey) : undefined;
 }
 
-/**
- * L'agent, chez toi (D-069) : « je l'ai ». Un produit déjà sur la liste (`listed`) passe chez toi et quitte la
- * liste, comme acheté ; sinon un item naît chez toi. Tu me l'as dit le JJ/MM, échéance comme au rangement (D-031).
- */
-export function toldAtHome(
-  typed: TypedProduct,
-  listed: Item | undefined,
-  ctx: Pick<WriteContext, "locale" | "now" | "newId">,
-): Write {
-  const why = translate(ctx.locale, "why.toldOn", {
-    date: shortDate(ctx.now),
-  });
-  if (listed)
-    return {
-      kind: "update",
-      clientId: listed.clientId,
-      patch: {
-        state: "have",
-        quantity: 1,
-        expiresAt:
-          expiresAfterStow(listed.aisle, ctx.now, {
-            shelfLifeDays: typed.shelfLifeDays,
-          }) ?? null,
-        why,
-        source: "told",
-      },
-    };
+/** L'ombre d'une ligne : ses parties d'avant, et la sortie à effacer s'il y en a une (D-168). */
+export function restoreOf(
+  catalogKey: string,
+  row: ViewRow | undefined,
+  endedAt?: number,
+): Restore {
   return {
-    kind: "create",
-    item: {
-      clientId: ctx.newId(),
-      catalogKey: typed.catalogKey,
-      text: typed.text,
-      aisle: typed.aisle,
-      state: "have",
-      color: typed.color,
-      quantity: 1,
-      isReserve: typed.isReserve,
-      expiresAt: expiresAfterStow(typed.aisle, ctx.now, {
-        shelfLifeDays: typed.shelfLifeDays,
-      }),
-      why,
-      source: "told",
+    catalogKey,
+    intent: {
+      kind: "restore",
+      ...(row?.home ? { home: row.home } : {}),
+      ...(row?.list ? { list: row.list } : {}),
+      ...(endedAt === undefined ? {} : { endedAt }),
     },
   };
 }
 
 /**
- * Les écritures d'un événement du champ (D-026 à D-029). Le champ a déjà appliqué le geste : `notice.bubble`
- * est la bulle après le geste, `ctx.find` donne l'item tel que Convex le connaît, avant.
+ * Ajouté à la main chez toi (D-069) : la ligne quitte la liste s'il y était et arrive chez toi, avec l'échéance
+ * d'un rangement (D-031).
+ */
+export function addedAtHome(
+  typed: Pick<TypedProduct, "aisle" | "shelfLifeDays">,
+  now: number,
+): Intent {
+  const expiresAt = expiresAfterStow(typed.aisle, now, {
+    shelfLifeDays: typed.shelfLifeDays,
+  });
+  return {
+    kind: "have",
+    arrival: {
+      why: { source: "added", at: now },
+      ...(expiresAt === undefined ? {} : { expiresAt }),
+    },
+  };
+}
+
+/**
+ * Les écritures d'un événement du champ (D-026 à D-029). Le champ a déjà appliqué le geste : `notice.bubble` est
+ * la bulle après le geste, `ctx.row` la ligne telle que le téléphone la connaît, avant. Les écritures portent
+ * l'heure `ctx.now`, qui repère aussi la sortie que l'ombre efface.
  */
 export function writesFor(
   notice: FieldNotice,
   ctx: WriteContext,
   ghost: Restore | null,
 ): GestureWrites {
-  const b = notice.bubble;
   if (notice.kind === "revived")
     return ghost
-      ? {
-          writes: [
-            { kind: "update", clientId: ghost.clientId, patch: ghost.patch },
-          ],
-        }
+      ? { writes: [{ catalogKey: ghost.catalogKey, intent: ghost.intent }] }
       : { writes: [] };
+  const b = notice.bubble;
   if (!b) return { writes: [] };
-  const item = ctx.find(b.key);
-  if (!item) return { writes: [] };
-  const update = (patch: ItemPatch): Write => ({
-    kind: "update",
-    clientId: item.clientId,
-    patch,
+  const catalogKey = productOfBubble(b);
+  const row = ctx.row(catalogKey);
+  if (!row) return { writes: [] };
+  const one = (intent: Intent, restore?: Restore): GestureWrites => ({
+    writes: [{ catalogKey, intent }],
+    ...(restore ? { restore } : {}),
   });
-  const date = shortDate(ctx.now);
+  const { now } = ctx;
 
   switch (notice.kind) {
     case "taken":
+      return one({ kind: "take" });
     case "untaken":
-      return { writes: [update({ state: b.state })] };
-    case "recat":
-      return { writes: [update({ aisle: notice.aisle ?? b.aisle })] };
-    case "rebuy": {
-      if (!notice.spawnedKey) return { writes: [] };
-      const clientId = ctx.newId();
-      return {
-        writes: [
-          {
-            kind: "create",
-            item: {
-              clientId,
-              catalogKey: item.catalogKey,
-              text: item.text,
-              aisle: item.aisle,
-              state: "buy",
-              color: item.color,
-              quantity: 0,
-              isReserve: item.isReserve,
-              why: translate(ctx.locale, "why.rebuy"),
-              source: "told",
-            },
-          },
-        ],
-        alias: { key: notice.spawnedKey, clientId },
-      };
-    }
+      return one({ kind: "untake" });
+    case "rebuy":
+      return one({ kind: "list", why: { source: "rebuy", at: now } });
     case "finished":
-    case "removed":
-      return {
-        writes: [update({ removedAt: ctx.now })],
-        restore: restoreOf(item),
-      };
+      return one(
+        { kind: "end", ending: "finished" },
+        restoreOf(catalogKey, row, now),
+      );
     case "emptied":
-      return {
-        writes: [
-          update({
-            state: "buy",
-            quantity: 0,
-            expiresAt: null,
-            why: translate(ctx.locale, "why.finishedOn", { date }),
-            source: "told",
-          }),
-        ],
-        restore: restoreOf(item),
-      };
-    case "bought":
-      return {
-        writes: [
-          b.state === "have"
-            ? update({
-                state: "have",
-                quantity: 1,
-                expiresAt:
-                  expiresAfterStow(
-                    item.aisle,
-                    ctx.now,
-                    productOf(item.catalogKey, ctx.catalog),
-                  ) ?? null,
-                why: translate(ctx.locale, "why.shopping", { date }),
-                source: "shopping",
-              })
-            : update({ removedAt: ctx.now }),
-        ],
-        restore: restoreOf(item),
-      };
+      return one(
+        {
+          kind: "end",
+          ending: "finished",
+          relist: { source: "finished", at: now },
+        },
+        restoreOf(catalogKey, row, now),
+      );
+    case "removed":
+      return one({ kind: "unlist" }, restoreOf(catalogKey, row));
+    case "bought": {
+      const expiresAt = expiresAfterStow(
+        b.aisle,
+        now,
+        productOf(catalogKey, ctx.catalog),
+      );
+      return one(
+        {
+          kind: "stow",
+          arrival: {
+            why: { source: "shopping", at: now },
+            ...(expiresAt === undefined ? {} : { expiresAt }),
+          },
+        },
+        restoreOf(catalogKey, row),
+      );
+    }
   }
   return { writes: [] };
 }

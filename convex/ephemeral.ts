@@ -19,7 +19,7 @@ export async function dropEphemeral(
   if (!recipes.length) return;
   const items = await ctx.db
     .query("items")
-    .withIndex("by_userId", (q) => q.eq("userId", userId))
+    .withIndex("by_userId_and_catalogKey", (q) => q.eq("userId", userId))
     .take(MAX_ROWS);
   await Promise.all(
     recipes
@@ -27,9 +27,7 @@ export async function dropEphemeral(
         (recipe) =>
           !items.some(
             (item) =>
-              item.catalogKey === recipe.forLeftover &&
-              item.state === "have" &&
-              item.removedAt === undefined,
+              item.catalogKey === recipe.forLeftover && item.home !== undefined,
           ),
       )
       .map((recipe) => ctx.db.delete("recipes", recipe._id)),

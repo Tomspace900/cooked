@@ -97,8 +97,8 @@ describe("dropTap", () => {
     now: NOW,
     today: TODAY,
     recipe: recipe("a", ["leeks"], { short: "Riz-poireaux" }),
-    newId: () => "new",
     catalog: CATALOG,
+    dishName: () => undefined,
   };
 
   it("says where the copilot knows a present product from", () => {
@@ -122,31 +122,27 @@ describe("dropTap", () => {
     expect(message).toBe(
       "Poireaux : ajouté aux courses, rayon fruits & légumes.",
     );
-    expect(write).toMatchObject({
-      kind: "create",
-      item: {
-        clientId: "new",
-        catalogKey: "leeks",
-        state: "buy",
-        source: "recipe",
-        why: "Pour riz-poireaux",
-      },
+    expect(write).toEqual({
+      catalogKey: "leeks",
+      intent: { kind: "list", why: { source: "recipe", at: NOW, recipe: "a" } },
     });
   });
 
   it("takes it off the list on a second touch, but leaves an item listed for another reason", () => {
-    const fromDish = item("leeks", 0, { state: "buy", source: "recipe" });
+    const fromDish = item("leeks", 0, {
+      state: "buy",
+      why: { source: "recipe", at: NOW },
+    });
     expect(
       dropTap({ kind: "missing", catalogKey: "leeks", listed: fromDish }, ctx),
     ).toEqual({
       message: "Poireaux : retiré des courses.",
-      write: {
-        kind: "update",
-        clientId: fromDish.clientId,
-        patch: { removedAt: NOW },
-      },
+      write: { catalogKey: "leeks", intent: { kind: "unlist" } },
     });
-    const typed = item("leeks", 0, { state: "buy", source: "told" });
+    const typed = item("leeks", 0, {
+      state: "buy",
+      why: { source: "told", at: NOW },
+    });
     expect(
       dropTap({ kind: "missing", catalogKey: "leeks", listed: typed }, ctx),
     ).toEqual({ message: "Poireaux : déjà sur ta liste.", write: null });

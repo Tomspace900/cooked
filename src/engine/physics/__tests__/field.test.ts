@@ -7,8 +7,6 @@ import {
 } from "@/design/tokens";
 import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import {
-  applyFromAgent,
-  bringHome,
   createField,
   type Field,
   type FieldItem,
@@ -22,6 +20,7 @@ import {
   recatBubble,
   releaseBubble,
   reviveGhost,
+  showProduct,
   stepField,
   tapBubble,
   throwBubble,
@@ -514,46 +513,70 @@ describe("at home, by place (D-069)", () => {
       quantity: 1,
       daysLeft: 6,
     };
-    const moved = bringHome(field, "onions", home);
-    const born = bringHome(field, "lemons", { ...home, key: "lemons" });
+    showProduct(field, ["onions"], home, null, "");
+    showProduct(field, ["lemons"], { ...home, key: "lemons" }, null, "");
     run(field, 60 * 5);
     expect([
-      moved,
       field.bubbles[0]!.state,
       field.bubbles[0]!.x < FRAME.width,
-      born,
       field.bubbles[2]!.key,
       field.bubbles[2]!.state,
-    ]).toEqual([0, "have", true, 2, "lemons", "have"]);
+    ]).toEqual(["have", true, "lemons", "have"]);
   });
 });
 
-describe("what the agent changed (D-080, D-082)", () => {
+describe("a line shown on the matter (D-080, D-082, D-164)", () => {
+  const gone = (field: Field) =>
+    field.bubbles.map((b) => [b.key, b.state, b.daysLeft, b.pop > 0 || b.dead]);
+
   it("moves, changes, dissolves or breathes out bubbles", () => {
     const field = createField([onions, chicken, { ...chicken, key: "steak" }]);
     run(field, 60);
-    applyFromAgent(field, "onions", {
-      ...onions,
-      state: "have",
-      quantity: 1,
-      daysLeft: 6,
-    });
-    applyFromAgent(field, "chicken", { ...chicken, daysLeft: 9 });
-    applyFromAgent(field, "steak", null);
-    applyFromAgent(field, "milk", { ...onions, key: "x", aisle: "dairy" });
+    showProduct(
+      field,
+      ["onions"],
+      { ...onions, state: "have", quantity: 1, daysLeft: 6 },
+      null,
+      "",
+    );
+    showProduct(field, ["chicken"], { ...chicken, daysLeft: 9 }, null, "");
+    showProduct(field, ["steak"], null, null, "");
+    showProduct(field, ["milk"], null, { ...onions, key: "milk" }, "");
     run(field, 60 * 5);
-    expect(
-      field.bubbles.map((b) => [
-        b.key,
-        b.state,
-        b.daysLeft,
-        b.pop > 0 || b.dead,
-      ]),
-    ).toEqual([
+    expect(gone(field)).toEqual([
       ["onions", "have", 6, false],
       ["chicken", "have", 9, false],
       ["steak", "have", 1, true],
       ["milk", "buy", 0, false],
+    ]);
+  });
+
+  it("melts a second pack into the bubble kept, and gives the list its own bubble back", () => {
+    const pack = { ...chicken, key: "chicken:list", catalogKey: "chicken" };
+    const field = createField([
+      { ...chicken, key: "chicken:home", catalogKey: "chicken" },
+      { ...pack, state: "have" },
+    ]);
+    run(field, 60);
+    const home = {
+      ...chicken,
+      key: "chicken:home",
+      catalogKey: "chicken",
+      daysLeft: 3,
+    };
+    showProduct(field, ["chicken"], home, null, "chicken:list");
+    showProduct(
+      field,
+      ["chicken"],
+      home,
+      { ...pack, state: "buy", quantity: 0 },
+      "",
+    );
+    run(field, 60 * 5);
+    expect(gone(field)).toEqual([
+      ["chicken:home", "have", 1, true],
+      ["chicken:list", "have", 3, false],
+      ["chicken:list", "buy", 1, false],
     ]);
   });
 });

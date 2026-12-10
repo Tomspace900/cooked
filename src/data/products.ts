@@ -1,6 +1,6 @@
 import { useConvexAuth, useMutation } from "convex/react";
 import { useCallback, useEffect, useSyncExternalStore } from "react";
-import type { PlaceId } from "@/design/tokens";
+import type { AisleId, PlaceId } from "@/design/tokens";
 import { api } from "../../convex/_generated/api";
 import type { Doc } from "../../convex/_generated/dataModel";
 import { localStore } from "./localStore";
@@ -61,12 +61,30 @@ export function ProductsSync() {
  * Chez toi, une bulle déposée sur un autre tas change l'endroit de son produit (D-162). Sans réseau, l'écriture
  * échoue : la bulle reste à son nouvel endroit jusqu'à la réouverture, où elle reprend celui du catalogue.
  */
-export function useSetPlace(): (key: string, place: PlaceId) => void {
+export function useSetPlace(): (
+  key: string,
+  place: PlaceId,
+  opened?: boolean,
+) => void {
   const setPlace = useMutation(api.products.setPlace);
   return useCallback(
-    (key: string, place: PlaceId) => {
-      setPlace({ key, place }).catch(() => {});
+    (key: string, place: PlaceId, opened?: boolean) => {
+      setPlace({ key, place, ...(opened ? { opened } : {}) }).catch(() => {});
     },
     [setPlace],
+  );
+}
+
+/**
+ * Au magasin, une bulle déposée dans un autre rayon change le rayon de son produit (D-166) : ses autres bulles le
+ * suivent. Sans réseau, comme l'endroit, l'écriture échoue et la bulle reprend son rayon à la réouverture.
+ */
+export function useSetAisle(): (key: string, aisle: AisleId) => void {
+  const setAisle = useMutation(api.products.setAisle);
+  return useCallback(
+    (key: string, aisle: AisleId) => {
+      setAisle({ key, aisle }).catch(() => {});
+    },
+    [setAisle],
   );
 }

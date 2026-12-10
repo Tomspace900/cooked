@@ -335,23 +335,16 @@ export function CookScreen({ step }: { step?: number }) {
     (text: string): (() => void) | null => {
       const typed = resolveTyped(text, catalog);
       if (!typed || isAlreadyListed(items ?? [], typed)) return null;
-      const clientId = newClientId();
-      writer.create({
-        clientId,
-        catalogKey: typed.catalogKey,
-        text: typed.text,
-        aisle: typed.aisle,
-        state: "buy",
-        color: typed.color,
-        quantity: 0,
-        isReserve: typed.isReserve,
-        why: t("why.typed"),
-        source: "told",
-      });
+      const now = Date.now();
+      const undo = writer.undoable(
+        typed,
+        { kind: "list", why: { source: "added", at: now } },
+        now,
+      );
       haptic("confirm");
-      return () => writer.update(clientId, { removedAt: Date.now() });
+      return undo;
     },
-    [catalog, items, t, writer],
+    [catalog, items, writer],
   );
   const agent = useAgent({
     locale,

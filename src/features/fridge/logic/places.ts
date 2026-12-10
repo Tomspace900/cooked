@@ -19,14 +19,16 @@ export const DEFAULT_PLACE: Record<AisleId, PlaceId> = {
 export type HomeTraits = { place: PlaceId; staple: boolean };
 
 export function homeTraits(
-  item: { catalogKey?: string; aisle: AisleId },
+  item: { catalogKey?: string; aisle: AisleId; openedAt?: number },
   catalog: readonly Product[],
 ): HomeTraits {
   const product = item.catalogKey
     ? catalog.find((p) => p.key === item.catalogKey)
     : undefined;
+  // Ouvert, un produit peut changer d'endroit : le lait du placard passe au frigo (D-179).
+  const opened = item.openedAt !== undefined ? product?.openedPlace : undefined;
   return {
-    place: product?.place ?? DEFAULT_PLACE[item.aisle],
+    place: opened ?? product?.place ?? DEFAULT_PLACE[item.aisle],
     staple: product?.staple ?? false,
   };
 }
@@ -44,8 +46,6 @@ export function movedItems(
   return items.filter(
     (item) =>
       item.state === "have" &&
-      !item.removedAt &&
-      item.catalogKey !== undefined &&
       homeTraits(item, before).place !== homeTraits(item, after).place,
   );
 }

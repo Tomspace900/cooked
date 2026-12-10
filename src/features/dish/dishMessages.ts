@@ -1,4 +1,4 @@
-import type { Item, NewItem } from "@/data/items";
+import type { Item } from "@/data/items";
 import type { Product } from "@/data/products";
 import type { Recipe } from "@/data/recipes";
 import {
@@ -8,9 +8,9 @@ import {
 } from "@/features/fridge/fieldMessages";
 import {
   daysLeftOf,
+  type ItemWrite,
   itemNames,
   toFieldItem,
-  type Write,
 } from "@/features/fridge/logic/fieldItems";
 import { productName } from "@/features/fridge/logic/matcher";
 import { type Locale, shortList, translate } from "@/i18n/translate";
@@ -124,8 +124,9 @@ export type DropContext = {
   today: Date;
   /** Le plat au centre : un ingrédient ajouté aux courses dit pour quoi (D-033). */
   recipe: Recipe;
-  newId: () => string;
   catalog: readonly Product[];
+  /** Le plat cité par un pourquoi (D-167) : `dishNameOf`. */
+  dishName: (key: string) => string | undefined;
 };
 
 /**
@@ -136,14 +137,16 @@ export type DropContext = {
 export function dropTap(
   drop: HangingDrop,
   ctx: DropContext,
-): { message: string; write: Write | null } {
+): { message: string; write: ItemWrite | null } {
   const { locale } = ctx;
   if (drop.kind === "present") {
     const item: Item = drop.item;
     const names = itemNames(
-      (key) => (key === item.clientId ? item : undefined),
+      (catalogKey, part) =>
+        catalogKey === item.catalogKey && part === "home" ? item : undefined,
       locale,
       ctx.catalog,
+      ctx.dishName,
     );
     return {
       message: infoText(
@@ -157,39 +160,30 @@ export function dropTap(
   }
   const label = ingredientName(locale, ctx.catalog, drop.catalogKey);
   if (drop.listed) {
-    if (drop.listed.source !== "recipe")
+    if (drop.listed.why.source !== "recipe")
       return {
         message: translate(locale, "say.alreadyListed", { short: label }),
         write: null,
       };
     return {
       message: translate(locale, "dish.say.removed", { label }),
-      write: {
-        kind: "update",
-        clientId: drop.listed.clientId,
-        patch: { removedAt: ctx.now },
-      },
+      write: { catalogKey: drop.listed.catalogKey, intent: { kind: "unlist" } },
     };
   }
   const product = ctx.catalog.find((p) => p.key === drop.catalogKey);
   if (!product) return { message: label, write: null };
-  const item: NewItem = {
-    clientId: ctx.newId(),
-    catalogKey: product.key,
-    aisle: product.aisle,
-    state: "buy",
-    color: product.color,
-    quantity: 0,
-    isReserve: product.isReserve ?? false,
-    why: translate(locale, "why.recipe", { recipe: lower(ctx.recipe.short) }),
-    source: "recipe",
-  };
   return {
     message: translate(locale, "dish.say.added", {
       label,
       aisle: lower(aisleName(locale, product.aisle)),
     }),
-    write: { kind: "create", item },
+    write: {
+      catalogKey: product.key,
+      intent: {
+        kind: "list",
+        why: { source: "recipe", at: ctx.now, recipe: ctx.recipe.key },
+      },
+    },
   };
 }
 

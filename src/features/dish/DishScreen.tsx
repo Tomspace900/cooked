@@ -3,12 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import {
-  type NewItem,
-  newClientId,
-  useItems,
-  useItemWriter,
-} from "@/data/items";
+import { newClientId, useItems, useItemWriter } from "@/data/items";
 import { useProducts } from "@/data/products";
 import { type Recipe, usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
@@ -90,6 +85,7 @@ import { HourScrubZone } from "./HourScrubZone";
 import {
   addPart,
   composeAssembly,
+  dishNameOf,
   isAssemblyKey,
   leftoverDishOf,
   parseAssemblyKey,
@@ -440,17 +436,15 @@ export function DishScreen({ hour }: { hour?: number }) {
   const eat = useCallback(
     (product: string, count: number) => {
       const item = (items ?? []).find(
-        (i) =>
-          i.catalogKey === product &&
-          i.state === "have" &&
-          i.removedAt === undefined,
+        (i) => i.catalogKey === product && i.state === "have",
       );
       if (!item) return false;
       const left = (item.portions ?? 1) - count;
       haptic("absorb");
-      writer.update(
-        item.clientId,
-        left > 0 ? { portions: left } : { removedAt: Date.now() },
+      // Zéro portion : le reste est fini, avec sa trace (D-169).
+      writer.write(
+        { catalogKey: product },
+        { kind: "setPortions", portions: Math.max(0, left) },
       );
       say(t("dish.say.eaten", { count }));
       return left <= 0;
@@ -566,14 +560,14 @@ export function DishScreen({ hour }: { hour?: number }) {
               now: Date.now(),
               today: new Date(),
               recipe,
-              newId: newClientId,
               catalog: s.catalog,
+              dishName: (key) =>
+                dishNameOf(key, recipes ?? [], s.catalog, locale),
             });
-            haptic(write?.kind === "create" ? "confirm" : "tap");
+            haptic(write?.intent.kind === "list" ? "confirm" : "tap");
             say(message);
-            if (write?.kind === "create") writer.create(write.item);
-            if (write?.kind === "update")
-              writer.update(write.clientId, write.patch);
+            if (write)
+              writer.write({ catalogKey: write.catalogKey }, write.intent);
             return;
           }
           case "dropThrown": {
@@ -633,6 +627,7 @@ export function DishScreen({ hour }: { hour?: number }) {
       blocked,
       openCooking,
       eat,
+      recipes,
     ],
   );
 
@@ -679,22 +674,15 @@ export function DishScreen({ hour }: { hour?: number }) {
         say(t("say.alreadyListed", { short }));
         return null;
       }
-      const item: NewItem = {
-        clientId: newClientId(),
-        catalogKey: typed.catalogKey,
-        text: typed.text,
-        aisle: typed.aisle,
-        state: "buy",
-        color: typed.color,
-        quantity: 0,
-        isReserve: typed.isReserve,
-        why: t("why.typed"),
-        source: "told",
-      };
-      writer.create(item);
+      const now = Date.now();
+      const undo = writer.undoable(
+        typed,
+        { kind: "list", why: { source: "added", at: now } },
+        now,
+      );
       haptic("confirm");
       say(t("agent.say.listed", { short }));
-      return () => writer.update(item.clientId, { removedAt: Date.now() });
+      return undo;
     },
     [catalog, items, nameOf, say, t, writer],
   );
@@ -863,10 +851,7 @@ export function DishScreen({ hour }: { hour?: number }) {
   const leftoverBase = core ? leftoverDishOf(core.recipe.key, catalog) : null;
   const leftoverItem = leftoverBase
     ? (items ?? []).find(
-        (i) =>
-          i.catalogKey === leftoverBase.key &&
-          i.state === "have" &&
-          i.removedAt === undefined,
+        (i) => i.catalogKey === leftoverBase.key && i.state === "have",
       )
     : undefined;
   // Une idée de l'agent, jamais cuisinée : le bandeau dit d'où vient le plat (D-142).

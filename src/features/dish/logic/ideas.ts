@@ -24,7 +24,6 @@ export function itemsNeedingIdea(
     .filter((item) => {
       if (
         item.state !== "have" ||
-        item.removedAt !== undefined ||
         item.isReserve ||
         item.ideaAskedAt !== undefined ||
         !item.catalogKey ||

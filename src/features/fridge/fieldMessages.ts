@@ -66,8 +66,8 @@ export function infoText(
   today: Date,
   names: ItemNames,
 ): string {
-  const label = names.full(b.key);
-  const why = names.why(b.key);
+  const label = names.full(b);
+  const why = names.why(b);
   if (b.isReserve) {
     if (b.quantity < FRESHNESS.lowReserve)
       return translate(locale, "say.have.reserveLow", { label, why });
@@ -102,7 +102,7 @@ export function noticeText(
   }
   const b = notice.bubble;
   if (!b) return null;
-  const short = names.short(b.key);
+  const short = names.short(b);
   switch (notice.kind) {
     case "info":
       return infoText(locale, b, today, names);
@@ -112,8 +112,8 @@ export function noticeText(
       return translate(locale, "say.untaken", { short });
     case "why":
       return translate(locale, "say.why", {
-        label: names.full(b.key),
-        why: names.why(b.key),
+        label: names.full(b),
+        why: names.why(b),
       });
     case "rebuy":
       return translate(locale, "say.rebuy", { short });
@@ -177,7 +177,7 @@ export function fridgeWhisper(
     .sort((a, b) => a.daysLeft - b.daysLeft)
     .map(
       (b) =>
-        `${names.short(b.key).toLowerCase()} ${whenLabel(locale, b.daysLeft, today)}`,
+        `${names.short(b).toLowerCase()} ${whenLabel(locale, b.daysLeft, today)}`,
     );
   const low = bubbles
     .filter(
@@ -187,7 +187,7 @@ export function fridgeWhisper(
         b.quantity < FRESHNESS.lowReserve &&
         !listed.has(productOf(b)),
     )
-    .map((b) => names.short(b.key).toLowerCase());
+    .map((b) => names.short(b).toLowerCase());
   const parts: string[] = [];
   if (urgent.length)
     parts.push(
@@ -210,7 +210,7 @@ export function a11yLabel(
   today: Date,
   names: ItemNames,
 ): string {
-  const label = names.full(b.key);
+  const label = names.full(b);
   const where = groupName(locale, b);
   if (b.state === "buy")
     return translate(locale, "a11y.bubble.buy", { label, where });

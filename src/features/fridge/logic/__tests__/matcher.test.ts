@@ -77,7 +77,6 @@ describe("isAlreadyListed", () => {
     { catalogKey: "tissues", state: "buy" as const },
     { text: "Zorglub", state: "taken" as const },
     { catalogKey: "milk", state: "have" as const },
-    { catalogKey: "rice", state: "buy" as const, removedAt: 1 },
   ];
 
   it("refuses a product already to grab or in the cart, catalog or typed", () => {
@@ -94,11 +93,8 @@ describe("isAlreadyListed", () => {
     ]).toEqual([listed[1], undefined]);
   });
 
-  it("lets a product in the fridge, or one just removed, go on the list", () => {
-    expect([
-      isAlreadyListed(listed, { catalogKey: "milk" }),
-      isAlreadyListed(listed, { catalogKey: "rice" }),
-    ]).toEqual([false, false]);
+  it("lets a product in the fridge go on the list", () => {
+    expect(isAlreadyListed(listed, { catalogKey: "milk" })).toBe(false);
   });
 });
 

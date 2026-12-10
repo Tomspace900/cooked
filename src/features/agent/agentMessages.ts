@@ -93,6 +93,17 @@ function effectText(
       return effect.count === 1
         ? translate(locale, "say.stowed.one")
         : translate(locale, "say.stowed.many", { count: effect.count });
+    case "opened":
+      return effect.expiresAt === null
+        ? translate(locale, "agent.say.opened", { short })
+        : translate(locale, "agent.say.openedDated", {
+            short,
+            when: whenLabel(
+              locale,
+              Math.max(0, Math.ceil((effect.expiresAt - now) / DAY_MS)),
+              new Date(now),
+            ),
+          });
     case "dated":
       return effect.expiresAt === null
         ? null

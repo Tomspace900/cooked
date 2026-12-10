@@ -1,10 +1,11 @@
-import type { Item } from "@/data/items";
+import type { Item, ViewRow } from "@/data/items";
+import { itemsOf } from "@/data/itemView";
 import { SHELF_LIFE_DAYS } from "@/design/tokens";
 import type { FieldNotice } from "@/engine/useField";
-import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
 import { CATALOG } from "../../__tests__/catalogFixture";
-import { buildDemoItems } from "../demoSeed";
+import { buildDemoRows } from "../demoSeed";
 import {
+  addedAtHome,
   DAY_MS,
   daysLeftOf,
   expiresAfterStow,
@@ -12,7 +13,6 @@ import {
   shelfDaysOf,
   shortDate,
   toFieldItem,
-  toldAtHome,
   type WriteContext,
   writesFor,
 } from "../fieldItems";
@@ -20,171 +20,139 @@ import {
 // Mercredi 4 novembre 2026, midi.
 const NOW = new Date(2026, 10, 4, 12).getTime();
 
-const onions: Item = {
-  clientId: "c-onions",
+const onions: ViewRow = {
   catalogKey: "onions",
-  aisle: "produce",
-  state: "taken",
-  color: "#E9C27A",
-  quantity: 0,
-  isReserve: false,
-  why: "Pour ta quiche",
-  source: "recipe",
-  updatedAt: 1,
+  list: {
+    state: "taken",
+    why: { source: "recipe", at: 1, recipe: "quiche" },
+    updatedAt: 1,
+  },
 };
-const laundry: Item = {
-  ...onions,
-  clientId: "c-laundry",
+const laundry: ViewRow = {
   catalogKey: "laundry",
-  aisle: "household",
-  state: "buy",
+  list: { state: "buy", why: { source: "added", at: 1 }, updatedAt: 1 },
 };
-const rice: Item = {
-  ...onions,
-  clientId: "c-rice",
+const rice: ViewRow = {
   catalogKey: "rice",
-  aisle: "grocery",
-  state: "have",
-  quantity: 0.4,
-  isReserve: true,
-  expiresAt: NOW + 120 * DAY_MS,
-  why: "Tu en as presque toujours",
-  source: "habit",
+  home: {
+    quantity: 0.4,
+    expiresAt: NOW + 120 * DAY_MS,
+    since: 1,
+    why: { source: "shopping", at: 1 },
+    updatedAt: 1,
+  },
 };
-const ITEMS = new Map([onions, laundry, rice].map((i) => [i.clientId, i]));
+const ROWS = new Map([onions, laundry, rice].map((r) => [r.catalogKey, r]));
 
 const ctx: WriteContext = {
-  locale: "fr",
   now: NOW,
-  find: (key) => ITEMS.get(key),
-  newId: () => "c-new",
+  row: (key) => ROWS.get(key),
   catalog: CATALOG,
 };
 
-/** Un événement du champ sur la bulle d'un item, après le geste. */
+/** La bulle d'une partie de ligne, telle que le champ la montre. */
+function itemOf(row: ViewRow, state?: Item["state"]): Item {
+  const item = itemsOf([row], CATALOG)[0]!;
+  return state ? { ...item, state } : item;
+}
+
+/** Un événement du champ sur la bulle d'une ligne, après le geste. */
 function notice(
   kind: FieldNotice["kind"],
-  item: Item,
-  after: Partial<Item> = {},
+  row: ViewRow,
+  state?: Item["state"],
 ): FieldNotice {
-  return { kind, bubble: toFieldItem({ ...item, ...after }, NOW, CATALOG) };
+  return { kind, bubble: toFieldItem(itemOf(row, state), NOW, CATALOG) };
 }
 
 describe("writesFor", () => {
-  it("writes the cart state as it is after a touch at the store", () => {
+  it("writes a touch at the store as an intention on the product's line", () => {
     expect(
-      writesFor(notice("taken", laundry, { state: "taken" }), ctx, null).writes,
-    ).toEqual([
-      { kind: "update", clientId: "c-laundry", patch: { state: "taken" } },
+      writesFor(notice("taken", laundry, "taken"), ctx, null).writes,
+    ).toEqual([{ catalogKey: "laundry", intent: { kind: "take" } }]);
+  });
+
+  it("stows a bought product with its date and an honest reason, and the ghost knows the line before (D-031, D-165)", () => {
+    const result = writesFor(notice("bought", onions, "have"), ctx, null);
+    expect([result.writes, result.restore]).toEqual([
+      [
+        {
+          catalogKey: "onions",
+          intent: {
+            kind: "stow",
+            arrival: {
+              why: { source: "shopping", at: NOW },
+              expiresAt: NOW + SHELF_LIFE_DAYS.produce * DAY_MS,
+            },
+          },
+        },
+      ],
+      {
+        catalogKey: "onions",
+        intent: { kind: "restore", list: onions.list },
+      },
     ]);
   });
 
-  it("puts a bought item away with its aisle's estimated date and an honest reason (D-027, D-031, D-033)", () => {
-    const result = writesFor(
-      notice("bought", onions, { state: "have" }),
+  it("stows a household product at home without a date (D-069)", () => {
+    const [write] = writesFor(
+      notice("bought", laundry, "have"),
       ctx,
       null,
-    );
-    expect(result.writes).toEqual([
-      {
-        kind: "update",
-        clientId: "c-onions",
-        patch: {
-          state: "have",
-          quantity: 1,
-          expiresAt: NOW + SHELF_LIFE_DAYS.produce * DAY_MS,
-          why: "Coché au magasin le 04/11",
-          source: "shopping",
-        },
-      },
-    ]);
-    expect(result.restore?.patch).toMatchObject({
-      state: "taken",
-      removedAt: null,
+    ).writes;
+    expect(write?.intent).toEqual({
+      kind: "stow",
+      arrival: { why: { source: "shopping", at: NOW } },
     });
   });
 
-  it("puts a bought household item away at home, without a date (D-069)", () => {
-    expect(
-      writesFor(notice("bought", laundry, { state: "have" }), ctx, null).writes,
-    ).toEqual([
-      {
-        kind: "update",
-        clientId: "c-laundry",
-        patch: {
-          state: "have",
-          quantity: 1,
-          expiresAt: null,
-          why: "Coché au magasin le 04/11",
-          source: "shopping",
-        },
-      },
-    ]);
-  });
-
-  it("sends a finished reserve back to the list, and the ghost knows how to put it back (D-028)", () => {
-    const result = writesFor(
-      notice("emptied", rice, { state: "buy" }),
-      ctx,
-      null,
-    );
-    expect(result.writes[0]).toEqual({
-      kind: "update",
-      clientId: "c-rice",
-      patch: {
-        state: "buy",
-        quantity: 0,
-        expiresAt: null,
-        why: "Fini le 04/11",
-        source: "told",
-      },
-    });
+  it("sends a finished reserve back to the list, and the ghost puts it back and erases its trace (D-028, D-168)", () => {
+    const result = writesFor(notice("emptied", rice, "buy"), ctx, null);
     const undo = writesFor(
       { kind: "revived", bubble: null },
       ctx,
       result.restore!,
     );
-    expect(undo.writes).toEqual([
-      {
-        kind: "update",
-        clientId: "c-rice",
-        patch: {
-          state: "have",
-          aisle: "grocery",
-          quantity: 0.4,
-          expiresAt: NOW + 120 * DAY_MS,
-          why: "Tu en as presque toujours",
-          source: "habit",
-          removedAt: null,
-        },
-      },
-    ]);
-  });
-
-  it("creates the empty glass of a rebuy as a new item, linked to the bubble the field spawned", () => {
-    const result = writesFor(
-      { ...notice("rebuy", rice), spawnedKey: "c-rice-re41" },
-      ctx,
-      null,
-    );
-    expect([result.alias, result.writes[0]]).toEqual([
-      { key: "c-rice-re41", clientId: "c-new" },
-      {
-        kind: "create",
-        item: expect.objectContaining({
-          clientId: "c-new",
+    expect([result.writes, undo.writes]).toEqual([
+      [
+        {
           catalogKey: "rice",
-          state: "buy",
-          quantity: 0,
-          why: "Tu as voulu le racheter",
-        }),
+          intent: {
+            kind: "end",
+            ending: "finished",
+            relist: { source: "finished", at: NOW },
+          },
+        },
+      ],
+      [
+        {
+          catalogKey: "rice",
+          intent: { kind: "restore", home: rice.home, endedAt: NOW },
+        },
+      ],
+    ]);
+  });
+
+  it("lists a rebuy on the product's line: the empty glass is its list bubble", () => {
+    expect(writesFor(notice("rebuy", rice), ctx, null).writes).toEqual([
+      {
+        catalogKey: "rice",
+        intent: { kind: "list", why: { source: "rebuy", at: NOW } },
       },
     ]);
   });
 
-  it("writes nothing for a bubble it does not know, or a ghost already gone", () => {
+  it("takes a thrown list bubble off the list, without a trace (D-169)", () => {
+    const result = writesFor(notice("removed", laundry), ctx, null);
+    expect([result.writes[0]?.intent, result.restore?.intent]).toEqual([
+      { kind: "unlist" },
+      { kind: "restore", list: laundry.list },
+    ]);
+  });
+
+  it("writes nothing for a product it does not know, or a ghost already gone", () => {
     expect([
-      writesFor(notice("taken", { ...onions, clientId: "nobody" }), ctx, null)
+      writesFor(notice("taken", { ...onions, catalogKey: "nobody" }), ctx, null)
         .writes,
       writesFor({ kind: "revived", bubble: null }, ctx, null).writes,
     ]).toEqual([[], []]);
@@ -192,7 +160,7 @@ describe("writesFor", () => {
 });
 
 describe("items in the field", () => {
-  it("counts the days left from the estimated date, started days included", () => {
+  it("counts the days left from the date, started days included", () => {
     expect([
       daysLeftOf({ expiresAt: NOW + DAY_MS / 2 }, NOW),
       daysLeftOf({ expiresAt: NOW + 3 * DAY_MS }, NOW),
@@ -202,18 +170,45 @@ describe("items in the field", () => {
 
   it("names a catalog product in the phone's language and keeps a typed word as is", () => {
     const typed: Item = {
-      ...onions,
-      clientId: "c-typed",
-      catalogKey: undefined,
+      ...itemOf(laundry),
+      key: "text:zorglub:list",
+      catalogKey: "text:zorglub",
       text: "Zorglub",
     };
-    const all = new Map([onions, typed].map((i) => [i.clientId, i]));
-    const en = itemNames((key) => all.get(key), "en", CATALOG);
+    const all = [itemOf(onions), typed];
+    const en = itemNames(
+      (catalogKey, part) => all.find((i) => i.key === `${catalogKey}:${part}`),
+      "en",
+      CATALOG,
+      () => undefined,
+    );
     expect([
-      en.short("c-onions"),
-      en.full("c-typed"),
-      en.short("c-onions-re7"),
+      en.short({ key: "onions:list", catalogKey: "onions", state: "buy" }),
+      en.full({ key: typed.key, catalogKey: typed.catalogKey, state: "buy" }),
+      en.short({ key: "onions:home-re7", state: "buy" }),
     ]).toEqual(["Onions", "Zorglub", "Onions"]);
+  });
+
+  it("says why from the structured reason, and an opened product says when it was opened (D-167, D-182)", () => {
+    const opened: ViewRow = {
+      catalogKey: "milk",
+      home: { ...rice.home!, openedAt: NOW - DAY_MS },
+    };
+    // Le lait se garde 10 jours une fois ouvert : son ouverture compte (D-179).
+    const catalog = CATALOG.map((p) =>
+      p.key === "milk" ? { ...p, openedShelfLifeDays: 10 } : p,
+    );
+    const all = itemsOf([onions, opened], catalog);
+    const fr = itemNames(
+      (catalogKey, part) => all.find((i) => i.key === `${catalogKey}:${part}`),
+      "fr",
+      catalog,
+      (key) => (key === "quiche" ? "quiche lorraine" : undefined),
+    );
+    expect([
+      fr.why({ key: "onions:list", catalogKey: "onions", state: "taken" }),
+      fr.why({ key: "milk:home", catalogKey: "milk", state: "have" }),
+    ]).toEqual(["Pour quiche lorraine", "Ouvert le 03/11"]);
   });
 
   it("writes short dates day first", () => {
@@ -221,107 +216,69 @@ describe("items in the field", () => {
   });
 });
 
-describe("buildDemoItems (D-034)", () => {
-  it("plays the 40 demo bubbles with unique ids, reasons written in the phone's language", () => {
-    let n = 0;
-    const fr = buildDemoItems("fr", NOW, () => `id${n++}`);
-    const en = buildDemoItems("en", NOW, () => `id${n++}`);
-    const chicken = DEMO_ITEMS.findIndex((b) => b.key === "chicken");
+describe("buildDemoRows (D-034, D-164)", () => {
+  it("gives each demo product one line, at home and on the list at once when both", () => {
+    const rows = buildDemoRows(NOW);
+    const mozzarella = rows.find((r) => r.catalogKey === "mozzarella");
     expect([
-      fr.length,
-      new Set([...fr, ...en].map((i) => i.clientId)).size,
-      fr[chicken]?.why,
-      en[chicken]?.why,
-      fr[chicken]?.catalogKey,
-    ]).toEqual([
-      40,
-      80,
-      "Coché au magasin le 31/10",
-      "Checked off at the store on 31/10",
-      "chicken",
-    ]);
-  });
-
-  it("links every product to the catalog, and dates only what is in the fridge", () => {
-    const demo = buildDemoItems("fr", NOW, () => "x");
-    const oil = demo[DEMO_ITEMS.findIndex((b) => b.key === "oil")]!;
-    expect([
-      oil.catalogKey,
-      oil.text,
-      demo.filter((i) => i.state !== "have" && i.expiresAt !== undefined)
-        .length,
-    ]).toEqual(["oil", undefined, 0]);
+      new Set(rows.map((r) => r.catalogKey)).size === rows.length,
+      mozzarella?.home !== undefined && mozzarella.list !== undefined,
+      rows.find((r) => r.catalogKey === "chicken")?.home?.why.source,
+      rows.filter((r) => !r.home && !r.list).length,
+    ]).toEqual([true, true, "shopping", 0]);
   });
 });
 
-describe("toldAtHome (D-069)", () => {
-  const typed = {
-    catalogKey: "onions",
-    aisle: "produce" as const,
-    color: "#E9C27A",
-    isReserve: false,
-  };
+describe("addedAtHome (D-069)", () => {
+  const typed = { aisle: "produce" as const };
 
-  it("creates the item at home, told today, dated like a stowed purchase", () => {
-    expect(toldAtHome(typed, undefined, ctx)).toEqual({
-      kind: "create",
-      item: {
-        clientId: "c-new",
-        catalogKey: "onions",
-        text: undefined,
-        aisle: "produce",
-        state: "have",
-        color: "#E9C27A",
-        quantity: 1,
-        isReserve: false,
+  it("puts the product at home, added today, dated like a stowed purchase", () => {
+    expect(addedAtHome(typed, NOW)).toEqual({
+      kind: "have",
+      arrival: {
+        why: { source: "added", at: NOW },
         expiresAt: NOW + SHELF_LIFE_DAYS.produce * DAY_MS,
-        why: "Tu me l’as dit le 04/11",
-        source: "told",
       },
     });
   });
 
-  it("moves a product already on the list home, as if bought", () => {
-    expect(toldAtHome(typed, onions, { ...ctx, locale: "en" })).toEqual({
-      kind: "update",
-      clientId: "c-onions",
-      patch: {
-        state: "have",
-        quantity: 1,
-        expiresAt: NOW + SHELF_LIFE_DAYS.produce * DAY_MS,
-        why: "You told me on 04/11",
-        source: "told",
-      },
-    });
-  });
-
-  it("gives a household item no date", () => {
-    const write = toldAtHome(
-      { ...typed, catalogKey: "laundry", aisle: "household" },
-      undefined,
-      ctx,
-    );
-    expect(write.kind === "create" && write.item.expiresAt).toBeUndefined();
+  it("gives a household product no date, and a product its own shelf life", () => {
+    const at = (intent: ReturnType<typeof addedAtHome>) =>
+      intent.kind === "have" ? intent.arrival.expiresAt : null;
+    expect([
+      at(addedAtHome({ aisle: "household" }, NOW)),
+      at(addedAtHome({ aisle: "meat", shelfLifeDays: 21 }, NOW)),
+    ]).toEqual([undefined, NOW + 21 * DAY_MS]);
   });
 });
 
-describe("toFieldItem at home (D-069)", () => {
+describe("toFieldItem at home (D-069, D-179)", () => {
   it("takes the place and the staple size from the product, or the aisle's default place", () => {
-    const pick = (item: Item) => {
-      const b = toFieldItem(item, NOW, CATALOG);
+    const pick = (row: ViewRow) => {
+      const b = toFieldItem(itemOf(row), NOW, CATALOG);
       return [b.place, b.staple];
     };
     expect([
-      pick(onions),
+      pick({ ...onions, list: undefined, home: rice.home }),
       pick({ ...rice, catalogKey: "salt" }),
-      pick({ ...rice, catalogKey: undefined, text: "Kombucha" }),
-      pick({ ...rice, catalogKey: "notInCatalog" }),
+      pick({ ...rice, catalogKey: "text:kombucha", text: "Kombucha" }),
     ]).toEqual([
       ["basket", false],
       ["spices", true],
       ["cupboard", false],
-      ["cupboard", false],
     ]);
+  });
+
+  it("moves an opened product to where it keeps once opened", () => {
+    const catalog = CATALOG.map((p) =>
+      p.key === "rice"
+        ? { ...p, openedShelfLifeDays: 5, openedPlace: "fridge" as const }
+        : p,
+    );
+    const opened = { ...rice, home: { ...rice.home!, openedAt: NOW } };
+    expect(
+      toFieldItem(itemsOf([opened], catalog)[0]!, NOW, catalog).place,
+    ).toBe("fridge");
   });
 });
 
@@ -347,26 +304,9 @@ describe("shelf life of a stowed product (D-089)", () => {
     ]);
   });
 
-  it("dates a product told at home from its own shelf life", () => {
-    const write = toldAtHome(
-      {
-        catalogKey: "chorizo",
-        aisle: "meat",
-        color: "#B5452E",
-        isReserve: false,
-        shelfLifeDays: 21,
-      },
-      undefined,
-      ctx,
-    );
-    expect(write.kind === "create" && write.item.expiresAt).toBe(
-      NOW + 21 * DAY_MS,
-    );
-  });
-
   it("dates a bought product from the catalog's shelf life", () => {
     const bought = writesFor(
-      notice("bought", onions, { state: "have" }),
+      notice("bought", onions, "have"),
       {
         ...ctx,
         catalog: CATALOG.map((p) =>
@@ -375,8 +315,8 @@ describe("shelf life of a stowed product (D-089)", () => {
       },
       null,
     );
-    const write = bought.writes[0];
-    expect(write?.kind === "update" && write.patch.expiresAt).toBe(
+    const intent = bought.writes[0]?.intent;
+    expect(intent?.kind === "stow" && intent.arrival.expiresAt).toBe(
       NOW + 30 * DAY_MS,
     );
   });
@@ -386,9 +326,9 @@ describe("shelf life of a stowed product (D-089)", () => {
       p.key === "onions" ? { ...p, shelfLifeDays: 30 } : p,
     );
     expect([
-      toFieldItem(onions, NOW, withShelf).shelfDays,
-      toFieldItem(onions, NOW, CATALOG).shelfDays,
-      toFieldItem(laundry, NOW, CATALOG).shelfDays,
+      toFieldItem(itemOf(onions), NOW, withShelf).shelfDays,
+      toFieldItem(itemOf(onions), NOW, CATALOG).shelfDays,
+      toFieldItem(itemOf(laundry), NOW, CATALOG).shelfDays,
     ]).toEqual([30, SHELF_LIFE_DAYS.produce, 999]);
   });
 });

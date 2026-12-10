@@ -19,8 +19,6 @@ import {
 } from "@/design/tokens";
 import { useDeviceMotion } from "./motion/MotionProvider";
 import {
-  applyFromAgent,
-  bringHome,
   createField,
   type Field,
   type FieldEvent,
@@ -39,6 +37,7 @@ import {
   restBlocker,
   reviveGhost,
   sendToYou,
+  showProduct,
   stepField,
   tapBubble,
   voidDrag,
@@ -164,10 +163,16 @@ export type FieldController = {
   setPage: (page: Page) => void;
   /** Une bulle naît de l'agent (ajout au clavier). */
   fromAgent: (item: FieldItem) => void;
-  /** L'agent chez toi nomme un produit de la liste : sa bulle (`key`) se range chez toi (D-069). */
-  bringHome: (key: string, item: FieldItem) => void;
-  /** Ce que l'agent a changé à un item : la bulle change, part, arrive ou se dissout (D-080, D-082). */
-  applyFromAgent: (key: string, item: FieldItem | null) => void;
+  /**
+   * Une ligne telle qu'elle doit être (D-080, D-164) : ses bulles chez toi et sur la liste changent, passent de
+   * page, naissent de l'agent, se fondent ou se dissolvent (`showProduct`). `keep` : la bulle à garder.
+   */
+  showProduct: (
+    products: readonly string[],
+    home: FieldItem | null,
+    list: FieldItem | null,
+    keep?: string,
+  ) => void;
   /** L'agent réfléchit : son souffle s'accélère, sa lumière tournoie (D-088). */
   setAgentThinking: (thinking: boolean) => void;
   /** L'agent écoute : son bord ondule avec la voix, le champ reste éveillé (D-087). */
@@ -660,23 +665,17 @@ export function useField(
     [field, setActive],
   );
 
-  const bringHomeItem = useCallback(
-    (key: string, item: FieldItem) => {
+  const showProductItems = useCallback(
+    (
+      products: readonly string[],
+      home: FieldItem | null,
+      list: FieldItem | null,
+      keep = "",
+    ) => {
       setActive(true);
       scheduleOnUI(() => {
         "worklet";
-        bringHome(field.value, key, item);
-      });
-    },
-    [field, setActive],
-  );
-
-  const applyAgentItem = useCallback(
-    (key: string, item: FieldItem | null) => {
-      setActive(true);
-      scheduleOnUI(() => {
-        "worklet";
-        applyFromAgent(field.value, key, item);
+        showProduct(field.value, products, home, list, keep);
       });
     },
     [field, setActive],
@@ -731,8 +730,7 @@ export function useField(
     setPage,
     leave,
     fromAgent: fromAgentItem,
-    bringHome: bringHomeItem,
-    applyFromAgent: applyAgentItem,
+    showProduct: showProductItems,
     setAgentThinking,
     setAgentListening,
     setAgentOpen,

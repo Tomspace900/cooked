@@ -112,7 +112,6 @@ export type ListedItem = {
   catalogKey?: string;
   text?: string;
   state: "have" | "buy" | "taken";
-  removedAt?: number;
 };
 
 /** Identité d'un produit : sa clé du catalogue, sinon le texte tapé normalisé. */
@@ -126,12 +125,7 @@ export function listedItemOf<T extends ListedItem>(
   candidate: { catalogKey?: string; text?: string },
 ): T | undefined {
   const id = identityOf(candidate);
-  return items.find(
-    (item) =>
-      item.state !== "have" &&
-      item.removedAt === undefined &&
-      identityOf(item) === id,
-  );
+  return items.find((item) => item.state !== "have" && identityOf(item) === id);
 }
 
 /** Le même produit est déjà à prendre ou dans le panier : on ne l'ajoute pas deux fois (handoff/docs/06). */

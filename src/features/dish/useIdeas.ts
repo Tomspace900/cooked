@@ -52,13 +52,13 @@ export function useIdeas(
     const atHome = [
       ...new Set(
         items
-          .filter((i) => i.state === "have" && i.removedAt === undefined)
+          .filter((i) => i.state === "have")
           .flatMap((i) => (i.catalogKey ? [i.catalogKey] : [])),
       ),
     ];
     void (async () => {
       try {
-        if (!(await claim(item.clientId))) return;
+        if (!(await claim(item.catalogKey))) return;
         await server.recipe({
           kind: "write",
           request: ideaRequest(product, atHome),

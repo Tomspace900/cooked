@@ -16,7 +16,7 @@ export const available = query({
 });
 
 /**
- * Pour rejouer la démo sur `dev` : vide les items et les recettes ; l'app relancée rejoue les deux dans la langue
+ * Pour rejouer la démo sur `dev` : vide les items, leur historique, les cuisines (D-168, D-170) et les recettes ; l'app relancée rejoue les deux dans la langue
  * du téléphone. `pnpm demo:reset`. Avec `itemsOnly` (`pnpm demo:reset '{"itemsOnly":true}'`), les recettes
  * restent : seuls les items de la démo sont rejoués. Refusé sur `prod`.
  */
@@ -25,11 +25,15 @@ export const reset = internalMutation({
   handler: async (ctx, { itemsOnly }) => {
     if (!demoAllowed()) throw new ConvexError("demoUnavailable");
     const items = await ctx.db.query("items").take(MAX_ROWS);
+    const history = await ctx.db.query("itemHistory").take(MAX_ROWS);
+    const cooks = await ctx.db.query("cooks").take(MAX_ROWS);
     const recipes = itemsOnly
       ? []
       : await ctx.db.query("recipes").take(MAX_ROWS);
     await Promise.all([
       ...items.map((item) => ctx.db.delete("items", item._id)),
+      ...history.map((trace) => ctx.db.delete("itemHistory", trace._id)),
+      ...cooks.map((cook) => ctx.db.delete("cooks", cook._id)),
       ...recipes.map((recipe) => ctx.db.delete("recipes", recipe._id)),
     ]);
     return { items: items.length, recipes: recipes.length };

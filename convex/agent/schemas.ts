@@ -152,12 +152,27 @@ export const actionSchema = z.discriminatedUnion("type", [
       .describe("When the sentence holds for the product in general"),
   }),
   z.object({
+    type: z.literal("opened"),
+    product,
+    openedOn: z
+      .string()
+      .nullable()
+      .describe("When it was opened, YYYY-MM-DD; null for today"),
+  }),
+  z.object({
     type: z.literal("updateProduct"),
     product,
     aisle: aisleSchema.nullable(),
     place: placeSchema.nullable(),
     color: z.string().nullable(),
     shelfLifeDays: z.number().nullable(),
+    openedShelfLifeDays: z
+      .number()
+      .nullable()
+      .describe("Days it keeps once opened, when opening shortens it"),
+    openedPlace: placeSchema
+      .nullable()
+      .describe("Where it goes once opened, when that differs from place"),
     nameFr: z.string().nullable(),
     nameEn: z.string().nullable(),
     shortFr: z

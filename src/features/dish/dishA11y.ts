@@ -182,7 +182,7 @@ function dropElement(
           name: "activate",
           label: translate(
             locale,
-            drop.listed.source === "recipe"
+            drop.listed.why.source === "recipe"
               ? "a11y.action.removeFromList"
               : "a11y.action.why",
           ),

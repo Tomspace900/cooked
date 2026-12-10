@@ -23,21 +23,61 @@ export const place = v.union(
   v.literal("household"),
 );
 
-/** have = je l'ai · buy = à prendre · taken = dans le panier. */
-export const itemState = v.union(
-  v.literal("have"),
-  v.literal("buy"),
-  v.literal("taken"),
-);
-
-/** D'où le copilote sait ce qu'il dit (glossaire). */
-export const source = v.union(
+/** D'où le copilote sait qu'un produit est là, ou pourquoi il est sur la liste (D-167). */
+export const whySource = v.union(
   v.literal("shopping"),
   v.literal("told"),
-  v.literal("photo"),
-  v.literal("estimated"),
+  v.literal("added"),
+  v.literal("rebuy"),
   v.literal("recipe"),
-  v.literal("habit"),
+  v.literal("cooked"),
+  v.literal("finished"),
+);
+
+/** Le pourquoi (D-167) : le téléphone en fait la phrase, dans sa langue et à son heure (`whyText`). */
+export const why = v.object({
+  source: whySource,
+  at: v.number(),
+  /** Source `recipe` : la clé de la recette, ou d'un assemblage (`assembly:<base>+…`). */
+  recipe: v.optional(v.string()),
+});
+
+export const leftoverKind = v.union(v.literal("dish"), v.literal("ingredient"));
+
+/** Chez toi (D-164) : la bulle de l'écran Chez toi. Même forme que `Home` (src/features/fridge/logic/rows.ts). */
+export const home = v.object({
+  /** 0..1 : taille (frais) ou niveau (réserve, `products.isReserve`). */
+  quantity: v.number(),
+  /** ms epoch : l'échéance fermée, la plus proche des paquets fusionnés (D-165). */
+  expiresAt: v.optional(v.number()),
+  /** La date a été dite (D-097) : elle prime sur tout calcul. */
+  expiryTold: v.optional(v.boolean()),
+  /** Ouvert (D-179) : l'échéance devient min(échéance, openedAt + openedShelfLifeDays), calculée par l'app. */
+  openedAt: v.optional(v.number()),
+  /** Entré chez toi : le début de sa trace (D-168). */
+  since: v.number(),
+  why,
+  /** Un reste (D-135, D-136) : ses portions, et s'il fait un plat entier ou un ingrédient. */
+  portions: v.optional(v.number()),
+  leftoverKind: v.optional(leftoverKind),
+  /** Une idée a été demandée pour le finir (D-142) : une fois par séjour chez toi. */
+  ideaAskedAt: v.optional(v.number()),
+  /** La dernière écriture gagne, partie par partie (D-036, D-164). */
+  updatedAt: v.number(),
+});
+
+/** Sur la liste (D-164) : la bulle du magasin. */
+export const listPart = v.object({
+  state: v.union(v.literal("buy"), v.literal("taken")),
+  why,
+  updatedAt: v.number(),
+});
+
+/** Comment un produit sort de chez toi (D-169). */
+export const ending = v.union(
+  v.literal("finished"),
+  v.literal("cooked"),
+  v.literal("thrown"),
 );
 
 const bilingual = v.object({ fr: v.string(), en: v.string() });
@@ -158,8 +198,12 @@ export const productFields = {
   isReserve: v.optional(v.boolean()),
   /** Toujours au placard (huile, sel, épices, D-064) : jamais compté comme manquant. */
   staple: v.optional(v.boolean()),
-  /** Conservation en jours, si elle diffère de celle du rayon : elle donne l'échéance d'un item rangé (D-089). */
+  /** Conservation en jours, fermé, si elle diffère de celle du rayon : elle donne l'échéance d'un item rangé (D-089). */
   shelfLifeDays: v.optional(v.number()),
+  /** Jours une fois ouvert (lait 10, crème 5, jambon 3) ; absent : ouvrir ne change rien (pâtes, œufs) (D-179). */
+  openedShelfLifeDays: v.optional(v.number()),
+  /** Où il va une fois ouvert (lait UHT : placard → frigo) ; absent : il reste à `place` (D-179). */
+  openedPlace: v.optional(place),
   /** Ce qu'il est dans un assemblage (D-137, D-145) : absent, il ne se cuisine pas seul. */
   role: v.optional(role),
   /** Ses façons de se cuisiner seul (D-144), la première par défaut. Obligatoire avec un rôle. */
@@ -266,44 +310,48 @@ export default defineSchema({
   ...authTables,
 
   /**
-   * Frigo, placard et liste de courses dans une seule table : une bulle change d'état, pas de table
-   * (handoff/docs/06). Le catalogue est dans l'app (D-032) : un produit connu ne stocke que sa clé et
-   * s'affiche dans la langue du téléphone ; un mot inconnu garde le texte tapé.
+   * Une ligne par produit et par compte (D-164) : ce qu'il y a chez toi et ce qui est sur la liste. Elle vit tant que
+   * `home` ou `list` existe ; rayon, couleur et réserve se lisent sur le produit (D-166). Convex n'impose pas
+   * l'unicité de `catalogKey` : seules les écritures de `items.ts` et des outils de l'agent créent une ligne.
    */
   items: defineTable({
     userId: v.id("users"),
-    /** Identifiant créé sur le téléphone : un geste rejoué après une coupure ne crée pas de doublon (D-036). */
-    clientId: v.string(),
-    catalogKey: v.optional(v.string()),
-    /** Texte tapé à l'agent, pour un mot absent du catalogue. */
-    text: v.optional(v.string()),
-    aisle,
-    state: itemState,
-    color: v.string(),
-    /** 0..1 : taille de la bulle (frais) ou niveau (réserve). */
+    catalogKey: v.string(),
+    home: v.optional(home),
+    list: v.optional(listPart),
+  }).index("by_userId_and_catalogKey", ["userId", "catalogKey"]),
+
+  /** Un séjour chez toi, de l'entrée à la sortie (D-168, D-169) : pour la mémoire des goûts, plus tard. */
+  itemHistory: defineTable({
+    userId: v.id("users"),
+    catalogKey: v.string(),
+    since: v.number(),
+    endedAt: v.number(),
+    ending,
+    /** Comment il était arrivé. */
+    why,
+    /** Ce qu'il en restait en partant (0..1). */
     quantity: v.number(),
-    isReserve: v.boolean(),
-    /** ms epoch, estimée au rangement avec la conservation du produit, sinon du rayon (D-031, D-089). */
-    expiresAt: v.optional(v.number()),
-    /** La date a été dite (« ouvert depuis hier », D-097) : un produit corrigé ne la recalcule pas. */
-    expiryTold: v.optional(v.boolean()),
-    /** Phrase écrite une fois, dans la langue du moment (D-033). */
-    why: v.string(),
-    /** Une idée a été demandée pour finir cet item (D-142) : une seule fois. */
-    ideaAskedAt: v.optional(v.number()),
-    /** Des restes (D-135, D-136) : les portions qui restent, et s'ils font un plat entier ou un ingrédient. */
     portions: v.optional(v.number()),
-    leftoverKind: v.optional(
-      v.union(v.literal("dish"), v.literal("ingredient")),
-    ),
-    source,
-    /** Enlevé (fini, retiré) : annulable 5 s, puis purgé. */
-    removedAt: v.optional(v.number()),
-    /** La dernière modification gagne en cas de conflit (D-036). */
-    updatedAt: v.number(),
+    openedAt: v.optional(v.number()),
   })
-    .index("by_userId", ["userId"])
-    .index("by_userId_and_clientId", ["userId", "clientId"]),
+    .index("by_userId_and_endedAt", ["userId", "endedAt"])
+    .index("by_userId_and_catalogKey_and_endedAt", [
+      "userId",
+      "catalogKey",
+      "endedAt",
+    ]),
+
+  /** Une cuisine terminée (D-170), assemblages compris. */
+  cooks: defineTable({
+    userId: v.id("users"),
+    /** Clé de la recette, ou `assembly:<base>+…` (D-137). */
+    dish: v.string(),
+    at: v.number(),
+    meals: v.number(),
+    /** Portions gardées en restes (0 : aucune). */
+    leftovers: v.number(),
+  }).index("by_userId_and_at", ["userId", "at"]),
 
   /** Les produits (D-063), communs à l'app : le seul compte (D-035) et l'agent les partagent. */
   products: defineTable({
@@ -358,7 +406,7 @@ export default defineSchema({
 
   /**
    * Le journal des actions de l'agent (D-082) : l'état d'avant de chaque document touché par une phrase, pour que
-   * la goutte de retour défasse toute la phrase, y compris un item purgé, un produit ou une recette supprimés.
+   * la goutte de retour défasse toute la phrase, traces et cuisines comprises (D-168, D-170), un produit ou une recette supprimés.
    */
   agentActions: defineTable({
     userId: v.id("users"),
@@ -368,9 +416,12 @@ export default defineSchema({
       v.object({
         table: v.union(
           v.literal("items"),
+          v.literal("itemHistory"),
+          v.literal("cooks"),
           v.literal("products"),
           v.literal("recipes"),
         ),
+        /** `items` : la `catalogKey` ; `itemHistory` : `<catalogKey>@<endedAt>` ; `cooks` : `<dish>@<at>`. */
         key: v.string(),
         before: v.union(v.any(), v.null()),
       }),

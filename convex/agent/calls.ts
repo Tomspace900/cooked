@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { variantKeysOf } from "../../src/features/dish/logic/variants";
+import { expiryOf, isOpened } from "../../src/features/fridge/logic/rows";
 import { internalMutation, internalQuery } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
 import { costEur, monthOf } from "./cost";
@@ -66,10 +67,11 @@ export const context = internalQuery({
       .query("recipes")
       .withIndex("by_userId", (q) => q.eq("userId", userId))
       .take(MAX_ROWS);
-    const items = await ctx.db
+    const rows = await ctx.db
       .query("items")
-      .withIndex("by_userId", (q) => q.eq("userId", userId))
+      .withIndex("by_userId_and_catalogKey", (q) => q.eq("userId", userId))
       .take(MAX_ROWS);
+    const productOf = (key: string) => products.find((p) => p.key === key);
     return {
       products: products.map((p) => ({
         key: p.key,
@@ -79,6 +81,8 @@ export const context = internalQuery({
         place: p.place,
         staple: p.staple,
         shelfLifeDays: p.shelfLifeDays,
+        openedShelfLifeDays: p.openedShelfLifeDays,
+        openedPlace: p.openedPlace,
         role: p.role,
         preps: p.preps?.map((prep) => prep.name.en),
         pairsWith: p.pairsWith,
@@ -93,13 +97,32 @@ export const context = internalQuery({
         ),
         variants: variantKeysOf(r, recipes),
       })),
-      items: items
-        .filter((item) => item.removedAt === undefined)
-        .map((item) => ({
-          product: item.catalogKey ?? item.text ?? "",
-          state: item.state,
-          expiresAt: item.expiresAt ?? null,
-        })),
+      // Une ligne par produit (D-164) : sa bulle chez toi, et sa bulle sur la liste.
+      items: rows.flatMap((row) => [
+        ...(row.home
+          ? [
+              {
+                product: row.catalogKey,
+                state: "have" as const,
+                expiresAt:
+                  expiryOf(row.home, productOf(row.catalogKey)) ?? null,
+                opened: isOpened(row.home, productOf(row.catalogKey)),
+                portions: row.home.portions ?? null,
+              },
+            ]
+          : []),
+        ...(row.list
+          ? [
+              {
+                product: row.catalogKey,
+                state: row.list.state,
+                expiresAt: null,
+                opened: false,
+                portions: null,
+              },
+            ]
+          : []),
+      ]),
     };
   },
 });

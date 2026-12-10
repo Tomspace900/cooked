@@ -985,69 +985,77 @@ export function fromAgent(field: Field, item: FieldItem): number {
 }
 
 /**
- * L'agent, chez toi, nomme un produit déjà sur la liste (D-069) : sa bulle quitte le magasin et naît de l'agent
- * pour se ranger chez toi, comme achetée. `item` : la bulle rangée (sans bulle de cette clé, elle naît telle quelle).
- * Renvoie son index.
+ * Une bulle prend l'état voulu (D-080) : une bulle qui change de page (de la liste à chez toi, ou l'inverse) ressort
+ * de l'agent pour rejoindre son tas ; une bulle qui reste sur sa page change sur place.
  */
-export function bringHome(field: Field, key: string, item: FieldItem): number {
+function updateBubble(field: Field, index: number, item: FieldItem): void {
   "worklet";
-  for (let i = 0; i < field.bubbles.length; i++) {
-    const b = field.bubbles[i]!;
-    if (b.key !== key || !isAlive(b) || b.state === "have") continue;
-    b.state = "have";
-    b.quantity = item.quantity;
-    b.daysLeft = item.daysLeft;
-    b.x = FRAME.width / 2 + field.page * FRAME.width;
-    b.y = field.height - PHYSICS.agent.fromBottom;
-    b.vx = 0;
-    b.vy = 0;
-    b.scale = 0.3;
-    b.jiggle = 1;
-    if (!field.calm) field.agent.velocity += PHYSICS.agent.kick;
-    return i;
-  }
-  return fromAgent(field, item);
+  const b = field.bubbles[index]!;
+  const moved = (b.state === "have") !== (item.state === "have");
+  b.catalogKey = item.catalogKey;
+  b.state = item.state;
+  b.aisle = item.aisle;
+  b.place = item.place;
+  b.staple = item.staple;
+  b.color = item.color;
+  b.quantity = item.quantity;
+  b.daysLeft = item.daysLeft;
+  b.shelfDays = item.shelfDays;
+  b.isReserve = item.isReserve;
+  b.jiggle = 1;
+  if (!moved) return;
+  b.x = FRAME.width / 2 + field.page * FRAME.width;
+  b.y = field.height - PHYSICS.agent.fromBottom;
+  b.vx = 0;
+  b.vy = 0;
+  b.scale = 0.3;
+  if (!field.calm) field.agent.velocity += PHYSICS.agent.kick;
+}
+
+/** Une partie de ligne sur ses bulles : la première prend l'état voulu, les autres se dissolvent (D-165). */
+function showPart(
+  field: Field,
+  indices: readonly number[],
+  item: FieldItem | null,
+): void {
+  "worklet";
+  indices.forEach((index, n) => {
+    if (item && n === 0) updateBubble(field, index, item);
+    else vanish(field.bubbles[index]!, true);
+  });
+  if (item && indices.length === 0) fromAgent(field, item);
 }
 
 /**
- * Ce que l'agent a changé à un item, montré sur la matière (D-080) : `item` est la bulle telle qu'elle doit être,
- * `null` si l'item est enlevé. Une bulle qui change de page (de la liste à chez toi, ou l'inverse) ressort de
- * l'agent pour rejoindre son tas ; une bulle qui reste sur sa page change sur place ; une bulle enlevée se dissout ;
- * un item que le champ ne connaissait pas naît de l'agent. Sert aussi à la goutte de retour (D-082).
+ * Une ligne montrée sur la matière (D-080, D-164) : `home` et `list` sont ses deux bulles telles qu'elles doivent
+ * être, `null` pour une partie absente. Chaque partie reprend une bulle vivante du produit sur sa page ; sinon la
+ * bulle de l'autre page dont la ligne n'a plus besoin (le produit nommé chez toi quitte la liste, D-069 ; une
+ * réserve finie y repart) ; sinon elle naît de l'agent. Une bulle en trop se dissout : un deuxième paquet rangé se
+ * fond dans le premier (D-165) ; `keep` est la bulle qui reste. `products` : la clé du produit, et celle d'un mot
+ * tapé hors ligne qui l'est devenu. Sert aussi à la goutte de retour (D-082).
  */
-export function applyFromAgent(
+export function showProduct(
   field: Field,
-  key: string,
-  item: FieldItem | null,
-): number {
+  products: readonly string[],
+  home: FieldItem | null,
+  list: FieldItem | null,
+  keep: string,
+): void {
   "worklet";
-  for (let i = 0; i < field.bubbles.length; i++) {
-    const b = field.bubbles[i]!;
-    if (b.key !== key || !isAlive(b)) continue;
-    if (!item) {
-      vanish(b, true);
-      return i;
-    }
-    const moved = (b.state === "have") !== (item.state === "have");
-    b.state = item.state;
-    b.aisle = item.aisle;
-    b.place = item.place;
-    b.color = item.color;
-    b.quantity = item.quantity;
-    b.daysLeft = item.daysLeft;
-    b.shelfDays = item.shelfDays;
-    b.jiggle = 1;
-    if (moved) {
-      b.x = FRAME.width / 2 + field.page * FRAME.width;
-      b.y = field.height - PHYSICS.agent.fromBottom;
-      b.vx = 0;
-      b.vy = 0;
-      b.scale = 0.3;
-      if (!field.calm) field.agent.velocity += PHYSICS.agent.kick;
-    }
-    return i;
-  }
-  return item ? fromAgent(field, { ...item, key }) : -1;
+  const homes: number[] = [];
+  const lists: number[] = [];
+  field.bubbles.forEach((b, index) => {
+    if (!isAlive(b) || !products.includes(productOf(b))) return;
+    const part = b.state === "have" ? homes : lists;
+    if (b.key === keep) part.unshift(index);
+    else part.push(index);
+  });
+  if (home && homes.length === 0 && !list && lists.length > 0)
+    homes.push(lists.shift()!);
+  if (list && lists.length === 0 && !home && homes.length > 0)
+    lists.push(homes.shift()!);
+  showPart(field, homes, home);
+  showPart(field, lists, list);
 }
 
 /** Toucher : chez toi, dire d'où il le sait ; au magasin, mettre dans le panier ou l'en ressortir. */

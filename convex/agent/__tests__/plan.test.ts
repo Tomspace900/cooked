@@ -1,10 +1,9 @@
+import type { Home, Row } from "../../../src/features/fridge/logic/rows";
 import {
   applyWrites,
   dayAt,
   isDeletion,
   itemWritesFor,
-  type PlanContext,
-  type PlanItem,
   type PlanProduct,
   pendingOf,
   reexpire,
@@ -32,47 +31,44 @@ const PRODUCTS = [
   product("milk", { isReserve: true }),
   product("chorizo", { aisle: "meat", shelfLifeDays: 21 }),
   product("lentils", { aisle: "grocery" }),
+  product("ham", { aisle: "meat", shelfLifeDays: 10, openedShelfLifeDays: 3 }),
 ];
 
-const item = (clientId: string, over: Partial<PlanItem>): PlanItem => ({
-  clientId,
-  catalogKey: clientId,
-  aisle: "dairy",
-  state: "have",
-  color: "#EFDDB8",
+const home = (over: Partial<Home> = {}): Home => ({
   quantity: 1,
-  isReserve: false,
-  why: "",
-  source: "shopping",
+  since: 0,
+  why: { source: "shopping", at: 0 },
   updatedAt: 0,
   ...over,
 });
-
-const ctx = (items: PlanItem[]): PlanContext => {
-  let n = 0;
-  return {
-    now: NOW,
-    locale: "fr",
-    items,
-    products: PRODUCTS,
-    newId: () => `new${n++}`,
-  };
-};
+const atHome = (catalogKey: string, over: Partial<Home> = {}): Row => ({
+  catalogKey,
+  home: home(over),
+});
+const listed = (catalogKey: string, state: "buy" | "taken" = "buy"): Row => ({
+  catalogKey,
+  list: { state, why: { source: "told", at: 0 }, updatedAt: 0 },
+});
 
 /** Une phrase entière : chaque action voit les écritures des précédentes. */
-function run(actions: AgentAction[], items: PlanItem[]) {
-  const context = ctx(items);
+function run(actions: AgentAction[], rows: Row[]) {
   return actions.reduce(
     (state, action) => {
-      const planned = itemWritesFor(action, { ...context, items: state.items });
+      const planned = itemWritesFor(action, {
+        now: NOW,
+        rows: state.rows,
+        products: PRODUCTS,
+      });
       return {
-        items: applyWrites(state.items, planned.writes, NOW),
+        rows: applyWrites(state.rows, planned.writes, NOW, PRODUCTS),
         effects: [...state.effects, planned.effect],
       };
     },
-    { items, effects: [] as unknown[] },
+    { rows, effects: [] as unknown[] },
   );
 }
+const rowOf = (rows: Row[], key: string) =>
+  rows.find((row) => row.catalogKey === key);
 
 describe("what asks for confirmation (D-081)", () => {
   it("holds deletions only, in order, even mixed with other actions", () => {
@@ -92,54 +88,48 @@ describe("what asks for confirmation (D-081)", () => {
   });
 });
 
-describe("item writes of an action (D-083)", () => {
-  it("finishes the item that expires first", () => {
-    const { items } = run(
+describe("item writes of an action (D-083, D-164)", () => {
+  it("finishes the product at home: its line leaves", () => {
+    const { rows, effects } = run(
       [{ type: "finished", product: "thickCream" }],
-      [
-        item("a", { catalogKey: "thickCream", expiresAt: NOW + 5 * DAY }),
-        item("b", { catalogKey: "thickCream", expiresAt: NOW + 2 * DAY }),
-      ],
+      [atHome("thickCream")],
     );
-    expect(items.map((i) => [i.clientId, i.removedAt])).toEqual([
-      ["a", undefined],
-      ["b", NOW],
+    expect([rows, effects[0]]).toEqual([
+      [],
+      { kind: "finished", product: "thickCream", emptied: false },
     ]);
   });
 
   it("sends a finished reserve back to the list, empty (D-028)", () => {
-    const { items, effects } = run(
+    const { rows, effects } = run(
       [{ type: "finished", product: "milk" }],
-      [item("m", { catalogKey: "milk", isReserve: true, quantity: 0.4 })],
+      [atHome("milk", { quantity: 0.4 })],
     );
-    expect([
-      items[0]?.state,
-      items[0]?.quantity,
-      items[0]?.why,
-      effects[0],
-    ]).toEqual([
-      "buy",
-      0,
-      "Fini le 18/11",
+    expect([rows[0]?.home, rows[0]?.list, effects[0]]).toEqual([
+      undefined,
+      { state: "buy", why: { source: "finished", at: NOW }, updatedAt: NOW },
       { kind: "finished", product: "milk", emptied: true },
     ]);
   });
 
   it("finishes the cream and lists milk, in one sentence", () => {
-    const { items, effects } = run(
+    const { rows, effects } = run(
       [
         { type: "finished", product: "thickCream" },
         { type: "toBuy", product: "milk", newProduct: null },
       ],
-      [item("c", { catalogKey: "thickCream" })],
+      [atHome("thickCream")],
     );
-    expect([
-      items.map((i) => [i.catalogKey, i.state, i.removedAt, i.why]),
-      effects,
-    ]).toEqual([
+    expect([rows, effects]).toEqual([
       [
-        ["thickCream", "have", NOW, ""],
-        ["milk", "buy", undefined, "Tu me l’as dit le 18/11"],
+        {
+          catalogKey: "milk",
+          list: {
+            state: "buy",
+            why: { source: "told", at: NOW },
+            updatedAt: NOW,
+          },
+        },
       ],
       [
         { kind: "finished", product: "thickCream", emptied: false },
@@ -149,58 +139,92 @@ describe("item writes of an action (D-083)", () => {
   });
 
   it("never lists a product twice", () => {
-    const { items, effects } = run(
+    const { rows, effects } = run(
       [{ type: "toBuy", product: "lentils", newProduct: null }],
-      [item("l", { catalogKey: "lentils", state: "buy", quantity: 0 })],
+      [listed("lentils")],
     );
-    expect([items.length, effects[0]]).toEqual([
+    expect([rows.length, effects[0]]).toEqual([
       1,
       { kind: "listed", product: "lentils", already: true },
     ]);
   });
 
-  it("brings a listed product home, dated from its own shelf life (D-069, D-089)", () => {
-    const { items } = run(
-      [{ type: "have", product: "chorizo", newProduct: null }],
-      [item("ch", { catalogKey: "chorizo", aisle: "meat", state: "buy" })],
+  it("lists a product still at home, which stays at home (rebuy)", () => {
+    const { rows } = run(
+      [{ type: "toBuy", product: "milk", newProduct: null }],
+      [atHome("milk", { quantity: 0.2 })],
     );
-    expect([items[0]?.state, items[0]?.expiresAt, items[0]?.source]).toEqual([
-      "have",
-      NOW + 21 * DAY,
-      "told",
+    expect([rows[0]?.home?.quantity, rows[0]?.list?.state]).toEqual([
+      0.2,
+      "buy",
     ]);
   });
 
-  it("takes a product off the list", () => {
-    const { items } = run(
-      [{ type: "removeFromList", product: "milk" }],
-      [item("m", { catalogKey: "milk", state: "taken" })],
+  it("brings a listed product home, dated from its own shelf life (D-069, D-089)", () => {
+    const { rows, effects } = run(
+      [{ type: "have", product: "chorizo", newProduct: null }],
+      [listed("chorizo")],
     );
-    expect(items[0]?.removedAt).toBe(NOW);
+    expect([
+      rows[0]?.list,
+      rows[0]?.home?.expiresAt,
+      rows[0]?.home?.why,
+      effects[0],
+    ]).toEqual([
+      undefined,
+      NOW + 21 * DAY,
+      { source: "told", at: NOW },
+      { kind: "home", product: "chorizo", fromList: true },
+    ]);
+  });
+
+  it("merges a second pack at home, keeping the nearest date (D-165)", () => {
+    const { rows } = run(
+      [{ type: "have", product: "chorizo", newProduct: null }],
+      [atHome("chorizo", { quantity: 0.3, expiresAt: NOW + 2 * DAY })],
+    );
+    expect(rows).toHaveLength(1);
+    expect([rows[0]?.home?.quantity, rows[0]?.home?.expiresAt]).toEqual([
+      1,
+      NOW + 2 * DAY,
+    ]);
+  });
+
+  it("takes a product off the list, without touching home", () => {
+    const { rows } = run(
+      [{ type: "removeFromList", product: "milk" }],
+      [{ ...atHome("milk"), list: listed("milk", "taken").list }],
+    );
+    expect([rows[0]?.list, rows[0]?.home?.quantity]).toEqual([undefined, 1]);
   });
 
   it("puts the whole basket home when shopping is done, and only the basket", () => {
-    const { items, effects } = run(
+    const { rows, effects } = run(
       [{ type: "shoppingDone" }],
-      [
-        item("ch", { catalogKey: "chorizo", aisle: "meat", state: "taken" }),
-        item("l", { catalogKey: "lentils", state: "buy" }),
-      ],
+      [listed("chorizo", "taken"), listed("lentils")],
     );
     expect([
-      items.map((i) => [i.clientId, i.state, i.expiresAt, i.why]),
+      rowOf(rows, "chorizo"),
+      rowOf(rows, "lentils")?.list?.state,
       effects[0],
     ]).toEqual([
-      [
-        ["ch", "have", NOW + 21 * DAY, "Coché au magasin le 18/11"],
-        ["l", "buy", undefined, ""],
-      ],
+      {
+        catalogKey: "chorizo",
+        home: {
+          quantity: 1,
+          since: NOW,
+          why: { source: "shopping", at: NOW },
+          expiresAt: NOW + 21 * DAY,
+          updatedAt: NOW,
+        },
+      },
+      "buy",
       { kind: "shoppingDone", count: 1 },
     ]);
   });
 
   it("sets the date of an item at home from a day", () => {
-    const { items } = run(
+    const { rows } = run(
       [
         {
           type: "setExpiry",
@@ -209,13 +233,34 @@ describe("item writes of an action (D-083)", () => {
           shelfLifeDays: null,
         },
       ],
-      [item("c", { catalogKey: "thickCream" })],
+      [atHome("thickCream")],
     );
     expect([
-      items[0]?.expiresAt,
-      dayAt("2026-11-20"),
+      rows[0]?.home?.expiresAt,
+      rows[0]?.home?.expiryTold,
       dayAt("bientôt"),
-    ]).toEqual([Date.UTC(2026, 10, 20, 12), Date.UTC(2026, 10, 20, 12), null]);
+    ]).toEqual([Date.UTC(2026, 10, 20, 12), true, null]);
+  });
+
+  it("opens the ham since yesterday: the app dates it (D-179)", () => {
+    const { rows, effects } = run(
+      [{ type: "opened", product: "ham", openedOn: "2026-11-17" }],
+      [atHome("ham", { expiresAt: NOW + 8 * DAY })],
+    );
+    expect([rows[0]?.home?.openedAt, effects[0]]).toEqual([
+      Date.UTC(2026, 10, 17, 12),
+      {
+        kind: "opened",
+        product: "ham",
+        expiresAt: Date.UTC(2026, 10, 17, 12) + 3 * DAY,
+      },
+    ]);
+  });
+
+  it("does not open what is not at home", () => {
+    expect(
+      run([{ type: "opened", product: "ham", openedOn: null }], []).effects[0],
+    ).toEqual({ kind: "notFound", product: "ham" });
   });
 });
 
@@ -328,19 +373,16 @@ describe("a homemade dish from the agent (D-161)", () => {
 });
 
 describe("undo (D-082)", () => {
-  const before = {
-    clientId: "c",
-    catalogKey: "thickCream",
-    state: "have",
-    updatedAt: 1,
-  };
+  const before = { userId: "u", catalogKey: "thickCream", home: home() };
 
   it("removes what the sentence created, puts back what it changed or deleted", () => {
     expect([
-      undoStep({ table: "items", key: "new0", before: null }, true, NOW),
-      undoStep({ table: "items", key: "new0", before: null }, false, NOW),
-      undoStep({ table: "items", key: "c", before }, true, NOW),
-      undoStep({ table: "items", key: "c", before }, false, NOW),
+      undoStep({ table: "items", key: "milk", before: null }, true, NOW),
+      undoStep({ table: "items", key: "milk", before: null }, false, NOW),
+      undoStep({ table: "items", key: "thickCream", before }, true, NOW),
+      undoStep({ table: "items", key: "thickCream", before }, false, NOW),
+      undoStep({ table: "itemHistory", key: "ham@1", before: null }, true, NOW),
+      undoStep({ table: "cooks", key: "curry@1", before: null }, true, NOW),
       undoStep(
         { table: "products", key: "kiwi", before: { key: "kiwi" } },
         false,
@@ -349,8 +391,10 @@ describe("undo (D-082)", () => {
     ]).toEqual([
       { op: "delete" },
       { op: "none" },
-      { op: "replace", doc: { ...before, updatedAt: NOW } },
-      { op: "insert", doc: { ...before, updatedAt: NOW } },
+      { op: "replace", doc: before },
+      { op: "insert", doc: before },
+      { op: "delete" },
+      { op: "delete" },
       { op: "insert", doc: { key: "kiwi", updatedAt: NOW } },
     ]);
   });
@@ -381,7 +425,7 @@ describe("renaming a product (D-083)", () => {
 
 describe("a product's shelf life changes (D-097)", () => {
   const stowed = NOW - 2 * DAY;
-  const chorizo = { state: "have" as const, expiresAt: stowed + 300 * DAY };
+  const chorizo = { expiresAt: stowed + 300 * DAY };
 
   it("dates the item again from when it was put away", () => {
     expect(reexpire(chorizo, 300, 21)).toBe(stowed + 21 * DAY);
@@ -391,8 +435,7 @@ describe("a product's shelf life changes (D-097)", () => {
     expect([
       reexpire({ ...chorizo, expiryTold: true }, 300, 21),
       reexpire(chorizo, 21, 21),
-      reexpire({ ...chorizo, state: "buy" }, 300, 21),
       reexpire(chorizo, 300, 0),
-    ]).toEqual([null, null, null, undefined]);
+    ]).toEqual([null, null, undefined]);
   });
 });

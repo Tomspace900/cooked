@@ -1,7 +1,7 @@
 import { createMMKV } from "react-native-mmkv";
 import type { CookSession } from "@/features/cook/logic/cookSession";
+import type { Row } from "@/features/fridge/logic/rows";
 import { deploymentUrl } from "./client";
-import type { Item } from "./items";
 import type { PendingWrite } from "./outbox";
 import type { Product } from "./products";
 import type { Recipe } from "./recipes";
@@ -18,8 +18,9 @@ export type PushedDishes = { stamp: string; keys: string[] };
 
 const scope = deploymentUrl.replace(/[^a-zA-Z0-9]/g, "");
 const KEYS = {
-  known: `${scope}.items.known`,
-  pending: `${scope}.items.pending`,
+  // Versionnées (D-164) : le cache et la file de l'ancienne forme sont abandonnés au premier lancement.
+  known: `${scope}.items.rows.v2`,
+  pending: `${scope}.items.pending.v2`,
   session: `${scope}.session.open`,
   recipes: `${scope}.recipes.known`,
   pushed: `${scope}.dish.pushed`,
@@ -39,9 +40,9 @@ function read<T>(key: string): T | null {
 
 export const localStore = {
   /** `null` : rien reçu de Convex sur ce téléphone pour l'instant. */
-  readKnown: (): Item[] | null => read<Item[]>(KEYS.known),
-  saveKnown: (items: readonly Item[]) =>
-    storage.set(KEYS.known, JSON.stringify(items)),
+  readKnown: (): Row[] | null => read<Row[]>(KEYS.known),
+  saveKnown: (rows: readonly Row[]) =>
+    storage.set(KEYS.known, JSON.stringify(rows)),
   readPending: (): PendingWrite[] => read<PendingWrite[]>(KEYS.pending) ?? [],
   savePending: (pending: readonly PendingWrite[]) =>
     storage.set(KEYS.pending, JSON.stringify(pending)),

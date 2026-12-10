@@ -1,15 +1,9 @@
-import type { NewItem } from "@/data/items";
-import { DEMO_ITEMS } from "@/features/fridge/data/demoItems";
-import {
-  type Locale,
-  type MessageKey,
-  type MessageParams,
-  translate,
-} from "@/i18n/translate";
+import { DEMO_ITEMS, type DemoItem } from "@/features/fridge/data/demoItems";
 import { DAY_MS } from "./fieldItems";
+import type { Row, Why } from "./rows";
 
-/** Produit du catalogue de chaque bulle de la démo ; `null` : absent du catalogue, gardé en texte. */
-const CATALOG_KEY: Record<string, string | null> = {
+/** Produit du catalogue de chaque bulle de la démo. */
+const CATALOG_KEY: Record<string, string> = {
   cream: "thickCream",
   mozzarella: "mozzarella",
   parmesan: "parmesan",
@@ -52,48 +46,41 @@ const CATALOG_KEY: Record<string, string | null> = {
   tiramisuCocoa: "cocoa",
 };
 
-const SOURCE_OF: Record<string, NewItem["source"]> = {
-  "why.shopping": "shopping",
-  "why.boughtToday": "shopping",
-  "why.told": "told",
-  "why.estimated": "estimated",
-  "why.habit": "habit",
-  "why.reserve": "habit",
-  "why.recipe": "recipe",
-};
+/** La dernière course de la démo, et ce qui a été dit, quelques jours avant `now`. */
+const SHOPPED_DAYS_AGO = 3;
+const TOLD_DAYS_AGO = 1;
+
+function whyOf(b: DemoItem, now: number): Why {
+  const days = b.why === "shopping" ? SHOPPED_DAYS_AGO : TOLD_DAYS_AGO;
+  return {
+    source: b.why,
+    at: now - days * DAY_MS,
+    ...(b.recipe ? { recipe: b.recipe } : {}),
+  };
+}
 
 /**
- * Le frigo et la liste de démo du `dev` (D-034) : les 40 bulles de la Phase 0, aux sources déjà mises à jour.
- * Les phrases sont écrites une fois dans la langue du téléphone qui joue la démo (D-033) ; les échéances partent
- * de `now`.
+ * Chez toi et la liste de démo du `dev` (D-034) : les 40 bulles de la Phase 0, une ligne par produit (D-164). Un
+ * produit à la fois chez toi et sur la liste (la mozzarella, la crème, les pâtes) n'a qu'une ligne, aux deux parties.
+ * Les échéances partent de `now` ; le pourquoi est structuré, chaque téléphone en fait sa phrase (D-167).
  */
-export function buildDemoItems(
-  locale: Locale,
-  now: number,
-  newId: () => string,
-): NewItem[] {
-  return DEMO_ITEMS.map((b) => {
-    const params: MessageParams = { ...b.whyParams };
-    if (typeof params.recipe === "string")
-      params.recipe = translate(
-        locale,
-        `recipe.${params.recipe}` as MessageKey,
-      );
-    const catalogKey = CATALOG_KEY[b.key] ?? undefined;
-    return {
-      clientId: newId(),
-      catalogKey,
-      text: catalogKey
-        ? undefined
-        : translate(locale, `product.${b.key}` as MessageKey),
-      aisle: b.aisle,
-      state: b.state,
-      color: b.color,
-      quantity: b.quantity,
-      isReserve: b.isReserve,
-      expiresAt: b.state === "have" ? now + b.daysLeft * DAY_MS : undefined,
-      why: translate(locale, b.why, params),
-      source: SOURCE_OF[b.why] ?? "estimated",
-    };
+export function buildDemoRows(now: number): Row[] {
+  const rows = new Map<string, Row>();
+  DEMO_ITEMS.forEach((b) => {
+    const catalogKey = CATALOG_KEY[b.key] ?? b.key;
+    const row = rows.get(catalogKey) ?? { catalogKey };
+    const why = whyOf(b, now);
+    if (b.state === "have" && !row.home)
+      row.home = {
+        quantity: b.quantity,
+        expiresAt: now + b.daysLeft * DAY_MS,
+        since: why.at,
+        why,
+        updatedAt: now,
+      };
+    if (b.state !== "have" && !row.list)
+      row.list = { state: b.state, why, updatedAt: now };
+    rows.set(catalogKey, row);
   });
+  return [...rows.values()];
 }

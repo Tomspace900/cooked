@@ -23,6 +23,7 @@ import type * as auth from "../auth.js";
 import type * as demo from "../demo.js";
 import type * as ephemeral from "../ephemeral.js";
 import type * as http from "../http.js";
+import type * as itemRows from "../itemRows.js";
 import type * as items from "../items.js";
 import type * as products from "../products.js";
 import type * as recipes from "../recipes.js";
@@ -51,6 +52,7 @@ declare const fullApi: ApiFromModules<{
   demo: typeof demo;
   ephemeral: typeof ephemeral;
   http: typeof http;
+  itemRows: typeof itemRows;
   items: typeof items;
   products: typeof products;
   recipes: typeof recipes;

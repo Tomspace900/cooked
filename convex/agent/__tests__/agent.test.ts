@@ -302,7 +302,15 @@ describe("context of a call (D-078)", () => {
             variants: ["quicheVeggie"],
           },
         ],
-        items: [{ product: "cream", state: "have", expiresOn: "2026-11-20" }],
+        items: [
+          {
+            product: "cream",
+            state: "have",
+            expiresOn: "2026-11-20",
+            opened: false,
+            portions: null,
+          },
+        ],
         thread: {
           turns: [{ by: "you", text: "crème" }],
           question: { text: "Laquelle ?", options: ["Liquide", "Épaisse"] },

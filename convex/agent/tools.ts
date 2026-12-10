@@ -3,9 +3,9 @@ import {
   linkedFields,
   unlinkedFields,
 } from "../../src/features/dish/logic/variants";
+import type { Row, Why } from "../../src/features/fridge/logic/rows";
 import { shelfDaysOf } from "../../src/features/fridge/logic/shelfLife";
 import { validateProduct } from "../../src/features/fridge/logic/validateProduct";
-import { translate } from "../../src/i18n/translate";
 import type { Doc, Id } from "../_generated/dataModel";
 import {
   internalMutation,
@@ -15,15 +15,14 @@ import {
 } from "../_generated/server";
 import { MAX_ROWS } from "../demo";
 import { dropEphemeral } from "../ephemeral";
+import { rowFromDoc, rowOf, rowsOf, traceAt, writeRow } from "../itemRows";
 import { type FinishDraft, leftoverProblems } from "./finish";
 import {
   type Change,
   type Effect,
   type ItemWrite,
   itemWritesFor,
-  type PlanItem,
   reexpire,
-  shortDate,
   type Table,
   undoStep,
 } from "./plan";
@@ -45,13 +44,14 @@ export type Execution = {
   pending: { kind: "product" | "recipe"; key: string }[];
   /** Les suppressions refusées : un produit qu'une recette utilise (D-081). */
   refused: { product: string; recipes: string[] }[];
-  /** Chaque item touché, tel qu'il est après (`null` : enlevé) : la matière le montre (bulle qui part, arrive). */
+  /** Chaque ligne touchée, telle qu'elle est après (`null` : sortie) : la matière la montre (bulle qui part, arrive). */
   items: Touched[];
 };
 
-export type Touched = { clientId: string; item: PlanItem | null };
+/** Une ligne touchée par l'agent (D-164), repérée par son produit. */
+export type Touched = { catalogKey: string; row: Row | null };
 
-/** Les items touchés, relus après les écritures. */
+/** Les lignes touchées, relues après les écritures. */
 async function touchedItems(
   ctx: MutationCtx,
   userId: Id<"users">,
@@ -61,16 +61,8 @@ async function touchedItems(
     changes
       .filter((c) => c.table === "items")
       .map(async ({ key }) => {
-        const doc = await ctx.db
-          .query("items")
-          .withIndex("by_userId_and_clientId", (q) =>
-            q.eq("userId", userId).eq("clientId", key),
-          )
-          .unique();
-        if (!doc || doc.removedAt !== undefined)
-          return { clientId: key, item: null };
-        const { _id, _creationTime, userId: _user, ...item } = doc;
-        return { clientId: key, item };
+        const doc = await rowOf(ctx, userId, key);
+        return { catalogKey: key, row: doc ? rowFromDoc(doc) : null };
       }),
   );
 }
@@ -107,11 +99,8 @@ export const requestDone = internalQuery({
     (await doneRequest(ctx, requestId)) !== null,
 });
 
-async function itemsOf(ctx: MutationCtx, userId: Id<"users">) {
-  return await ctx.db
-    .query("items")
-    .withIndex("by_userId", (q) => q.eq("userId", userId))
-    .take(MAX_ROWS);
+async function rowsNow(ctx: MutationCtx, userId: Id<"users">) {
+  return (await rowsOf(ctx, userId)).map(rowFromDoc);
 }
 
 async function productByKey(ctx: MutationCtx, key: string) {
@@ -234,37 +223,42 @@ export function draftProblems(actions: readonly AgentAction[]): string[] {
   });
 }
 
+/** Une clé du journal pour une trace (D-168) ou une cuisine (D-170) : `<clé>@<heure>`. */
+const atKey = (key: string, at: number) => `${key}@${at}`;
+
+/**
+ * Applique des écritures d'items (D-164) l'une après l'autre (deux écritures peuvent viser le même produit), et
+ * note dans le journal la ligne d'avant, la trace créée ou retirée (D-082, D-168).
+ */
 async function writeItems(
   ctx: MutationCtx,
   userId: Id<"users">,
-  items: readonly Doc<"items">[],
   writes: readonly ItemWrite[],
   now: number,
   note: (table: Table, key: string, before: unknown) => void,
 ) {
-  await Promise.all(
-    writes.map(async (w) => {
-      if (w.kind === "create") {
-        note("items", w.item.clientId, null);
-        await ctx.db.insert("items", { ...w.item, userId, updatedAt: now });
-        return;
-      }
-      const item = items.find((i) => i.clientId === w.clientId);
-      if (!item) return;
-      note("items", item.clientId, strip(item));
-      const { expiresAt, removedAt, ...rest } = w.patch;
-      await ctx.db.patch("items", item._id, {
-        ...rest,
-        ...(expiresAt === undefined
-          ? {}
-          : { expiresAt: expiresAt ?? undefined }),
-        ...(removedAt === undefined
-          ? {}
-          : { removedAt: removedAt ?? undefined }),
-        updatedAt: now,
+  // Exception au style (`forEach`) : chaque écriture voit la ligne laissée par la précédente.
+  for (const write of writes) {
+    const change = await writeRow(
+      ctx,
+      userId,
+      write.catalogKey,
+      write.intent,
+      now,
+    );
+    note(
+      "items",
+      write.catalogKey,
+      change.before ? { userId, ...change.before } : null,
+    );
+    if (change.traced)
+      note("itemHistory", atKey(write.catalogKey, change.traced.endedAt), null);
+    if (change.untraced)
+      note("itemHistory", atKey(write.catalogKey, change.untraced.endedAt), {
+        userId,
+        ...change.untraced,
       });
-    }),
-  );
+  }
 }
 
 const pendingKind = v.union(v.literal("product"), v.literal("recipe"));
@@ -281,10 +275,7 @@ export const execute = internalMutation({
     actions: v.array(v.any()),
     requestId: v.string(),
   },
-  handler: async (
-    ctx,
-    { userId, locale, actions, requestId },
-  ): Promise<Execution> => {
+  handler: async (ctx, { userId, actions, requestId }): Promise<Execution> => {
     const done = await doneRequest(ctx, requestId);
     if (done)
       return {
@@ -299,9 +290,6 @@ export const execute = internalMutation({
     const effects: Effect[] = [];
     const pending: Execution["pending"] = [];
     const refused: Execution["refused"] = [];
-    let ids = 0;
-    const newId = () => `agent-${now.toString(36)}-${ids++}`;
-
     // Exception au style (`forEach`) : les actions s'appliquent l'une après l'autre, chacune voit l'état laissé
     // par la précédente (« j'ai fini la crème et rachète-en »).
     for (const action of actions as AgentAction[]) {
@@ -330,8 +318,7 @@ export const execute = internalMutation({
             short: { fr: action.shortFr, en: action.shortEn },
             portions: Math.max(1, Math.round(action.portions)),
             leftoverOf: null,
-            why: translate(locale, "why.toldOn", { date: shortDate(now) }),
-            clientId: newId(),
+            why: { source: "told", at: now },
             now,
           },
         );
@@ -397,6 +384,12 @@ export const execute = internalMutation({
                   ...(action.shelfLifeDays === null
                     ? {}
                     : { shelfLifeDays: action.shelfLifeDays }),
+                  ...(action.openedShelfLifeDays === null
+                    ? {}
+                    : { openedShelfLifeDays: action.openedShelfLifeDays }),
+                  ...(action.openedPlace === null
+                    ? {}
+                    : { openedPlace: action.openedPlace }),
                   ...(action.staple === null ? {} : { staple: action.staple }),
                   ...(pairs === null ? {} : { pairsWith: pairs }),
                   ...renamed(product, action),
@@ -426,24 +419,22 @@ export const execute = internalMutation({
                     : product.shelfLifeDays,
               },
             );
-            const items = (await itemsOf(ctx, userId)).filter(
-              (item) =>
-                item.catalogKey === product.key && item.removedAt === undefined,
-            );
-            const redated = items.flatMap((item) => {
-              const expiresAt = reexpire(item, oldDays, newDays);
-              return expiresAt === null
-                ? []
-                : [{ clientId: item.clientId, expiresAt }];
-            });
+            const home = (await rowOf(ctx, userId, product.key))?.home;
+            const redated = home
+              ? [reexpire(home, oldDays, newDays)].flatMap((expiresAt) =>
+                  expiresAt === null ? [] : [{ expiresAt }],
+                )
+              : [];
             await writeItems(
               ctx,
               userId,
-              items,
-              redated.map(({ clientId, expiresAt }) => ({
-                kind: "patch" as const,
-                clientId,
-                patch: { expiresAt: expiresAt ?? null },
+              redated.map(({ expiresAt }) => ({
+                catalogKey: product.key,
+                intent: {
+                  kind: "setExpiry" as const,
+                  ...(expiresAt === undefined ? {} : { expiresAt }),
+                  told: false,
+                },
               })),
               now,
               log.note,
@@ -498,16 +489,13 @@ export const execute = internalMutation({
         }
       }
 
-      const items = await itemsOf(ctx, userId);
       const products = await ctx.db.query("products").take(MAX_ROWS * 4);
       const planned = itemWritesFor(action, {
         now,
-        locale,
-        items: items as PlanItem[],
+        rows: await rowsNow(ctx, userId),
         products,
-        newId,
       });
-      await writeItems(ctx, userId, items, planned.writes, now, log.note);
+      await writeItems(ctx, userId, planned.writes, now, log.note);
       if (planned.effect) effects.push(planned.effect);
     }
 
@@ -550,7 +538,6 @@ export async function confirmDeletion(
     )
   )
     return { deleted: false, recipes: [], items: [] };
-  const now = Date.now();
   const log = journal(action.changes as Change[]);
   if (deletion.kind === "recipe") {
     const recipe = await recipeByKey(ctx, userId, deletion.key);
@@ -566,23 +553,13 @@ export async function confirmDeletion(
       log.note("products", product.key, strip(product));
       await ctx.db.delete("products", product._id);
     }
-    // Ses bulles partent avec lui : elles reviennent si on annule.
-    const items = (await itemsOf(ctx, userId)).filter(
-      (item) =>
-        item.catalogKey === deletion.key && item.removedAt === undefined,
-    );
-    await writeItems(
-      ctx,
-      userId,
-      items,
-      items.map((item) => ({
-        kind: "patch" as const,
-        clientId: item.clientId,
-        patch: { removedAt: now },
-      })),
-      now,
-      log.note,
-    );
+    // Sa ligne part avec lui, sans trace (D-169) : elle revient si on annule.
+    const row = await rowOf(ctx, userId, deletion.key);
+    if (row) {
+      const { _id, _creationTime, ...before } = row;
+      log.note("items", deletion.key, before);
+      await ctx.db.delete("items", _id);
+    }
   }
   await ctx.db.patch("agentActions", action._id, {
     changes: log.changes,
@@ -618,8 +595,9 @@ export async function keepDeletion(
 }
 
 /**
- * La goutte de retour (D-082) : remet chaque document touché par la phrase tel qu'il était, y compris un item
- * purgé (recréé avec son `clientId`), un produit ou une recette supprimés ; retire ce que la phrase a créé.
+ * La goutte de retour (D-082) : remet chaque document touché par la phrase tel qu'il était, y compris une ligne
+ * sortie, une trace retirée, un produit ou une recette supprimés ; retire ce que la phrase a créé (une trace, une
+ * cuisine, D-168, D-170).
  */
 export async function undoAction(
   ctx: MutationCtx,
@@ -632,17 +610,7 @@ export async function undoAction(
   const now = Date.now();
   // Exception au style : un document à la fois, dans l'ordre du journal.
   for (const change of action.changes as Change[]) {
-    const current =
-      change.table === "items"
-        ? await ctx.db
-            .query("items")
-            .withIndex("by_userId_and_clientId", (q) =>
-              q.eq("userId", userId).eq("clientId", change.key),
-            )
-            .unique()
-        : change.table === "products"
-          ? await productByKey(ctx, change.key)
-          : await recipeByKey(ctx, userId, change.key);
+    const current = await currentOf(ctx, userId, change);
     const step = undoStep(change, current !== null, now);
     if (step.op === "delete" && current)
       await ctx.db.delete(change.table, current._id);
@@ -656,6 +624,37 @@ export async function undoAction(
     undone: true,
     items: await touchedItems(ctx, userId, action.changes as Change[]),
   };
+}
+
+/** Le document qu'un changement du journal désigne, tel qu'il est maintenant. */
+async function currentOf(
+  ctx: MutationCtx,
+  userId: Id<"users">,
+  change: Change,
+): Promise<{ _id: Id<Table> } | null> {
+  const at = Number(change.key.slice(change.key.lastIndexOf("@") + 1));
+  const key = change.key.slice(0, change.key.lastIndexOf("@"));
+  switch (change.table) {
+    case "items":
+      return await rowOf(ctx, userId, change.key);
+    case "itemHistory":
+      return await traceAt(ctx, userId, key, at);
+    case "cooks":
+      return (
+        (
+          await ctx.db
+            .query("cooks")
+            .withIndex("by_userId_and_at", (q) =>
+              q.eq("userId", userId).eq("at", at),
+            )
+            .take(MAX_ROWS)
+        ).find((cook) => cook.dish === key) ?? null
+      );
+    case "products":
+      return await productByKey(ctx, change.key);
+    case "recipes":
+      return await recipeByKey(ctx, userId, change.key);
+  }
 }
 
 export const pendingValidator = v.object({
@@ -684,16 +683,7 @@ export const saveRecipe = internalMutation({
   },
   handler: async (
     ctx,
-    {
-      userId,
-      kind,
-      recipe,
-      newProducts,
-      requestId,
-      listMissing,
-      locale,
-      variantOf,
-    },
+    { userId, kind, recipe, newProducts, requestId, listMissing, variantOf },
   ): Promise<{
     actionId: Id<"agentActions">;
     key: string;
@@ -784,7 +774,7 @@ export const saveRecipe = internalMutation({
     // Ce qui manque chez toi part sur la liste, dans la même action (une seule annulation, D-082) : ni les
     // placards toujours là, ni ce qui est déjà chez toi ou sur la liste.
     const listed = listMissing
-      ? await listIngredients(ctx, userId, fields, locale, now, log.note)
+      ? await listIngredients(ctx, userId, fields, now, log.note)
       : [];
     const actionId = await ctx.db.insert("agentActions", {
       userId,
@@ -801,40 +791,24 @@ export const saveRecipe = internalMutation({
 async function listIngredients(
   ctx: MutationCtx,
   userId: Id<"users">,
-  recipe: { key: string; title: string; ingredients: { catalogKey: string }[] },
-  locale: "fr" | "en",
+  recipe: { key: string; ingredients: { catalogKey: string }[] },
   now: number,
   note: (table: Table, key: string, before: unknown) => void,
 ): Promise<string[]> {
-  const items = (await itemsOf(ctx, userId)).filter(
-    (item) => item.removedAt === undefined,
-  );
-  const why = translate(locale, "why.recipe", { recipe: recipe.title });
+  const rows = await rowsNow(ctx, userId);
+  const why: Why = { source: "recipe", at: now, recipe: recipe.key };
   const writes = (
     await Promise.all(
-      recipe.ingredients.map(async ({ catalogKey }, i) => {
+      recipe.ingredients.map(async ({ catalogKey }) => {
         const product = await productByKey(ctx, catalogKey);
         if (!product || product.staple) return null;
-        if (items.some((item) => item.catalogKey === catalogKey)) return null;
-        return {
-          kind: "create" as const,
-          item: {
-            clientId: `agent-${now.toString(36)}-r${i}`,
-            catalogKey,
-            aisle: product.aisle,
-            state: "buy" as const,
-            color: product.color,
-            quantity: 0,
-            isReserve: product.isReserve ?? false,
-            why,
-            source: "recipe" as const,
-          },
-        };
+        if (rows.some((row) => row.catalogKey === catalogKey)) return null;
+        return { catalogKey, intent: { kind: "list" as const, why } };
       }),
     )
   ).filter((write) => write !== null);
-  await writeItems(ctx, userId, items, writes, now, note);
-  return writes.map((write) => write.item.catalogKey);
+  await writeItems(ctx, userId, writes, now, note);
+  return writes.map((write) => write.catalogKey);
 }
 
 /** La recette à corriger et les clés connues, pour l'écriture d'une recette. */
@@ -876,12 +850,11 @@ async function storeLeftover(
     portions: number;
     /** La recette d'où il vient ; `null` pour un assemblage ou un plat fait maison. */
     leftoverOf: string | null;
-    why: string;
-    clientId: string;
+    why: Why;
     now: number;
   },
-): Promise<{ clientId: string; product: string; color: string }> {
-  const { short, portions, leftoverOf, why, clientId, now } = options;
+): Promise<{ product: string; color: string }> {
+  const { short, portions, leftoverOf, why, now } = options;
   const existing = await productByKey(ctx, l.key);
   const key = existing && !existing.leftover ? `${l.key}Leftover` : l.key;
   const product = {
@@ -928,33 +901,28 @@ async function storeLeftover(
       updatedAt: now,
     });
   else await ctx.db.insert("products", { ...product, updatedAt: now });
+  // Le même plat recuisiné se fond dans son reste : les portions s'additionnent (D-165).
   await writeItems(
     ctx,
     userId,
-    await itemsOf(ctx, userId),
     [
       {
-        kind: "create",
-        item: {
-          clientId,
-          catalogKey: key,
-          aisle: "grocery",
-          state: "have",
-          color: l.color,
-          quantity: 1,
-          isReserve: false,
-          expiresAt: now + l.shelfLifeDays * DAY_MS,
-          why,
-          source: "recipe",
-          portions,
-          leftoverKind: l.kind,
+        catalogKey: key,
+        intent: {
+          kind: "have",
+          arrival: {
+            why,
+            expiresAt: now + l.shelfLifeDays * DAY_MS,
+            portions,
+            leftoverKind: l.kind,
+          },
         },
       },
     ],
     now,
     note,
   );
-  return { clientId, product: key, color: l.color };
+  return { product: key, color: l.color };
 }
 
 /** Ce que la fin d'une cuisine a écrit (D-133) : la matière de l'écran de fin le montre. */
@@ -962,15 +930,15 @@ export type FinishResult = {
   actionId: Id<"agentActions"> | null;
   finished: string[];
   lowered: string[];
-  /** L'item des restes, s'il y en a. */
-  leftover: { clientId: string; product: string; color: string } | null;
+  /** Le produit des restes, s'il y en a. */
+  leftover: { product: string; color: string } | null;
   items: Touched[];
 };
 
 /**
- * La fin d'une cuisine (D-125, D-133, D-136, D-141) : le stock que l'agent a jugé (fini, ou un niveau plus bas), le
- * produit des restes et son item, la date de cuisine d'une recette. Une seule entrée du journal : la goutte de
- * retour annule tout, stock et restes.
+ * La fin d'une cuisine (D-125, D-133, D-136, D-141) : le stock que l'agent a jugé (fini, cuisiné jusqu'au bout, ou
+ * un niveau plus bas, qui ouvre le produit, D-179), le produit des restes et sa ligne, la date de cuisine d'une
+ * recette et la trace de la cuisine (D-170). Une seule entrée du journal : la goutte de retour annule tout.
  */
 export const finishWrite = internalMutation({
   args: {
@@ -980,6 +948,8 @@ export const finishWrite = internalMutation({
     recipeKey: v.string(),
     /** Validé par zod et `finishProblems` dans l'action `agent:finishCooking` (D-078). */
     draft: v.any(),
+    /** Les repas cuisinés (D-170). */
+    meals: v.number(),
     portions: v.number(),
     /** Le nom court du plat : celui de la bulle des restes, chez toi (le nom complet déborde). */
     shortName: v.string(),
@@ -987,7 +957,7 @@ export const finishWrite = internalMutation({
   },
   handler: async (
     ctx,
-    { userId, locale, recipeKey, draft, portions, shortName, requestId },
+    { userId, recipeKey, draft, meals, portions, shortName, requestId },
   ): Promise<FinishResult> => {
     const done = await doneRequest(ctx, requestId);
     if (done)
@@ -1003,41 +973,48 @@ export const finishWrite = internalMutation({
     const result = draft as FinishDraft;
     const finished: string[] = [];
     const lowered: string[] = [];
-    let ids = 0;
-    const newId = () => `agent-${now.toString(36)}-${ids++}`;
 
     // Exception au style (`forEach`) : chaque écriture voit l'état laissé par la précédente.
     for (const change of result.stock) {
-      const items = await itemsOf(ctx, userId);
-      const products = await ctx.db.query("products").take(MAX_ROWS * 4);
-      if (change.finished) {
-        const planned = itemWritesFor(
-          { type: "finished", product: change.product },
-          { now, locale, items: items as PlanItem[], products, newId },
+      const home = (await rowOf(ctx, userId, change.product))?.home;
+      if (!home) continue;
+      const level = change.finished
+        ? 0
+        : change.level === null
+          ? null
+          : Math.min(home.quantity, Math.max(0, change.level));
+      if (level === null) continue;
+      // Consommé jusqu'au bout : une trace `cooked` (D-169) ; une réserve repart vers la liste (D-028).
+      if (level <= 0) {
+        const product = await productByKey(ctx, change.product);
+        await writeItems(
+          ctx,
+          userId,
+          [
+            {
+              catalogKey: change.product,
+              intent: {
+                kind: "end",
+                ending: "cooked",
+                ...(product?.isReserve
+                  ? { relist: { source: "finished" as const, at: now } }
+                  : {}),
+              },
+            },
+          ],
+          now,
+          log.note,
         );
-        await writeItems(ctx, userId, items, planned.writes, now, log.note);
-        if (planned.writes.length) finished.push(change.product);
+        finished.push(change.product);
         continue;
       }
-      const item = items
-        .filter(
-          (i) =>
-            i.catalogKey === change.product &&
-            i.state === "have" &&
-            i.removedAt === undefined,
-        )
-        .sort((a, b) => (a.expiresAt ?? 0) - (b.expiresAt ?? 0))[0];
-      if (!item || change.level === null) continue;
-      const level = Math.min(item.quantity, Math.max(0, change.level));
       await writeItems(
         ctx,
         userId,
-        items,
         [
           {
-            kind: "patch",
-            clientId: item.clientId,
-            patch: { quantity: level },
+            catalogKey: change.product,
+            intent: { kind: "setLevel", quantity: level },
           },
         ],
         now,
@@ -1053,11 +1030,20 @@ export const finishWrite = internalMutation({
             short: { fr: shortName, en: shortName },
             portions,
             leftoverOf: recipeKey.startsWith("assembly:") ? null : recipeKey,
-            why: translate(locale, "why.cookedOn", { date: shortDate(now) }),
-            clientId: newId(),
+            why: { source: "cooked", at: now },
             now,
           })
         : null;
+
+    // La trace de la cuisine (D-170), assemblages compris.
+    log.note("cooks", atKey(recipeKey, now), null);
+    await ctx.db.insert("cooks", {
+      userId,
+      dish: recipeKey,
+      at: now,
+      meals,
+      leftovers: leftover ? portions : 0,
+    });
 
     // La dernière cuisine d'une recette (D-127) ; un assemblage n'a pas de document (D-140).
     const recipe = await recipeByKey(ctx, userId, recipeKey);
@@ -1086,26 +1072,25 @@ export const finishWrite = internalMutation({
   },
 });
 
-/** Les items chez toi des ingrédients d'une cuisine, avec leur taille ou leur niveau (D-125). */
+/** Les ingrédients d'une cuisine qui sont chez toi, avec leur taille ou leur niveau (D-125). */
 export const finishContext = internalQuery({
   args: { userId: v.id("users"), products: v.array(v.string()) },
-  handler: async (ctx, { userId, products }) =>
-    (
-      await ctx.db
-        .query("items")
-        .withIndex("by_userId", (q) => q.eq("userId", userId))
-        .take(MAX_ROWS)
-    )
-      .filter(
-        (item) =>
-          item.state === "have" &&
-          item.removedAt === undefined &&
-          item.catalogKey !== undefined &&
-          products.includes(item.catalogKey),
-      )
-      .map((item) => ({
-        product: item.catalogKey!,
-        quantity: item.quantity,
-        reserve: item.isReserve,
-      })),
+  handler: async (ctx, { userId, products }) => {
+    const rows = (await rowsOf(ctx, userId)).filter(
+      (row) => row.home !== undefined && products.includes(row.catalogKey),
+    );
+    return await Promise.all(
+      rows.map(async (row) => {
+        const product = await ctx.db
+          .query("products")
+          .withIndex("by_key", (q) => q.eq("key", row.catalogKey))
+          .unique();
+        return {
+          product: row.catalogKey,
+          quantity: row.home!.quantity,
+          reserve: product?.isReserve ?? false,
+        };
+      }),
+    );
+  },
 });

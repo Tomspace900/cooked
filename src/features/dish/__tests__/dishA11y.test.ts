@@ -88,7 +88,10 @@ function elements(
         {
           kind: "missing",
           catalogKey: "leeks",
-          listed: item("leeks", 0, { state: "buy", source: "recipe" }),
+          listed: item("leeks", 0, {
+            state: "buy",
+            why: { source: "recipe", at: NOW },
+          }),
         },
         CATALOG,
       ),
@@ -97,7 +100,10 @@ function elements(
         {
           kind: "missing",
           catalogKey: "leeks",
-          listed: item("leeks", 0, { state: "buy", source: "told" }),
+          listed: item("leeks", 0, {
+            state: "buy",
+            why: { source: "told", at: NOW },
+          }),
         },
         CATALOG,
       ),

@@ -42,7 +42,7 @@ export function item(
 ): Item {
   const product = CATALOG.find((p) => p.key === catalogKey)!;
   return {
-    clientId: `${catalogKey}-${days}-${extra.state ?? "have"}`,
+    key: `${catalogKey}:${(extra.state ?? "have") === "have" ? "home" : "list"}`,
     catalogKey,
     aisle: product.aisle,
     state: "have",
@@ -50,9 +50,7 @@ export function item(
     quantity: 1,
     isReserve: false,
     expiresAt: NOW + days * DAY_MS,
-    why: "Coché au magasin le 10/11",
-    source: "shopping",
-    updatedAt: 0,
+    why: { source: "shopping", at: new Date(2026, 10, 10, 12).getTime() },
     ...extra,
   };
 }

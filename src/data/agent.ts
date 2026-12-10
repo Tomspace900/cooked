@@ -175,11 +175,11 @@ export function useFinishCooking(): (
   );
 }
 
-/** Demander une idée pour un item, une seule fois (D-142) : vrai si cette demande est la première. */
-export function useClaimIdea(): (clientId: string) => Promise<boolean> {
+/** Demander une idée pour un produit chez toi, une fois par séjour (D-142) : vrai si cette demande est la première. */
+export function useClaimIdea(): (catalogKey: string) => Promise<boolean> {
   const claim = useMutation(api.items.claimIdea);
   return useMemo(
-    () => (clientId: string) => claim({ clientId }).catch(() => false),
+    () => (catalogKey: string) => claim({ catalogKey }).catch(() => false),
     [claim],
   );
 }

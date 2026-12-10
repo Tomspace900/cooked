@@ -287,10 +287,7 @@ export type Stock = {
 /** Le rang d'un produit : à finir d'abord, puis ce qui est chez toi, puis les placards, puis ce qui manque. */
 export function availability(product: string, stock: Stock): number {
   const have = stock.items.filter(
-    (item) =>
-      item.catalogKey === product &&
-      item.state === "have" &&
-      item.removedAt === undefined,
+    (item) => item.catalogKey === product && item.state === "have",
   );
   if (have.length) {
     const days = Math.min(...have.map((item) => daysLeftOf(item, stock.now)));
@@ -476,7 +473,6 @@ export function proposedAssemblies(
     .filter(
       (item) =>
         item.state === "have" &&
-        item.removedAt === undefined &&
         item.catalogKey !== undefined &&
         productOf(catalog, item.catalogKey)?.role !== undefined,
     )
@@ -656,4 +652,21 @@ export function leftoverDishOf(
   if (!assembly || assembly.sides.length || assembly.topping) return null;
   const base = productOf(catalog, assembly.base.product);
   return base?.leftover ? base : null;
+}
+
+/**
+ * Le plat cité par un pourquoi (« Pour pâtes carbo », D-167) : le nom court d'une recette, dans sa langue (D-053),
+ * ou le nom composé d'un assemblage (D-163) ; `undefined` si la recette a disparu.
+ */
+export function dishNameOf(
+  key: string,
+  recipes: readonly { key: string; short: string }[],
+  catalog: readonly Product[],
+  locale: Locale,
+): string | undefined {
+  const assembly = parseAssemblyKey(key, catalog);
+  const name = assembly
+    ? assemblyTitle(assembly, catalog, locale)
+    : recipes.find((r) => r.key === key)?.short;
+  return name === undefined ? undefined : lower(name);
 }

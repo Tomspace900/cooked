@@ -2,27 +2,21 @@ import type { Item } from "@/data/items";
 import { CATALOG } from "../../__tests__/catalogFixture";
 import { movedItems } from "../places";
 
-const item = (
-  clientId: string,
-  catalogKey: string,
-  state: Item["state"],
-): Item => ({
-  clientId,
+const item = (catalogKey: string, state: Item["state"]): Item => ({
+  key: `${catalogKey}:${state === "have" ? "home" : "list"}`,
   catalogKey,
   aisle: "produce",
   state,
   color: "#F5E356",
   quantity: 1,
   isReserve: false,
-  why: "",
-  source: "told",
-  updatedAt: 0,
+  why: { source: "told", at: 0 },
 });
 
 describe("movedItems", () => {
-  const lemons = item("c-lemons", "lemons", "have");
-  const listed = item("c-lemons-list", "lemons", "buy");
-  const onions = item("c-onions", "onions", "have");
+  const lemons = item("lemons", "have");
+  const listed = item("lemons", "buy");
+  const onions = item("onions", "have");
   const moved = CATALOG.map((p) =>
     p.key === "lemons" ? { ...p, place: "basket" as const } : p,
   );
@@ -37,9 +31,12 @@ describe("movedItems", () => {
     expect(movedItems([lemons, onions], CATALOG, [...CATALOG])).toEqual([]);
   });
 
-  it("skips an item already taken away", () => {
-    expect(movedItems([{ ...lemons, removedAt: 1 }], CATALOG, moved)).toEqual(
-      [],
+  it("moves an opened product whose place once opened changed (D-179)", () => {
+    const openedAt = CATALOG.map((p) =>
+      p.key === "lemons" ? { ...p, openedPlace: "cupboard" as const } : p,
     );
+    expect(
+      movedItems([{ ...lemons, openedAt: 1 }, lemons], CATALOG, openedAt),
+    ).toEqual([{ ...lemons, openedAt: 1 }]);
   });
 });

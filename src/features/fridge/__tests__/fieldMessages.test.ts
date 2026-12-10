@@ -1,29 +1,26 @@
+import { itemsOf } from "@/data/itemView";
 import type { BubbleSnapshot } from "@/engine/useField";
-import { buildDemoItems } from "@/features/fridge/logic/demoSeed";
+import { buildDemoRows } from "@/features/fridge/logic/demoSeed";
 import { itemNames, toFieldItem } from "@/features/fridge/logic/fieldItems";
 import type { Locale } from "@/i18n/translate";
-import { DEMO_ITEMS } from "../data/demoItems";
 import { fridgeWhisper, noticeText, whenLabel } from "../fieldMessages";
 import { CATALOG } from "./catalogFixture";
 
 // Mercredi 4 novembre 2026.
 const WEDNESDAY = new Date(2026, 10, 4);
 
-/** La démo du `dev`, avec ses clés pour identifiants, comme si elle était jouée ce mercredi. */
+/** La démo du `dev`, comme si elle était jouée ce mercredi : une bulle par partie de ligne. */
 function demo(locale: Locale) {
-  const keys = DEMO_ITEMS.map((b) => b.key);
-  let next = 0;
-  const items = buildDemoItems(
-    locale,
-    WEDNESDAY.getTime(),
-    () => keys[next++]!,
-  );
-  const byKey = new Map(
-    items.map((item) => [item.clientId, { ...item, updatedAt: 0 }]),
-  );
+  const items = itemsOf(buildDemoRows(WEDNESDAY.getTime()), CATALOG);
   return {
-    items: [...byKey.values()],
-    names: itemNames((key) => byKey.get(key), locale, CATALOG),
+    items,
+    names: itemNames(
+      (catalogKey, part) =>
+        items.find((i) => i.key === `${catalogKey}:${part}`),
+      locale,
+      CATALOG,
+      () => undefined,
+    ),
   };
 }
 
@@ -37,7 +34,10 @@ const snapshot = (): BubbleSnapshot[] =>
   }));
 const fr = demo("fr").names;
 const en = demo("en").names;
-const bubble = (key: string) => snapshot().find((b) => b.key === key)!;
+/** La bulle d'un produit : chez toi, sinon sur la liste. */
+const bubble = (catalogKey: string) =>
+  snapshot().find((b) => b.key === `${catalogKey}:home`) ??
+  snapshot().find((b) => b.key === `${catalogKey}:list`)!;
 
 describe("whenLabel", () => {
   it("says tomorrow, then a weekday, then around a date (D-097)", () => {
@@ -83,7 +83,7 @@ describe("noticeText", () => {
         WEDNESDAY,
         fr,
       ),
-    ).toBe("Blancs de poulet · à finir demain. Coché au magasin le 31/10.");
+    ).toBe("Blancs de poulet · à finir demain. Coché au magasin le 01/11.");
   });
   it("says where at home a bought item went, with an estimated date (D-027, D-031, D-069)", () => {
     const bought = [

@@ -1,5 +1,6 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { ConvexError, type Infer, v } from "convex/values";
+import { arrive } from "../src/features/fridge/logic/rows";
 import {
   internalMutation,
   internalQuery,
@@ -8,8 +9,11 @@ import {
   query,
 } from "./_generated/server";
 import { reexpire } from "./agent/plan";
-import type { aisle } from "./schema";
-import { place as placeValidator, productFields } from "./schema";
+import {
+  aisle as aisleValidator,
+  place as placeValidator,
+  productFields,
+} from "./schema";
 import { SEED_PRODUCTS } from "./seed/catalog";
 
 /** Assez pour un catalogue qui grandit avec l'agent ; à paginer s'il dépasse un jour. */
@@ -20,7 +24,7 @@ const UNKNOWN_COLOR = "#E3C07A";
 
 const productInput = v.object(productFields);
 
-type Aisle = Infer<typeof aisle>;
+type Aisle = Infer<typeof aisleValidator>;
 type Place = Infer<typeof placeValidator>;
 
 /**
@@ -107,12 +111,52 @@ export const renameKey = internalMutation({
     } else if (source)
       await ctx.db.patch("products", source._id, { key: to, updatedAt: now });
 
+    // Une ligne par produit (D-164) : la ligne de l'ancienne clé se fond dans celle de la nouvelle (D-165).
     const items = (await ctx.db.query("items").collect()).filter(
       (item) => item.catalogKey === from,
     );
     await Promise.all(
-      items.map((item) =>
-        ctx.db.patch("items", item._id, { catalogKey: to, updatedAt: now }),
+      items.map(async (item) => {
+        const into = await ctx.db
+          .query("items")
+          .withIndex("by_userId_and_catalogKey", (q) =>
+            q.eq("userId", item.userId).eq("catalogKey", to),
+          )
+          .first();
+        if (!into) {
+          await ctx.db.patch("items", item._id, { catalogKey: to });
+          return;
+        }
+        const home = item.home
+          ? arrive(into.home, { ...item.home }, now)
+          : into.home;
+        await ctx.db.replace("items", into._id, {
+          userId: into.userId,
+          catalogKey: to,
+          ...(home ? { home } : {}),
+          ...(into.list || item.list ? { list: into.list ?? item.list } : {}),
+        });
+        await ctx.db.delete("items", item._id);
+      }),
+    );
+    const traces = (await ctx.db.query("itemHistory").collect()).filter(
+      (trace) => trace.catalogKey === from,
+    );
+    await Promise.all(
+      traces.map((trace) =>
+        ctx.db.patch("itemHistory", trace._id, { catalogKey: to }),
+      ),
+    );
+    // Un assemblage nomme ses produits dans sa clé (`assembly:<base>.<prep>+…`, D-137).
+    const inDish = `(?<=^assembly:|\\+)${from}(?=\\.|\\+|$)`;
+    const cooks = (await ctx.db.query("cooks").collect()).filter((cook) =>
+      new RegExp(inDish).test(cook.dish),
+    );
+    await Promise.all(
+      cooks.map((cook) =>
+        ctx.db.patch("cooks", cook._id, {
+          dish: cook.dish.replace(new RegExp(inDish, "g"), to),
+        }),
       ),
     );
 
@@ -140,6 +184,8 @@ export const renameKey = internalMutation({
     return {
       product: source ? (target ? "merged" : "renamed") : "absent",
       items: items.length,
+      traces: traces.length,
+      cooks: cooks.length,
       recipes: recipes.map((r) => r.key),
     };
   },
@@ -197,14 +243,23 @@ export const setShelfLives = internalMutation({
           updatedAt: now,
         });
         const moved = items.flatMap((item) => {
-          if (item.catalogKey !== product.key || item.removedAt) return [];
-          const expiresAt = reexpire(item, oldDays, newDays);
-          return expiresAt === null ? [] : [{ item, expiresAt }];
+          if (item.catalogKey !== product.key || !item.home) return [];
+          const expiresAt = reexpire(item.home, oldDays, newDays);
+          return expiresAt === null
+            ? []
+            : [{ item, home: item.home, expiresAt }];
         });
         await Promise.all(
-          moved.map(({ item, expiresAt }) =>
-            ctx.db.patch("items", item._id, { expiresAt, updatedAt: now }),
-          ),
+          moved.map(({ item, home, expiresAt }) => {
+            const { expiresAt: _old, ...rest } = home;
+            return ctx.db.patch("items", item._id, {
+              home: {
+                ...rest,
+                ...(expiresAt === undefined ? {} : { expiresAt }),
+                updatedAt: now,
+              },
+            });
+          }),
         );
         return moved.length;
       }),
@@ -213,6 +268,48 @@ export const setShelfLives = internalMutation({
       products: changed.length,
       items: redated.reduce((sum, n) => sum + n, 0),
       unknown: Object.keys(days).filter(
+        (key) => !products.some((p) => p.key === key),
+      ),
+    };
+  },
+});
+
+/**
+ * Écrit les durées une fois ouvert relues par Thomas (D-179) : jours (`days`), endroit une fois ouvert (`place`), et,
+ * si la liste le corrige, l'endroit fermé (`closedPlace`, le lait UHT au placard). Rien à redater : une ligne ouverte
+ * calcule son échéance à l'affichage (`expiryOf`).
+ *
+ *   npx convex run products:setOpened '{"opened": {"milk": {"days": 10, "place": "fridge", "closedPlace": "cupboard"}}}'
+ */
+export const setOpened = internalMutation({
+  args: {
+    opened: v.record(
+      v.string(),
+      v.object({
+        days: v.number(),
+        place: v.optional(placeValidator),
+        closedPlace: v.optional(placeValidator),
+      }),
+    ),
+  },
+  handler: async (ctx, { opened }) => {
+    const now = Date.now();
+    const products = await ctx.db.query("products").take(MAX_PRODUCTS);
+    const changed = products.filter((p) => opened[p.key] !== undefined);
+    await Promise.all(
+      changed.map((product) => {
+        const { days, place, closedPlace } = opened[product.key]!;
+        return ctx.db.patch("products", product._id, {
+          openedShelfLifeDays: days,
+          ...(place ? { openedPlace: place } : {}),
+          ...(closedPlace ? { place: closedPlace } : {}),
+          updatedAt: now,
+        });
+      }),
+    );
+    return {
+      products: changed.length,
+      unknown: Object.keys(opened).filter(
         (key) => !products.some((p) => p.key === key),
       ),
     };
@@ -284,19 +381,51 @@ export async function productForText(
 
 /**
  * Chez toi, une bulle déposée sur le tas d'un autre endroit (D-162, modifie D-069) : son produit change d'endroit,
- * pour toutes ses bulles. Le champ a déjà bougé ; le catalogue du téléphone suit à la synchronisation.
+ * pour toutes ses bulles. Une bulle ouverte change l'endroit du produit ouvert (`opened`, D-179). Le champ a déjà
+ * bougé ; le catalogue du téléphone suit à la synchronisation.
  */
 export const setPlace = mutation({
-  args: { key: v.string(), place: placeValidator },
-  handler: async (ctx, { key, place }) => {
+  args: {
+    key: v.string(),
+    place: placeValidator,
+    opened: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { key, place, opened }) => {
     if (!(await getAuthUserId(ctx))) throw new ConvexError("signedOut");
     const product = await ctx.db
       .query("products")
       .withIndex("by_key", (q) => q.eq("key", key))
       .unique();
-    if (!product || product.place === place) return;
+    if (!product) return;
+    const now = Date.now();
+    if (opened) {
+      if ((product.openedPlace ?? product.place) === place) return;
+      await ctx.db.patch("products", product._id, {
+        openedPlace: place,
+        updatedAt: now,
+      });
+      return;
+    }
+    if (product.place === place) return;
+    await ctx.db.patch("products", product._id, { place, updatedAt: now });
+  },
+});
+
+/**
+ * Au magasin, une bulle déposée sur un autre rayon (D-166) : son produit change de rayon, comme `setPlace` chez toi.
+ * L'ordre des rayons ne change pas.
+ */
+export const setAisle = mutation({
+  args: { key: v.string(), aisle: aisleValidator },
+  handler: async (ctx, { key, aisle }) => {
+    if (!(await getAuthUserId(ctx))) throw new ConvexError("signedOut");
+    const product = await ctx.db
+      .query("products")
+      .withIndex("by_key", (q) => q.eq("key", key))
+      .unique();
+    if (!product || product.aisle === aisle) return;
     await ctx.db.patch("products", product._id, {
-      place,
+      aisle,
       updatedAt: Date.now(),
     });
   },
