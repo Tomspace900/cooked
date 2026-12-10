@@ -2,7 +2,7 @@
 
 Session de décision du 2026-12-01. Cadrage de l'orchestrateur : pas de photo de ticket ; la phase porte la remise à plat du schéma et les retours d'usage de prod ; une ligne par produit, un « pourquoi » structuré, l'historique gardé ; le stock de prod est ressaisi par Thomas, sans script de migration.
 
-Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à P5-9 sont D-164 à D-172, l'ordre avec la Phase 4 (« Passage sur prod », étape 0) est D-173, et P5-10 à P5-13, ajoutées et validées le 2026-12-02, sont D-174 à D-177.
+Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à P5-9 sont D-164 à D-172, l'ordre avec la Phase 4 (« Passage sur prod », étape 0) est D-173, P5-10 à P5-13, ajoutées et validées le 2026-12-02, sont D-174 à D-177, et P5-14 (2026-12-10) est D-179 (D-178 vient de la session de la Phase 4).
 
 ## Ce que montre `dev` (2026-12-01)
 
@@ -178,6 +178,39 @@ Diagnostic (code et `dev` ; prod non lu) :
   - **un créneau libre montre le plat du moment** : le classement habituel (D-048) choisit ; le calendrier ne fixe que ce qui doit être mangé à temps ;
   - **une session de maquettes**, avec un seul agent de maquette, après la réalisation du schéma et avant celle du calendrier ; Thomas choisit sur la maquette.
 - Conséquences (recommandations de la session, à corriger si besoin) : le scrub garde son retour à l'heure réelle (30 s, D-058) et son équivalent accessible (± 30 min, « revenir à maintenant ») ; il gagne peut-être un pas plus grand pour passer d'un créneau à l'autre (à voir sur la maquette) ; la dette « jour du scrub qui ne change pas après minuit » est soldée par cette étape ; P5-9 (pas de maquette) ne vaut que pour le schéma.
+
+### P5-14 — Ouvert ou fermé : une durée une fois ouvert sur le produit, une date d'ouverture sur la ligne (précise D-097, D-175 ; ajoute au schéma de la Phase 5)
+
+- Contexte : sujet transmis le 2026-12-10 par la session de la Phase 4, à la demande de Thomas, en validant la liste des durées (D-175) : « il manque peut-être la notion d'ouvert/fermé ; du lait au placard, fermé, se conserve des mois ; du lait ouvert au frigo, 10 jours ». Les durées de D-175 valent fermé, à l'endroit du produit. Aujourd'hui, l'ouverture passe seulement par la voix : « le jambon est ouvert depuis hier » donne `setExpiry`, une date estimée par le modèle (`expiryTold`), rien dans le catalogue.
+- Options et décisions (Thomas, recommandations) :
+  - modèle : une durée ouvert sur le produit et une date d'ouverture sur la ligne, échéance calculée par l'app · l'agent estime comme aujourd'hui → **comme proposé** ;
+  - le dire : à la voix seulement · voix et un geste → **à la voix seulement** (maintenir sert déjà à racheter ; pas de nouveau geste) ;
+  - une cuisine qui baisse un produit sans le finir : l'ouvre d'elle-même · seulement si dit → **d'elle-même** ;
+  - l'endroit à l'ouverture (lait UHT : placard vers frigo) : la bulle suit le produit · elle reste → **la bulle suit, d'après le produit**.
+- Schéma :
+
+  ```ts
+  // products (D-063, D-175)
+  /** Jours une fois ouvert (lait 10, crème 4, jambon 3) ; absent : ouvrir ne change rien (pâtes, œufs, pommes). */
+  openedShelfLifeDays: v.optional(v.number()),
+  /** Où il va une fois ouvert (lait UHT : placard → frigo) ; absent : il reste à `place`. */
+  openedPlace: v.optional(place),
+
+  // items.home (D-164)
+  /** Ouvert : l'échéance devient min(échéance, openedAt + openedShelfLifeDays), calculée par l'app. */
+  openedAt: v.optional(v.number()),
+  ```
+
+- Conséquences (recommandations de la session, à corriger si besoin) :
+  - **une action `opened` de l'agent** (`product`, `openedOn` facultatif : « depuis hier ») : elle pose `openedAt` et l'app recalcule l'échéance ; annulable par la goutte de retour (D-082). `setExpiry` reste pour une date dite telle quelle (« à finir samedi »), qui garde la priorité (`expiryTold`, D-097) ;
+  - **une ouverture implicite** : un niveau ou une taille baissés sans finir (`setLevel` de la fin de cuisine, D-125, ou de l'agent) posent `openedAt` si le produit a une `openedShelfLifeDays` et que la ligne n'est pas déjà ouverte ;
+  - **l'endroit** : une ligne ouverte vit à `openedPlace ?? place` ; le produit garde son endroit de produit fermé (D-069, D-162). La bulle change de tas sans réouverture et le bandeau le dit (« Lait → frigo. »). Déposer la bulle sur un autre tas change `place` ou `openedPlace` selon que la ligne est ouverte (D-162) ;
+  - **un deuxième paquet** (D-165) : la fusion garde la date la plus proche et l'ouverture du paquet ouvert ; un paquet neuf ne ferme pas la ligne ;
+  - **le pourquoi** (D-167) ne change pas : l'ouverture n'est pas une source d'arrivée. Toucher une bulle ouverte peut dire « Ouvert le 09/12 », dans la phrase de la date (à voir en réalisation, sans maquette, D-172) ;
+  - **les durées ouvert** : l'agent ajoute une colonne « ouvert » et une colonne « endroit ouvert » à `docs/bilans/durees-catalogue.md`, seulement là où l'ouverture change quelque chose ; Thomas relit ; écrites comme D-175 et D-178, sur `dev`, puis sur prod par une commande qu'il lance ;
+  - **le reste** (`portions`) n'a pas d'ouverture : un reste est déjà cuisiné ;
+  - la trace d'historique (D-168) garde `openedAt` s'il y en a un, utile plus tard à la mémoire.
+- Réalisation : dans l'étape « schéma » de la Phase 5 (D-164 à D-171), avec l'agent (action `opened`, `setLevel`) et le champ (tas d'une ligne ouverte) ; tests Jest de l'échéance d'une ligne ouverte (min des deux, date dite prioritaire, fusion) et de l'ouverture implicite.
 
 ## Schéma retenu
 
