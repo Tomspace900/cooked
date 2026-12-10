@@ -111,3 +111,36 @@ Corrige directement dans le tableau, ou dis-moi les lignes à changer. Une fois 
 | Thé matcha           | `matcha`         | placard | 365         | **365 j** |                        |
 | Tortillas de maïs    | `cornTortillas`  | placard | 300 (rayon) | **45 j**  |                        |
 | Épices mexicaines    | `mexicanSpices`  | épices  | 300 (rayon) | **730 j** |                        |
+
+## Une fois ouvert (D-179) — à relire
+
+Proposé le 2026-12-10 par la réalisation de la Phase 5. Seuls les produits dont l'ouverture change la date ou l'endroit sont listés ; pour tous les autres, ouvrir ne change rien (pâtes, œufs, épices, fruits et légumes, ce qui se cuisine d'un coup).
+
+- **Ouvert** : les jours une fois ouvert (`openedShelfLifeDays`). L'échéance devient la plus proche de la date fermée et de l'ouverture plus ces jours ; une date que tu as dite garde la priorité.
+- **Endroit ouvert** (`openedPlace`) : seulement s'il change ; la bulle y va toute seule.
+- Une ouverture se dit à l'agent (« j'ai ouvert le jambon hier »), ou se déduit quand une cuisine ou l'agent baisse le niveau sans finir.
+
+| Produit           | Clé              | Fermé             | Ouvert   | Endroit ouvert | Note                                                                                               |
+| ----------------- | ---------------- | ----------------- | -------- | -------------- | -------------------------------------------------------------------------------------------------- |
+| Beurre            | `butter`         | frigo, 60 j       | **30 j** |                |                                                                                                    |
+| Crème épaisse     | `thickCream`     | frigo, 21 j       | **5 j**  |                |                                                                                                    |
+| Emmental râpé     | `gratedCheese`   | frigo, 30 j       | **7 j**  |                |                                                                                                    |
+| Lait              | `milk`           | **placard, 90 j** | **10 j** | **frigo**      | ton exemple : UHT au placard, 10 j ouvert ; change aussi la ligne fermée (aujourd'hui frigo, 10 j) |
+| Lait d'avoine     | `oatMilk`        | placard, 180 j    | **7 j**  | **frigo**      |                                                                                                    |
+| Mascarpone        | `mascarpone`     | frigo, 21 j       | **4 j**  |                |                                                                                                    |
+| Mozzarella        | `mozzarella`     | frigo, 14 j       | **2 j**  |                |                                                                                                    |
+| Parmesan          | `parmesan`       | frigo, 60 j       | **30 j** |                |                                                                                                    |
+| Blancs de poulet  | `chicken`        | frigo, 5 j        | **2 j**  |                | barquette entamée                                                                                  |
+| Chorizo           | `chorizo`        | frigo, 30 j       | **10 j** |                |                                                                                                    |
+| Cordons bleus     | `cordonBleu`     | frigo, 10 j       | **3 j**  |                |                                                                                                    |
+| Jambon            | `ham`            | frigo, 10 j       | **3 j**  |                |                                                                                                    |
+| Lardons           | `bacon`          | frigo, 14 j       | **3 j**  |                |                                                                                                    |
+| Saucisses         | `sausages`       | frigo, 7 j        | **3 j**  |                |                                                                                                    |
+| Haricots verts    | `greenBeans`     | placard, 730 j    | **3 j**  | **frigo**      | la conserve entamée                                                                                |
+| Jus d'orange      | `orangeJuice`    | placard, 180 j    | **7 j**  | **frigo**      |                                                                                                    |
+| Kombucha          | `kombucha`       | frigo, 90 j       | **5 j**  |                |                                                                                                    |
+| Lait de coco      | `coconutMilk`    | placard, 365 j    | **4 j**  | **frigo**      |                                                                                                    |
+| Eau pétillante    | `sparklingWater` | placard, 365 j    | **3 j**  | **frigo**      |                                                                                                    |
+| Tortillas de maïs | `cornTortillas`  | placard, 45 j     | **7 j**  |                |                                                                                                    |
+
+**Une question avec la liste :** le lait et le lait d'avoine sont des réserves, dont la bulle montre un niveau et jamais d'urgence. Proposé : **une réserve ouverte montre sa date comme un produit frais** (orange quand elle approche), puisque c'est tout l'intérêt de l'ouverture. Fermée, elle reste un niveau.

@@ -1681,7 +1681,7 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 
 - Contexte : mini-interview de la réalisation de la Phase 5. Les correctifs faits depuis le 1er décembre (D-163, D-174, D-175, D-178, D-180) ne sont pas en prod, et il reste environ 8 builds EAS gratuits ce mois-ci.
 - Options : un build `preview` tout de suite · le grouper avec le passage du schéma, quelques jours plus tard.
-- Décision (Thomas) : **build tout de suite**, depuis `af8f730`, avant toute écriture du schéma neuf sur `main`. Thomas lance ensuite lui-même `products:setShelfLives` sur prod (D-178). Un deuxième build partira avec le schéma.
+- Décision (Thomas) : **build tout de suite**, depuis `f454976` (la Phase 4 close, plus cette décision), avant toute écriture du schéma neuf sur `main`. Thomas lance ensuite lui-même `products:setShelfLives` sur prod (D-178). Un deuxième build partira avec le schéma.
 - Conséquences : les noms des préparations (D-163) étaient déjà bons en prod (lu le 2026-12-10, sans rien écrire) : aucune commande à lancer pour eux.
 
 ## D-182 — Toucher une bulle ouverte : l'ouverture remplace le pourquoi (précise D-179, D-167) (2026-12-10)
