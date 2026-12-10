@@ -1,6 +1,11 @@
 import { en } from "../locales/en";
 import { fr } from "../locales/fr";
-import { joinList, localeFromLanguageCode, translate } from "../translate";
+import {
+  joinList,
+  localeFromLanguageCode,
+  shortList,
+  translate,
+} from "../translate";
 
 describe("locales", () => {
   it("have exactly the same keys in French and English", () => {
@@ -46,6 +51,20 @@ describe("joinList", () => {
   it("joins the last item with the locale conjunction", () => {
     expect(joinList("fr", ["poulet demain", "crème vendredi", "soja"])).toBe(
       "poulet demain, crème vendredi et soja",
+    );
+  });
+});
+
+describe("shortList", () => {
+  it("names one extra item instead of counting it", () => {
+    expect(shortList("fr", ["poulet", "jambon", "steak", "crème"])).toBe(
+      "poulet, jambon, steak et crème",
+    );
+  });
+
+  it("counts the rest past one extra item", () => {
+    expect(shortList("en", ["a", "b", "c", "d", "e"])).toBe(
+      "a, b, c and 2 more",
     );
   });
 });

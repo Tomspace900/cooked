@@ -38,13 +38,16 @@ export function keepNumbersTogether(text: string): string {
   return text.replace(/(\d) (?=[\p{L}°%])/gu, "$1\u00A0");
 }
 
-/** Les listes du bandeau restent courtes : les `max` premiers, puis « et 12 autres » (D-073). */
+/**
+ * Les listes du bandeau restent courtes : les `max` premiers, puis « et 12 autres » (D-073). Un seul nom de plus
+ * se dit en entier, jamais « et 1 autres ».
+ */
 export function shortList(
   locale: Locale,
   items: readonly string[],
   max = 3,
 ): string {
-  if (items.length <= max) return joinList(locale, items);
+  if (items.length <= max + 1) return joinList(locale, items);
   return joinList(locale, [
     ...items.slice(0, max),
     translate(locale, "list.more", { count: items.length - max }),
