@@ -2,7 +2,7 @@
 
 Session de décision du 2026-12-01. Cadrage de l'orchestrateur : pas de photo de ticket ; la phase porte la remise à plat du schéma et les retours d'usage de prod ; une ligne par produit, un « pourquoi » structuré, l'historique gardé ; le stock de prod est ressaisi par Thomas, sans script de migration.
 
-Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à P5-9 sont D-164 à D-172, l'ordre avec la Phase 4 (« Passage sur prod », étape 0) est D-173, P5-10 à P5-13, ajoutées et validées le 2026-12-02, sont D-174 à D-177, et P5-14 (2026-12-10) est D-179 (D-178 vient de la session de la Phase 4).
+Bilan validé par Thomas le 2026-12-01. Consigné par l'orchestrateur : P5-1 à P5-9 sont D-164 à D-172, l'ordre avec la Phase 4 (« Passage sur prod », étape 0) est D-173, P5-10 à P5-13, ajoutées et validées le 2026-12-02, sont D-174 à D-177, P5-14 (2026-12-10) est D-179 (D-178 vient de la session de la Phase 4), et P5-15 est D-180.
 
 ## Ce que montre `dev` (2026-12-01)
 
@@ -211,6 +211,25 @@ Diagnostic (code et `dev` ; prod non lu) :
   - **le reste** (`portions`) n'a pas d'ouverture : un reste est déjà cuisiné ;
   - la trace d'historique (D-168) garde `openedAt` s'il y en a un, utile plus tard à la mémoire.
 - Réalisation : dans l'étape « schéma » de la Phase 5 (D-164 à D-171), avec l'agent (action `opened`, `setLevel`) et le champ (tas d'une ligne ouverte) ; tests Jest de l'échéance d'une ligne ouverte (min des deux, date dite prioritaire, fusion) et de l'ouverture implicite.
+
+### Retours d'usage du 2026-12-10
+
+#### P5-15 — Un geste du système ne réveille plus l'agent (précise D-087, D-095, D-115) : correctif tout de suite, par la session de la Phase 4
+
+- Retour de Thomas : « l'agent vocal s'active tout le temps quand on utilise les gestes de navigation de smartphone […] retour à l'accueil, multitâche […] ça active l'agent car le doigt évidemment touche le bas de l'écran, mais c'est très chiant. » Ce qui s'active le plus souvent : **l'écoute**.
+- Diagnostic (code, non reproduit ici) :
+  - la zone de l'agent ([AgentLayer.tsx](../../src/ui/AgentLayer.tsx), `bottom: 0`) descend jusqu'au bord de l'écran, dans la barre des gestes d'Android : un glissement « accueil » ou « multitâche » commence par un appui dans la zone, et l'écoute part dès l'appui (D-115) ;
+  - quand le système reprend le geste, `onTouchesCancelled` est traité comme un doigt levé (`up`) : un appui de moins de 380 ms devient un toucher bref (l'écriture s'ouvre), un appui plus long laisse partir l'écoute.
+- Décision (Thomas) : **les deux corrections, tout de suite**, par la session de la Phase 4, comme D-174 et D-175 :
+  1. **un toucher qui commence dans la barre des gestes du système n'est pas à l'agent** : la zone de l'agent s'arrête au-dessus de l'encart des gestes système que donne Android (bas de l'écran), en gardant ses 48 dp ;
+  2. **un toucher repris par le système s'efface sans bruit** : un nouvel événement `cancel` de la machine de la voix (`voiceStep`), sans écriture, sans envoi, sans vibration ; l'écoute déjà partie est jetée.
+- Conséquences (recommandations de la session, à corriger si besoin) : l'app qui passe en arrière-plan pendant une écoute la jette aussi, sans envoyer ; tests Jest de `voiceStep` (appui puis `cancel` : rien ne s'ouvre ni ne part ; mains libres puis `cancel` : idem) ; essai sur le Pixel : vingt retours à l'accueil et dix multitâches depuis le plat, chez toi et au magasin, sans que l'agent s'active ; maintenir et toucher l'agent marchent comme avant.
+
+#### Deux besoins à l'ouverture : cuisiner ou faire les courses (noté, pas tranché)
+
+- Retour de Thomas : « Les 2 besoins rapides quand on ouvre l'app : "cuisiner" ou "faire les courses". Au final le fait que le frigo et les courses soient ensemble sur un même écran n'a pas trop de sens. On a rarement voire jamais besoin d'aller sur la vue placard/frigo etc, mais par contre pour les courses ça serait pratique de tomber direct dessus quand on est au supermarché. Ou alors on veut le plat du soir […]. Pour moi ça va avec la remarque future de faire un seul écran avec glissements plutôt que séparer nettement plat de chez toi/magasin. **Faut le noter mais pas le fixer de suite.** »
+- À rattacher à l'idée déjà notée dans la roadmap (« le plat en page 0 du champ […], les bulles qui passent d'une page à l'autre », notes `idee-plat-onglet-0.md`) : l'app s'ouvre sur l'un des deux besoins (le plat, ou le magasin quand on y est), « chez toi » devient une vue de second plan.
+- Rien n'est décidé ni construit : sujet à reprendre avec Thomas, avec son interview et sans doute une maquette, quand il le voudra.
 
 ## Schéma retenu
 
