@@ -1,4 +1,6 @@
-# Durées de conservation du catalogue (D-175) : à relire par Thomas
+# Durées de conservation du catalogue (D-175)
+
+Validée par Thomas le 2026-12-10 et écrite sur `dev` (`products:setShelfLives`, D-178) : 70 produits changés, 20 items redatés. Sur prod, à lancer par Thomas une fois Convex prod déployé.
 
 Une durée par produit alimentaire. Chaque durée vaut pour un produit **fermé, rangé à son endroit**, et suit la date typique de l'emballage : réaliste, pas prudente.
 
