@@ -1676,3 +1676,16 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
   2. un toucher repris par le système s'efface sans bruit, par un nouvel événement `cancel` de `voiceStep` : ni écriture, ni envoi, ni vibration. L'écoute déjà partie est jetée.
 - Conséquences : passer en arrière-plan pendant une écoute la jette aussi, sans rien envoyer. Tests Jest de `voiceStep` : un appui puis `cancel`, ou les mains libres puis `cancel`, n'ouvrent rien et n'envoient rien. Essai sur le Pixel : vingt retours à l'accueil et dix multitâches, depuis le plat, chez toi et le magasin, sans que l'agent s'active. Maintenir et toucher l'agent marchent comme avant.
 - Réalisé (session de la Phase 4, 2026-12-10, `79983ef` et `623ebf5`) : une deuxième cause s'y ajoutait, les toiles du plat et de chez toi / du magasin lisaient un retour à l'accueil commencé dans la barre comme un toucher sur l'agent. Une touche qui commence dans la barre des gestes est maintenant ignorée par la matière (la cuisine l'excluait déjà). Vérifié sur le Pixel (Cooked dev), 388 tests ; en prod au prochain build EAS `preview`.
+
+## D-181 — Les correctifs de la Phase 4 partent en prod tout de suite, avant le schéma (2026-12-10)
+
+- Contexte : mini-interview de la réalisation de la Phase 5. Les correctifs faits depuis le 1er décembre (D-163, D-174, D-175, D-178, D-180) ne sont pas en prod, et il reste environ 8 builds EAS gratuits ce mois-ci.
+- Options : un build `preview` tout de suite · le grouper avec le passage du schéma, quelques jours plus tard.
+- Décision (Thomas) : **build tout de suite**, depuis `af8f730`, avant toute écriture du schéma neuf sur `main`. Thomas lance ensuite lui-même `products:setShelfLives` sur prod (D-178). Un deuxième build partira avec le schéma.
+- Conséquences : les noms des préparations (D-163) étaient déjà bons en prod (lu le 2026-12-10, sans rien écrire) : aucune commande à lancer pour eux.
+
+## D-182 — Toucher une bulle ouverte : l'ouverture remplace le pourquoi (précise D-179, D-167) (2026-12-10)
+
+- Options : l'ouverture remplace le pourquoi · le pourquoi puis l'ouverture · rien de plus.
+- Décision (Thomas) : **l'ouverture remplace le pourquoi** : « Lait · à finir jeudi. Ouvert le 09/12. » Elle explique mieux la date qu'un « Coché au magasin ».
+- Conséquences : seule la phrase du toucher change ; `home.why` garde le pourquoi d'arrivée, et la trace d'historique aussi (D-168).
