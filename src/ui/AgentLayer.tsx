@@ -1,7 +1,14 @@
 import { useEffect } from "react";
-import { Keyboard, StyleSheet, Text, View } from "react-native";
+import {
+  Keyboard,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, { FadeIn, FadeOut, withTiming } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   AGENT_DROPS,
   FONTS,
@@ -83,11 +90,11 @@ type Props = {
    */
   /** TalkBack « parler » : l'écoute démarre en mains libres. */
   onTalk: () => void;
-  onVoice: (event: {
-    kind: "down" | "move" | "up";
-    at: number;
-    inside: boolean;
-  }) => void;
+  onVoice: (
+    event:
+      | { kind: "down" | "move"; at: number; inside: boolean }
+      | { kind: "up" | "cancel"; at: number },
+  ) => void;
 };
 
 const AGENT_X = AGENT.x;
@@ -143,6 +150,8 @@ export function AgentLayer({
   const k = scale;
   const answers = answerDrops(state.options, theme, labels.answer);
   const agentTop = originY + agentEdgeY(195, frameHeight) * k;
+  const insets = useSafeAreaInsets();
+  const window = useWindowDimensions();
 
   // Seule l'écoute fait onduler l'agent : un niveau du micro arrivé après ne compte pas.
   useEffect(() => {
@@ -177,10 +186,15 @@ export function AgentLayer({
     });
 
   // L'agent, en bas : la zone où une touche commence (au moins 48 dp), et la bulle d'annulation, plus large (D-095).
+  // Elle s'arrête au-dessus de la barre des gestes d'Android : un retour à l'accueil n'y commence pas (D-180).
   const zone = {
     left: (AGENT_X - GESTURES.agentHalfWidth) * k,
     right: (AGENT_X + GESTURES.agentHalfWidth) * k,
-    top: agentTop,
+    top: Math.min(
+      agentTop,
+      window.height - insets.bottom - GESTURES.minTouchDp,
+    ),
+    bottom: insets.bottom,
   };
   const margin = VOICE.cancelMargin * k;
   const inBubble = (x: number, y: number) =>
@@ -205,11 +219,12 @@ export function AgentLayer({
       });
     })
     .onTouchesUp((_, manager) => {
-      onVoice({ kind: "up", at: Date.now(), inside: true });
+      onVoice({ kind: "up", at: Date.now() });
       manager.end();
     })
+    // Le système reprend le toucher (un geste de navigation) : ce n'est pas un doigt levé (D-180).
     .onTouchesCancelled((_, manager) => {
-      onVoice({ kind: "up", at: Date.now(), inside: false });
+      onVoice({ kind: "cancel", at: Date.now() });
       manager.end();
     });
 
@@ -242,7 +257,7 @@ export function AgentLayer({
             left: zone.left,
             width: zone.right - zone.left,
             top: zone.top,
-            bottom: 0,
+            bottom: zone.bottom,
           }}
         />
       </GestureDetector>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { Keyboard } from "react-native";
+import { AppState, Keyboard } from "react-native";
 import type { CookingContext } from "@/data/agent";
 import {
   type AgentAction,
@@ -672,6 +672,16 @@ export function useAgent(screen: AgentScreen) {
   );
   voiceRef.current = voice;
 
+  // L'app passe en arrière-plan pendant une écoute (un retour à l'accueil, le multitâche) : elle est jetée, rien ne
+  // part (D-180).
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (next) => {
+      if (next !== "active" && voiceState.current.kind !== "idle")
+        voiceRef.current({ kind: "cancel", at: Date.now() });
+    });
+    return () => sub.remove();
+  }, []);
+
   useVoiceEvents({
     onWords: (text) => {
       if (mic.owner !== micId.current || mic.sending) return;
@@ -792,11 +802,7 @@ export function useAgent(screen: AgentScreen) {
       keep: () => keep(false),
       holdConfirm,
       undo,
-      voice: (event: {
-        kind: "down" | "move" | "up";
-        at: number;
-        inside: boolean;
-      }) => voiceRef.current(event),
+      voice: (event: VoiceEvent) => voiceRef.current(event),
       talk,
     }),
     [

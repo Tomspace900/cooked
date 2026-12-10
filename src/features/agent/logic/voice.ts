@@ -8,6 +8,8 @@ import { VOICE } from "@/design/tokens";
  *   silence (1,3 s, doigt levé) ou jusqu'à ce qu'on touche la bulle ; relâcher après 0,55 s de silence envoie ;
  * - annuler : doigt posé, sortir de la bulle et relâcher ; en mains libres, toucher en dehors ;
  * - rien d'entendu : rien ne part ;
+ * - un toucher repris par le système (retour à l'accueil, multitâche) ou l'app qui passe en arrière-plan : tout
+ *   s'efface sans bruit, ni écriture, ni envoi, ni vibration ; l'écoute partie est jetée (D-180) ;
  * - hors ligne : le refus tombe quand le maintien est reconnu.
  */
 export type VoiceState =
@@ -42,7 +44,9 @@ export type VoiceEvent =
   | { kind: "up"; at: number }
   | { kind: "tick"; at: number }
   /** Des mots reconnus arrivent : on parle. */
-  | { kind: "voice"; at: number };
+  | { kind: "voice"; at: number }
+  /** Le système a repris le toucher, ou l'app passe en arrière-plan (D-180). */
+  | { kind: "cancel"; at: number };
 
 /** Ce que l'écran fait de chaque pas. */
 export type VoiceEffect =
@@ -76,6 +80,11 @@ export function voiceStep(
   event: VoiceEvent,
   online: boolean,
 ): Step {
+  // Repris par le système : l'écoute partie s'efface sans bruit, un appui hors ligne n'ouvre rien (D-180).
+  if (event.kind === "cancel")
+    return state.kind === "listening" || state.kind === "handsFree"
+      ? { state: VOICE_IDLE, effects: ["drop"] }
+      : stay(VOICE_IDLE);
   switch (state.kind) {
     case "idle":
       if (event.kind !== "down" || !event.inside) return stay(state);

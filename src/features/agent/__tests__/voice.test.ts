@@ -115,6 +115,34 @@ describe("voice gesture on the agent (D-087, D-095)", () => {
     ]);
   });
 
+  it("drops a touch taken back by the system without a sound: nothing opens, nothing is sent (D-180)", () => {
+    const cancel = (at: number): VoiceEvent => ({ kind: "cancel", at });
+    const handsFree = [
+      down(0),
+      tick(VOICE.holdMs),
+      voice(450),
+      tick(VOICE.handsFreeMs),
+      voice(1050),
+      up(1100),
+    ];
+    expect([
+      play([down(0), cancel(120)]),
+      play([down(0), tick(VOICE.holdMs), cancel(700)]),
+      play([...handsFree, cancel(1200)]),
+      play([down(0), cancel(120)], false),
+      play([cancel(0)]),
+    ]).toEqual([
+      { state: VOICE_IDLE, effects: ["listen", "drop"] },
+      { state: VOICE_IDLE, effects: ["listen", "held", "drop"] },
+      {
+        state: VOICE_IDLE,
+        effects: ["listen", "held", "handsFree", "drop"],
+      },
+      { state: VOICE_IDLE, effects: [] },
+      { state: VOICE_IDLE, effects: [] },
+    ]);
+  });
+
   it("sends the recording after a hold, even before any word shows up", () => {
     expect(play([down(0), tick(VOICE.holdMs), up(800)]).effects).toEqual([
       "listen",
