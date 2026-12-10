@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { newClientId, useItems, useItemWriter } from "@/data/items";
+import { useItems, useItemWriter } from "@/data/items";
 import { useProducts } from "@/data/products";
 import { type Recipe, usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";

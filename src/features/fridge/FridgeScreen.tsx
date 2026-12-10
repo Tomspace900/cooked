@@ -379,6 +379,8 @@ function FieldScreen({
         // Rangée, une course se fond dans le paquet déjà chez toi (D-165) ; l'ombre les sépare de nouveau.
         if (notice.kind === "bought" && b)
           showLine(catalogKey, undefined, b.key);
+        // Une réserve ouverte finie : son verre vide naît de l'agent pour la liste (D-183).
+        if (notice.kind === "finished") showLine(catalogKey, undefined);
         if (notice.kind === "revived" && ghostRestore.current)
           showLine(ghostRestore.current.catalogKey, undefined);
         if (notice.kind === "revived") ghostRestore.current = null;

@@ -212,11 +212,20 @@ export function writesFor(
       return one({ kind: "untake" });
     case "rebuy":
       return one({ kind: "list", why: { source: "rebuy", at: now } });
-    case "finished":
+    case "finished": {
+      // Une réserve ouverte se montrait comme un frais (D-183) : finie, elle repart quand même vers la liste (D-028).
+      const reserve = productOf(catalogKey, ctx.catalog)?.isReserve === true;
       return one(
-        { kind: "end", ending: "finished" },
+        {
+          kind: "end",
+          ending: "finished",
+          ...(reserve && !row.list
+            ? { relist: { source: "finished" as const, at: now } }
+            : {}),
+        },
         restoreOf(catalogKey, row, now),
       );
+    }
     case "emptied":
       return one(
         {

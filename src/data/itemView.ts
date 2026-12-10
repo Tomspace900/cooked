@@ -26,6 +26,7 @@ export type Item = {
   state: "have" | "buy" | "taken";
   aisle: AisleId;
   color: string;
+  /** Une réserve (D-028) ; ouverte, elle se montre comme un frais (D-183). */
   isReserve: boolean;
   /** 0..1 : taille ou niveau ; 0 sur la liste. */
   quantity: number;
@@ -70,6 +71,7 @@ export function itemsOf(
     const home = row.home;
     const list = row.list;
     const expiresAt = home ? expiryOf(home, product) : undefined;
+    const opened = home?.openedAt !== undefined && isOpened(home, product);
     return [
       ...(home
         ? [
@@ -77,12 +79,12 @@ export function itemsOf(
               key: bubbleKey(row.catalogKey, "home"),
               ...traits,
               state: "have" as const,
+              // Une réserve ouverte se montre comme un frais : sa date, l'orange quand elle approche (D-183).
+              isReserve: traits.isReserve && !opened,
               quantity: home.quantity,
               ...(expiresAt === undefined ? {} : { expiresAt }),
               ...(home.expiryTold ? { expiryTold: true } : {}),
-              ...(home.openedAt !== undefined && isOpened(home, product)
-                ? { openedAt: home.openedAt }
-                : {}),
+              ...(opened ? { openedAt: home.openedAt } : {}),
               why: home.why,
               ...(home.portions === undefined
                 ? {}

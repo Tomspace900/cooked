@@ -10,6 +10,7 @@ import {
   targetOf,
   withoutConfirmed,
 } from "./outbox";
+import { productsNow } from "./products";
 import { serverTrouble } from "./serverTrouble";
 
 type Listener = () => void;
@@ -35,7 +36,10 @@ function recompute() {
   view =
     known === null && pending.length === 0
       ? undefined
-      : applyPending(known ?? [], pending, { aliases });
+      : applyPending(known ?? [], pending, {
+          aliases,
+          catalog: productsNow(),
+        });
   listeners.forEach((listener) => {
     listener();
   });

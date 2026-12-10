@@ -133,6 +133,22 @@ describe("writesFor", () => {
     ]);
   });
 
+  it("sends an opened reserve, shown like a fresh product, back to the list when finished (D-183)", () => {
+    const catalog = CATALOG.map((p) =>
+      p.key === "rice" ? { ...p, isReserve: true } : p,
+    );
+    const [write] = writesFor(
+      notice("finished", rice),
+      { ...ctx, catalog },
+      null,
+    ).writes;
+    expect(write?.intent).toEqual({
+      kind: "end",
+      ending: "finished",
+      relist: { source: "finished", at: NOW },
+    });
+  });
+
   it("lists a rebuy on the product's line: the empty glass is its list bubble", () => {
     expect(writesFor(notice("rebuy", rice), ctx, null).writes).toEqual([
       {
@@ -220,6 +236,8 @@ describe("buildDemoRows (D-034, D-164)", () => {
   it("gives each demo product one line, at home and on the list at once when both", () => {
     const rows = buildDemoRows(NOW);
     const mozzarella = rows.find((r) => r.catalogKey === "mozzarella");
+    // 40 bulles, comme la mesure de chauffe de référence (D-040).
+    expect(itemsOf(rows, CATALOG)).toHaveLength(40);
     expect([
       new Set(rows.map((r) => r.catalogKey)).size === rows.length,
       mozzarella?.home !== undefined && mozzarella.list !== undefined,
@@ -253,6 +271,22 @@ describe("addedAtHome (D-069)", () => {
 });
 
 describe("toFieldItem at home (D-069, D-179)", () => {
+  it("shows an opened reserve like a fresh product, with its date (D-183)", () => {
+    const catalog = CATALOG.map((p) =>
+      p.key === "rice" ? { ...p, isReserve: true, openedShelfLifeDays: 5 } : p,
+    );
+    const opened = { ...rice, home: { ...rice.home!, openedAt: NOW } };
+    const shown = (row: ViewRow) =>
+      toFieldItem(itemsOf([row], catalog)[0]!, NOW, catalog);
+    expect([
+      [shown(rice).isReserve, shown(rice).daysLeft],
+      [shown(opened).isReserve, shown(opened).daysLeft],
+    ]).toEqual([
+      [true, 120],
+      [false, 5],
+    ]);
+  });
+
   it("takes the place and the staple size from the product, or the aisle's default place", () => {
     const pick = (row: ViewRow) => {
       const b = toFieldItem(itemOf(row), NOW, CATALOG);

@@ -38,6 +38,11 @@ const productsStore = {
   },
 };
 
+/** Les produits à l'instant, hors React : la file hors ligne en lit la durée ouverte (D-179). */
+export function productsNow(): readonly Product[] {
+  return known;
+}
+
 /** Les produits : Convex, ou ce que le téléphone a gardé (vide avant la toute première synchronisation). */
 export function useProducts(): readonly Product[] {
   return useSyncExternalStore(

@@ -1689,3 +1689,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : l'ouverture remplace le pourquoi · le pourquoi puis l'ouverture · rien de plus.
 - Décision (Thomas) : **l'ouverture remplace le pourquoi** : « Lait · à finir jeudi. Ouvert le 09/12. » Elle explique mieux la date qu'un « Coché au magasin ».
 - Conséquences : seule la phrase du toucher change ; `home.why` garde le pourquoi d'arrivée, et la trace d'historique aussi (D-168).
+
+## D-183 — Une réserve ouverte se montre comme un frais (précise D-179, D-182, D-028) (2026-12-10)
+
+- Contexte : réalisation de la Phase 5. Le lait et le lait d'avoine sont des réserves : leur bulle montre un niveau, jamais une date ni l'orange « à finir vite ». La phrase de D-182 (« Lait · à finir jeudi. Ouvert le 09/12. ») ne pouvait donc pas apparaître pour le produit qui l'a inspirée. Les durées une fois ouvert de `docs/bilans/durees-catalogue.md` attendaient aussi la relecture de Thomas.
+- Options : ouverte, la réserve montre sa date comme un frais · elle garde toujours son niveau.
+- Décision (Thomas, sur recommandation) : **une réserve ouverte montre sa date comme un produit frais**, et passe à l'orange quand elle approche (bulle, bandeau, plat). Fermée, elle reste un niveau. Finie, elle repart quand même vers la liste (D-028). Les **20 durées une fois ouvert sont acceptées telles quelles**, lait au placard fermé compris.
+- Conséquences : c'est la vue (`itemsOf`) qui montre la réserve ouverte comme un frais ; le produit garde `isReserve`. Finir une réserve ouverte fait disparaître sa bulle, puis son verre vide naît de l'agent pour la liste. Les durées sont posées sur `dev` ; Thomas lance la commande `products:setOpened` sur la prod après l'installation de la Phase 5.
