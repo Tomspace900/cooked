@@ -58,6 +58,7 @@ export function productEntry(
     aisle: product.aisle,
     color: product.color,
     isReserve: product.isReserve ?? false,
+    shelfLifeDays: product.shelfLifeDays,
   };
   return isAlreadyListed(items, typed)
     ? { kind: "duplicate", typed }

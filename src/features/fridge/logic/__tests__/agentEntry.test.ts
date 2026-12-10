@@ -64,4 +64,12 @@ describe("agentEntry", () => {
       productEntry(CATALOG[1]!, listed).kind,
     ]).toEqual(["added", "duplicate"]);
   });
+
+  it("keeps the product's own shelf life on a touched drop (D-089)", () => {
+    const milk = {
+      ...CATALOG.find((p) => p.key === "milk")!,
+      shelfLifeDays: 90,
+    };
+    expect(productEntry(milk, []).typed.shelfLifeDays).toBe(90);
+  });
 });
