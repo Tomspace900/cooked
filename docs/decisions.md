@@ -1696,3 +1696,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : ouverte, la réserve montre sa date comme un frais · elle garde toujours son niveau.
 - Décision (Thomas, sur recommandation) : **une réserve ouverte montre sa date comme un produit frais**, et passe à l'orange quand elle approche (bulle, bandeau, plat). Fermée, elle reste un niveau. Finie, elle repart quand même vers la liste (D-028). Les **20 durées une fois ouvert sont acceptées telles quelles**, lait au placard fermé compris.
 - Conséquences : c'est la vue (`itemsOf`) qui montre la réserve ouverte comme un frais ; le produit garde `isReserve`. Finir une réserve ouverte fait disparaître sa bulle, puis son verre vide naît de l'agent pour la liste. Les durées sont posées sur `dev` ; Thomas lance la commande `products:setOpened` sur la prod après l'installation de la Phase 5.
+
+## D-184 — Le passage de la prod se fait en fin de phase, avec le calendrier (précise D-173, D-181) (2026-12-11)
+
+- Contexte : le schéma neuf est sur `main` et vérifié sur `dev` et sur le Pixel (checklist passée le 2026-12-10 et le 2026-12-11). La prod garde l'ancienne forme tant qu'aucun build `preview` ne part, et Thomas continue d'y utiliser Cooked.
+- Options : passer la prod tout de suite (sauvegarde, vidage, build, ressaisie), puis un autre build pour le calendrier · un seul passage en fin de phase.
+- Décision (Thomas) : **en fin de phase**, avec le calendrier, en un seul build `preview` et une seule ressaisie.
+- Conséquences : aucun build `preview` avant ce passage, puisqu'il déploierait le schéma neuf sur une prod qui le refuse. Le passage suit l'ordre de D-173 ; les commandes `products:setOpened` et la durée du lait fermé (90 j) partent juste après l'installation, avant toute ressaisie.
