@@ -3,7 +3,6 @@ import {
   isAlreadyListed,
   type ListedItem,
   matchProducts,
-  resolveTyped,
   type TypedProduct,
 } from "./matcher";
 
@@ -32,21 +31,8 @@ export function agentDrops(
     }));
 }
 
-/** Ce que devient une entrée à l'agent : ajoutée, mot inconnu rangé en épicerie, ou déjà sur la liste. */
-export type AgentEntry =
-  | { kind: "added" | "unknown"; typed: TypedProduct }
-  | { kind: "duplicate"; typed: TypedProduct };
-
-export function agentEntry(
-  query: string,
-  items: readonly ListedItem[],
-  catalog: readonly Product[],
-): AgentEntry | null {
-  const typed = resolveTyped(query, catalog);
-  if (!typed) return null;
-  if (isAlreadyListed(items, typed)) return { kind: "duplicate", typed };
-  return { kind: typed.catalogKey ? "added" : "unknown", typed };
-}
+/** Ce que devient une goutte touchée : ajoutée, ou déjà sur la liste. */
+export type AgentEntry = { kind: "added" | "duplicate"; typed: TypedProduct };
 
 /** Une goutte touchée : le produit du catalogue, tel quel. */
 export function productEntry(

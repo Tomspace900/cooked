@@ -101,9 +101,6 @@ export const fr = {
   "say.added": "{short} → {aisle}.",
   "say.addedHome": "{short} → {place}.",
   "say.addedFromList": "{short} → {place}. Je l’ai retiré de ta liste.",
-  "say.addedUnknown": "« {text} » → épicerie.",
-  "say.addedUnknownHome":
-    "« {text} » → {place}. Je ne le connaissais pas, c’est noté.",
   "say.alreadyListed": "{short} : déjà sur ta liste.",
   "say.finished": "{short} : fini.",
   "say.emptied": "{short} : fini, de retour sur ta liste.",

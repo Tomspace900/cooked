@@ -20,7 +20,7 @@ import {
   useItemWriter,
   type ViewRow,
 } from "@/data/items";
-import { bubbleKey, itemsOf, textKey } from "@/data/itemView";
+import { bubbleKey, itemsOf } from "@/data/itemView";
 import { useProducts, useSetAisle, useSetPlace } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
@@ -52,7 +52,6 @@ import { dishNameOf } from "@/features/dish/logic/assembly";
 import {
   type AgentEntry,
   agentDrops,
-  agentEntry,
   productEntry,
 } from "@/features/fridge/logic/agentEntry";
 import { buildDemoRows } from "@/features/fridge/logic/demoSeed";
@@ -150,10 +149,6 @@ const HAPTIC_OF: Partial<Record<FieldNotice["kind"], HapticName>> = {
  * Exception d'architecture : le champ est construit une fois, sur la première liste reçue. Ensuite, c'est lui
  * qui fait foi pour l'animation, et chaque geste écrit sa mutation ; Convex ne fait que confirmer.
  */
-/** La ligne visée par un produit tapé : sa clé, sinon celle du mot tapé hors ligne (D-166). */
-function lineKeyOf(typed: AgentEntry["typed"]): string {
-  return typed.catalogKey ?? textKey(typed.text ?? "");
-}
 
 export function FridgeScreen({ options }: { options: FridgeOptions }) {
   const items = useItems();
@@ -442,13 +437,9 @@ function FieldScreen({
   const addAtHome = useCallback(
     (entry: AgentEntry): (() => void) | null => {
       const now = Date.now();
-      const key = lineKeyOf(entry.typed);
+      const key = entry.typed.catalogKey;
       const before = rowNow(key);
-      writer.write(
-        { catalogKey: entry.typed.catalogKey, text: entry.typed.text },
-        addedAtHome(entry.typed, now),
-        now,
-      );
+      writer.write({ catalogKey: key }, addedAtHome(entry.typed, now), now);
       showLine(key, undefined);
       const place = placeName(
         locale,
@@ -458,9 +449,7 @@ function FieldScreen({
       say(
         before?.list
           ? t("say.addedFromList", { short: shortOf(key), place })
-          : entry.kind === "unknown"
-            ? t("say.addedUnknownHome", { text: entry.typed.text ?? "", place })
-            : t("say.addedHome", { short: shortOf(key), place }),
+          : t("say.addedHome", { short: shortOf(key), place }),
       );
       return () => restoreLine(key, before);
     },
@@ -472,32 +461,26 @@ function FieldScreen({
     (entry: AgentEntry | null): (() => void) | null => {
       if (!entry) return null;
       if (page === 0) return addAtHome(entry);
-      const key = lineKeyOf(entry.typed);
+      const key = entry.typed.catalogKey;
       if (entry.kind === "duplicate") {
         haptic("stop");
-        say(
-          t("say.alreadyListed", {
-            short: shortOf(key) || (entry.typed.text ?? ""),
-          }),
-        );
+        say(t("say.alreadyListed", { short: shortOf(key) }));
         return null;
       }
       const now = Date.now();
       const before = rowNow(key);
       writer.write(
-        { catalogKey: entry.typed.catalogKey, text: entry.typed.text },
+        { catalogKey: key },
         { kind: "list", why: { source: "added", at: now } },
         now,
       );
       showLine(key, undefined);
       haptic("confirm");
       say(
-        entry.kind === "unknown"
-          ? t("say.addedUnknown", { text: entry.typed.text ?? "" })
-          : t("say.added", {
-              short: shortOf(key),
-              aisle: aisleName(locale, entry.typed.aisle).toLowerCase(),
-            }),
+        t("say.added", {
+          short: shortOf(key),
+          aisle: aisleName(locale, entry.typed.aisle).toLowerCase(),
+        }),
       );
       return () => restoreLine(key, before);
     },

@@ -1,5 +1,5 @@
 import type { Product } from "@/data/products";
-import { AISLES, type AisleId } from "@/design/tokens";
+import type { AisleId } from "@/design/tokens";
 import type { Locale } from "@/i18n/translate";
 
 /** Sans casse ni accents, œ → oe, espaces de bord retirés (handoff/maquettes/CopiloteFrigo, `norm`). */
@@ -69,43 +69,15 @@ export function productName(
   return (short ? product.short?.[locale] : undefined) ?? product.name[locale];
 }
 
-/** Ce que l'agent ajoute : un produit connu, ou le mot tapé, rangé en épicerie ; Convex en fera un produit (D-063). */
+/** Un produit du catalogue ajouté en local, par sa goutte (D-111) : ce qu'il faut pour l'écrire et le ranger. */
 export type TypedProduct = {
-  catalogKey?: string;
-  text?: string;
+  catalogKey: string;
   aisle: AisleId;
   color: string;
   isReserve: boolean;
-  /** La conservation du produit connu (D-089) ; un mot inconnu n'en a pas encore. */
+  /** La conservation du produit (D-089). */
   shelfLifeDays?: number;
 };
-
-const UNKNOWN_AISLE: AisleId = "grocery";
-
-/** Entrée à l'agent : la meilleure suggestion, sinon le texte tapé (première lettre en capitale) en épicerie. */
-export function resolveTyped(
-  query: string,
-  catalog: readonly Product[],
-): TypedProduct | null {
-  const text = query.trim();
-  if (!text) return null;
-  const best = matchProducts(text, catalog)[0];
-  if (best)
-    return {
-      catalogKey: best.key,
-      aisle: best.aisle,
-      color: best.color,
-      isReserve: best.isReserve ?? false,
-      shelfLifeDays: best.shelfLifeDays,
-    };
-  const aisle = AISLES.find((a) => a.id === UNKNOWN_AISLE)!;
-  return {
-    text: text.charAt(0).toUpperCase() + text.slice(1),
-    aisle: aisle.id,
-    color: aisle.color,
-    isReserve: false,
-  };
-}
 
 /** Ce qu'il faut d'un item pour savoir s'il est déjà sur la liste. */
 export type ListedItem = {

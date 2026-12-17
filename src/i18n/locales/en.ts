@@ -100,8 +100,6 @@ export const en: Record<MessageKey, string> = {
   "say.added": "{short} → {aisle}.",
   "say.addedHome": "{short} → {place}.",
   "say.addedFromList": "{short} → {place}. I took it off your list.",
-  "say.addedUnknown": "“{text}” → pantry & drinks.",
-  "say.addedUnknownHome": "“{text}” → {place}. New to me, noted.",
   "say.alreadyListed": "{short}: already on your list.",
   "say.finished": "{short}: finished.",
   "say.emptied": "{short}: finished, back on your list.",

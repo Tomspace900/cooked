@@ -4,7 +4,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useItems, useItemWriter } from "@/data/items";
-import { useProducts } from "@/data/products";
+import { type Product, useProducts } from "@/data/products";
 import { type Recipe, usePushedDishes, useRecipes } from "@/data/recipes";
 import { useServerTrouble } from "@/data/serverTrouble";
 import {
@@ -50,12 +50,8 @@ import {
 } from "@/features/cook/logic/cookSession";
 import { countdown, levelOf } from "@/features/cook/logic/cookView";
 import { useNow } from "@/features/cook/useNow";
-import { agentDrops } from "@/features/fridge/logic/agentEntry";
-import {
-  isAlreadyListed,
-  matchProducts,
-  resolveTyped,
-} from "@/features/fridge/logic/matcher";
+import { agentDrops, productEntry } from "@/features/fridge/logic/agentEntry";
+import { matchProducts } from "@/features/fridge/logic/matcher";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { ambientVoice } from "@/features/trouble/troubleMessages";
 import type { MessageKey } from "@/i18n/translate";
@@ -659,17 +655,14 @@ export function DishScreen({ hour }: { hour?: number }) {
     [locale, catalog, recipes],
   );
   /**
-   * Sur le plat, un produit seul tapé va sur la liste (Thomas, 2026-11-18) : le plat n'a ni maison ni magasin.
+   * Sur le plat, la goutte d'un produit va sur la liste (Thomas, 2026-11-18) : le plat n'a ni maison ni magasin.
    * Rend de quoi l'annuler (goutte de retour, D-082).
    */
   const addToList = useCallback(
-    (text: string): (() => void) | null => {
-      const typed = resolveTyped(text, catalog);
-      if (!typed) return null;
-      const short = typed.catalogKey
-        ? nameOf.product(typed.catalogKey)
-        : (typed.text ?? "");
-      if (isAlreadyListed(items ?? [], typed)) {
+    (product: Product): (() => void) | null => {
+      const { kind, typed } = productEntry(product, items ?? []);
+      const short = nameOf.product(typed.catalogKey);
+      if (kind === "duplicate") {
         haptic("stop");
         say(t("say.alreadyListed", { short }));
         return null;
@@ -684,7 +677,7 @@ export function DishScreen({ hour }: { hour?: number }) {
       say(t("agent.say.listed", { short }));
       return undo;
     },
-    [catalog, items, nameOf, say, t, writer],
+    [items, nameOf, say, t, writer],
   );
   const agent = useAgent({
     locale,
@@ -693,7 +686,7 @@ export function DishScreen({ hour }: { hour?: number }) {
     names: nameOf,
     home: (key) =>
       homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
-    addLocal: (product) => addToList(product.name[locale]),
+    addLocal: addToList,
     // Le plat se recalcule sur les items : il n'a pas de bulle à faire partir ni arriver.
     showItems: () => undefined,
     visible: (pending) =>

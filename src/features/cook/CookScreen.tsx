@@ -5,7 +5,7 @@ import { StyleSheet, useWindowDimensions, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useItems, useItemWriter } from "@/data/items";
-import { useProducts } from "@/data/products";
+import { type Product, useProducts } from "@/data/products";
 import { useRecipes } from "@/data/recipes";
 import {
   COOK,
@@ -28,7 +28,7 @@ import {
 import { useAgent } from "@/features/agent/useAgent";
 import { leftoverDishOf } from "@/features/dish/logic/assembly";
 import { bodyStops } from "@/features/dish/logic/ink";
-import { isAlreadyListed, resolveTyped } from "@/features/fridge/logic/matcher";
+import { productEntry } from "@/features/fridge/logic/agentEntry";
 import { homeTraits } from "@/features/fridge/logic/places";
 import { useLocale } from "@/i18n/useLocale";
 import { AgentLayer } from "@/ui/AgentLayer";
@@ -332,9 +332,9 @@ export function CookScreen({ step }: { step?: number }) {
     [locale, catalog, recipes],
   );
   const addToList = useCallback(
-    (text: string): (() => void) | null => {
-      const typed = resolveTyped(text, catalog);
-      if (!typed || isAlreadyListed(items ?? [], typed)) return null;
+    (product: Product): (() => void) | null => {
+      const { kind, typed } = productEntry(product, items ?? []);
+      if (kind === "duplicate") return null;
       const now = Date.now();
       const undo = writer.undoable(
         typed,
@@ -344,7 +344,7 @@ export function CookScreen({ step }: { step?: number }) {
       haptic("confirm");
       return undo;
     },
-    [catalog, items, writer],
+    [items, writer],
   );
   const agent = useAgent({
     locale,
@@ -358,7 +358,7 @@ export function CookScreen({ step }: { step?: number }) {
     names: nameOf,
     home: (key) =>
       homeTraits({ catalogKey: key, aisle: "grocery" }, catalog).place,
-    addLocal: (product) => addToList(product.name[locale]),
+    addLocal: addToList,
     showItems: () => undefined,
     visible: () => false,
   });

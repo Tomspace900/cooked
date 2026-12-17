@@ -5,7 +5,6 @@ import {
   matchProducts,
   normalize,
   productName,
-  resolveTyped,
 } from "../matcher";
 import { validateProduct } from "../validateProduct";
 
@@ -51,24 +50,6 @@ describe("matchProducts", () => {
       matchProducts("  ", CATALOG),
       matchProducts("zorglub", CATALOG),
     ]).toEqual([[], []]);
-  });
-});
-
-describe("resolveTyped", () => {
-  it("adds the best suggestion, with its aisle and colour", () => {
-    expect(resolveTyped("kle", CATALOG)).toEqual({
-      catalogKey: "tissues",
-      aisle: "household",
-      color: "#C9DBF5",
-      isReserve: false,
-    });
-  });
-
-  it("keeps an unknown word as typed and puts it in the grocery aisle", () => {
-    expect(resolveTyped(" zorglub ", CATALOG)).toMatchObject({
-      text: "Zorglub",
-      aisle: "grocery",
-    });
   });
 });
 

@@ -1,5 +1,5 @@
 import { CATALOG } from "../../__tests__/catalogFixture";
-import { agentDrops, agentEntry, productEntry } from "../agentEntry";
+import { agentDrops, productEntry } from "../agentEntry";
 import { productName } from "../matcher";
 
 const listed = [
@@ -31,32 +31,7 @@ describe("agentDrops", () => {
   });
 });
 
-describe("agentEntry", () => {
-  it("adds Tissues to Home & care for « kle » on an empty list", () => {
-    expect(agentEntry("kle", [], CATALOG)).toEqual({
-      kind: "added",
-      typed: expect.objectContaining({
-        catalogKey: "tissues",
-        aisle: "household",
-      }),
-    });
-  });
-
-  it("puts an unknown word in the grocery aisle, as typed", () => {
-    expect(agentEntry("zorglub", [], CATALOG)).toEqual({
-      kind: "unknown",
-      typed: expect.objectContaining({ text: "Zorglub", aisle: "grocery" }),
-    });
-  });
-
-  it("says when a product, or a typed word, is already on the list", () => {
-    expect([
-      agentEntry("kle", listed, CATALOG)?.kind,
-      agentEntry("Zorglub", [{ text: "zorglub", state: "buy" }], CATALOG)?.kind,
-      agentEntry("   ", listed, CATALOG),
-    ]).toEqual(["duplicate", "duplicate", null]);
-  });
-
+describe("productEntry", () => {
   it("adds a touched drop as it is", () => {
     const butter = CATALOG.find((p) => p.key === "butter")!;
     expect([
