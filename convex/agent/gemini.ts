@@ -5,7 +5,7 @@ import type { Usage } from "./cost";
  * pour un autre fournisseur tant qu'il ne sert à rien ; `CallModel` permet de le simuler en Jest.
  *
  * API lue sur ai.google.dev le 2026-11-18 : `POST /v1beta/interactions`, révision `2026-05-20`. La réponse est
- * stockée nulle part chez Google (`store: false`).
+ * stockée nulle part chez Google (`store: false`), et rien n'est écrit dans son cache implicite (D-185).
  */
 
 /** Un morceau de l'entrée : du texte, ou l'audio brut de la voix (D-087), en base64. */
@@ -112,6 +112,9 @@ export function structured(options: {
           schema: input.schema,
         },
         store: false,
+        // Chaque appel est unique : le cache implicite n'est jamais relu, et ses écritures coûtent 1,25× l'entrée
+        // à partir du 12/01/2027 (D-185). Les lectures restent permises.
+        cache_control: { mode: "off" },
       }),
     });
   return async (input) => {

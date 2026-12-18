@@ -1703,3 +1703,10 @@ Si une décision est remise en cause, on n'efface rien : on ajoute une entrée q
 - Options : passer la prod tout de suite (sauvegarde, vidage, build, ressaisie), puis un autre build pour le calendrier · un seul passage en fin de phase.
 - Décision (Thomas) : **en fin de phase**, avec le calendrier, en un seul build `preview` et une seule ressaisie.
 - Conséquences : aucun build `preview` avant ce passage, puisqu'il déploierait le schéma neuf sur une prod qui le refuse. Le passage suit l'ordre de D-173 ; les commandes `products:setOpened` et la durée du lait fermé (90 j) partent juste après l'installation, avant toute ressaisie.
+
+## D-185 — L'agent n'écrit plus dans le cache de Gemini (2026-12-18)
+
+- Contexte : relecture du coût des appels de la Phase 5. `cachedTokens` vaut 0 sur les 248 appels. Mesuré sur `dev` : notre lecture du champ est juste, et deux requêtes identiques lisent bien le cache (10 900 jetons sur 12 960), mais le même état avec des phrases différentes n'en lit rien, même avec la phrase dans un bloc à part. En usage réel, chaque appel est unique : le cache implicite ne sert jamais, et Gemini 4 n'offre pas de cache explicite. À partir du 12 janvier 2027, Google facture chaque écriture dans le cache 1,25 fois le prix d'entrée (aistudio.google.com/docs/caching).
+- Options : couper les écritures (`cache_control: { mode: "off" }`) · laisser le cache tel quel.
+- Décision (Thomas, sur recommandation) : **couper les écritures**, sur chaque appel (`convex/agent/gemini.ts`). Les lectures restent permises.
+- Conséquences : vérifié par un appel réel sur `dev` le 2026-12-18 (réponse normale). L'option part en prod avec le build de fin de Phase 5 ; si ce build part après le 12 janvier, les appels de prod paient le surcoût d'ici là. Si Google rend le cache utile pour des préfixes partagés, la mesure est à refaire.
